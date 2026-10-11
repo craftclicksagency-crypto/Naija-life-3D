@@ -1,0 +1,121 @@
+# Backend Handoff — Naija Life 3D (Milestone 1 to Milestone 2)
+
+**Author:** Developer 1 (Frontend Lead)  
+**Target Audience:** Developer 2 (Backend Lead)  
+**Status:** Ready for Review  
+**Package Reference:** `packages/shared`
+
+---
+
+## 1. Overview
+In Milestone 1, the frontend established local 3D movement, grounded collision handling, mobile touch controls, and third-person camera mechanics. To prepare for **Milestone 2 (Multiplayer proof with two connected players in Wuse 2)**, the frontend has strictly separated local player input logic from character visual presentation (`CharacterView`).
+
+`CharacterView` requires only:
+1. `position: { x, y, z }`
+2. `rotationY: number` (yaw in radians)
+3. `velocity: { x, y, z }`
+4. `animation: 'idle' | 'walk' | 'run' | 'action'`
+
+This allows the same component to render remote players smoothly once server synchronisation messages arrive.
+
+---
+
+## 2. Proposed Shared Contracts (`packages/shared`)
+
+### 2.1 Movement Inputs (`packages/shared/src/movement.ts`)
+The client samples inputs at fixed intervals (or per animation frame with delta accumulation) and emits:
+
+```typescript
+export interface MovementInput {
+  moveX: number;           // -1.0 (left) to 1.0 (right)
+  moveZ: number;           // -1.0 (backward) to 1.0 (forward)
+  isRunning: boolean;      // Shift key or mobile Run toggle
+  actionRequested?: boolean; // Contextual interaction button
+  sequence: number;        // Monotonically increasing client tick sequence
+  timestamp: number;       // Date.now() on client
+}
+```
+
+### 2.2 Transform & Presentation State
+```typescript
+export interface PlayerTransform {
+  position: { x: number; y: number; z: number };
+  rotationY: number;       // Facing angle in radians
+  velocity: { x: number; y: number; z: number };
+  isGrounded: boolean;
+  animation: 'idle' | 'walk' | 'run' | 'action';
+}
+```
+
+### 2.3 Network Synchronization Messages (`packages/shared/src/network-messages.ts`)
+
+#### Client to Server
+1. `JOIN_ROOM`:
+   ```typescript
+   {
+     roomId: "wuse2_dev_district",
+     characterId: string
+   }
+   ```
+2. `PLAYER_INPUT`:
+   ```typescript
+   {
+     input: MovementInput,
+     estimatedPosition: { x: number; y: number; z: number } // For server anti-cheat / desync checks
+   }
+   ```
+
+#### Server to Client
+1. `PLAYER_JOINED`:
+   ```typescript
+   {
+     player: CharacterProfile,
+     transform: PlayerTransform,
+     isSelf: boolean
+   }
+   ```
+2. `PLAYER_MOVED`:
+   ```typescript
+   {
+     characterId: string,
+     transform: PlayerTransform,
+     lastProcessedSequence: number,
+     serverTimestamp: number
+   }
+   ```
+3. `PLAYER_LEFT`:
+   ```typescript
+   {
+     characterId: string,
+     reason?: string
+   }
+   ```
+4. `WORLD_STATE_SYNC` (Tick broadcast at 20Hz or 30Hz):
+   ```typescript
+   {
+     tick: number,
+     players: Record<string, PlayerTransform>
+   }
+   ```
+
+---
+
+## 3. Server Authoritative Movement & Reconciliation Strategy
+- **Client Prediction**: The client moves immediately using local kinematics so movement feels instant (zero input latency).
+- **Server Validation**: The server validates that player velocity does not exceed max walk speed (4.2 m/s) or run speed (8.0 m/s), plus a sensible latency leeway buffer.
+- **Interpolation for Remote Players**: Remote players are smoothed using spherical/linear interpolation (`lerp` and `slerp`) over 100ms jitter buffers.
+
+---
+
+## 4. Environment & Coordinate System Agreements
+- **Coordinate System**: Three.js right-handed coordinate system (+X right, +Y up, +Z forward towards camera / -Z world north).
+- **Scale**: 1 unit = 1 metre.
+- **Spawn Point**: Default spawn coordinates are `(0, 0, 0)` facing `rotationY = 0`.
+- **World Bounding Bounds**: Test scene boundaries are `[-35, 35]` along X and `[-35, 35]` along Z.
+
+---
+
+## 5. Next Steps for Developer 2
+1. Review the types in `packages/shared/src/`.
+2. Propose any modifications to the message schema before implementing the Colyseus room handlers.
+3. Agree on tick rates (propose 20 Hz for mobile bandwidth conservation).

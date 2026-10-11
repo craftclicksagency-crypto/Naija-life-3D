@@ -1,0 +1,194 @@
+import { MovementInput } from '@naija-life/shared';
+
+export class InputManager {
+  // Keyboard state
+  private keys: Record<string, boolean> = {};
+
+  // Virtual Joystick state (-1 to 1)
+  public joystickVector = { x: 0, y: 0 };
+  public isTouchActive = false;
+
+  // Touch Camera drag delta (consumed each frame)
+  public cameraTouchDelta = { x: 0, y: 0 };
+
+  // Mouse Camera drag delta
+  public cameraMouseDelta = { x: 0, y: 0 };
+  public isMouseDown = false;
+  public zoomDelta = 0;
+
+  // Modifiers
+  public isRunToggled = false;
+  public isActionPressed = false;
+  public resetRequested = false;
+
+  private sequence = 0;
+  private listenersAttached = false;
+
+  public init() {
+    if (this.listenersAttached) return;
+
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleBlur);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    window.addEventListener('mousedown', this.handleMouseDown);
+    window.addEventListener('mouseup', this.handleMouseUp);
+    window.addEventListener('mousemove', this.handleMouseMove);
+    window.addEventListener('wheel', this.handleWheel, { passive: false });
+
+    // Prevent default context menu on long press
+    window.addEventListener('contextmenu', this.preventContextMenu);
+
+    this.listenersAttached = true;
+  }
+
+  public destroy() {
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleBlur);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    window.removeEventListener('mousedown', this.handleMouseDown);
+    window.removeEventListener('mouseup', this.handleMouseUp);
+    window.removeEventListener('mousemove', this.handleMouseMove);
+    window.removeEventListener('wheel', this.handleWheel);
+    window.removeEventListener('contextmenu', this.preventContextMenu);
+    this.listenersAttached = false;
+  }
+
+  private preventContextMenu = (e: MouseEvent) => {
+    // Only prevent on canvas or game controls
+    const target = e.target as HTMLElement;
+    if (target.closest('.webgl-container') || target.closest('.mobile-controls-overlay')) {
+      e.preventDefault();
+    }
+  };
+
+  private handleKeyDown = (e: KeyboardEvent) => {
+    const key = e.key.toLowerCase();
+    this.keys[key] = true;
+
+    if (key === 'r') {
+      this.resetRequested = true;
+    }
+
+    if (key === 'e' || key === ' ') {
+      this.isActionPressed = true;
+    }
+  };
+
+  private handleKeyUp = (e: KeyboardEvent) => {
+    const key = e.key.toLowerCase();
+    this.keys[key] = false;
+
+    if (key === 'e' || key === ' ') {
+      this.isActionPressed = false;
+    }
+  };
+
+  private handleBlur = () => {
+    this.clearAllInputs();
+  };
+
+  private handleVisibilityChange = () => {
+    if (document.hidden) {
+      this.clearAllInputs();
+    }
+  };
+
+  public clearAllInputs() {
+    this.keys = {};
+    this.joystickVector = { x: 0, y: 0 };
+    this.isTouchActive = false;
+    this.cameraTouchDelta = { x: 0, y: 0 };
+    this.cameraMouseDelta = { x: 0, y: 0 };
+    this.isMouseDown = false;
+    this.isActionPressed = false;
+  }
+
+  private handleMouseDown = (e: MouseEvent) => {
+    const target = e.target as HTMLElement;
+    // Only track drag if starting on canvas or direct container, not UI buttons
+    if (target.closest('.webgl-container') || target.classList.contains('mobile-camera-zone')) {
+      this.isMouseDown = true;
+    }
+  };
+
+  private handleMouseUp = () => {
+    this.isMouseDown = false;
+  };
+
+  private handleMouseMove = (e: MouseEvent) => {
+    if (!this.isMouseDown) return;
+    this.cameraMouseDelta.x += e.movementX;
+    this.cameraMouseDelta.y += e.movementY;
+  };
+
+  private handleWheel = (e: WheelEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('.webgl-container')) {
+      e.preventDefault();
+      this.zoomDelta += Math.sign(e.deltaY) * 0.5;
+    }
+  };
+
+  /**
+   * Samples movement input normalized in range [-1, 1]
+   */
+  public sampleInput(): MovementInput {
+    let moveX = 0;
+    let moveZ = 0;
+
+    // 1. Keyboard sampling
+    if (this.keys['w'] || this.keys['arrowup']) moveZ += 1;
+    if (this.keys['s'] || this.keys['arrowdown']) moveZ -= 1;
+    if (this.keys['a'] || this.keys['arrowleft']) moveX -= 1;
+    if (this.keys['d'] || this.keys['arrowright']) moveX += 1;
+
+    // Normalise keyboard diagonal input
+    if (moveX !== 0 && moveZ !== 0) {
+      const invLen = 1 / Math.SQRT2;
+      moveX *= invLen;
+      moveZ *= invLen;
+    }
+
+    // 2. Touch joystick (takes precedence if active)
+    if (this.isTouchActive) {
+      moveX = this.joystickVector.x;
+      moveZ = -this.joystickVector.y; // Positive Y on joystick is forward
+    }
+
+    // 3. Sprint modifier
+    const isShiftDown = !!(this.keys['shift']);
+    const isRunning = isShiftDown || this.isRunToggled;
+
+    this.sequence++;
+
+    return {
+      moveX,
+      moveZ,
+      isRunning,
+      actionRequested: this.isActionPressed,
+      sequence: this.sequence,
+      timestamp: performance.now(),
+    };
+  }
+
+  /**
+   * Consume and reset camera rotation deltas for current frame
+   */
+  public consumeCameraDelta(): { yawDelta: number; pitchDelta: number; zoomDelta: number } {
+    const yaw = (this.cameraMouseDelta.x * 0.0035) + (this.cameraTouchDelta.x * 0.005);
+    const pitch = (this.cameraMouseDelta.y * 0.003) + (this.cameraTouchDelta.y * 0.004);
+    const zoom = this.zoomDelta;
+
+    this.cameraMouseDelta.x = 0;
+    this.cameraMouseDelta.y = 0;
+    this.cameraTouchDelta.x = 0;
+    this.cameraTouchDelta.y = 0;
+    this.zoomDelta = 0;
+
+    return { yawDelta: yaw, pitchDelta: pitch, zoomDelta: zoom };
+  }
+}
+
+export const inputManager = new InputManager();

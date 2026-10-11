@@ -1,0 +1,42 @@
+/**
+ * Shared Movement Contracts for Naija Life 3D
+ * Standardised coordinate format and frame-rate-independent movement inputs.
+ */
+
+export interface Vector3D {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export type AnimationState = 'idle' | 'walk' | 'run' | 'action';
+
+export interface MovementInput {
+  /** Normalised horizontal movement vector (-1 to 1) */
+  moveX: number;
+  /** Normalised forward/backward movement vector (-1 to 1, positive is forward) */
+  moveZ: number;
+  /** Whether running/sprint modifier is active */
+  isRunning: boolean;
+  /** Contextual action button pressed */
+  actionRequested?: boolean;
+  /** Incremental client sequence number for input reconciliation */
+  sequence: number;
+  /** Client-side timestamp in milliseconds */
+  timestamp: number;
+}
+
+export interface PlayerTransform {
+  position: Vector3D;
+  /** Facing angle around Y axis in radians */
+  rotationY: number;
+  velocity: Vector3D;
+  isGrounded: boolean;
+  animation: AnimationState;
+}
+
+export interface CameraState {
+  yaw: number;
+  pitch: number;
+  distance: number;
+}
