@@ -4,13 +4,16 @@
   
   --color-naija-green: #008751;
   --color-naija-green-bright: #00d67d;
+  --color-naija-green-glow: rgba(0, 214, 125, 0.45);
   --color-naija-gold: #f5a623;
-  --color-bg-dark: #090d12;
-  --color-card-bg: rgba(14, 21, 30, 0.75);
+  --color-bg-dark: #080b0f;
+  --color-card-bg: rgba(14, 21, 30, 0.85);
+  --color-card-solid: #0e151e;
   --color-border: rgba(255, 255, 255, 0.12);
   --color-border-accent: rgba(0, 214, 125, 0.35);
   --color-text-main: #f0f4f8;
   --color-text-muted: #8e9ea9;
+  --color-danger: #ff4d4f;
   
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -40,7 +43,7 @@ html, body, #root {
   -webkit-touch-callout: none;
 }
 
-/* Canvas container */
+/* 3D Canvas container */
 .webgl-container {
   position: absolute;
   top: 0;
@@ -69,14 +72,31 @@ html, body, #root {
   pointer-events: auto;
 }
 
+/* Fullscreen Screen Container (Welcome, Creator, World Entry) */
+.fullscreen-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: auto;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(16, 26, 38, 0.94) 0%, rgba(8, 11, 15, 0.98) 100%);
+  padding: 24px;
+}
+
 /* Glassmorphic Panel utility */
 .glass-panel {
   background: var(--color-card-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
 }
 
 /* Nigerian Badge */
@@ -91,6 +111,20 @@ html, body, #root {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.adult-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(230, 40, 40, 0.2);
+  border: 1px solid rgba(255, 77, 79, 0.45);
+  color: #ff6b6b;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   padding: 3px 8px;
   border-radius: 6px;
 }
@@ -118,6 +152,44 @@ html, body, #root {
   filter: brightness(1.15);
 }
 
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-main);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btn-danger {
+  background: rgba(255, 77, 79, 0.2);
+  border: 1px solid rgba(255, 77, 79, 0.5);
+  color: #ff6b6b;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .btn-icon {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid var(--color-border);
@@ -133,12 +205,31 @@ html, body, #root {
 }
 
 .btn-icon:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.25);
 }
 
 .btn-icon:active {
   transform: scale(0.94);
+}
+
+/* Form Inputs */
+.form-input {
+  width: 100%;
+  background: rgba(9, 13, 18, 0.7);
+  border: 1px solid var(--color-border);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.form-input:focus {
+  border-color: var(--color-naija-green-bright);
+  box-shadow: 0 0 10px rgba(0, 214, 125, 0.2);
 }
 
 /* Touch controls overlay */
@@ -164,10 +255,10 @@ html, body, #root {
 
 .mobile-camera-zone {
   position: absolute;
-  top: 60px;
+  top: 70px;
   right: 0;
   width: 55%;
-  height: calc(100% - 140px);
+  height: calc(100% - 150px);
   pointer-events: auto;
   touch-action: none;
 }
@@ -209,4 +300,90 @@ html, body, #root {
 
 .action-circle-btn:active {
   transform: scale(0.92);
+}
+
+/* In-Game Smartphone Mockup */
+.smartphone-container {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: 320px;
+  height: 560px;
+  background: #090d12;
+  border: 4px solid #1f2a37;
+  border-radius: 36px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  z-index: 60;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 640px) {
+  .smartphone-container {
+    bottom: 0;
+    right: 0;
+    width: 100%;
+    height: 92%;
+    border-radius: 28px 28px 0 0;
+    border-bottom: none;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Dev Nav Toolbar */
+.dev-toolbar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 15, 22, 0.92);
+  border: 1px solid var(--color-border-accent);
+  border-radius: 30px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 99;
+  pointer-events: auto;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  max-width: 95vw;
+  overflow-x: auto;
+}
+
+.dev-nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.dev-nav-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dev-nav-btn.active {
+  background: var(--color-naija-green);
+  color: #fff;
+  font-weight: 700;
 }

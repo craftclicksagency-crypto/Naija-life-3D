@@ -9,9 +9,16 @@ import { CharacterView } from './CharacterView';
 interface LocalPlayerProps {
   onTransformChange?: (transform: PlayerTransform) => void;
   resetSignal?: number;
+  isPaused?: boolean;
+  displayName?: string;
 }
 
-export const LocalPlayer: React.FC<LocalPlayerProps> = ({ onTransformChange, resetSignal }) => {
+export const LocalPlayer: React.FC<LocalPlayerProps> = ({
+  onTransformChange,
+  resetSignal,
+  isPaused = false,
+  displayName = 'Local Player',
+}) => {
   const { camera } = useThree();
 
   // Internal kinematic state
@@ -55,6 +62,11 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({ onTransformChange, res
 
     // 2. Sample inputs
     const input = inputManager.sampleInput();
+    if (isPaused) {
+      input.moveX = 0;
+      input.moveZ = 0;
+      input.actionRequested = false;
+    }
 
     // 3. Determine target horizontal direction relative to camera
     // Camera forward projected onto XZ horizontal plane
@@ -158,7 +170,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({ onTransformChange, res
       rotationY={renderTransform.rotationY}
       velocity={renderTransform.velocity}
       animation={renderTransform.animation}
-      displayName="Local Player"
+      displayName={displayName}
       isLocalPlayer={true}
     />
   );

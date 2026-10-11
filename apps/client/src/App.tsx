@@ -1,20 +1,29 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { PlayerTransform } from '@naija-life/shared';
+import { PlayerTransform, CharacterProfile, WalletTransaction } from '@naija-life/shared';
 
 import { inputManager } from './engine/input/InputManager';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
 import { DevelopmentTestScene } from './world/DevelopmentTestScene';
 
-import { Header } from './ui/Header';
+import { WelcomeScreen } from './screens/WelcomeScreen';
+import { CharacterCreationScreen } from './screens/CharacterCreationScreen';
+import { WorldEntryScreen } from './screens/WorldEntryScreen';
+
+import { InGameHUD } from './ui/InGameHUD';
+import { PhoneShell } from './ui/phone/PhoneShell';
+import { PlayerCardModal } from './ui/PlayerCardModal';
+import { AdminModal } from './ui/AdminModal';
+import { ChatBox } from './ui/ChatBox';
 import { HelpPanel } from './ui/HelpPanel';
 import { SettingsModal } from './ui/SettingsModal';
 import { PerfStats } from './ui/PerfStats';
 import { MobileControls } from './ui/MobileControls';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { GraphicsSettings, DevMetrics } from './types';
 
 /**
@@ -46,7 +55,47 @@ const FrameStatsMonitor: React.FC<{
 };
 
 export const App: React.FC = () => {
-  // UI State
+  // Navigation Screens ('world' keeps movement scene accessible; 'welcome', 'creator', 'world-entry' provide flows)
+  const [activeScreen, setActiveScreen] = useState<AppActiveScreen>('world');
+
+  // Citizen Profile (Saved in state)
+  const [profile, setProfile] = useState<CharacterProfile>({
+    id: 'char_chidi_01',
+    accountId: 'acc_demo_01',
+    displayName: 'Chidi Okonkwo',
+    appearance: {
+      skinTone: '#4d2f1f',
+      clothingColorTop: '#0a4d3c',
+      clothingColorBottom: '#1b2838',
+      headwear: 'Traditional Fila',
+      height: 1.8,
+    },
+    isNpc: false,
+    roleTitle: 'Wuse 2 Resident',
+  });
+
+  // Fictional Prototype Economy (₦25,000 starting wallet per specification)
+  const [walletBalance, setWalletBalance] = useState<number>(25000);
+  const [transactions, setTransactions] = useState<WalletTransaction[]>([
+    {
+      id: 'tx_init_01',
+      senderId: 'fct_grant',
+      senderName: 'Abuja Starter Grant',
+      recipientId: 'self',
+      recipientName: 'You',
+      amount: 25000,
+      timestamp: Date.now() - 3600000,
+      description: 'Initial Starter Allowance',
+      status: 'completed',
+    },
+  ]);
+
+  // In-Game Modals and Overlays
+  const [isPhoneOpen, setIsPhoneOpen] = useState(false);
+  const [phoneInitialApp, setPhoneInitialApp] = useState<string | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isPlayerCardOpen, setIsPlayerCardOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(true);
@@ -95,6 +144,58 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // When any menu or modal is open, clear inputs to prevent movement drift
+  const isMenuOpen =
+    activeScreen !== 'world' ||
+    isPhoneOpen ||
+    isPlayerCardOpen ||
+    isAdminOpen ||
+    isSettingsOpen ||
+    isHelpOpen;
+
+  useEffect(() => {
+    if (isMenuOpen) {
+      inputManager.clearAllInputs();
+    }
+  }, [isMenuOpen]);
+
+  // P2P Money Transfer Handler
+  const handleSendMoney = useCallback((recipient: string, amount: number): boolean => {
+    if (amount > walletBalance) return false;
+
+    setWalletBalance((prev) => prev - amount);
+    const newTx: WalletTransaction = {
+      id: 'tx_' + Date.now().toString().slice(-6),
+      senderId: profile.id,
+      senderName: profile.displayName,
+      recipientId: 'rec_' + recipient,
+      recipientName: recipient,
+      amount,
+      timestamp: Date.now(),
+      description: 'P2P Transfer to ' + recipient,
+      status: 'completed',
+    };
+    setTransactions((prev) => [newTx, ...prev]);
+    return true;
+  }, [walletBalance, profile]);
+
+  // Job Completion Payout Handler
+  const handleJobCompleted = useCallback((payout: number, title: string) => {
+    setWalletBalance((prev) => prev + payout);
+    const newTx: WalletTransaction = {
+      id: 'tx_' + Date.now().toString().slice(-6),
+      senderId: 'employer',
+      senderName: 'Abuja Employer',
+      recipientId: profile.id,
+      recipientName: profile.displayName,
+      amount: payout,
+      timestamp: Date.now(),
+      description: `Wages for: ${title}`,
+      status: 'completed',
+    };
+    setTransactions((prev) => [newTx, ...prev]);
+  }, [profile]);
+
   const handleMetricsUpdate = useCallback((fps: number, frameTimeMs: number) => {
     const vx = playerTransform.velocity.x;
     const vz = playerTransform.velocity.z;
@@ -119,6 +220,19 @@ export const App: React.FC = () => {
     inputManager.resetRequested = true;
   }, []);
 
+  // Leave World cleanly disconnects to Welcome Screen (Main Menu)
+  const handleLeaveWorld = useCallback(() => {
+    setIsPhoneOpen(false);
+    setIsPlayerCardOpen(false);
+    setIsAdminOpen(false);
+    setActiveScreen('welcome');
+  }, []);
+
+  const handleOpenPhoneWithApp = (appId: string) => {
+    setPhoneInitialApp(appId);
+    setIsPhoneOpen(true);
+  };
+
   const targetVector = new THREE.Vector3(
     playerTransform.position.x,
     playerTransform.position.y,
@@ -131,7 +245,16 @@ export const App: React.FC = () => {
         {/* Loading Overlay */}
         <LoadingOverlay isLoading={isLoading} />
 
-        {/* 3D WebGL Canvas */}
+        {/* Persistent Dev Navigation Bar for UI Preview Mode */}
+        <DevNavToolbar
+          currentScreen={activeScreen}
+          onSelectScreen={setActiveScreen}
+          onOpenPhoneApp={handleOpenPhoneWithApp}
+          onOpenPlayerCard={() => setIsPlayerCardOpen(true)}
+          onOpenAdmin={() => setIsAdminOpen(true)}
+        />
+
+        {/* 3D WebGL Canvas (Active when in 'world' or under menu overlays) */}
         <div className="webgl-container">
           <Canvas
             shadows={settings.shadows}
@@ -175,10 +298,12 @@ export const App: React.FC = () => {
             {/* Development Test Scene */}
             <DevelopmentTestScene />
 
-            {/* Local Player Character & Controller */}
+            {/* Local Player Character & Controller (halting input when menus are open) */}
             <LocalPlayer
               onTransformChange={handlePlayerTransformChange}
               resetSignal={resetCounter}
+              isPaused={isMenuOpen}
+              displayName={profile.displayName}
             />
 
             {/* Third Person Orbit Camera */}
@@ -189,38 +314,121 @@ export const App: React.FC = () => {
           </Canvas>
         </div>
 
-        {/* Mobile Touch Layer */}
-        <MobileControls />
-
-        {/* HUD Overlay */}
-        <div className="ui-overlay">
-          <Header
-            onToggleHelp={() => setIsHelpOpen((prev) => !prev)}
-            onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
-            onToggleStats={() => setIsStatsOpen((prev) => !prev)}
-            onResetPosition={handleResetPosition}
-            isHelpOpen={isHelpOpen}
-            isSettingsOpen={isSettingsOpen}
-            isStatsOpen={isStatsOpen}
+        {/* 1. Fullscreen Screen Flows */}
+        {activeScreen === 'welcome' && (
+          <WelcomeScreen
+            onSignInSuccess={(username) => {
+              setProfile((p) => ({ ...p, displayName: username }));
+              setActiveScreen('world-entry');
+            }}
+            onGoToCharacterCreator={() => setActiveScreen('creator')}
           />
+        )}
 
-          <HelpPanel
-            isOpen={isHelpOpen}
-            onClose={() => setIsHelpOpen(false)}
+        {activeScreen === 'creator' && (
+          <CharacterCreationScreen
+            onConfirmCharacter={(newProfile) => {
+              setProfile(newProfile);
+              setActiveScreen('world-entry');
+            }}
+            onCancel={() => setActiveScreen('welcome')}
           />
+        )}
 
-          <SettingsModal
-            isOpen={isSettingsOpen}
-            onClose={() => setIsSettingsOpen(false)}
-            settings={settings}
-            onUpdateSettings={setSettings}
+        {activeScreen === 'world-entry' && (
+          <WorldEntryScreen
+            citizenName={profile.displayName}
+            onEnterWorld={() => setActiveScreen('world')}
+            onLeaveWorld={() => setActiveScreen('welcome')}
           />
+        )}
 
-          <PerfStats
-            isOpen={isStatsOpen}
-            metrics={metrics}
-          />
-        </div>
+        {/* 2. In-World Interactive Experience (when activeScreen === 'world') */}
+        {activeScreen === 'world' && (
+          <>
+            {/* Mobile Touch Layer */}
+            <MobileControls />
+
+            {/* HUD Overlay */}
+            <div className="ui-overlay">
+              <InGameHUD
+                citizenName={profile.displayName}
+                walletBalance={walletBalance}
+                playerTransform={playerTransform}
+                onTogglePhone={() => {
+                  setPhoneInitialApp(null);
+                  setIsPhoneOpen((prev) => !prev);
+                }}
+                onToggleChat={() => setIsChatOpen((prev) => !prev)}
+                onTogglePlayerCard={() => setIsPlayerCardOpen((prev) => !prev)}
+                onToggleAdmin={() => setIsAdminOpen((prev) => !prev)}
+                onToggleStats={() => setIsStatsOpen((prev) => !prev)}
+                onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
+                onToggleHelp={() => setIsHelpOpen((prev) => !prev)}
+                onResetPosition={handleResetPosition}
+                onLeaveWorld={handleLeaveWorld}
+                isPhoneOpen={isPhoneOpen}
+                isChatOpen={isChatOpen}
+                isStatsOpen={isStatsOpen}
+              />
+
+              {/* Nearby Spatial Chat */}
+              <ChatBox
+                isOpen={isChatOpen}
+                onToggle={() => setIsChatOpen((prev) => !prev)}
+              />
+
+              {/* Collapsible Help / Controls Guide */}
+              <HelpPanel
+                isOpen={isHelpOpen}
+                onClose={() => setIsHelpOpen(false)}
+              />
+
+              {/* Visual Settings Modal */}
+              <SettingsModal
+                isOpen={isSettingsOpen}
+                onClose={() => setIsSettingsOpen(false)}
+                settings={settings}
+                onUpdateSettings={setSettings}
+              />
+
+              {/* Development Metrics Display */}
+              <PerfStats
+                isOpen={isStatsOpen}
+                metrics={metrics}
+              />
+            </div>
+
+            {/* In-Game Smartphone */}
+            <PhoneShell
+              isOpen={isPhoneOpen}
+              onClose={() => setIsPhoneOpen(false)}
+              profile={profile}
+              walletBalance={walletBalance}
+              onSendMoney={handleSendMoney}
+              transactions={transactions}
+              onJobCompleted={handleJobCompleted}
+              initialApp={phoneInitialApp}
+            />
+
+            {/* Player Card Modal */}
+            <PlayerCardModal
+              isOpen={isPlayerCardOpen}
+              onClose={() => setIsPlayerCardOpen(false)}
+              targetPlayerName="Mama_Chidi_Vendor"
+              onSendTransferPrompt={(_recipient) => {
+                setPhoneInitialApp('wallet');
+                setIsPhoneOpen(true);
+              }}
+            />
+
+            {/* Admin Moderation Console */}
+            <AdminModal
+              isOpen={isAdminOpen}
+              onClose={() => setIsAdminOpen(false)}
+            />
+          </>
+        )}
       </div>
     </ErrorBoundary>
   );
