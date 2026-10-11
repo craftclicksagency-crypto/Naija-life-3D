@@ -1,21 +1,42 @@
-# Frontend Milestone 1 — Movement Prototype Documentation
+# Frontend Milestone 1 — Movement & Game Interface Documentation
 
 **Craftclicks Agency | Naija Life 3D**  
-**Milestone:** 1 (Local Movement & Controller Proof)  
+**Architecture:** Browser-based Web Game (React, TypeScript, Vite, Three.js, React Three Fiber)  
+**Milestone:** 1 (Local Movement, Core Game Screens, In-Game Smartphone, and UI Preview)  
 **Status:** Completed & Authorised  
 
 ---
 
-## 1. Scope & Objectives
-The goal of Milestone 1 is to build a rock-solid, production-grade 3D character controller and local environment prototype running in the browser across desktop and mobile devices.
+## 1. Scope & Architectural Clarification
+Naija Life 3D is a **browser-based web game**, not a downloadable desktop application or cloud-streamed binary. The React interface built here is the actual game user interface running directly in the browser on desktop and mobile.
 
-This milestone is intentionally limited to:
-- A local development test scene with clear Nigerian urban street cues (road, pavement, kerbs, obstacles, kiosks, street lamps).
-- Grounded movement, collision detection, and frame-rate-independent physics.
-- Third-person orbiting camera with distance and pitch clamping.
-- Dual-mode input: desktop keyboard (WASD/Arrows + Shift) and mobile touch (virtual joystick, touch drag camera, Sprint toggle, Action button).
-- Compact, unobtrusive HUD with Nigerian branding ("Naija Life 3D"), collapsible controls guide, graphics quality settings (Low/Medium/High), reset button, and performance metrics (FPS, frame time, draw calls).
-- Clear decoupling between local player input logic and visual character rendering (`CharacterView`), establishing the contract for Milestone 2 multiplayer puppets.
+Milestone 1 covers:
+1. **Local 3D Movement Scene**: Kinematic character controller, ground snapping, obstacle collision, and third-person camera in a development test strip.
+2. **Opening Experience & Core Screens**:
+   - **Welcome Screen**: 18+ adult access certification gate, Sign In, Registration, Account Recovery, and Instant Demo Access.
+   - **Character Creation Screen**: Citizen name, gender identity, melanin tones, attire styles (Ankara tunic, urban streetwear, agbada), Fila headwear, cultural identity selection, and privacy controls with a live interactive 3D avatar preview.
+   - **World Entry Screen**: District selection (Wuse 2, Abuja active; Lagos, Port Harcourt, and Kano listed as expansion roadmap), progress loading indicator, and district entry.
+3. **In-Game HUD & Navigation**:
+   - Header status bar with citizen profile and role title.
+   - Fictional prototype cash balance display (starting wallet: ₦25,000).
+   - Minimap radar compass showing the road strip and player heading needle.
+   - Current goal/objective tracker.
+   - Contextual interaction prompt (`[E] Interact`).
+   - Nearby spatial chatbox.
+   - **"Leave World" Action**: Formally replaces "Quit". Cleanly disconnects the player from the active simulation and returns to the Welcome Screen.
+4. **In-Game Smartphone (AbujaOS 1.0)**:
+   - High-fidelity smartphone shell with status bar (MTN 5G, 14:45, battery).
+   - **Wallet App**: ₦25,000 balance, recipient lookup, P2P transfer form, confirmation modal, transaction history, and instant receipts.
+   - **Jobs App**: Short starter gigs (*Wuse 2 Urgent Dispatch Delivery* - ₦3,500, *Boutique Attendant* - ₦2,800), terms, cancellation rules, and wage payout claiming into wallet balance.
+   - **Events App**: Wuse 2 gatherings (*Rooftop Sundowner Mixer*, *Art & Fashion Showcase*), capacity counters, and free RSVP toggles.
+   - **Messages App**: Simulated direct messages from Wuse 2 contacts.
+   - **Home App**: Starter apartment access permissions, guest list management, and emergency safe guest eviction to the ground exit.
+   - **Citizen ID App**: Official resident profile with adult-verified standing.
+5. **Social & Administrative Modals**:
+   - **Player Card Modal**: Citizen profile lookup, direct transfer prompt, friend request, apartment invitation, and block/report actions.
+   - **Admin Moderation Modal**: Prototype incident queue, case review, warning/mute enforcement, and audit trail for Developer 2 review.
+6. **Separate UI-Preview Mode**:
+   - A persistent developer toolbar (`DevNavToolbar`) at the top of the viewport allowing testers to immediately preview and test any screen or smartphone app without needing to repeat the full flow every time.
 
 ---
 
@@ -24,61 +45,48 @@ This milestone is intentionally limited to:
 ### Desktop Controls
 | Input | Action |
 |---|---|
-| `W` / `Up Arrow` | Move forward |
+| `W` / `Up Arrow` | Move forward (camera-relative) |
 | `S` / `Down Arrow` | Move backward |
 | `A` / `Left Arrow` | Move left (strafe) |
 | `D` / `Right Arrow` | Move right (strafe) |
 | `Shift` (Hold) | Sprint / Run |
-| `E` / `Space` | Contextual Action (Interact / Wave) |
+| `E` / `Space` | Contextual Action / Wave |
 | `Mouse Drag (Left Button)` | Rotate camera view (Yaw / Pitch) |
 | `Mouse Scroll` | Zoom in / Zoom out |
 | `R` | Reset character to spawn position |
+| `📱 HUD Button` | Toggle In-Game Smartphone |
+| `💬 HUD Button` | Toggle Nearby Spatial Chat |
+| `🚪 Leave World` | Exit simulation to Welcome Screen |
 
 ### Mobile Touch Controls
-- **Virtual Joystick (Bottom Left)**: Dynamic 360-degree analog touch thumbstick for smooth walking and running.
-- **Camera Orbit Touch Area (Right Half of Screen)**: Touch drag anywhere on the right half to rotate the view.
+- **Virtual Joystick (Bottom Left)**: 360-degree analog thumbstick for walking and running.
+- **Camera Touch Area (Right Half)**: Dragging anywhere on the right half rotates the view.
 - **Run Toggle Button**: Tap to lock/unlock sprinting mode.
 - **Action Button ("E")**: Tap to perform contextual action or greeting.
-- **Safe Areas & Resizing**: Fullscreen CSS layout with `touch-action: none` and safe-area insets to prevent browser refresh gestures and scrolling.
-- **Focus Safety**: Automatic input release when the window loses focus (`blur` or `visibilitychange`).
+- **Touch Isolation**: Fullscreen CSS with `touch-action: none` and safe-area margins preventing browser scrolling, gestures, or address bar collapse.
+- **Focus Safety**: Automatic input release when the window loses focus (`blur` or `visibilitychange`). Menus halt movement inputs while the 3D world continues rendering.
 
 ---
 
-## 3. Physics & Collision Implementation
-- **Architecture**: Kinematic character controller with continuous ground raycasting and swept bounding cylinder collision against world obstacles.
-- **Slope & Step Clamping**: Smooth ground adherence with gravity simulation when airborne.
-- **Obstacle Collision**: Obstacles (barriers, lampposts, kiosk market stalls, roadside kerbs, perimeter walls) are registered as static axis-aligned bounding boxes (AABBs) and cylindrical colliders.
-- **Wall Sliding**: Forward movement tangential sliding allows fluid navigation around corners without snagging.
-- **Boundaries**: Hard boundary enforcement to prevent falling out of the test scene.
+## 3. Visual & Aesthetic Standards
+- **Aesthetic Direction**: GTA 6 is used solely as an artistic reference for realistic atmosphere, Nigerian urban textures, and vibrant lighting—without promising AAA computational parity on low-end mobile devices.
+- **Color Palette & Typography**: Nigerian national emerald green (`#008751` / `#00d67d`), gold accents (`#f5a623`), deep obsidian canvas (`#080b0f`), with Google Fonts `Syne` and `Outfit`.
+- **Placeholder Transparency**: Character models and scene buildings are explicitly tagged as prototype placeholders with Ankara fabric styling, ensuring zero misrepresentation before high-fidelity rigged models are imported.
 
 ---
 
-## 4. Visual Quality Settings
-Users can toggle between three graphics presets in real-time without reloading:
-1. **Low**: DPR capped at 1.0, shadows disabled, simplified lighting. Ideal for low-end mobile devices.
-2. **Medium**: DPR up to 1.5, directional shadows enabled (1024x1024 shadow map), ambient occlusion approximation.
-3. **High**: DPR native (up to 2.0), high-resolution soft shadows (2048x2048 shadow map), antialiasing, high-detail materials.
-
----
-
-## 5. Verification Checklist & Results
+## 4. Verification Checklist & Results
 
 | Check Category | Verification Procedure | Result |
 |---|---|---|
-| **Keyboard Movement** | Tested WASD, strafing, backwards movement, and Shift sprint | PASS |
-| **Touch Controls** | Verified virtual joystick, touch camera drag, and multi-touch isolation | PASS |
-| **Camera Orbit** | 360-degree yaw rotation, pitch limits (-20° to 75°), zoom distance clamp | PASS |
-| **Collision System** | Player stops against kiosks, barriers, lampposts, and scene perimeters | PASS |
-| **Grounded Movement** | Step clamping, gravity downward pull, no floating or falling through floor | PASS |
-| **Reset Position** | 'Reset' button and 'R' key instantly restores spawn transform `(0, 0, 0)` | PASS |
-| **Quality Presets** | Instant switching between Low, Medium, High without WebGL context loss | PASS |
-| **Input Focus Safety** | Window blur / tab switch resets active keys and joystick vector | PASS |
-| **Production Build** | TypeScript strict checks and Vite bundle compilation pass with 0 errors | PASS |
-| **Console Errors** | Clean runtime logs with zero errors or unhandled warnings | PASS |
-
----
-
-## 6. Known Limitations & Mobile Real-Device Notes
-- **Testing environment**: Initial automated verification was conducted in a modern Chromium-based browser with simulated touch events and mobile viewports (e.g. 390x844 iPhone, 412x915 Android).
-- **Physical Device Notice**: Real-world GPU thermal throttling, hardware safari address-bar collapsing, and OLED notch margins should be tested on physical hardware during Milestone 7.
-- **Character Asset**: The character model is an articulated procedural mannequin with authentic Nigerian Ankara fabric styling. It is a temporary development placeholder and must not be described as the final realistic character model.
+| **Production Build** | `npm run build` executed across all workspaces | **PASS** — Compiled with 0 errors |
+| **Console Integrity** | Monitored browser console at runtime | **PASS** — Zero errors or unhandled exceptions |
+| **Welcome Flow** | Tested 18+ adult certification gate and instant demo bypass | **PASS** — Clean authentication state flow |
+| **Character Creator** | Tested live 3D preview, melanin pickers, and cultural identity | **PASS** — Real-time updates with OrbitControls |
+| **World Entry Gate** | Checked Wuse 2 district loading bar and transition | **PASS** — Synchronised loading and entry |
+| **In-Game HUD** | Verified Header, ₦25k balance, Minimap, and Goals | **PASS** — Responsive HUD with clear layout |
+| **Leave World** | Clicked 🚪 Leave World, verified confirmation dialog | **PASS** — Returned cleanly to Welcome Screen |
+| **Smartphone Apps** | Tested Wallet transfer, Job completion, and Event RSVP | **PASS** — Full interactive flows with state updates |
+| **Player Card & Admin** | Tested report case review and citizen card actions | **PASS** — Verified modal overlays and audit logs |
+| **Movement Scene** | Tested WASD, collision against barriers/kiosks, and camera | **PASS** — Smooth grounded kinematic motion |
+| **UI Preview Toolbar** | Tested direct switching between 3D World and all screens | **PASS** — Instant test preview mode operational |
