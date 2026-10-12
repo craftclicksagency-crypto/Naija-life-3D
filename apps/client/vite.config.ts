@@ -2,9 +2,69 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+import fs from 'fs';
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'save-glb-plugin',
+      configureServer(server) {
+        server.middlewares.use('/api/save-glb', (req, res) => {
+          if (req.method === 'POST') {
+            const chunks: any[] = [];
+            req.on('data', (chunk) => chunks.push(chunk));
+            req.on('end', () => {
+              const buffer = Buffer.concat(chunks);
+              const rootPath = path.resolve(__dirname, '../../wuse_2_city.glb');
+              const publicModelsDir = path.resolve(__dirname, 'public/models');
+              const publicPath = path.resolve(publicModelsDir, 'wuse_2_city.glb');
+
+              if (!fs.existsSync(publicModelsDir)) {
+                fs.mkdirSync(publicModelsDir, { recursive: true });
+              }
+
+              fs.writeFileSync(rootPath, buffer);
+              fs.writeFileSync(publicPath, buffer);
+
+              res.setHeader('Content-Type', 'application/json');
+              res.statusCode = 200;
+              res.end(JSON.stringify({ success: true, size: buffer.length, rootPath, publicPath }));
+            });
+          } else {
+            res.statusCode = 405;
+            res.end('Method Not Allowed');
+          }
+        });
+      },
+    },
+    {
+      // Dev-only: stores canvas recordings posted by src/dev/canvasRecorder.ts
+      name: 'save-recording-plugin',
+      configureServer(server) {
+        server.middlewares.use('/api/save-recording', (req, res) => {
+          if (req.method !== 'POST') {
+            res.statusCode = 405;
+            res.end('Method Not Allowed');
+            return;
+          }
+          const url = new URL(req.url ?? '', 'http://localhost');
+          const name = (url.searchParams.get('name') ?? 'recording').replace(/[^\w.-]/g, '_');
+          const chunks: Buffer[] = [];
+          req.on('data', (chunk) => chunks.push(chunk));
+          req.on('end', () => {
+            const dir = path.resolve(__dirname, '../../docs/recordings');
+            fs.mkdirSync(dir, { recursive: true });
+            const file = path.resolve(dir, `${name}.webm`);
+            fs.writeFileSync(file, Buffer.concat(chunks));
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ path: file }));
+          });
+        });
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@naija-life/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),

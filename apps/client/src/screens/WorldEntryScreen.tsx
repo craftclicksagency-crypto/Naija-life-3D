@@ -25,7 +25,7 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({
         clearInterval(interval);
       }
       setConnectionProgress(progress);
-    }, 150);
+    }, 120);
 
     return () => clearInterval(interval);
   }, []);
@@ -36,11 +36,11 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({
         className="glass-panel"
         style={{
           width: '100%',
-          maxWidth: '560px',
-          padding: '28px',
+          maxWidth: '620px',
+          padding: '24px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '20px',
+          gap: '16px',
         }}
       >
         <div>
@@ -48,99 +48,91 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({
             <span className="naija-badge">Abuja Federal Capital Territory</span>
             <span style={{ fontSize: '0.74rem', color: '#00d67d' }}>● Local Simulation Online</span>
           </div>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 800, color: '#fff', marginTop: '6px' }}>
-            World Entry Gate
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 800, color: '#fff', marginTop: '6px' }}>
+            District Entry Gate
           </h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
-            Welcome, citizen <b>{citizenName}</b>. Select your assigned district entry point.
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+            Citizen: <b>{citizenName}</b>. Select your assigned district entry point.
           </p>
         </div>
 
-        {/* District Selection Cards */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {/* Active Wuse 2 District */}
-          <div
-            onClick={() => setSelectedDistrict('wuse2')}
-            style={{
-              background: selectedDistrict === 'wuse2' ? 'rgba(0, 135, 81, 0.22)' : 'rgba(255, 255, 255, 0.04)',
-              border: selectedDistrict === 'wuse2' ? '2px solid #00d67d' : '1px solid var(--color-border)',
-              borderRadius: '10px',
-              padding: '14px',
-              cursor: 'pointer',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontWeight: 700, color: '#fff', fontSize: '0.95rem' }}>
-                  Wuse 2, Abuja
-                </span>
-                <span className="naija-badge" style={{ fontSize: '0.65rem' }}>Prototype M1</span>
+        {/* Realistic Wuse 2 District Card with Reference Photo */}
+        <div
+          onClick={() => setSelectedDistrict('wuse2')}
+          style={{
+            background: 'rgba(0, 135, 81, 0.15)',
+            border: selectedDistrict === 'wuse2' ? '2px solid #00d67d' : '1px solid var(--color-border)',
+            borderRadius: '12px',
+            overflow: 'hidden',
+            cursor: 'pointer',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+          }}
+        >
+          {/* Street Photo Banner */}
+          <div style={{ height: '110px', position: 'relative', overflow: 'hidden' }}>
+            <img
+              src="/references/ref_wuse2_street.jpg"
+              alt="Wuse 2 Abuja"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                background: 'linear-gradient(to top, rgba(9,13,18,0.92) 0%, transparent 60%)',
+              }}
+            />
+            <div style={{ position: 'absolute', bottom: '8px', left: '12px', right: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+              <div>
+                <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#fff' }}>Wuse 2 District</span>
+                <div style={{ fontSize: '0.72rem', color: '#00d67d' }}>Adetokunbo Ademola & Aminu Kano Strip</div>
               </div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Adetokunbo Ademola & Aminu Kano strip • Commercial & Social district
-              </div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#00d67d', fontWeight: 700, fontSize: '0.8rem' }}>READY</span>
+              <span className="naija-badge">Active Prototype</span>
             </div>
           </div>
 
-          {/* Locked / Planned expansions */}
-          <div
-            style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              opacity: 0.55,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <div>
-              <span style={{ fontWeight: 600, color: '#fff', fontSize: '0.88rem' }}>
-                Victoria Island, Lagos
-              </span>
-              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-                Phase 2 Expansion • Financial & Coastal district
-              </div>
-            </div>
-            <span style={{ fontSize: '0.72rem', color: '#f5a623' }}>Expansion Roadmap</span>
-          </div>
-
-          <div
-            style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              opacity: 0.55,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <div>
-              <span style={{ fontWeight: 600, color: '#fff', fontSize: '0.88rem' }}>
-                Old GRA, Port Harcourt & Kano City
-              </span>
-              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-                Future Regional Expansion Districts
-              </div>
-            </div>
-            <span style={{ fontSize: '0.72rem', color: '#f5a623' }}>Expansion Roadmap</span>
+          <div style={{ padding: '10px 14px', fontSize: '0.74rem', color: '#cbd5e1' }}>
+            Realistic commercial and social district with authentic striped kerbs, plazas, Mama Chidi provisions, and modern vehicles.
           </div>
         </div>
 
-        {/* Connection Status & Progress */}
+        {/* Locked Expansion Districts */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <div
+            style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: '8px',
+              padding: '10px',
+              opacity: 0.55,
+            }}
+          >
+            <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.8rem' }}>Victoria Island, Lagos</div>
+            <div style={{ fontSize: '0.68rem', color: '#f5a623' }}>Expansion Phase 2</div>
+          </div>
+
+          <div
+            style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: '8px',
+              padding: '10px',
+              opacity: 0.55,
+            }}
+          >
+            <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.8rem' }}>Old GRA, Port Harcourt</div>
+            <div style={{ fontSize: '0.68rem', color: '#f5a623' }}>Expansion Phase 3</div>
+          </div>
+        </div>
+
+        {/* Loading Progress Bar */}
         <div style={{ background: 'rgba(0,0,0,0.35)', padding: '12px', borderRadius: '8px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '6px' }}>
             <span style={{ color: 'var(--color-text-muted)' }}>
-              {isReady ? 'Room instance synced' : 'Initialising district collision mesh...'}
+              {isReady ? 'Wuse 2 simulation room synced' : 'Loading district geometry & collision mesh...'}
             </span>
             <span style={{ color: '#00d67d', fontWeight: 700 }}>{connectionProgress}%</span>
           </div>
@@ -156,7 +148,7 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons: "Enter World" and "Leave World" */}
+        {/* Buttons */}
         <div style={{ display: 'flex', gap: '10px' }}>
           <button
             type="button"

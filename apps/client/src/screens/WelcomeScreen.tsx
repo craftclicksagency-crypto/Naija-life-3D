@@ -44,28 +44,72 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         className="glass-panel"
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: '520px',
           padding: '28px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '20px',
+          gap: '18px',
+          position: 'relative',
+          overflow: 'hidden',
         }}
       >
-        {/* Title & Brand Header */}
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span className="adult-badge">🔞 18+ Adults Only</span>
-            <span className="naija-badge">Browser WebGL</span>
+        {/* Realistic Wuse 2 Street Visual Backdrop Header */}
+        <div
+          style={{
+            height: '140px',
+            margin: '-28px -28px 4px -28px',
+            position: 'relative',
+            overflow: 'hidden',
+            borderBottom: '2px solid rgba(0, 214, 125, 0.4)',
+          }}
+        >
+          <img
+            src="/references/ref_wuse2_street.jpg"
+            alt="Wuse 2 Abuja Reference"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: 'brightness(0.65)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              background: 'linear-gradient(to bottom, rgba(8,11,15,0.2) 0%, rgba(8,11,15,0.95) 100%)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'flex-end',
+              padding: '16px 24px',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '4px' }}>
+              <span className="adult-badge">🔞 18+ Adults Only</span>
+              <span className="naija-badge">Abuja FCT</span>
+            </div>
+            <h1
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.85rem',
+                fontWeight: 800,
+                color: '#fff',
+                letterSpacing: '-0.02em',
+                lineHeight: 1.1,
+              }}
+            >
+              Naija Life <span style={{ color: 'var(--color-naija-green-bright)' }}>3D</span>
+            </h1>
+            <p style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
+              Adults-Only Nigerian Multiplayer Society Simulator
+            </p>
           </div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#fff', letterSpacing: '-0.03em' }}>
-            Naija Life <span style={{ color: 'var(--color-naija-green-bright)' }}>3D</span>
-          </h1>
-          <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-            Nigerian Multiplayer Society Simulator • Abuja Prototype
-          </p>
         </div>
 
-        {/* Demo Prototype Notice */}
+        {/* Prototype Local Notice */}
         <div
           style={{
             background: 'rgba(245, 166, 35, 0.1)',
@@ -77,10 +121,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             textAlign: 'center',
           }}
         >
-          ⚙️ <b>DEMO PROTOTYPE</b>: Client interface prototype running in browser. Authentication is local until Developer 2 connects backend.
+          ⚙️ <b>REALISTIC PROTOTYPE</b>: Browser WebGL client based on authentic Wuse 2 street & character reference photos.
         </div>
 
-        {/* Tabs */}
+        {/* Auth Tabs */}
         <div
           style={{
             display: 'grid',
@@ -95,7 +139,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             type="button"
             onClick={() => { setTab('signin'); setErrorMsg(''); }}
             style={{
-              padding: '6px',
+              padding: '7px',
               borderRadius: '6px',
               border: 'none',
               background: tab === 'signin' ? 'var(--color-naija-green)' : 'transparent',
@@ -111,7 +155,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             type="button"
             onClick={() => { setTab('register'); setErrorMsg(''); }}
             style={{
-              padding: '6px',
+              padding: '7px',
               borderRadius: '6px',
               border: 'none',
               background: tab === 'register' ? 'var(--color-naija-green)' : 'transparent',
@@ -127,7 +171,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             type="button"
             onClick={() => { setTab('recover'); setErrorMsg(''); }}
             style={{
-              padding: '6px',
+              padding: '7px',
               borderRadius: '6px',
               border: 'none',
               background: tab === 'recover' ? 'var(--color-naija-green)' : 'transparent',
@@ -141,7 +185,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </button>
         </div>
 
-        {/* Error notification */}
         {errorMsg && (
           <div style={{ color: 'var(--color-danger)', fontSize: '0.76rem', textAlign: 'center' }}>
             ⚠️ {errorMsg}
@@ -149,7 +192,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {tab !== 'recover' && (
             <div>
               <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
@@ -215,7 +258,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           )}
 
           {/* Age Gate Requirement */}
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '0.76rem', color: 'var(--color-text-main)' }}>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--color-text-main)' }}>
             <input
               type="checkbox"
               checked={isAdultConfirmed}
@@ -223,17 +266,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               style={{ marginTop: '2px', accentColor: 'var(--color-naija-green-bright)' }}
             />
             <span>
-              I confirm that I am <b>18 years of age or older</b>, and agree to the Adults-Only Nigerian Society platform rules.
+              I certify that I am <b>18 years of age or older</b>, and agree to the Adults-Only Nigerian Society guidelines.
             </span>
           </label>
 
-          <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', marginTop: '6px' }}>
+          <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', marginTop: '4px' }}>
             {tab === 'signin' ? 'Sign In & Enter Abuja' : tab === 'register' ? 'Continue to Character Creation →' : 'Send Recovery Link'}
           </button>
         </form>
 
-        {/* Quick Demo Bypass */}
-        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '14px', textAlign: 'center' }}>
+        {/* Fast Track Prototype Bypass */}
+        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '12px', textAlign: 'center' }}>
           <button
             type="button"
             className="btn-secondary"

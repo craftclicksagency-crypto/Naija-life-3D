@@ -5,9 +5,10 @@ import { inputManager } from '../input/InputManager';
 
 interface ThirdPersonCameraProps {
   targetPosition: THREE.Vector3;
+  resetSignal?: number;
 }
 
-export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosition }) => {
+export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal }) => {
   const { camera } = useThree();
 
   // Spherical camera coordinates
@@ -17,10 +18,19 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
     pitch: 0.28, // Radians (~16 degrees elevation)
   });
 
+  const lastResetRef = useRef(resetSignal);
   const smoothedLookTarget = useRef(new THREE.Vector3(0, 1.3, 0));
   const desiredCamPos = useRef(new THREE.Vector3());
 
   useFrame((_, delta) => {
+    // 0. Reset camera orientation if reset triggered
+    if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetRef.current)) {
+      sphericalRef.current.yaw = 0;
+      sphericalRef.current.pitch = 0.28;
+      sphericalRef.current.distance = 4.8;
+      lastResetRef.current = resetSignal;
+    }
+
     // 1. Ingest input deltas
     const { yawDelta, pitchDelta, zoomDelta } = inputManager.consumeCameraDelta();
 

@@ -52,21 +52,18 @@ export const PlayerCardModal: React.FC<PlayerCardModalProps> = ({
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
+          <img
+            src="/references/ref_character_female.jpg"
+            alt={targetPlayerName}
             style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '50%',
-              background: '#008751',
+              width: '52px',
+              height: '68px',
+              borderRadius: '8px',
+              objectFit: 'cover',
               border: '2px solid #00d67d',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.4rem',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
             }}
-          >
-            👤
-          </div>
+          />
           <div>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{targetPlayerName}</h3>
             <span style={{ fontSize: '0.72rem', color: '#00d67d' }}>Wuse 2 Merchant / Citizen</span>

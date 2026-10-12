@@ -8,6 +8,7 @@ interface DevNavToolbarProps {
   onOpenPhoneApp: (appId: string) => void;
   onOpenPlayerCard: () => void;
   onOpenAdmin: () => void;
+  onOpenReferences?: () => void;
 }
 
 export const DevNavToolbar: React.FC<DevNavToolbarProps> = ({
@@ -16,6 +17,7 @@ export const DevNavToolbar: React.FC<DevNavToolbarProps> = ({
   onOpenPhoneApp,
   onOpenPlayerCard,
   onOpenAdmin,
+  onOpenReferences,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -104,6 +106,48 @@ export const DevNavToolbar: React.FC<DevNavToolbarProps> = ({
               }}
             >
               🛡️ Admin
+            </button>
+
+            {onOpenReferences && (
+              <button
+                className="dev-nav-btn"
+                onClick={onOpenReferences}
+                style={{ color: '#00d67d' }}
+              >
+                📸 Photo References
+              </button>
+            )}
+
+            <button
+              className="dev-nav-btn"
+              onClick={async () => {
+                if ((window as any).__exportCityGlb) {
+                  try {
+                    const res = await (window as any).__exportCityGlb();
+                    if (res && res.success) {
+                      if (res.downloadUrl) {
+                        const link = document.createElement('a');
+                        link.href = res.downloadUrl;
+                        link.download = 'wuse_2_city.glb';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                      }
+                      alert(`City exported to GLB successfully! Saved to project root & public/models/wuse_2_city.glb (${(res.size / 1024 / 1024).toFixed(2)} MB)`);
+                    } else {
+                      alert('Export failed: ' + (res?.error || 'Unknown error'));
+                    }
+                  } catch (e: any) {
+                    alert('Error exporting city: ' + (e?.message || e));
+                  }
+                } else {
+                  alert('Please switch to 3D World first to initialize the city scene.');
+                }
+              }}
+              style={{ color: '#38bdf8', fontWeight: 600 }}
+              title="Download full 3D Wuse Streetscape as standalone .GLB file"
+            >
+              💾 Export City (.GLB)
             </button>
           </>
         )}

@@ -9,7 +9,34 @@ export interface Vector3D {
   z: number;
 }
 
-export type AnimationState = 'idle' | 'walk' | 'run' | 'action';
+export type AnimationState =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'turn'
+  | 'wave'
+  | 'sit_down'
+  | 'seated_idle'
+  | 'stand_up'
+  | 'action';
+
+export type ActionIdentifier = 'wave' | 'sit' | 'stand' | 'interact';
+
+export interface CharacterActionState {
+  currentAction: ActionIdentifier | null;
+  isSeated: boolean;
+  seatId?: string;
+  actionProgress: number;
+  timestamp: number;
+}
+
+export interface SeatAnchor {
+  id: string;
+  position: Vector3D;
+  rotationY: number;
+  label: string;
+  isOccupied?: boolean;
+}
 
 export interface MovementInput {
   /** Normalised horizontal movement vector (-1 to 1) */
@@ -20,6 +47,8 @@ export interface MovementInput {
   isRunning: boolean;
   /** Contextual action button pressed */
   actionRequested?: boolean;
+  /** Explicit action gesture requested (e.g. 'wave', 'sit', 'stand') */
+  requestedAction?: ActionIdentifier;
   /** Incremental client sequence number for input reconciliation */
   sequence: number;
   /** Client-side timestamp in milliseconds */
@@ -33,6 +62,8 @@ export interface PlayerTransform {
   velocity: Vector3D;
   isGrounded: boolean;
   animation: AnimationState;
+  /** Optional seated or action state for replication */
+  actionState?: CharacterActionState;
 }
 
 export interface CameraState {
@@ -40,3 +71,4 @@ export interface CameraState {
   pitch: number;
   distance: number;
 }
+

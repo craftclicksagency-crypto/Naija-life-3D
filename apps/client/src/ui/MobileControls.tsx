@@ -152,6 +152,14 @@ export const MobileControls: React.FC = () => {
     };
   }, []);
 
+  const [isGesturesOpen, setIsGesturesOpen] = useState(false);
+
+  // Trigger quick gesture
+  const triggerGesture = (action: 'wave' | 'sit' | 'stand') => {
+    inputManager.triggerAction(action);
+    setIsGesturesOpen(false);
+  };
+
   return (
     <div className="mobile-controls-overlay">
       {/* A. Right side camera touch zone */}
@@ -220,8 +228,83 @@ export const MobileControls: React.FC = () => {
         </div>
       </div>
 
-      {/* C. Right side Action Buttons (Run toggle & Context action) */}
-      <div className="mobile-actions-zone">
+      {/* C. Right side Action Buttons (Run toggle, Gestures, & Context Action) */}
+      <div className="mobile-actions-zone" style={{ position: 'relative' }}>
+        {/* Expanded Gestures Popup Menu */}
+        {isGesturesOpen && (
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '100%',
+              right: '0',
+              marginBottom: '12px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              background: 'rgba(15, 23, 42, 0.92)',
+              border: '1px solid rgba(0, 214, 125, 0.4)',
+              borderRadius: '12px',
+              padding: '8px',
+              backdropFilter: 'blur(12px)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
+              zIndex: 30,
+              minWidth: '120px',
+            }}
+          >
+            <button
+              onClick={() => triggerGesture('wave')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: 'none',
+                borderRadius: '8px',
+                color: '#ffffff',
+                padding: '8px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <span>👋</span>
+              <span>Wave / Greet</span>
+            </button>
+            <button
+              onClick={() => triggerGesture('sit')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: 'none',
+                borderRadius: '8px',
+                color: '#ffffff',
+                padding: '8px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <span>🪑</span>
+              <span>Sit / Stand</span>
+            </button>
+          </div>
+        )}
+
+        {/* Gestures Drawer Toggle Button */}
+        <button
+          className={`action-circle-btn ${isGesturesOpen ? 'active' : ''}`}
+          onClick={() => setIsGesturesOpen(!isGesturesOpen)}
+          title="Open character gestures menu"
+          style={{ width: '52px', height: '52px' }}
+        >
+          <span style={{ fontSize: '18px' }}>🎭</span>
+          <span style={{ fontSize: '9px', marginTop: '2px' }}>EMOTE</span>
+        </button>
+
         {/* Sprint Toggle */}
         <button
           className={`action-circle-btn ${isRunning ? 'active' : ''}`}
@@ -249,3 +332,4 @@ export const MobileControls: React.FC = () => {
     </div>
   );
 };
+

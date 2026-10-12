@@ -6,7 +6,7 @@ import { PlayerTransform, CharacterProfile, WalletTransaction } from '@naija-lif
 import { inputManager } from './engine/input/InputManager';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
-import { DevelopmentTestScene } from './world/DevelopmentTestScene';
+import { WuseStreetScene } from './world/WuseStreetScene';
 
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { CharacterCreationScreen } from './screens/CharacterCreationScreen';
@@ -22,8 +22,9 @@ import { SettingsModal } from './ui/SettingsModal';
 import { PerfStats } from './ui/PerfStats';
 import { MobileControls } from './ui/MobileControls';
 import { LoadingOverlay } from './ui/LoadingOverlay';
-import { ErrorBoundary } from './ui/ErrorBoundary';
 import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
+import { ReferencesModal } from './ui/ReferencesModal';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { GraphicsSettings, DevMetrics } from './types';
 
 /**
@@ -64,12 +65,14 @@ export const App: React.FC = () => {
     accountId: 'acc_demo_01',
     displayName: 'Chidi Okonkwo',
     appearance: {
+      gender: 'male',
       skinTone: '#4d2f1f',
-      clothingColorTop: '#0a4d3c',
-      clothingColorBottom: '#1b2838',
-      headwear: 'Traditional Fila',
+      clothingColorTop: '#cbb592', // Beige overshirt
+      clothingColorBottom: '#26292f', // Charcoal
+      headwear: 'Fade Haircut & Trimmed Beard',
       height: 1.8,
     },
+
     isNpc: false,
     roleTitle: 'Wuse 2 Resident',
   });
@@ -99,8 +102,10 @@ export const App: React.FC = () => {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(true);
+  const [isReferencesOpen, setIsReferencesOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
+  const [devMode, setDevMode] = useState(false);
 
   // Graphics Settings
   const [settings, setSettings] = useState<GraphicsSettings>({
@@ -131,6 +136,29 @@ export const App: React.FC = () => {
     isGrounded: true,
   });
 
+  // Toggle Dev Mode with backtick / tilde key (Disabled in production)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === '`' || e.key === '~') {
+        const activeEl = document.activeElement;
+        const tag = activeEl?.tagName?.toLowerCase();
+        if (
+          tag === 'input' ||
+          tag === 'textarea' ||
+          (activeEl as HTMLElement)?.isContentEditable ||
+          e.isComposing
+        ) {
+          return;
+        }
+        setDevMode((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // Initialize Input Manager
   useEffect(() => {
     inputManager.init();
@@ -151,7 +179,8 @@ export const App: React.FC = () => {
     isPlayerCardOpen ||
     isAdminOpen ||
     isSettingsOpen ||
-    isHelpOpen;
+    isHelpOpen ||
+    isReferencesOpen;
 
   useEffect(() => {
     if (isMenuOpen) {
@@ -245,14 +274,17 @@ export const App: React.FC = () => {
         {/* Loading Overlay */}
         <LoadingOverlay isLoading={isLoading} />
 
-        {/* Persistent Dev Navigation Bar for UI Preview Mode */}
-        <DevNavToolbar
-          currentScreen={activeScreen}
-          onSelectScreen={setActiveScreen}
-          onOpenPhoneApp={handleOpenPhoneWithApp}
-          onOpenPlayerCard={() => setIsPlayerCardOpen(true)}
-          onOpenAdmin={() => setIsAdminOpen(true)}
-        />
+        {/* Persistent Dev Navigation Bar for UI Preview Mode (Disabled in production) */}
+        {import.meta.env.DEV && devMode && (
+          <DevNavToolbar
+            currentScreen={activeScreen}
+            onSelectScreen={setActiveScreen}
+            onOpenPhoneApp={handleOpenPhoneWithApp}
+            onOpenPlayerCard={() => setIsPlayerCardOpen(true)}
+            onOpenAdmin={() => setIsAdminOpen(true)}
+            onOpenReferences={() => setIsReferencesOpen(true)}
+          />
+        )}
 
         {/* 3D WebGL Canvas (Active when in 'world' or under menu overlays) */}
         <div className="webgl-container">
@@ -269,34 +301,17 @@ export const App: React.FC = () => {
               near: 0.1,
               far: 200,
             }}
+            onCreated={({ scene, gl }) => {
+              // Ensure WebGL clears to sky blue, not black
+              gl.setClearColor('#2a72c4', 1);
+              scene.background = null; // let sky dome handle the background
+            }}
           >
-            {/* Environment Lighting */}
-            <ambientLight intensity={0.45} />
-            <hemisphereLight
-              color="#d2e6fc"
-              groundColor="#4a5d4e"
-              intensity={0.65}
+            {/* Modular Wuse 2 Walkable District Streetscape */}
+            <WuseStreetScene
+              shadows={settings.shadows}
+              shadowMapSize={settings.shadowMapSize}
             />
-
-            {/* Sunlight: Warm Nigerian afternoon sun */}
-            <directionalLight
-              position={[16, 28, 18]}
-              intensity={1.25}
-              color="#fff6e8"
-              castShadow={settings.shadows}
-              shadow-mapSize-width={settings.shadowMapSize}
-              shadow-mapSize-height={settings.shadowMapSize}
-              shadow-camera-near={0.5}
-              shadow-camera-far={70}
-              shadow-camera-left={-25}
-              shadow-camera-right={25}
-              shadow-camera-top={25}
-              shadow-camera-bottom={-25}
-              shadow-bias={-0.0005}
-            />
-
-            {/* Development Test Scene */}
-            <DevelopmentTestScene />
 
             {/* Local Player Character & Controller (halting input when menus are open) */}
             <LocalPlayer
@@ -304,10 +319,15 @@ export const App: React.FC = () => {
               resetSignal={resetCounter}
               isPaused={isMenuOpen}
               displayName={profile.displayName}
+              gender={profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male')}
+              shirtColor={profile.appearance.clothingColorTop}
+              skinTone={profile.appearance.skinTone}
+              assetId={profile.appearance.assetId as any}
+
             />
 
             {/* Third Person Orbit Camera */}
-            <ThirdPersonCamera targetPosition={targetVector} />
+            <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} />
 
             {/* Performance Sampling Monitor */}
             <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
@@ -355,6 +375,7 @@ export const App: React.FC = () => {
                 citizenName={profile.displayName}
                 walletBalance={walletBalance}
                 playerTransform={playerTransform}
+                devMode={devMode}
                 onTogglePhone={() => {
                   setPhoneInitialApp(null);
                   setIsPhoneOpen((prev) => !prev);
@@ -367,6 +388,7 @@ export const App: React.FC = () => {
                 onToggleHelp={() => setIsHelpOpen((prev) => !prev)}
                 onResetPosition={handleResetPosition}
                 onLeaveWorld={handleLeaveWorld}
+                onToggleDevMode={() => setDevMode((prev) => !prev)}
                 isPhoneOpen={isPhoneOpen}
                 isChatOpen={isChatOpen}
                 isStatsOpen={isStatsOpen}
@@ -392,11 +414,13 @@ export const App: React.FC = () => {
                 onUpdateSettings={setSettings}
               />
 
-              {/* Development Metrics Display */}
-              <PerfStats
-                isOpen={isStatsOpen}
-                metrics={metrics}
-              />
+              {/* Development Metrics Display — shown only in dev mode */}
+              {import.meta.env.DEV && devMode && (
+                <PerfStats
+                  isOpen={isStatsOpen}
+                  metrics={metrics}
+                />
+              )}
             </div>
 
             {/* In-Game Smartphone */}
@@ -429,6 +453,12 @@ export const App: React.FC = () => {
             />
           </>
         )}
+
+        {/* Realistic Visual References Modal */}
+        <ReferencesModal
+          isOpen={isReferencesOpen}
+          onClose={() => setIsReferencesOpen(false)}
+        />
       </div>
     </ErrorBoundary>
   );

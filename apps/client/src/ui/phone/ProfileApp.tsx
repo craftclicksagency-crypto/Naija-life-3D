@@ -27,21 +27,18 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
+          <img
+            src={profile.roleTitle?.includes('Female') ? '/references/ref_character_female.jpg' : '/references/ref_character_male.jpg'}
+            alt="Citizen Portrait"
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '50%',
-              background: '#008751',
+              width: '56px',
+              height: '72px',
+              borderRadius: '8px',
+              objectFit: 'cover',
               border: '2px solid #00d67d',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.4rem',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
             }}
-          >
-            👤
-          </div>
+          />
           <div>
             <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{profile.displayName}</div>
             <div style={{ fontSize: '0.72rem', color: '#00d67d' }}>{profile.roleTitle || 'Wuse 2 Resident'}</div>

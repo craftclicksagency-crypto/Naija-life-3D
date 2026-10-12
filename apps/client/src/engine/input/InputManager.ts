@@ -1,4 +1,4 @@
-import { MovementInput } from '@naija-life/shared';
+import { MovementInput, ActionIdentifier } from '@naija-life/shared';
 
 export class InputManager {
   // Keyboard state
@@ -19,7 +19,9 @@ export class InputManager {
   // Modifiers
   public isRunToggled = false;
   public isActionPressed = false;
+  public requestedAction?: ActionIdentifier;
   public resetRequested = false;
+
 
   private sequence = 0;
   private listenersAttached = false;
@@ -63,7 +65,16 @@ export class InputManager {
     }
   };
 
+  private isTypingTarget(target: EventTarget | null): boolean {
+    if (!target) return false;
+    const el = target as HTMLElement;
+    const tagName = el.tagName?.toLowerCase();
+    return tagName === 'input' || tagName === 'textarea' || el.isContentEditable;
+  }
+
   private handleKeyDown = (e: KeyboardEvent) => {
+    if (this.isTypingTarget(e.target)) return;
+
     const key = e.key.toLowerCase();
     this.keys[key] = true;
 
@@ -77,6 +88,8 @@ export class InputManager {
   };
 
   private handleKeyUp = (e: KeyboardEvent) => {
+    if (this.isTypingTarget(e.target)) return;
+
     const key = e.key.toLowerCase();
     this.keys[key] = false;
 
@@ -103,6 +116,11 @@ export class InputManager {
     this.cameraMouseDelta = { x: 0, y: 0 };
     this.isMouseDown = false;
     this.isActionPressed = false;
+    this.requestedAction = undefined;
+  }
+
+  public triggerAction(action: ActionIdentifier) {
+    this.requestedAction = action;
   }
 
   private handleMouseDown = (e: MouseEvent) => {
@@ -161,6 +179,10 @@ export class InputManager {
     const isShiftDown = !!(this.keys['shift']);
     const isRunning = isShiftDown || this.isRunToggled;
 
+    // 4. One-shot action capture
+    const action = this.requestedAction;
+    this.requestedAction = undefined;
+
     this.sequence++;
 
     return {
@@ -168,6 +190,7 @@ export class InputManager {
       moveZ,
       isRunning,
       actionRequested: this.isActionPressed,
+      requestedAction: action,
       sequence: this.sequence,
       timestamp: performance.now(),
     };
