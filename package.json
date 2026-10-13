@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "npm --workspace=apps/client run dev",
+    "dev:lan": "npm --workspace=apps/client run dev:lan",
     "build": "npm --workspace=packages/shared run build && npm --workspace=apps/client run build",
     "lint": "npm --workspace=apps/client run lint",
     "optimize:character": "node tools/asset-pipeline/optimize-character.mjs",

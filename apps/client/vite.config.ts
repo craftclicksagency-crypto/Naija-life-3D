@@ -3,6 +3,19 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 import fs from 'fs';
+import type { IncomingMessage, ServerResponse } from 'http';
+
+/**
+ * Dev-only endpoints that write files are restricted to this machine, so running the
+ * dev server on the LAN (npm run dev:lan) never lets other devices write to disk.
+ */
+function localOnly(req: IncomingMessage, res: ServerResponse): boolean {
+  const a = req.socket.remoteAddress ?? '';
+  if (a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1') return true;
+  res.statusCode = 403;
+  res.end('Forbidden: dev write endpoints are local-only');
+  return false;
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,6 +25,7 @@ export default defineConfig({
       name: 'save-glb-plugin',
       configureServer(server) {
         server.middlewares.use('/api/save-glb', (req, res) => {
+          if (!localOnly(req, res)) return;
           if (req.method === 'POST') {
             const chunks: any[] = [];
             req.on('data', (chunk) => chunks.push(chunk));
@@ -55,6 +69,7 @@ export default defineConfig({
           fs.createReadStream(file).pipe(res);
         });
         server.middlewares.use('/api/save-image', (req, res) => {
+          if (!localOnly(req, res)) return;
           if (req.method !== 'POST') {
             res.statusCode = 405;
             res.end('Method Not Allowed');
@@ -80,6 +95,7 @@ export default defineConfig({
       name: 'save-recording-plugin',
       configureServer(server) {
         server.middlewares.use('/api/save-recording', (req, res) => {
+          if (!localOnly(req, res)) return;
           if (req.method !== 'POST') {
             res.statusCode = 405;
             res.end('Method Not Allowed');
@@ -108,6 +124,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true,
+    // Local only by default. For phone testing on the same Wi-Fi use `npm run dev:lan`
+    // (binds the LAN interfaces; never port-forward this server to the internet).
+    host: 'localhost',
+    strictPort: true,
   },
 });
