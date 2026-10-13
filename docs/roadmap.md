@@ -17,7 +17,7 @@ Status words used here:
 | Delivery job, wallet, Bag | Working (local demo) | Local, not server-secured. `docs/backend-economy-interfaces.md` |
 | Enterable shop: Mama Chidi's, basket and checkout at the counter | Working (local demo) | Reusable building and interaction code in `world/buildings` and `gameplay/interactions.ts`. |
 
-| Enterable restaurant: Iya Bisi's Kitchen (takeaway, dine-in at an assigned table, eat from Bag or table) | Implemented, verification partial (local demo) | Seated dining and eating gestures are **pending**: the character has no sit/eat clips (only a walk cycle). Food is eaten standing, with UI feedback. Paid orders aren't refundable in the demo; uneaten dine-in food is packed into the Bag when you leave. |
+| Enterable restaurant: Iya Bisi's Kitchen (takeaway, dine-in at an assigned table, eat from Bag or table) | Working (local demo); mobile in-world checks pending | Seated dining and eating gestures are **pending**: the character has no sit/eat clips (only a walk cycle). Food is eaten standing, with UI feedback. Paid orders aren't refundable in the demo; uneaten dine-in food is packed into the Bag when you leave. |
 
 ## Current milestone: character creation and clothing
 

@@ -1,4 +1,4 @@
-# Backend interfaces: delivery job, shop and wallet
+# Backend interfaces: delivery job, shop, restaurant and wallet
 
 In this demo the delivery job, shop and wallet run **locally on the player's device**.
 The store is `apps/client/src/gameplay/demoEconomy.ts` and the shared types are in
@@ -48,6 +48,12 @@ available ──accept──▶ accepted ──collect (near pickup)──▶ co
 | `GET /v1/shops/{shopId}/catalogue` | — | `ShopItem[]` (server prices) | — |
 | `POST /v1/shops/{shopId}/checkout` | `{ lines: [{ itemId, quantity }], clientPos? }` | `OrderReceipt` | `empty_basket`, `unknown_item`, `invalid_quantity` (1–10 per line), `insufficient_funds`, `too_far` |
 | `GET /v1/inventory` | — | `InventoryEntry[]` | — |
+| `POST /v1/inventory/{itemId}/consume` | `{}` + `Idempotency-Key` | `{ itemId, left }` | `unknown_item`, `invalid_state` (none left) |
+| `GET /v1/restaurants/{restaurantId}/menu` | — | `ShopItem[]` (server prices) | — |
+| `POST /v1/restaurants/{restaurantId}/orders` | `{ fulfilment: 'takeaway' \| 'dine_in', lines: [{ itemId, quantity }], clientPos? }` + `Idempotency-Key` | `OrderReceipt` (+ `DineInOrder` for dine-in) | `empty_basket`, `unknown_item`, `invalid_quantity`, `too_far`, `invalid_state` (dine-in already active), `insufficient_funds`, `already_paid` |
+| `GET /v1/restaurants/{restaurantId}/dine-in` | — | the player's `DineInOrder` with status `served`, or `null` | — |
+| `POST /v1/restaurants/dine-in/{orderId}/eat` | `{ itemId, clientPos? }` + `Idempotency-Key` | `{ itemId, left, finished }` | `invalid_state`, `too_far` |
+| `POST /v1/restaurants/dine-in/{orderId}/pack` | — + `Idempotency-Key` | `{ packed, inventory }` | `invalid_state` |
 
 Every response uses the shared `ActionResult` error codes, so the UI messages already in
 place keep working.
@@ -84,6 +90,81 @@ basket, then pays at the counter.
 - **Leaving the shop** with unpaid items puts them back (the basket is cleared) and charges
   nothing.
 
+## Restaurant ordering (Iya Bisi's Kitchen)
+
+Players order at the counter inside the restaurant. Client code:
+- rules: `economy.placeRestaurantOrder`, `eatAtTable`, `consumeItem` and `packLeftovers` in
+  `apps/client/src/gameplay/demoEconomy.ts`;
+- UI: `apps/client/src/ui/RestaurantPanels.tsx`;
+- layout and menu: `apps/client/src/world/buildings/restaurant.ts`.
+
+### Authoritative order validation
+
+The server checks these, in this order, before charging anything:
+
+1. **Idempotency key.** If the key was already used, return the original receipt
+   (`already_paid`) and charge nothing.
+2. **Lines.**
+   - At least one line (`empty_basket`).
+   - Every item is on the menu (`unknown_item`).
+   - Every quantity is a whole number from 1 to 10, and the order has at most 20 portions
+     (`invalid_quantity`).
+   - Prices come from the server menu. The client sends only ids and quantities.
+3. **Position.** The player's server-side position is within 1.7 m of the counter (`too_far`).
+4. **One meal at a time.** A dine-in order is refused while another is still `served`
+   (`invalid_state`). Takeaway is always allowed.
+5. **Funds.** The balance covers the total (`insufficient_funds`).
+
+The debit, the receipt and the delivery of the food are written in **one transaction**.
+Takeaway food is added to the inventory. A dine-in order is created with status `served`.
+
+### Idempotent payments
+
+- **Server.** Every order carries an `Idempotency-Key`, unique per player. The server stores
+  key → receipt. A repeat returns the stored receipt and never charges twice. A failed attempt
+  (for example `insufficient_funds`) does not use up the key, so the same order can be retried
+  after adjusting it.
+- **Demo.** A key is generated each time the menu opens, and again on **New order**. Paid keys
+  are kept in `paidOrderKeys`. The Pay button is also guarded against double taps.
+
+### Table assignment
+
+- When a dine-in order is paid, the server assigns a table and returns `tableId` on the receipt.
+- The demo has no other diners, so it rotates through Tables 1 to 3. A real server must pick a
+  table that is free for everyone in the room and hold it until the order is `finished` or
+  `packed`.
+- Only the assigned table shows the "Eat at Table N" prompt, and only that table shows plates.
+
+### Consumption
+
+Each eat or drink request removes **exactly one portion**.
+
+- **At the table:** the player must be within 1.4 m of the table's standing spot. If no portion
+  is left, the request fails with `invalid_state`. When every portion is eaten, the order
+  becomes `finished`.
+- **From the Bag:** it removes one inventory item. With none left, it fails with `invalid_state`.
+- **Repeats:** a repeated request with the same `Idempotency-Key` returns the first result. In
+  the demo, buttons are guarded against double taps and the store refuses when nothing is left.
+
+### Leftovers
+
+- If the player leaves the restaurant while an order is `served`, every uneaten portion moves
+  to the inventory in one step, and the order becomes `packed`. A second pack request fails
+  with `invalid_state`, so food is never duplicated.
+- The server should also pack leftovers when the player disconnects or after a timeout, so a
+  table is never held forever.
+- Re-entering the restaurant shows no plates and no table prompt for a packed order.
+
+### Cancellation and refunds
+
+- **Before payment:** closing the menu or going back cancels the order. Nothing is charged and
+  nothing is stored.
+- **After payment:** no cancellations or refunds. The kitchen starts cooking straight away. The
+  review screen says so above the Pay button, before the player pays.
+- Uneaten dine-in food is not refunded; it is packed into the Bag.
+- Any future refund (for example by support) must be a separate ledger entry that references
+  the original transaction. It must never be an edit to the original.
+
 ## Enterable buildings and interactions (client foundation)
 
 These are client-side only and need no backend. They are listed here so later buildings
@@ -99,7 +180,10 @@ These are client-side only and need no backend. They are listed here so later bu
 - `apps/client/src/gameplay/interactions.ts` is a registry of proximity interactions (position,
   radius, priority, label, action). The HUD shows the closest available one, with E/F keys
   on desktop and a touch button on mobile.
-- Only Mama Chidi's shop is enterable. Every other building is still solid.
+- Buildings can stand on either side of the street (`side: 'left' | 'right'`). Commercial blocks
+  can leave a ground-floor slot open for an enterable unit (`groundCutout`).
+- Enterable: Mama Chidi's shop (left side) and Iya Bisi's Kitchen (right side, in the s = 24
+  block). Every other building is still solid.
 
 ## What the demo does today (for testers)
 

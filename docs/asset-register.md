@@ -48,6 +48,14 @@ These are catalogue only; no garment assets exist yet.
 | `f_kaftan_gown` | Female | **MISSING** |
 | `u_tracksuit_green_m` / `u_tracksuit_green_f` | Male / Female (one asset each) | **MISSING** |
 
+## Animation clips needed for everyday activities
+
+| Clip | Status | Used for |
+|---|---|---|
+| Sit down / seated idle / stand up | **MISSING** | Seated dining (pending); benches |
+| Eat / drink gesture | **MISSING** | Eating at a table or from the Bag (pending; the UI gives text feedback instead) |
+| Idle, run | **MISSING** (substitutes in use) | See `docs/character-9ja-clip-audit.md` |
+
 ## Services
 
 | Service | Status | Notes |
@@ -61,6 +69,7 @@ These are catalogue only; no garment assets exist yet.
 |---|---|---|---|
 | Wuse 2 Street Life scene | IN USE | Procedural geometry in `apps/client/src/world/streetlife` | Project-made. `docs/street-life-reconstruction.md` |
 | Mama Chidi's shop (exterior and interior) | IN USE | Procedural geometry in `apps/client/src/world/buildings` | Project-made. Interior loads only near the shop. |
+| Iya Bisi's Kitchen (shopfront and interior) | IN USE | Procedural geometry in `apps/client/src/world/buildings/RestaurantBuilding.tsx` | Project-made. Counter, kitchen hatch, menu board, cooler, 3 tables, food plates. Interior loads only nearby. |
 | City export | DEV | `apps/client/public/models/wuse_2_city.glb` | Output of the dev "export city" tool. Not loaded by the game. |
 | Reference photos | IN USE (reference only) | `apps/client/public/references/*.jpg` | Visual references supplied by the user. Not game assets. |
 
