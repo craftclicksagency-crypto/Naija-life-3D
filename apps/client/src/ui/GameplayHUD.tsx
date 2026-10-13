@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { tapProps } from './touchTap';
 import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { Interactable, OpenPanel, nearbyInteractables } from '../gameplay/interactions';
 import { worldToStreet } from '../world/streetlife/layout';
@@ -104,7 +105,7 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
       {list.length > 0 && (
         <div className="interact-dock ui-interactive">
           {list.map((i, idx) => (
-            <button key={i.id} type="button" className={`interact-btn ${idx > 0 ? 'secondary' : ''}`} onClick={() => run(i)}>
+            <button key={i.id} type="button" data-testid={`interact-${i.id}`} className={`interact-btn ${idx > 0 ? 'secondary' : ''}`} {...tapProps(() => run(i))}>
               <kbd className="desktop-only">{KEYS[idx]}</kbd> {i.icon} {i.label(econ)}
             </button>
           ))}

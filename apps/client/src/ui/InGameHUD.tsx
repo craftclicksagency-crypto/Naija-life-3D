@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { tapProps } from './touchTap';
 import { PlayerTransform } from '@naija-life/shared';
 import { Minimap, locationName } from './Minimap';
 import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world/streetlife/testRoute';
@@ -59,13 +60,13 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-          <button type="button" className="btn-icon hud-btn" onClick={onTogglePhone} aria-pressed={isPhoneOpen} title="Phone" aria-label="Phone">
+          <button type="button" className="btn-icon hud-btn" {...tapProps(onTogglePhone)} aria-pressed={isPhoneOpen} title="Phone" aria-label="Phone">
             📱
           </button>
-          <button type="button" className="btn-icon hud-btn" onClick={onToggleChat} aria-pressed={isChatOpen} title="Nearby chat (demo)" aria-label="Chat">
+          <button type="button" className="btn-icon hud-btn" {...tapProps(onToggleChat)} aria-pressed={isChatOpen} title="Nearby chat (demo)" aria-label="Chat">
             💬
           </button>
-          <button type="button" className="btn-icon hud-btn" onClick={onOpenPause} title="Pause menu (Esc)" aria-label="Pause menu">
+          <button type="button" className="btn-icon hud-btn" {...tapProps(onOpenPause)} title="Pause menu (Esc)" aria-label="Pause menu">
             ⏸
           </button>
         </div>

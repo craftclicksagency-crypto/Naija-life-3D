@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { tapProps } from './touchTap';
 import { inputManager } from '../engine/input/InputManager';
 import type { SupportedActions } from '../character/config/characterAssets';
 
@@ -183,6 +184,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
       {/* A. Right side camera touch zone */}
       <div
         className="mobile-camera-zone"
+        data-testid="camera-zone"
         onTouchStart={handleCameraTouchStart}
         onTouchMove={handleCameraTouchMove}
         onTouchEnd={handleCameraTouchEnd}
@@ -194,6 +196,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
       <div
         ref={joystickBaseRef}
         className="mobile-joystick-zone"
+        data-testid="joystick"
         onTouchStart={handleJoystickTouchStart}
         onTouchMove={handleJoystickTouchMove}
         onTouchEnd={handleJoystickTouchEnd}
@@ -276,7 +279,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           >
             {supportedActions.wave && (
             <button
-              onClick={() => triggerGesture('wave')}
+              {...tapProps(() => triggerGesture('wave'))}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -298,7 +301,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
             )}
             {supportedActions.sit && (
             <button
-              onClick={() => triggerGesture('sit')}
+              {...tapProps(() => triggerGesture('sit'))}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -325,7 +328,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         {hasGestures && (
         <button
           className={`action-circle-btn ${isGesturesOpen ? 'active' : ''}`}
-          onClick={() => setIsGesturesOpen(!isGesturesOpen)}
+          {...tapProps(() => setIsGesturesOpen((o) => !o))}
           title="Open character gestures menu"
           style={{ width: '52px', height: '52px' }}
         >
@@ -337,7 +340,10 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         {/* Sprint Toggle */}
         <button
           className={`action-circle-btn ${isRunning ? 'active' : ''}`}
-          onClick={toggleRun}
+          {...tapProps(toggleRun)}
+          data-testid="sprint-toggle"
+          aria-label="Sprint"
+          aria-pressed={isRunning}
           title="Toggle Sprint / Walk"
           style={{ width: '56px', height: '56px' }}
         >

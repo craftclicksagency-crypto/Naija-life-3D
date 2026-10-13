@@ -166,6 +166,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               onClick={() => { setTab('signin'); setErrorMsg(''); }}
               style={{
                 padding: '7px',
+                minHeight: '44px',
                 borderRadius: '6px',
                 border: 'none',
                 background: tab === 'signin' ? 'var(--color-naija-green)' : 'transparent',
@@ -182,6 +183,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               onClick={() => { setTab('register'); setErrorMsg(''); }}
               style={{
                 padding: '7px',
+                minHeight: '44px',
                 borderRadius: '6px',
                 border: 'none',
                 background: tab === 'register' ? 'var(--color-naija-green)' : 'transparent',
@@ -198,6 +200,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               onClick={() => { setTab('recover'); setErrorMsg(''); }}
               style={{
                 padding: '7px',
+                minHeight: '44px',
                 borderRadius: '6px',
                 border: 'none',
                 background: tab === 'recover' ? 'var(--color-naija-green)' : 'transparent',
@@ -296,7 +299,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               </span>
             </label>
 
-            <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', marginTop: '4px' }}>
+            <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', minHeight: '48px', marginTop: '4px' }}>
               {tab === 'signin' ? 'Sign In & Enter Abuja' : tab === 'register' ? 'Continue to Character Creation →' : 'Send Recovery Link'}
             </button>
           </form>
