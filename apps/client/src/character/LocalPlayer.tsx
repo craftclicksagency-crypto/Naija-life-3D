@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PlayerTransform, ActionIdentifier, SeatAnchor } from '@naija-life/shared';
 import { inputManager } from '../engine/input/InputManager';
 import { physicsWorld } from '../engine/physics/collision';
+import { playerEvents } from '../engine/playerEvents';
 import { GltfCharacter } from './GltfCharacter';
 import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
@@ -42,6 +43,13 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
   const velRef = useRef(new THREE.Vector3(0, 0, 0));
   const rotationYRef = useRef(Math.PI);
   const isGroundedRef = useRef(true);
+  // Recovery state
+  if (import.meta.env.DEV) (window as unknown as { __playerPos: THREE.Vector3 }).__playerPos = posRef.current;
+  const lastSafeRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
+  const safeTimerRef = useRef(0);
+  const stuckTimeRef = useRef(0);
+  const stuckOriginRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
+  const stuckNotifiedRef = useRef(false);
 
   // Character-specific locomotion and the actions it has real clips for
   const assetConfig = resolveCharacterAsset(assetId, gender);
@@ -90,6 +98,9 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     // 1. Handle Reset Signal
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetSignalRef.current)) {
       posRef.current.set(spawn.x, spawn.y, spawn.z);
+      lastSafeRef.current.set(spawn.x, spawn.y, spawn.z);
+      if (stuckNotifiedRef.current) playerEvents.emit({ type: 'unstuck' });
+      stuckNotifiedRef.current = false;
       velRef.current.set(0, 0, 0);
       rotationYRef.current = Math.PI;
       isGroundedRef.current = true;
@@ -216,7 +227,45 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       }
 
       // Resolve obstacle collision with wall sliding
-      physicsWorld.resolveObstacleCollision(pos, PLAYER_RADIUS, PLAYER_HEIGHT);
+      const { collided } = physicsWorld.resolveObstacleCollision(pos, PLAYER_RADIUS, PLAYER_HEIGHT);
+
+      // Recovery: restore the last safe position if the state is ever invalid
+      // (non-finite, fell below the walking surface, or escaped the safe bounds).
+      const ground = physicsWorld.getGroundHeight(pos.x, pos.z);
+      const invalid = !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z);
+      const fell = !invalid && pos.y < ground - 1.5;
+      const outside = !invalid && !physicsWorld.isInsideBounds(pos.x, pos.z, 1.0);
+      if (invalid || fell || outside) {
+        pos.copy(lastSafeRef.current);
+        currentVel.set(0, 0, 0);
+        playerEvents.emit({ type: 'recovered', reason: invalid ? 'invalid' : fell ? 'fell' : 'out-of-bounds' });
+      } else if (isGroundedRef.current) {
+        safeTimerRef.current += delta;
+        if (safeTimerRef.current > 0.5 && !collided) {
+          lastSafeRef.current.copy(pos);
+          safeTimerRef.current = 0;
+        }
+      }
+
+      // Stuck hint: pushing into geometry for 2.5 s without getting anywhere.
+      if (hasMoveIntent && collided) {
+        stuckTimeRef.current += delta;
+        if (stuckTimeRef.current > 2.5) {
+          if (pos.distanceTo(stuckOriginRef.current) < 0.3 && !stuckNotifiedRef.current) {
+            playerEvents.emit({ type: 'stuck' });
+            stuckNotifiedRef.current = true;
+          }
+          stuckTimeRef.current = 0;
+          stuckOriginRef.current.copy(pos);
+        }
+      } else {
+        if (stuckNotifiedRef.current && pos.distanceTo(stuckOriginRef.current) > 1.0) {
+          playerEvents.emit({ type: 'unstuck' });
+          stuckNotifiedRef.current = false;
+        }
+        stuckTimeRef.current = 0;
+        if (!stuckNotifiedRef.current) stuckOriginRef.current.copy(pos);
+      }
     }
 
     // 9. Update Animation State Machine

@@ -40,7 +40,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ isLoading }) => 
         Naija Life <span style={{ color: '#00d67d' }}>3D</span>
       </h2>
       <p style={{ fontSize: '0.82rem', color: '#8e9ea9', letterSpacing: '0.04em' }}>
-        INITIALISING WUSE 2 TEST SCENE...
+        LOADING…
       </p>
       <style>{`
         @keyframes spin {

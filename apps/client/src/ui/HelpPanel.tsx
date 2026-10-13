@@ -54,6 +54,7 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
             <li><b>Mouse Scroll:</b> Zoom in / Zoom out</li>
             {actionLabel && <li><b>E or Space:</b> {actionLabel}</li>}
             <li><b>R:</b> Reset player to spawn point</li>
+            <li><b>Esc or P:</b> Pause menu (settings, reset, Leave World)</li>
           </ul>
         </div>
 
@@ -63,14 +64,15 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
           </div>
           <ul style={{ listStyle: 'none', paddingLeft: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <li><b>Left Thumbstick:</b> Move 360°</li>
-            <li><b>Right Half Drag:</b> Orbit camera view</li>
+            <li><b>Right Half Drag:</b> Orbit camera view (works while moving)</li>
+            <li><b>⏸ (top right):</b> Pause menu</li>
             <li><b>Sprint Button:</b> Tap to lock/unlock sprinting</li>
             {actionLabel && <li><b>Action Button:</b> {actionLabel}</li>}
           </ul>
         </div>
 
         <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '8px', fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>
-          <b>Note:</b> This is a prototype movement sandbox for Milestone 1. Characters, buildings and road geometry are test representations.
+          <b>Exploration test:</b> walk anywhere on the sidewalks, road, parking apron and shop arcades. Buildings are not enterable. Start the optional 🧭 test route from the HUD. Wallet, chat, phone and jobs are simulated demo features.
         </div>
       </div>
     </div>

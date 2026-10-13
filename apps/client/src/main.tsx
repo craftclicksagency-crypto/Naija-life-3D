@@ -2,6 +2,9 @@ import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import './index.css';
+import { installViewportTracking } from './engine/viewport';
+
+installViewportTracking();
 
 // Dev tool: ?clipPreview audits the character's embedded animation clips.
 const ClipPreviewScreen = lazy(() => import('./dev/ClipPreviewScreen').then((m) => ({ default: m.ClipPreviewScreen })));

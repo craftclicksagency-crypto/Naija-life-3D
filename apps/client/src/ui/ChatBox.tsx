@@ -18,7 +18,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
     {
       id: 'c1',
       sender: 'System',
-      text: 'Connected to Wuse 2 local development test scene. Spatial chat active.',
+      text: 'Demo chat: messages stay on this device and are not sent to other players.',
       channel: 'system',
       time: '14:40',
     },
@@ -56,15 +56,19 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
     setInputVal('');
   };
 
+  // Opened from the HUD 💬 button; docked top-left so it never covers the joystick.
+  if (!isOpen) return null;
   return (
     <div
       className="glass-panel ui-interactive"
+      role="dialog"
+      aria-label="Nearby chat (demo)"
       style={{
         position: 'absolute',
-        bottom: '80px',
-        left: '16px',
-        width: isOpen ? 'min(360px, calc(100vw - 32px))' : '180px',
-        height: isOpen ? '240px' : '40px',
+        top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)',
+        left: 'calc(var(--safe-left) + 12px)',
+        width: 'min(340px, calc(100vw - 24px))',
+        height: 'min(240px, 45dvh)',
         transition: 'all 0.2s ease-out',
         display: 'flex',
         flexDirection: 'column',
@@ -86,7 +90,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
         }}
       >
         <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#00d67d' }}>
-          💬 Nearby Chat
+          💬 Nearby chat <span style={{ color: '#f5a623', fontWeight: 600 }}>(demo)</span>
         </span>
         <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
           {isOpen ? '▼' : '▲'}

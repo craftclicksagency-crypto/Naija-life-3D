@@ -13,7 +13,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [username, setUsername] = useState('Chidi_Wuse2');
   const [password, setPassword] = useState('••••••••');
   const [email, setEmail] = useState('chidi@naijalife.ng');
-  const [isAdultConfirmed, setIsAdultConfirmed] = useState(true);
+  const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -34,8 +34,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     }
   };
 
-  const handleQuickDemoEnter = () => {
-    onSignInSuccess('Citizen_Prototype');
+  const handlePlayDemo = () => {
+    if (!isAdultConfirmed) {
+      setErrorMsg('Please confirm you are 18 or older to play.');
+      return;
+    }
+    onGoToCharacterCreator();
   };
 
   return (
@@ -109,183 +113,195 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
         </div>
 
-        {/* Prototype Local Notice */}
-        <div
-          style={{
-            background: 'rgba(245, 166, 35, 0.1)',
-            border: '1px solid rgba(245, 166, 35, 0.3)',
-            borderRadius: '8px',
-            padding: '8px 12px',
-            fontSize: '0.74rem',
-            color: '#f5a623',
-            textAlign: 'center',
-          }}
-        >
-          ⚙️ <b>REALISTIC PROTOTYPE</b>: Browser WebGL client based on authentic Wuse 2 street & character reference photos.
-        </div>
-
-        {/* Auth Tabs */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '6px',
-            background: 'rgba(0,0,0,0.3)',
-            padding: '4px',
-            borderRadius: '8px',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => { setTab('signin'); setErrorMsg(''); }}
-            style={{
-              padding: '7px',
-              borderRadius: '6px',
-              border: 'none',
-              background: tab === 'signin' ? 'var(--color-naija-green)' : 'transparent',
-              color: '#fff',
-              fontSize: '0.78rem',
-              fontWeight: tab === 'signin' ? 700 : 500,
-              cursor: 'pointer',
-            }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => { setTab('register'); setErrorMsg(''); }}
-            style={{
-              padding: '7px',
-              borderRadius: '6px',
-              border: 'none',
-              background: tab === 'register' ? 'var(--color-naija-green)' : 'transparent',
-              color: '#fff',
-              fontSize: '0.78rem',
-              fontWeight: tab === 'register' ? 700 : 500,
-              cursor: 'pointer',
-            }}
-          >
-            Register
-          </button>
-          <button
-            type="button"
-            onClick={() => { setTab('recover'); setErrorMsg(''); }}
-            style={{
-              padding: '7px',
-              borderRadius: '6px',
-              border: 'none',
-              background: tab === 'recover' ? 'var(--color-naija-green)' : 'transparent',
-              color: '#fff',
-              fontSize: '0.78rem',
-              fontWeight: tab === 'recover' ? 700 : 500,
-              cursor: 'pointer',
-            }}
-          >
-            Recover
-          </button>
-        </div>
-
-        {errorMsg && (
-          <div style={{ color: 'var(--color-danger)', fontSize: '0.76rem', textAlign: 'center' }}>
-            ⚠️ {errorMsg}
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {tab !== 'recover' && (
-            <div>
-              <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                Citizen Username / Phone
-              </label>
-              <input
-                className="form-input"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. Chidi_Wuse2"
-                required
-              />
-            </div>
-          )}
-
-          {tab === 'register' && (
-            <div>
-              <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                Email Address
-              </label>
-              <input
-                className="form-input"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@domain.ng"
-                required
-              />
-            </div>
-          )}
-
-          {tab === 'recover' && (
-            <div>
-              <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                Account Email
-              </label>
-              <input
-                className="form-input"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Registered email address"
-                required
-              />
-            </div>
-          )}
-
-          {tab !== 'recover' && (
-            <div>
-              <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                Access Password
-              </label>
-              <input
-                className="form-input"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-              />
-            </div>
-          )}
-
-          {/* Age Gate Requirement */}
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--color-text-main)' }}>
+        {/* Play Demo: the primary path for testers */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.8rem', color: '#e2e8f0', minHeight: '44px', cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={isAdultConfirmed}
-              onChange={(e) => setIsAdultConfirmed(e.target.checked)}
-              style={{ marginTop: '2px', accentColor: 'var(--color-naija-green-bright)' }}
+              onChange={(e) => {
+                setIsAdultConfirmed(e.target.checked);
+                setErrorMsg('');
+              }}
+              style={{ width: '22px', height: '22px', accentColor: '#00d67d' }}
             />
-            <span>
-              I certify that I am <b>18 years of age or older</b>, and agree to the Adults-Only Nigerian Society guidelines.
-            </span>
+            I confirm I am 18 or older
           </label>
-
-          <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', marginTop: '4px' }}>
-            {tab === 'signin' ? 'Sign In & Enter Abuja' : tab === 'register' ? 'Continue to Character Creation →' : 'Send Recovery Link'}
-          </button>
-        </form>
-
-        {/* Fast Track Prototype Bypass */}
-        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '12px', textAlign: 'center' }}>
           <button
             type="button"
-            className="btn-secondary"
-            onClick={handleQuickDemoEnter}
-            style={{ width: '100%', fontSize: '0.78rem' }}
+            className="btn-primary"
+            onClick={handlePlayDemo}
+            style={{ width: '100%', minHeight: '56px', fontSize: '1.15rem', fontWeight: 800 }}
           >
-            ⚡ Instant Prototype Access (Skip Auth)
+            ▶ Play Demo
           </button>
+          {errorMsg && (
+            <div role="alert" style={{ fontSize: '0.76rem', color: '#f87171' }}>
+              {errorMsg}
+            </div>
+          )}
+          <p style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textAlign: 'center' }}>
+            Exploration test of one Wuse 2 street. Offline demo: wallet, chat and jobs are simulated and nothing is sent anywhere.
+          </p>
         </div>
+
+        <details className="demo-account">
+          <summary style={{ cursor: 'pointer', fontSize: '0.76rem', color: '#94a3b8', minHeight: '44px', display: 'flex', alignItems: 'center' }}>
+            Demo account options (simulated — no real sign-in)
+          </summary>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
+          {/* Auth Tabs */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '6px',
+              background: 'rgba(0,0,0,0.3)',
+              padding: '4px',
+              borderRadius: '8px',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => { setTab('signin'); setErrorMsg(''); }}
+              style={{
+                padding: '7px',
+                borderRadius: '6px',
+                border: 'none',
+                background: tab === 'signin' ? 'var(--color-naija-green)' : 'transparent',
+                color: '#fff',
+                fontSize: '0.78rem',
+                fontWeight: tab === 'signin' ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => { setTab('register'); setErrorMsg(''); }}
+              style={{
+                padding: '7px',
+                borderRadius: '6px',
+                border: 'none',
+                background: tab === 'register' ? 'var(--color-naija-green)' : 'transparent',
+                color: '#fff',
+                fontSize: '0.78rem',
+                fontWeight: tab === 'register' ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
+              Register
+            </button>
+            <button
+              type="button"
+              onClick={() => { setTab('recover'); setErrorMsg(''); }}
+              style={{
+                padding: '7px',
+                borderRadius: '6px',
+                border: 'none',
+                background: tab === 'recover' ? 'var(--color-naija-green)' : 'transparent',
+                color: '#fff',
+                fontSize: '0.78rem',
+                fontWeight: tab === 'recover' ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
+              Recover
+            </button>
+          </div>
+
+          {errorMsg && (
+            <div style={{ color: 'var(--color-danger)', fontSize: '0.76rem', textAlign: 'center' }}>
+              ⚠️ {errorMsg}
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {tab !== 'recover' && (
+              <div>
+                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
+                  Citizen Username / Phone
+                </label>
+                <input
+                  className="form-input"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="e.g. Chidi_Wuse2"
+                  required
+                />
+              </div>
+            )}
+
+            {tab === 'register' && (
+              <div>
+                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
+                  Email Address
+                </label>
+                <input
+                  className="form-input"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@domain.ng"
+                  required
+                />
+              </div>
+            )}
+
+            {tab === 'recover' && (
+              <div>
+                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
+                  Account Email
+                </label>
+                <input
+                  className="form-input"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Registered email address"
+                  required
+                />
+              </div>
+            )}
+
+            {tab !== 'recover' && (
+              <div>
+                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
+                  Access Password
+                </label>
+                <input
+                  className="form-input"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                />
+              </div>
+            )}
+
+            {/* Age Gate Requirement */}
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--color-text-main)' }}>
+              <input
+                type="checkbox"
+                checked={isAdultConfirmed}
+                onChange={(e) => setIsAdultConfirmed(e.target.checked)}
+                style={{ marginTop: '2px', accentColor: 'var(--color-naija-green-bright)' }}
+              />
+              <span>
+                I certify that I am <b>18 years of age or older</b>, and agree to the Adults-Only Nigerian Society guidelines.
+              </span>
+            </label>
+
+            <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', marginTop: '4px' }}>
+              {tab === 'signin' ? 'Sign In & Enter Abuja' : tab === 'register' ? 'Continue to Character Creation →' : 'Send Recovery Link'}
+            </button>
+          </form>
+          </div>
+        </details>
       </div>
     </div>
   );

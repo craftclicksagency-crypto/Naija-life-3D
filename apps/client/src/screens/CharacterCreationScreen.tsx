@@ -439,7 +439,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 className="btn-primary"
                 style={{ flex: 2, padding: '12px' }}
               >
-                Confirm Citizen & Enter Abuja →
+                Continue to Enter World →
               </button>
             </div>
           </form>

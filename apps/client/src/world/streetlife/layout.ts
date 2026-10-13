@@ -87,7 +87,11 @@ export const HEIGHTS = {
 
 /** Street extents along s. Playable area is a sub-range (see PLAYABLE). */
 export const STREET_RANGE = { start: -40, end: 330 };
-export const PLAYABLE = { sMin: -26, sMax: 40, uMin: -13.5, uMax: 15.0 };
+/**
+ * Explorable area in the street frame: from just short of the street end behind the
+ * camera to the end of the built frontage, fence line to just inside the shop arcades.
+ */
+export const PLAYABLE = { sMin: -36, sMax: 146, uMin: -11.3, uMax: 16.75 };
 
 /** Reference camera, measured from the photo (eye 1.3 m above the left sidewalk). */
 export const REFERENCE_CAMERA = {
@@ -153,9 +157,63 @@ export function streetYaw(s: number): number {
   return Math.atan2(-_t.x, -_t.z);
 }
 
-/** Inverse mapping for the straight playable part (s < 30): world → street frame. */
-export function worldToStreet(x: number, z: number): { s: number; u: number } {
-  return { s: -z, u: x };
+// Sampled centre line for the inverse mapping (world → street frame).
+const SAMPLE_STEP = 0.5;
+const SAMPLE_START = STREET_RANGE.start - 10;
+const SAMPLE_COUNT = Math.ceil((STREET_RANGE.end + 10 - SAMPLE_START) / SAMPLE_STEP) + 1;
+let samples: Float32Array | null = null; // [x, z, tx, tz] per sample
+
+function ensureSamples() {
+  if (samples) return samples;
+  samples = new Float32Array(SAMPLE_COUNT * 4);
+  const p = new THREE.Vector3();
+  const t = new THREE.Vector3();
+  for (let i = 0; i < SAMPLE_COUNT; i++) {
+    const u = tForS(SAMPLE_START + i * SAMPLE_STEP);
+    curve.getPointAt(u, p);
+    curve.getTangentAt(u, t);
+    samples.set([p.x, p.z, t.x, t.z], i * 4);
+  }
+  return samples;
+}
+
+/**
+ * Exact inverse of streetPoint for the whole street (straight and curved parts):
+ * nearest centre-line sample near the initial guess s ≈ -z, refined by projecting
+ * onto the local tangent. Accurate to millimetres for the street's gentle curvature.
+ */
+export function worldToStreet(x: number, z: number, out = { s: 0, u: 0 }): { s: number; u: number } {
+  const S = ensureSamples();
+  const guess = Math.round((-z - SAMPLE_START) / SAMPLE_STEP);
+  const window = Math.round(25 / SAMPLE_STEP);
+  let best = -1;
+  let bestD = Infinity;
+  const lo = Math.max(0, guess - window);
+  const hi = Math.min(SAMPLE_COUNT - 1, guess + window);
+  for (let i = lo; i <= hi; i++) {
+    const dx = x - S[i * 4];
+    const dz = z - S[i * 4 + 1];
+    const d = dx * dx + dz * dz;
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  if (best < 0) {
+    out.s = -z;
+    out.u = x;
+    return out;
+  }
+  const px = S[best * 4];
+  const pz = S[best * 4 + 1];
+  const tx = S[best * 4 + 2];
+  const tz = S[best * 4 + 3];
+  const dx = x - px;
+  const dz = z - pz;
+  // Tangent points ahead; right-hand normal = (-tz, tx)
+  out.s = SAMPLE_START + best * SAMPLE_STEP + (dx * tx + dz * tz);
+  out.u = dx * -tz + dz * tx;
+  return out;
 }
 
 /** Deterministic pseudo-random generator so the street looks the same on every load. */

@@ -1,126 +1,121 @@
-import React from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
+import { streetLayout, subscribeStreetLayout } from '../world/streetlife/physics';
+import { SECTION, streetYaw, worldToStreet } from '../world/streetlife/layout';
+import { currentRouteStep, useTestRoute } from '../world/streetlife/testRoute';
 
 interface MinimapProps {
   playerX: number;
   playerZ: number;
   rotationY: number;
+  size?: number;
 }
 
-export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY }) => {
-  // World bounds are [-32, 32]. Map size 88px.
-  // Transform player coords to minimap coordinates
-  const mapRadius = 40;
-  const scale = mapRadius / 32;
+/**
+ * Street-aligned minimap (ahead = up) drawn from the registered street layout —
+ * the same boxes the collision uses — so it always matches the world.
+ */
+const VIEW = 30; // metres from centre to edge
 
-  const posX = Math.max(-mapRadius, Math.min(mapRadius, playerX * scale));
-  const posZ = Math.max(-mapRadius, Math.min(mapRadius, playerZ * scale));
+const FILL: Record<string, string> = {
+  Residence: '#c9b48f',
+  'Commercial building': '#d7cdb8',
+  "Mama Chidi's shop": '#00b46a',
+  'Compound fence': '#1b1b1b',
+  'Parked car': '#5c6670',
+  Car: '#3c444c',
+};
+
+export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, size = 104 }) => {
+  const layout = useSyncExternalStore(subscribeStreetLayout, () => streetLayout, () => streetLayout);
+  const route = useTestRoute();
+  const target = currentRouteStep(route);
+
+  const { s, u } = worldToStreet(playerX, playerZ);
+  const scale = size / (2 * VIEW);
+  // Map coords: x = u, y = -s (screen up = ahead)
+  const toScreen = (ss: number, uu: number) => [(uu - u) * scale + size / 2, -(ss - s) * scale + size / 2] as const;
+
+  const statics = useMemo(() => {
+    const boxes = (layout?.boxes ?? []).filter((b) => FILL[b.label]);
+    return boxes;
+  }, [layout]);
+
+  // Ground bands across the whole street.
+  const bands: [number, number, string][] = [
+    [SECTION.sidewalkLeftOuter, -5.6, '#a8957a'],
+    [-5.0, SECTION.road[1], '#3d4248'],
+    [SECTION.sidewalkRight[0], SECTION.sidewalkRight[1], '#a8957a'],
+    [SECTION.apron[0], SECTION.commercialFrontU, '#8e877c'],
+  ];
+
+  // Heading relative to the street, clockwise from screen-up.
+  const heading = Math.PI + streetYaw(s) - rotationY;
+
+  let targetEl: React.ReactNode = null;
+  if (target) {
+    const [tx, ty] = toScreen(target.s, target.u);
+    const inside = tx > 6 && tx < size - 6 && ty > 6 && ty < size - 6;
+    if (inside) {
+      targetEl = <circle cx={tx} cy={ty} r={4.5} fill="#00d67d" stroke="#fff" strokeWidth={1.5} />;
+    } else {
+      // Edge pointer toward the off-map target
+      const ang = Math.atan2(ty - size / 2, tx - size / 2);
+      const r = size / 2 - 7;
+      const ex = size / 2 + Math.cos(ang) * r;
+      const ey = size / 2 + Math.sin(ang) * r;
+      targetEl = (
+        <g transform={`translate(${ex},${ey}) rotate(${(ang * 180) / Math.PI + 90})`}>
+          <path d="M0,-6 L5,4 L-5,4 Z" fill="#00d67d" stroke="#fff" strokeWidth={1} />
+        </g>
+      );
+    }
+  }
 
   return (
     <div
+      aria-label="Minimap"
       style={{
-        width: '88px',
-        height: '88px',
+        width: size,
+        height: size,
         borderRadius: '50%',
-        background: 'rgba(9, 13, 18, 0.85)',
-        border: '2px solid rgba(0, 214, 125, 0.5)',
-        backdropFilter: 'blur(8px)',
-        position: 'relative',
         overflow: 'hidden',
+        border: '2px solid rgba(0, 214, 125, 0.55)',
         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.6)',
+        background: '#55604a',
+        flexShrink: 0,
       }}
     >
-      {/* Radar sweep line */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: '50%',
-          width: '1px',
-          height: '100%',
-          background: 'rgba(0, 214, 125, 0.2)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          top: '50%',
-          left: 0,
-          width: '100%',
-          height: '1px',
-          background: 'rgba(0, 214, 125, 0.2)',
-        }}
-      />
-
-      {/* Road strip representation */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '8px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '14px',
-          height: '72px',
-          background: 'rgba(255, 255, 255, 0.08)',
-          borderLeft: '1px dashed rgba(255, 255, 255, 0.2)',
-          borderRight: '1px dashed rgba(255, 255, 255, 0.2)',
-        }}
-      />
-
-      {/* Kiosk blip */}
-      <div
-        style={{
-          position: 'absolute',
-          top: `${44 + 2 * scale}px`,
-          left: `${44 + 5.5 * scale}px`,
-          width: '6px',
-          height: '6px',
-          borderRadius: '50%',
-          background: '#f5a623',
-          boxShadow: '0 0 6px #f5a623',
-        }}
-        title="Mama Chidi Kiosk"
-      />
-
-      {/* Player Blip and Facing Needle */}
-      <div
-        style={{
-          position: 'absolute',
-          top: `${44 + posZ}px`,
-          left: `${44 + posX}px`,
-          transform: `translate(-50%, -50%) rotate(${-rotationY}rad)`,
-          width: '12px',
-          height: '12px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {/* Facing arrowhead */}
-        <div
-          style={{
-            width: 0,
-            height: 0,
-            borderLeft: '4px solid transparent',
-            borderRight: '4px solid transparent',
-            borderBottom: '9px solid #00d67d',
-          }}
-        />
-      </div>
-
-      {/* Compass 'N' */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '2px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          fontSize: '0.58rem',
-          fontWeight: 800,
-          color: '#00d67d',
-        }}
-      >
-        N
-      </div>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        {bands.map(([u0, u1, c]) => {
+          const [x0] = toScreen(s, u0);
+          const [x1] = toScreen(s, u1);
+          return <rect key={c + u0} x={x0} y={0} width={Math.max(0, x1 - x0)} height={size} fill={c} />;
+        })}
+        {statics.map((b, i) => {
+          const [x0, y1] = toScreen(b.s0, b.u0);
+          const [x1, y0] = toScreen(b.s1, b.u1);
+          if (x1 < 0 || x0 > size || y1 < 0 || y0 > size) return null;
+          return <rect key={i} x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={FILL[b.label]} rx={0.5} />;
+        })}
+        {targetEl}
+        <g transform={`translate(${size / 2},${size / 2}) rotate(${(heading * 180) / Math.PI})`}>
+          <path d="M0,-7 L5,5 L0,2.5 L-5,5 Z" fill="#ffffff" stroke="#0b1118" strokeWidth={1.2} />
+        </g>
+        <text x={size / 2} y={10} textAnchor="middle" fontSize={8} fill="rgba(255,255,255,0.75)" fontFamily="system-ui">
+          ▲ street
+        </text>
+      </svg>
     </div>
   );
 };
+
+/** Human-readable place name for the player's position (HUD location line). */
+export function locationName(x: number, z: number): string {
+  const { s, u } = worldToStreet(x, z);
+  if (u < -5.6) return Math.abs(s - -25.6) < 6 ? "By Mama Chidi's shop" : 'West sidewalk';
+  if (u < -4.7) return 'Kerb & drain';
+  if (u <= SECTION.road[1]) return 'Carriageway';
+  if (u <= SECTION.sidewalkRight[1]) return 'East sidewalk';
+  if (u < SECTION.commercialFrontU) return 'Parking apron';
+  return 'Shop arcade';
+}

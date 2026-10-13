@@ -74,6 +74,7 @@ export class PhysicsWorld {
   public clear() {
     this.colliders = [];
     this.groundSampler = null;
+    this.frame = null;
   }
 
   /**
@@ -81,6 +82,23 @@ export class PhysicsWorld {
    * Thin cylinders (poles, trunks) are ignored so the camera doesn't jitter around them.
    */
   public raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number): number {
+    if (this.frame && maxDist > 1e-6) {
+      // Convert the segment into the local frame (the street bends gently, so a short
+      // camera ray stays straight to within millimetres).
+      this.frame.toLocal(origin.x, origin.z, this._xz);
+      const o = new THREE.Vector3(this._xz.x, origin.y, this._xz.z);
+      this.frame.toLocal(origin.x + dir.x * maxDist, origin.z + dir.z * maxDist, this._xz);
+      const e = new THREE.Vector3(this._xz.x, origin.y + dir.y * maxDist, this._xz.z);
+      const d = e.sub(o);
+      const len = d.length();
+      if (len < 1e-6) return maxDist;
+      const hit = this.raycastLocal(o, d.divideScalar(len), len);
+      return (hit / len) * maxDist;
+    }
+    return this.raycastLocal(origin, dir, maxDist);
+  }
+
+  private raycastLocal(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number): number {
     let best = maxDist;
     for (const col of this.colliders) {
       if (col.type !== 'box') continue;
@@ -118,7 +136,51 @@ export class PhysicsWorld {
    * Resolve obstacle collisions for a player capsule/cylinder.
    * Modifies playerPos in place with wall-sliding resolution.
    */
+  /**
+   * Optional local frame (e.g. a curved street): colliders and worldBounds are then
+   * expressed in local coordinates and every query is converted world ↔ local, so
+   * axis-aligned boxes stay aligned with geometry that follows a curve.
+   */
+  public frame: {
+    toLocal: (x: number, z: number, out: { x: number; z: number }) => void;
+    toWorld: (x: number, z: number, out: { x: number; z: number }) => void;
+  } | null = null;
+
+  private _local = new THREE.Vector3();
+  private _xz = { x: 0, z: 0 };
+
   public resolveObstacleCollision(
+    playerPos: THREE.Vector3,
+    playerRadius: number,
+    playerHeight: number
+  ): { collided: boolean; colliderLabel?: string } {
+    if (!this.frame) return this.resolveLocal(playerPos, playerRadius, playerHeight);
+    this.frame.toLocal(playerPos.x, playerPos.z, this._xz);
+    const local = this._local.set(this._xz.x, playerPos.y, this._xz.z);
+    const before = local.clone();
+    const result = this.resolveLocal(local, playerRadius, playerHeight);
+    if (local.x !== before.x || local.z !== before.z) {
+      this.frame.toWorld(local.x, local.z, this._xz);
+      playerPos.x = this._xz.x;
+      playerPos.z = this._xz.z;
+    }
+    return result;
+  }
+
+  /** True when the point lies inside the playable bounds (with a tolerance in metres). */
+  public isInsideBounds(x: number, z: number, tolerance = 0): boolean {
+    let lx = x;
+    let lz = z;
+    if (this.frame) {
+      this.frame.toLocal(x, z, this._xz);
+      lx = this._xz.x;
+      lz = this._xz.z;
+    }
+    const b = this.worldBounds;
+    return lx >= b.minX - tolerance && lx <= b.maxX + tolerance && lz >= b.minZ - tolerance && lz <= b.maxZ + tolerance;
+  }
+
+  private resolveLocal(
     playerPos: THREE.Vector3,
     playerRadius: number,
     playerHeight: number

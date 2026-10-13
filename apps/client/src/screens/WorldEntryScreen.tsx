@@ -1,174 +1,112 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useSyncExternalStore } from 'react';
+import { useProgress } from '@react-three/drei';
+import { streetLayout, subscribeStreetLayout } from '../world/streetlife/physics';
+import { CHARACTER_ASSETS } from '../character/config/characterAssets';
 
 interface WorldEntryScreenProps {
   citizenName: string;
   onEnterWorld: () => void;
   onLeaveWorld: () => void;
+  /** Clears the failed asset and loads it again. */
+  onRetry: () => void;
+  retryCount: number;
 }
 
-export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({
-  citizenName,
-  onEnterWorld,
-  onLeaveWorld,
-}) => {
-  const [selectedDistrict, setSelectedDistrict] = useState('wuse2');
-  const [connectionProgress, setConnectionProgress] = useState(0);
-  const [isReady, setIsReady] = useState(false);
+const CHARACTER_URL = CHARACTER_ASSETS.citizen_male.glbUrl ?? '';
 
-  useEffect(() => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 25;
-      if (progress >= 100) {
-        progress = 100;
-        setIsReady(true);
-        clearInterval(interval);
-      }
-      setConnectionProgress(progress);
-    }, 120);
+/**
+ * Enter World: real loading state (character model download/decode progress from the
+ * three.js loading manager, street geometry + collision readiness), error and retry.
+ * There is no server in this build; the connection line says so.
+ */
+export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName, onEnterWorld, onLeaveWorld, onRetry, retryCount }) => {
+  const { active, progress, errors, item } = useProgress();
+  const streetReady = useSyncExternalStore(subscribeStreetLayout, () => streetLayout !== null, () => false);
 
-    return () => clearInterval(interval);
-  }, []);
+  // Errors raised since the last Retry (failures before this screen opened still count).
+  const baseline = useRef({ count: 0, retry: retryCount });
+  if (baseline.current.retry !== retryCount) baseline.current = { count: errors.length, retry: retryCount };
+  const recentErrors = errors.slice(baseline.current.count);
+  const failed = recentErrors.length > 0;
+
+  const characterDone = !active && !failed;
+  const characterPct = characterDone ? 100 : Math.round(progress);
+  const overall = Math.round((characterPct + (streetReady ? 100 : 0)) / 2);
+  const ready = characterDone && streetReady;
 
   return (
     <div className="fullscreen-screen">
-      <div
-        className="glass-panel"
-        style={{
-          width: '100%',
-          maxWidth: '620px',
-          padding: '24px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px',
-        }}
-      >
+      <div className="glass-panel" style={{ width: '100%', maxWidth: '560px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="naija-badge">Abuja Federal Capital Territory</span>
-            <span style={{ fontSize: '0.74rem', color: '#00d67d' }}>● Local Simulation Online</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span className="naija-badge">Wuse 2 · Abuja</span>
+            <span style={{ fontSize: '0.72rem', color: '#f5a623' }}>● Offline demo — no server connection</span>
           </div>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 800, color: '#fff', marginTop: '6px' }}>
-            District Entry Gate
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 800, color: '#fff', marginTop: '6px' }}>
+            Enter World
           </h2>
           <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            Citizen: <b>{citizenName}</b>. Select your assigned district entry point.
+            Citizen <b>{citizenName}</b>. Explore the Wuse 2 street on foot; an optional test route is available from the HUD.
           </p>
         </div>
 
-        {/* Realistic Wuse 2 District Card with Reference Photo */}
-        <div
-          onClick={() => setSelectedDistrict('wuse2')}
-          style={{
-            background: 'rgba(0, 135, 81, 0.15)',
-            border: selectedDistrict === 'wuse2' ? '2px solid #00d67d' : '1px solid var(--color-border)',
-            borderRadius: '12px',
-            overflow: 'hidden',
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-          }}
-        >
-          {/* Street Photo Banner */}
-          <div style={{ height: '110px', position: 'relative', overflow: 'hidden' }}>
-            <img
-              src="/references/ref_wuse2_street.jpg"
-              alt="Wuse 2 Abuja"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                background: 'linear-gradient(to top, rgba(9,13,18,0.92) 0%, transparent 60%)',
-              }}
-            />
-            <div style={{ position: 'absolute', bottom: '8px', left: '12px', right: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <div>
-                <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#fff' }}>Wuse 2 District</span>
-                <div style={{ fontSize: '0.72rem', color: '#00d67d' }}>Adetokunbo Ademola & Aminu Kano Strip</div>
-              </div>
-              <span className="naija-badge">Active Prototype</span>
+        <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(0,214,125,0.4)' }}>
+          <div style={{ height: 110, position: 'relative' }}>
+            <img src="/references/ref_wuse2_street.jpg" alt="Wuse 2 street" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(9,13,18,0.92), transparent 60%)' }} />
+            <div style={{ position: 'absolute', left: 12, bottom: 8 }}>
+              <div style={{ fontWeight: 800, color: '#fff' }}>Wuse 2 Street</div>
+              <div style={{ fontSize: '0.72rem', color: '#00d67d' }}>Sidewalks, road, parking apron and shop arcades</div>
             </div>
           </div>
-
-          <div style={{ padding: '10px 14px', fontSize: '0.74rem', color: '#cbd5e1' }}>
-            Realistic commercial and social district with authentic striped kerbs, plazas, Mama Chidi provisions, and modern vehicles.
-          </div>
         </div>
 
-        {/* Locked Expansion Districts */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-          <div
-            style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              borderRadius: '8px',
-              padding: '10px',
-              opacity: 0.55,
-            }}
-          >
-            <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.8rem' }}>Victoria Island, Lagos</div>
-            <div style={{ fontSize: '0.68rem', color: '#f5a623' }}>Expansion Phase 2</div>
+        <div style={{ background: 'rgba(0,0,0,0.35)', padding: '12px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 6 }} aria-live="polite">
+          <LoadRow label="Character model" done={characterDone} failed={failed} detail={failed ? 'failed' : `${characterPct}%`} />
+          <LoadRow label="Street geometry & collision" done={streetReady} failed={false} detail={streetReady ? 'ready' : 'building…'} />
+          <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden', marginTop: 4 }}>
+            <div style={{ width: `${failed ? 100 : overall}%`, height: '100%', background: failed ? '#ef4444' : 'linear-gradient(90deg, #008751, #00d67d)', transition: 'width 0.2s' }} />
           </div>
-
-          <div
-            style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              borderRadius: '8px',
-              padding: '10px',
-              opacity: 0.55,
-            }}
-          >
-            <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.8rem' }}>Old GRA, Port Harcourt</div>
-            <div style={{ fontSize: '0.68rem', color: '#f5a623' }}>Expansion Phase 3</div>
-          </div>
+          {active && item && !failed && <div style={{ fontSize: '0.66rem', color: '#8e9ea9', wordBreak: 'break-all' }}>Loading {item}</div>}
         </div>
 
-        {/* Loading Progress Bar */}
-        <div style={{ background: 'rgba(0,0,0,0.35)', padding: '12px', borderRadius: '8px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '6px' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>
-              {isReady ? 'Wuse 2 simulation room synced' : 'Loading district geometry & collision mesh...'}
-            </span>
-            <span style={{ color: '#00d67d', fontWeight: 700 }}>{connectionProgress}%</span>
+        {failed && (
+          <div role="alert" style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.5)', borderRadius: 8, padding: '10px 12px', fontSize: '0.78rem', color: '#fecaca' }}>
+            Couldn't load {recentErrors.includes(CHARACTER_URL) ? 'the character model' : 'a game asset'} ({recentErrors[recentErrors.length - 1]}).
+            Check your connection and retry.
           </div>
-          <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-            <div
-              style={{
-                width: `${connectionProgress}%`,
-                height: '100%',
-                background: 'linear-gradient(90deg, #008751, #00d67d)',
-                transition: 'width 0.2s ease-out',
-              }}
-            />
-          </div>
-        </div>
+        )}
 
-        {/* Buttons */}
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onLeaveWorld}
-            style={{ flex: 1 }}
-          >
-            ← Leave World (Menu)
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button type="button" className="btn-secondary" onClick={onLeaveWorld} style={{ flex: 1, minHeight: 44 }}>
+            ← Main menu
           </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={onEnterWorld}
-            disabled={!isReady}
-            style={{ flex: 2, padding: '12px', opacity: isReady ? 1 : 0.6 }}
-          >
-            Enter Wuse 2 World →
-          </button>
+          {failed ? (
+            <button type="button" className="btn-primary" onClick={onRetry} style={{ flex: 2, minHeight: 44 }}>
+              ↻ Retry
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={onEnterWorld}
+              disabled={!ready}
+              style={{ flex: 2, minHeight: 44, opacity: ready ? 1 : 0.6 }}
+            >
+              {ready ? 'Enter World →' : `Loading… ${overall}%`}
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 };
+
+const LoadRow: React.FC<{ label: string; done: boolean; failed: boolean; detail: string }> = ({ label, done, failed, detail }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
+    <span style={{ color: '#cbd5e1' }}>
+      {failed ? '✕' : done ? '✓' : '…'} {label}
+    </span>
+    <span style={{ color: failed ? '#f87171' : done ? '#00d67d' : '#8e9ea9', fontWeight: 700 }}>{detail}</span>
+  </div>
+);

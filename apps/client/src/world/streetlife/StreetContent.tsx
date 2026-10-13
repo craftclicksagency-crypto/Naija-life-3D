@@ -4,7 +4,8 @@ import { GeometryBatcher, meterBox, streetMatrix } from './batcher';
 import { Box, buildApartment, buildCommercial, buildFence, buildHouse, CommercialStyle } from './architecture';
 import { at, buildPalm, buildShadeTree, buildShrub, buildTopiary, buildUmbrellaTree } from './landscape';
 import { buildSolarLight, placeVehicle, VehicleKind } from './props';
-import { HEIGHTS, SECTION, leftKerbBounds, seededRandom } from './layout';
+import { HEIGHTS, SECTION, leftKerbBounds, seededRandom, streetPoint, streetYaw } from './layout';
+import { NeighbourhoodShop } from '../components/buildings/NeighbourhoodShop';
 import { streetMaterials as M } from './materials';
 import type { GraphicsQuality } from '../../types';
 
@@ -35,6 +36,11 @@ function materialFor(key: string): THREE.Material {
   return (lookup[key] ?? M.plasterGrey)();
 }
 
+/** Mama Chidi Boutique & Provisions (existing shop model), left side behind the reference view. */
+export const SHOP = { s: -25.6, s0: -29.7, s1: -21.5, frontU: SECTION.fenceU, fenceGapStart: -30.4, fenceGapEnd: -20.8 };
+/** Gaps left in the parking row so the apron and shopfronts are reachable on foot. */
+export const PARKING_AISLES = [24, 47];
+
 const ALPHA_KEYS = new Set(['leavesShade', 'leavesAcacia', 'leavesShrub', 'leavesTopiary', 'frond']);
 const NO_SHADOW_CAST = new Set(['windows', 'storefront0', 'storefront1', 'storefront2', 'planting', 'carLight']);
 
@@ -45,10 +51,17 @@ export function buildStreet(quality: GraphicsQuality) {
   const fencePlanters: { s: number; u: number }[] = [];
 
   // ---------------- Left: compound fence, houses, palms ----------------
-  buildFence(b, -40, 150, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
+  // Fence runs either side of Mama Chidi's shop, whose frontage sits on the fence line.
+  // Segments keep the original 3.2 m pillar grid (unchanged in the reference view).
+  buildFence(b, -40, SHOP.fenceGapStart, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
+  buildFence(b, SHOP.fenceGapEnd, 150, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
+  // Short wall returns closing the slots between the end pillars and the shop walls.
+  for (const [a0, a1] of [[SHOP.fenceGapStart + 0.33, SHOP.s0], [SHOP.s1, SHOP.fenceGapEnd - 0.33]]) {
+    b.add('pillar', meterBox(0.5, 2.7, a1 - a0 + 0.02), streetMatrix((a0 + a1) / 2, SHOP.frontU - 0.1, HEIGHTS.sidewalkLeft + 1.35));
+  }
+  colliders.boxes.push({ s0: SHOP.fenceGapStart, s1: SHOP.fenceGapEnd, u0: SHOP.frontU - 6.5, u1: SHOP.frontU, h: 4.6, label: "Mama Chidi's shop" });
   const houses: [number, number, number, number, 2 | 3, 'slab' | 'hipped', 'plasterCream' | 'plasterWarm' | 'plasterWhite'][] = [
     // s, length, depth, frontU, floors, roof, wall
-    [-30, 16, 13, -15.0, 3, 'slab', 'plasterCream'],
     [-10, 15, 13, -15.5, 2, 'hipped', 'plasterWarm'],
     [12, 15, 14, -15.2, 2, 'slab', 'plasterWarm'],
     [33, 14, 13, -17.0, 3, 'hipped', 'plasterCream'],
@@ -104,18 +117,18 @@ export function buildStreet(quality: GraphicsQuality) {
     b.add('kerbStone', meterBox(1.36, 0.06, 2.7), streetMatrix(s - 0.3, pitU, HEIGHTS.sidewalkLeft));
     b.add('planting', meterBox(1.24, 0.04, 2.58), streetMatrix(s - 0.3, pitU, HEIGHTS.sidewalkLeft + 0.02));
     if (s < 100) buildShrub(b, at(s - 0.3, pitU, HEIGHTS.sidewalkLeft + 0.03), 0.95, 0.55, 560 + i, density);
-    if (s > -30 && s < 45) colliders.cylinders.push({ s, u, r: 0.3, h: 4, label: 'Street tree' });
+    colliders.cylinders.push({ s, u, r: 0.3, h: 4, label: 'Street tree' });
   });
 
   // ---------------- Streetlights ----------------
   for (const s of [-32, -2, 28, 58, 88, 118, 148, 178, 210]) {
     const u = leftKerbBounds(s).kerb - 0.35;
     buildSolarLight(b, s, u, HEIGHTS.sidewalkLeft, 1, 8.2);
-    if (s > -30 && s < 45) colliders.cylinders.push({ s, u, r: 0.16, h: 8, label: 'Solar streetlight' });
+    colliders.cylinders.push({ s, u, r: 0.16, h: 8, label: 'Solar streetlight' });
   }
   for (const s of [-17, 45, 75, 105, 135, 165, 195, 230]) {
     buildSolarLight(b, s, 2.95, HEIGHTS.sidewalkRight, -1, 8.0);
-    if (s > -30 && s < 45) colliders.cylinders.push({ s, u: 2.95, r: 0.16, h: 8, label: 'Solar streetlight' });
+    colliders.cylinders.push({ s, u: 2.95, r: 0.16, h: 8, label: 'Solar streetlight' });
   }
 
   // ---------------- Right: commercial frontage ----------------
@@ -140,6 +153,7 @@ export function buildStreet(quality: GraphicsQuality) {
   [[-10, 8.0], [58, 9.0], [76, 8.6], [92, 8.8], [108, 8.4], [126, 8.7], [150, 8.5], [175, 8.6], [205, 8.8]].forEach(([s, u], i) => {
     if (i % 2) buildUmbrellaTree(b, at(s, u, HEIGHTS.apron), { seed: 730 + i, height: 6.0, density: density * 0.8 });
     else buildShadeTree(b, at(s, u, HEIGHTS.apron), { seed: 740 + i, height: 7.0, density: density * 0.8 });
+    colliders.cylinders.push({ s, u, r: 0.25, h: 3, label: 'Shade tree' });
   });
 
   // ---------------- Vehicles ----------------
@@ -148,8 +162,11 @@ export function buildStreet(quality: GraphicsQuality) {
   for (let s = -22; s < 62; s += 2.7) {
     if (r() < 0.22) continue; // empty bays
     const kind: VehicleKind = r() > 0.45 ? 'suv' : 'sedan';
-    placeVehicle(b, s, 11.4, HEIGHTS.apron, kind, paints[Math.floor(r() * paints.length)], -Math.PI / 2);
-    if (s < 45) colliders.boxes.push({ s0: s - 1.0, s1: s + 1.0, u0: 9.0, u1: 13.8, h: 1.7, label: 'Parked car' });
+    const paint = paints[Math.floor(r() * paints.length)];
+    // Two pedestrian aisles through the parking row (draw order above is unchanged).
+    if (PARKING_AISLES.some((a) => Math.abs(s - a) < 1.5)) continue;
+    placeVehicle(b, s, 11.4, HEIGHTS.apron, kind, paint, -Math.PI / 2);
+    colliders.boxes.push({ s0: s - 1.0, s1: s + 1.0, u0: 9.0, u1: 13.8, h: 1.7, label: 'Parked car' });
   }
   const traffic: [number, number, VehicleKind, string, number][] = [
     // Right lane moves away from the camera, left lane is oncoming (positions from the reference).
@@ -164,7 +181,7 @@ export function buildStreet(quality: GraphicsQuality) {
   ];
   traffic.forEach(([s, u, kind, paint, yaw]) => {
     placeVehicle(b, s, u, 0, kind, paint, yaw);
-    if (s < 45) colliders.boxes.push({ s0: s - 2.4, s1: s + 2.4, u0: u - 1.0, u1: u + 1.0, h: 1.8, label: 'Car' });
+    colliders.boxes.push({ s0: s - 2.4, s1: s + 2.4, u0: u - 1.0, u1: u + 1.0, h: 1.8, label: 'Car' });
   });
 
   // ---------------- Far end: apartment blocks at the vanishing point ----------------
@@ -202,8 +219,14 @@ export const StreetContent: React.FC<{ quality: GraphicsQuality; onColliders?: (
     return map;
   }, []);
 
+  const shopPose = useMemo(() => {
+    const p = streetPoint(SHOP.s, SHOP.frontU - 3.25, HEIGHTS.sidewalkLeft);
+    return { position: [p.x, p.y, p.z] as [number, number, number], rotationY: streetYaw(SHOP.s) + Math.PI };
+  }, []);
+
   return (
     <group>
+      <NeighbourhoodShop position={shopPose.position} rotationY={shopPose.rotationY} />
       {[...built.geometries].map(([key, geometry]) => (
         <mesh
           key={key}

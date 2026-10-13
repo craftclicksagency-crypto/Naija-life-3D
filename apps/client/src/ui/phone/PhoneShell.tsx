@@ -59,9 +59,14 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
         <span style={{ fontWeight: 700 }}>14:45</span>
         <div style={{ width: '80px', height: '14px', background: '#000', borderRadius: '10px' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span>MTN 5G</span>
+          <span>DEMO · offline</span>
           <span>98% 🔋</span>
         </div>
+      </div>
+
+      {/* Demo notice: every app on this phone is simulated */}
+      <div style={{ padding: '4px 12px', fontSize: '0.62rem', color: '#f5a623', background: 'rgba(245,166,35,0.08)', textAlign: 'center' }}>
+        Demo phone · apps, jobs, messages and ₦ are simulated (fictional money)
       </div>
 
       {/* 2. Subheader / Navigation Bar */}

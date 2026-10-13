@@ -138,12 +138,15 @@ export function buildFence(b: GeometryBatcher, s0: number, s1: number, detailEnd
   const bay = 3.2;
   const r = seededRandom(5);
   let bayIndex = 0;
-  for (let s = s0; s < s1; s += bay, bayIndex++) {
+  // Pillars on a 3.2 m grid from s0 up to and including s1; panels only between pillars.
+  for (let s = s0; s <= s1 + 1e-6; s += bay, bayIndex++) {
     const m = streetMatrix(s, SECTION.fenceU, base);
+    const lastPillar = s + bay > s1 + 1e-6;
     // Pillar with cap and base
     box(b, 'pillar', m, 0.66, 2.75, 0.66, 0, 1.375, 0);
     box(b, 'plasterWhite', m, 0.82, 0.16, 0.82, 0, 2.83, 0);
     box(b, 'plasterGrey', m, 0.74, 0.22, 0.74, 0, 0.11, 0);
+    if (lastPillar) break;
     // Panel to the next pillar (panel spans z from -0.33 to -(bay-0.33))
     const pm = streetMatrix(s + bay / 2, SECTION.fenceU, base);
     const span = bay - 0.66;
@@ -260,7 +263,18 @@ export function buildCommercial(b: GeometryBatcher, spec: CommercialSpec, collid
     }
   }
 
-  colliders.push({ s0: spec.s - L / 2, s1: spec.s + L / 2, u0: frontU, u1: frontU + D, h: H, label: 'Commercial building' });
+  // Collision follows the visible form: the glazed ground floor is recessed 1.4 m behind
+  // the column line, so the arcade in front of the shops is walkable; columns (and the
+  // stone pier) are solid. Local z maps to -s here (block rotated 180°).
+  colliders.push({ s0: spec.s - L / 2, s1: spec.s + L / 2, u0: frontU + 1.4, u1: frontU + D, h: H, label: 'Commercial building' });
+  for (let i = 0; i <= bays; i++) {
+    const cs = spec.s - (-L / 2 + i * bayLen);
+    colliders.push({ s0: cs - 0.25, s1: cs + 0.25, u0: frontU, u1: frontU + 0.5, h: groundH, label: 'Arcade column' });
+  }
+  if (style === 'darkClad') {
+    const ps = spec.s - (L / 2 - 1.1);
+    colliders.push({ s0: ps - 1.1, s1: ps + 1.1, u0: frontU - 0.35, u1: frontU + 0.35, h: groundH, label: 'Stone pier' });
+  }
 }
 
 /** Distant mid-rise apartment block (reference: cream blocks with balconies at the vanishing point). */

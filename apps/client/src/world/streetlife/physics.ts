@@ -1,26 +1,27 @@
-import * as THREE from 'three';
 import { physicsWorld } from '../../engine/physics/collision';
-import { HEIGHTS, PLAYABLE, SECTION, leftKerbBounds, streetPoint } from './layout';
+import { HEIGHTS, PLAYABLE, SECTION, leftKerbBounds, streetPoint, worldToStreet } from './layout';
 import type { StreetColliders } from './StreetContent';
+import * as THREE from 'three';
 
 /**
  * Registers the street's colliders and ground profile with the shared physics world.
- * The playable stretch (PLAYABLE.sMin..sMax) is straight to within a few centimetres,
- * so street-frame boxes convert to world AABBs and (x, z) maps back to (s, u) by
- * removing the small centre-line offset.
+ *
+ * Collision runs in the street frame (local x = u, local z = -s), so boxes stay
+ * aligned with buildings, kerbs and fences along the whole curved street, and the
+ * playable area covers everything that is built (PLAYABLE), not just the straight
+ * stretch in front of the reference camera.
  */
 
+const _st = { s: 0, u: 0 };
 const _p = new THREE.Vector3();
 
-function toStreet(x: number, z: number): { s: number; u: number } {
-  const s = -z;
-  streetPoint(s, 0, 0, _p);
-  return { s, u: x - _p.x };
+/** Walking surface height across the measured cross-section (world coordinates in). */
+export function streetGroundHeight(x: number, z: number): number {
+  const { s, u } = worldToStreet(x, z, _st);
+  return groundAt(s, u);
 }
 
-/** Walking surface height across the measured cross-section. */
-export function streetGroundHeight(x: number, z: number): number {
-  const { s, u } = toStreet(x, z);
+export function groundAt(s: number, u: number): number {
   if (u <= SECTION.sidewalkLeftOuter) return HEIGHTS.sidewalkLeft;
   const k = leftKerbBounds(s);
   if (u <= k.kerb) return HEIGHTS.sidewalkLeft;
@@ -34,41 +35,60 @@ export function streetGroundHeight(x: number, z: number): number {
   return HEIGHTS.apron;
 }
 
+/** Latest registered street layout (street frame), shared with the minimap. */
+export let streetLayout: StreetColliders | null = null;
+const layoutListeners = new Set<() => void>();
+export function subscribeStreetLayout(l: () => void) {
+  layoutListeners.add(l);
+  return () => {
+    layoutListeners.delete(l);
+  };
+}
+
 export function registerStreetPhysics(colliders: StreetColliders) {
   physicsWorld.clear();
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
+  streetLayout = colliders;
+  layoutListeners.forEach((l) => l());
 
-  // Clip every box to the (straight) playable stretch before converting to a world AABB;
-  // a long collider spanning the curve would otherwise swell to cover the street.
+  physicsWorld.frame = {
+    toLocal: (x, z, out) => {
+      worldToStreet(x, z, _st);
+      out.x = _st.u;
+      out.z = -_st.s;
+    },
+    toWorld: (lx, lz, out) => {
+      streetPoint(-lz, lx, 0, _p);
+      out.x = _p.x;
+      out.z = _p.z;
+    },
+  };
+
   const sLo = PLAYABLE.sMin - 2;
   const sHi = PLAYABLE.sMax + 2;
   for (const box of colliders.boxes) {
     const s0 = Math.max(box.s0, sLo);
     const s1 = Math.min(box.s1, sHi);
     if (s1 <= s0) continue;
-    streetPoint(s0, box.u0, 0, a);
-    streetPoint(s1, box.u1, 0, b);
-    const min = new THREE.Vector3(Math.min(a.x, b.x), 0, Math.min(a.z, b.z));
-    const max = new THREE.Vector3(Math.max(a.x, b.x), 0, Math.max(a.z, b.z));
-    const base = streetGroundHeight((min.x + max.x) / 2, (min.z + max.z) / 2);
-    const centre: [number, number, number] = [(min.x + max.x) / 2, (base + box.h) / 2, (min.z + max.z) / 2];
-    const size: [number, number, number] = [max.x - min.x, base + box.h, max.z - min.z];
-    physicsWorld.addBox(`${box.label}_${box.s0.toFixed(1)}_${box.u0.toFixed(1)}`, centre, size, box.label);
+    const base = groundAt((s0 + s1) / 2, (box.u0 + box.u1) / 2);
+    // Local frame: x = u, z = -s
+    physicsWorld.addBox(
+      `${box.label}_${box.s0.toFixed(1)}_${box.u0.toFixed(1)}`,
+      [(box.u0 + box.u1) / 2, (base + box.h) / 2, -(s0 + s1) / 2],
+      [box.u1 - box.u0, base + box.h, s1 - s0],
+      box.label
+    );
   }
   for (const c of colliders.cylinders) {
-    streetPoint(c.s, c.u, 0, a);
-    physicsWorld.addCylinder(`${c.label}_${c.s}`, a.x, a.z, c.r, 0, c.h, c.label);
+    if (c.s < sLo || c.s > sHi) continue;
+    physicsWorld.addCylinder(`${c.label}_${c.s.toFixed(1)}_${c.u.toFixed(1)}`, c.u, -c.s, c.r, 0, c.h, c.label);
   }
 
-  // Playable bounds (the street continues visually beyond them).
-  streetPoint(PLAYABLE.sMin, 0, 0, a);
-  streetPoint(PLAYABLE.sMax, 0, 0, b);
+  // Safe bounds (local): everything that is built and walkable, nothing beyond.
   physicsWorld.worldBounds = {
     minX: PLAYABLE.uMin,
     maxX: PLAYABLE.uMax,
-    minZ: Math.min(a.z, b.z),
-    maxZ: Math.max(a.z, b.z),
+    minZ: -PLAYABLE.sMax,
+    maxZ: -PLAYABLE.sMin,
   };
   physicsWorld.groundSampler = streetGroundHeight;
 }

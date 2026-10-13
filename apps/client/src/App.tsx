@@ -6,7 +6,8 @@ import { PlayerTransform, CharacterProfile, WalletTransaction } from '@naija-lif
 import { inputManager } from './engine/input/InputManager';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
-import { getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
+import { CHARACTER_ASSETS, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
+import { useGLTF } from '@react-three/drei';
 import { StreetLifeScene } from './world/streetlife/StreetLifeScene';
 import { ReferenceCamera } from './world/streetlife/ReferenceCamera';
 import { spawnPoint } from './world/streetlife/layout';
@@ -27,6 +28,9 @@ import { SettingsModal } from './ui/SettingsModal';
 import { PerfStats } from './ui/PerfStats';
 import { MobileControls } from './ui/MobileControls';
 import { LoadingOverlay } from './ui/LoadingOverlay';
+import { PauseMenu } from './ui/PauseMenu';
+import { RouteMarkers } from './world/streetlife/RouteMarkers';
+import { testRoute } from './world/streetlife/testRoute';
 import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { ReferencesModal } from './ui/ReferencesModal';
 import { ErrorBoundary } from './ui/ErrorBoundary';
@@ -62,7 +66,9 @@ const FrameStatsMonitor: React.FC<{
 
 export const App: React.FC = () => {
   // Navigation Screens ('world' keeps movement scene accessible; 'welcome', 'creator', 'world-entry' provide flows)
-  const [activeScreen, setActiveScreen] = useState<AppActiveScreen>('world');
+  // Normal launch flow: Welcome → Character → Enter World → Gameplay
+  const [activeScreen, setActiveScreen] = useState<AppActiveScreen>('welcome');
+  const [isPauseOpen, setIsPauseOpen] = useState(false);
 
   // Citizen Profile (Saved in state)
   const [profile, setProfile] = useState<CharacterProfile>({
@@ -106,7 +112,7 @@ export const App: React.FC = () => {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isStatsOpen, setIsStatsOpen] = useState(true);
+  const [isStatsOpen] = useState(true); // perf overlay shows whenever dev tools are on
   const [isReferencesOpen, setIsReferencesOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
@@ -120,6 +126,7 @@ export const App: React.FC = () => {
   const [cameraMode, setCameraMode] = useState<'follow' | 'reference'>('follow');
   const shadowFocusRef = useRef(new THREE.Vector3());
   useEffect(() => {
+    if (!import.meta.env.DEV) return; // reference camera is a developer tool
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
@@ -197,6 +204,7 @@ export const App: React.FC = () => {
   // When any menu or modal is open, clear inputs to prevent movement drift
   const isMenuOpen =
     activeScreen !== 'world' ||
+    isPauseOpen ||
     isPhoneOpen ||
     isPlayerCardOpen ||
     isAdminOpen ||
@@ -273,11 +281,60 @@ export const App: React.FC = () => {
 
   // Leave World cleanly disconnects to Welcome Screen (Main Menu)
   const handleLeaveWorld = useCallback(() => {
+    setIsPauseOpen(false);
     setIsPhoneOpen(false);
+    setIsChatOpen(false);
     setIsPlayerCardOpen(false);
     setIsAdminOpen(false);
+    setIsSettingsOpen(false);
+    setIsHelpOpen(false);
+    testRoute.stop();
+    inputManager.clearAllInputs();
     setActiveScreen('welcome');
   }, []);
+
+  // Retry after an asset failure: drop the cached failure, load again, remount the avatar.
+  const [assetAttempt, setAssetAttempt] = useState(0);
+  const handleRetryAssets = useCallback(() => {
+    const url = CHARACTER_ASSETS.citizen_male.glbUrl;
+    if (url) {
+      useGLTF.clear(url);
+      useGLTF.preload(url);
+    }
+    setAssetAttempt((a) => a + 1);
+  }, []);
+
+  const handleEnterWorld = useCallback(() => {
+    // Every entry starts at the spawn with a clean input state.
+    inputManager.clearAllInputs();
+    setResetCounter((c) => c + 1);
+    inputManager.resetRequested = true;
+    setActiveScreen('world');
+  }, []);
+
+  // Esc / P: close the topmost panel, otherwise toggle the pause menu.
+  useEffect(() => {
+    if (activeScreen !== 'world') return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'escape' && key !== 'p') return;
+      if (isSettingsOpen || isHelpOpen || isPlayerCardOpen || isAdminOpen || isPhoneOpen) {
+        if (key === 'escape') {
+          setIsSettingsOpen(false);
+          setIsHelpOpen(false);
+          setIsPlayerCardOpen(false);
+          setIsAdminOpen(false);
+          setIsPhoneOpen(false);
+        }
+        return;
+      }
+      setIsPauseOpen((open) => !open);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeScreen, isSettingsOpen, isHelpOpen, isPlayerCardOpen, isAdminOpen, isPhoneOpen]);
 
   const handleOpenPhoneWithApp = (appId: string) => {
     setPhoneInitialApp(appId);
@@ -350,6 +407,7 @@ export const App: React.FC = () => {
 
             {/* Local Player Character & Controller (halting input when menus are open) */}
             <LocalPlayer
+              key={assetAttempt}
               onTransformChange={handlePlayerTransformChange}
               resetSignal={resetCounter}
               isPaused={isMenuOpen}
@@ -368,6 +426,9 @@ export const App: React.FC = () => {
             ) : (
               <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} />
             )}
+
+            {/* Optional exploration test route: beacon + position checks */}
+            <RouteMarkers playerRef={shadowFocusRef} />
 
             {/* Performance Sampling Monitor */}
             <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
@@ -398,7 +459,9 @@ export const App: React.FC = () => {
         {activeScreen === 'world-entry' && (
           <WorldEntryScreen
             citizenName={profile.displayName}
-            onEnterWorld={() => setActiveScreen('world')}
+            onEnterWorld={handleEnterWorld}
+            onRetry={handleRetryAssets}
+            retryCount={assetAttempt}
             onLeaveWorld={() => setActiveScreen('welcome')}
           />
         )}
@@ -415,23 +478,48 @@ export const App: React.FC = () => {
                 citizenName={profile.displayName}
                 walletBalance={walletBalance}
                 playerTransform={playerTransform}
-                devMode={devMode}
                 onTogglePhone={() => {
                   setPhoneInitialApp(null);
                   setIsPhoneOpen((prev) => !prev);
                 }}
                 onToggleChat={() => setIsChatOpen((prev) => !prev)}
-                onTogglePlayerCard={() => setIsPlayerCardOpen((prev) => !prev)}
-                onToggleAdmin={() => setIsAdminOpen((prev) => !prev)}
-                onToggleStats={() => setIsStatsOpen((prev) => !prev)}
-                onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
-                onToggleHelp={() => setIsHelpOpen((prev) => !prev)}
-                onResetPosition={handleResetPosition}
-                onLeaveWorld={handleLeaveWorld}
-                onToggleDevMode={() => setDevMode((prev) => !prev)}
+                onOpenPause={() => setIsPauseOpen(true)}
                 isPhoneOpen={isPhoneOpen}
                 isChatOpen={isChatOpen}
-                isStatsOpen={isStatsOpen}
+              />
+
+              <PauseMenu
+                isOpen={isPauseOpen}
+                onResume={() => setIsPauseOpen(false)}
+                onOpenSettings={() => {
+                  setIsPauseOpen(false);
+                  setIsSettingsOpen(true);
+                }}
+                onOpenHelp={() => {
+                  setIsPauseOpen(false);
+                  setIsHelpOpen(true);
+                }}
+                onOpenCitizenCard={() => {
+                  setIsPauseOpen(false);
+                  setIsPlayerCardOpen(true);
+                }}
+                onResetSpawn={() => {
+                  setIsPauseOpen(false);
+                  handleResetPosition();
+                }}
+                onLeaveWorld={handleLeaveWorld}
+                devTools={
+                  import.meta.env.DEV
+                    ? {
+                        devMode,
+                        onToggleDevMode: () => setDevMode((prev) => !prev),
+                        onOpenModeration: () => {
+                          setIsPauseOpen(false);
+                          setIsAdminOpen(true);
+                        },
+                      }
+                    : null
+                }
               />
 
               {/* Nearby Spatial Chat */}
@@ -480,7 +568,7 @@ export const App: React.FC = () => {
             <PlayerCardModal
               isOpen={isPlayerCardOpen}
               onClose={() => setIsPlayerCardOpen(false)}
-              targetPlayerName="Mama_Chidi_Vendor"
+              targetPlayerName={profile.displayName}
               onSendTransferPrompt={(_recipient) => {
                 setPhoneInitialApp('wallet');
                 setIsPhoneOpen(true);
