@@ -26,15 +26,19 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
   const [starterId, setStarterId] = useState(starters[0]?.id ?? '');
   const [culturalHeritage, setCulturalHeritage] = useState('Prefer not to say');
   const [identityPrivacy, setIdentityPrivacy] = useState<'Public' | 'Friends Only' | 'Concealed'>('Public');
+  const [bodyError, setBodyError] = useState<string | null>(null);
 
   const body = BODY_TYPES[bodyTypeId];
 
   const handleFinish = (e: React.FormEvent) => {
     e.preventDefault();
-    if (body.status !== 'ready') return;
     // Without a generated likeness the preset model is used, and any photo is discarded here.
     const savedLikeness: CharacterLikeness = likeness.status === 'generated' ? likeness : { mode: 'preset', status: 'none' };
-    economy.setupCharacter(bodyTypeId, starterId);
+    const setup = economy.setupCharacter(bodyTypeId, starterId);
+    if (!setup.ok) {
+      setBodyError(setup.message);
+      return;
+    }
     onConfirmCharacter({
       id: 'char_' + Date.now(),
       accountId: 'acc_demo',
@@ -106,10 +110,16 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                   <button
                     key={bt.id}
                     type="button"
-                    className={`creator-choice${bodyTypeId === bt.id ? ' selected' : ''}`}
-                    disabled={!ready}
+                    className={`creator-choice${bodyTypeId === bt.id ? ' selected' : ''}${ready ? '' : ' unavailable'}`}
+                    aria-disabled={!ready}
                     aria-pressed={bodyTypeId === bt.id}
                     onClick={() => {
+                      // Unavailable body types are refused with a message, never swapped silently.
+                      if (!ready) {
+                        setBodyError(`${bt.label} can't be selected yet: no rigged ${bt.label.toLowerCase()} model has been supplied. Your selection is still ${body.label}.`);
+                        return;
+                      }
+                      setBodyError(null);
                       setBodyTypeId(bt.id);
                       setStarterId(starterOutfits(bt.id)[0]?.id ?? '');
                     }}
@@ -120,11 +130,19 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 );
               })}
             </div>
+            {bodyError && (
+              <div className="creator-status warn" role="alert" style={{ marginTop: 8 }}>
+                {bodyError}
+              </div>
+            )}
           </section>
 
           {/* 2. Appearance */}
           <section>
             <h3 className="creator-section">2 · Face & appearance</h3>
+            {likeness.mode === 'photo' && (
+              <p className="creator-hint" style={{ marginBottom: 8 }}>Likeness generation is unavailable, so you can always continue with the preset appearance.</p>
+            )}
             <div className="creator-grid-2">
               <button
                 type="button"
@@ -156,8 +174,8 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
           <section>
             <h3 className="creator-section">3 · Starter outfit</h3>
             <p className="creator-hint" style={{ marginBottom: 8 }}>
-              You get all three for free. Pick the one to wear first; switch anytime in the Wardrobe app.
-              Garment models aren&apos;t supplied yet, so your character keeps the model&apos;s own clothes for now.
+              You get all three for free. Pick one to select now; change it anytime in the Wardrobe app.
+              Garment models aren&apos;t supplied yet, so your character will visibly wear {body.builtInClothing} whichever you select.
             </p>
             <div className="creator-outfits">
               {starters.map((o) => (

@@ -42,7 +42,11 @@ export interface OutfitDefinition {
   optionalPieces?: OutfitOptionalPiece[];
 }
 
-export interface EquippedOutfit {
+/**
+ * The outfit the player has chosen. This is NOT necessarily what the 3D character shows:
+ * it is only visible once the garment asset exists and the body model supports garments.
+ */
+export interface SelectedOutfit {
   outfitId: string;
   /** Optional piece id → worn. */
   options: Record<string, boolean>;

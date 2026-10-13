@@ -3,13 +3,13 @@ import type {
   ActionResult,
   BasketLine,
   BodyTypeId,
-  EquippedOutfit,
   DeliveryJobAttempt,
   DeliveryJobDefinition,
   DeliveryJobState,
   InventoryEntry,
   OrderReceipt,
   OutfitReceipt,
+  SelectedOutfit,
   ShopItem,
   WalletTransaction,
 } from '@naija-life/shared';
@@ -17,6 +17,7 @@ import { worldToStreet } from '../world/streetlife/layout';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { toStreet } from '../world/buildings/enterable';
 import { findOutfit, starterOutfits } from '../wardrobe/catalogue';
+import { BODY_TYPES } from '../character/bodyTypes';
 
 /**
  * Local demo economy: wallet, delivery job and shop.
@@ -71,7 +72,7 @@ export interface EconomyState {
   /** Unpaid in-store basket (item id → quantity). Cleared on payment or leaving the shop. */
   basket: Record<string, number>;
   receipts: OrderReceipt[];
-  /** Clothing: body type, owned outfit ids (starters included) and what is worn. */
+  /** Clothing: body type, owned outfit ids (starters included) and the selected outfit. */
   wardrobe: WardrobeState;
   outfitReceipts: OutfitReceipt[];
 }
@@ -79,13 +80,13 @@ export interface EconomyState {
 export interface WardrobeState {
   bodyTypeId: BodyTypeId;
   owned: string[];
-  /** null = the model's own default clothing. */
-  equipped: EquippedOutfit | null;
+  /** Chosen outfit (null = none). Visible on the 3D model only when its garment asset exists. */
+  selected: SelectedOutfit | null;
 }
 
-const starterWardrobe = (bodyTypeId: BodyTypeId, equip?: string): WardrobeState => {
+const starterWardrobe = (bodyTypeId: BodyTypeId, select?: string): WardrobeState => {
   const owned = starterOutfits(bodyTypeId).map((o) => o.id);
-  return { bodyTypeId, owned, equipped: equip && owned.includes(equip) ? { outfitId: equip, options: {} } : null };
+  return { bodyTypeId, owned, selected: select && owned.includes(select) ? { outfitId: select, options: {} } : null };
 };
 
 const initialState = (): EconomyState => ({
@@ -112,6 +113,8 @@ const initialState = (): EconomyState => ({
 });
 
 let state: EconomyState = initialState();
+/** DEV ONLY switch (see setCatalogueTesting). Always false in production. */
+let catalogueTesting = false;
 const listeners = new Set<() => void>();
 let seq = 0;
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}_${(++seq).toString(36)}`;
@@ -292,13 +295,31 @@ export const economy = {
 
   /**
    * Character creation: grants exactly the body type's three free starter outfits
-   * (replacing any previous starters) and optionally wears one. Bought outfits are kept.
+   * (replacing any previous starters) and optionally selects one. Bought outfits are kept.
+   * A body type without a supplied model is rejected, never swapped for another.
    */
-  setupCharacter(bodyTypeId: BodyTypeId, starterOutfitId?: string) {
+  setupCharacter(bodyTypeId: BodyTypeId, starterOutfitId?: string): ActionResult<WardrobeState> {
+    const body = BODY_TYPES[bodyTypeId];
+    if (!body || body.status !== 'ready') {
+      return fail('body_unavailable', `${body?.label ?? 'That'} body type is not available yet: no rigged model has been supplied.`);
+    }
     const starters = starterWardrobe(bodyTypeId, starterOutfitId);
     const bought = state.wardrobe.owned.filter((id) => !findOutfit(id)?.starter && findOutfit(id)?.bodyTypeId === bodyTypeId);
-    commit({ ...state, wardrobe: { ...starters, owned: [...starters.owned, ...bought] } });
+    const wardrobe = { ...starters, owned: [...starters.owned, ...bought] };
+    commit({ ...state, wardrobe });
+    return { ok: true, value: wardrobe };
   },
+
+  /**
+   * DEV ONLY: lets developers test catalogue transactions for outfits whose garment
+   * asset is still missing. Has no effect in production builds.
+   */
+  setCatalogueTesting(enabled: boolean) {
+    if (!import.meta.env.DEV) return;
+    catalogueTesting = enabled;
+    commit({ ...state });
+  },
+  isCatalogueTesting: () => catalogueTesting,
 
   /** Buys an outfit once: validates catalogue, sale status, body fit, ownership and funds; one transaction. */
   buyOutfit(outfitId: string): ActionResult<OutfitReceipt> {
@@ -306,6 +327,10 @@ export const economy = {
     if (!outfit) return fail('unknown_item', 'That outfit is not in the catalogue.');
     if (state.wardrobe.owned.includes(outfitId)) return fail('already_owned', `You already own the ${outfit.name}.`);
     if (!outfit.forSale) return fail('not_for_sale', 'That outfit is not for sale.');
+    // An outfit nobody can see yet is not sold in normal play (no money taken).
+    if (outfit.asset.status !== 'ready' && !catalogueTesting) {
+      return fail('coming_soon', `Coming soon: the ${outfit.name} can't be bought until its garment model is ready.`);
+    }
     if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
     if (outfit.price > state.balance) {
       return fail('insufficient_funds', `Not enough demo money: ₦${outfit.price.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
@@ -341,20 +366,23 @@ export const economy = {
     return { ok: true, value: receipt };
   },
 
-  /** Wearing owned clothes is free. Identity (face, body, likeness) is never touched. */
-  equipOutfit(outfitId: string, options: Record<string, boolean> = {}): ActionResult<EquippedOutfit> {
+  /**
+   * Selecting an owned outfit is free. It records the choice; the 3D model shows it only
+   * when the garment asset exists. Identity (face, body, likeness) is never touched.
+   */
+  selectOutfit(outfitId: string, options: Record<string, boolean> = {}): ActionResult<SelectedOutfit> {
     const outfit = findOutfit(outfitId);
     if (!outfit) return fail('unknown_item', 'That outfit is not in the catalogue.');
     if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
-    if (!state.wardrobe.owned.includes(outfitId)) return fail('not_owned', `Buy the ${outfit.name} before wearing it.`);
+    if (!state.wardrobe.owned.includes(outfitId)) return fail('not_owned', `Buy the ${outfit.name} before selecting it.`);
     const valid = new Set((outfit.optionalPieces ?? []).map((p) => p.id));
-    const equipped: EquippedOutfit = { outfitId, options: Object.fromEntries(Object.entries(options).filter(([k]) => valid.has(k))) };
-    commit({ ...state, wardrobe: { ...state.wardrobe, equipped } });
-    return { ok: true, value: equipped };
+    const selected: SelectedOutfit = { outfitId, options: Object.fromEntries(Object.entries(options).filter(([k]) => valid.has(k))) };
+    commit({ ...state, wardrobe: { ...state.wardrobe, selected } });
+    return { ok: true, value: selected };
   },
 
-  unequipOutfit() {
-    if (state.wardrobe.equipped) commit({ ...state, wardrobe: { ...state.wardrobe, equipped: null } });
+  clearOutfitSelection() {
+    if (state.wardrobe.selected) commit({ ...state, wardrobe: { ...state.wardrobe, selected: null } });
   },
 
   /** Existing demo P2P transfer, now validated here. */

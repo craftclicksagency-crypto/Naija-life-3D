@@ -17,6 +17,8 @@ export interface BodyTypeDef {
   supportsGarmentSwap: boolean;
   unavailableReason?: string;
   modelNote: string;
+  /** What the 3D model visibly wears when no garment can be shown. */
+  builtInClothing: string;
 }
 
 export const BODY_TYPES: Record<BodyTypeId, BodyTypeDef> = {
@@ -28,6 +30,7 @@ export const BODY_TYPES: Record<BodyTypeId, BodyTypeDef> = {
     skeleton: 'mixamorig6_65',
     supportsGarmentSwap: false,
     modelNote: 'Current rigged model (single baked mesh: clothing is part of the model).',
+    builtInClothing: "the model's built-in red suit",
   },
   female: {
     id: 'female',
@@ -38,6 +41,7 @@ export const BODY_TYPES: Record<BodyTypeId, BodyTypeDef> = {
     supportsGarmentSwap: false,
     unavailableReason: 'Unavailable: a rigged female model has not been supplied yet.',
     modelNote: 'No model yet.',
+    builtInClothing: 'n/a (no model)',
   },
 };
 

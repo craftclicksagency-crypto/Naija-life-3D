@@ -23,12 +23,12 @@ Full design: `docs/character-and-clothing.md`.
 
 | Item | Status | Blocker / next step |
 |---|---|---|
-| Body type choice: male and female | Foundation | Male is playable. Female shows as **unavailable** until a rigged female model is supplied. The male model is never reused as "female". |
+| Body type choice: male and female | Foundation | Male is playable. Tapping Female is refused with a message until a rigged female model is supplied; the selection never switches silently. |
 | Preset appearance (no photo) | Working | Uses the current male model. |
 | Face photo: consent, capture or upload, preview, replace, remove, retry | Working (local only) | The photo stays in browser memory and is never uploaded. |
 | Personalised likeness generation | Blocked | Provider adapter exists. No provider is connected, so the UI says "unavailable" and never fakes a result. Needs a free or self-hosted provider and a backend. |
 | Starter outfits (3 per body type) | Foundation | Catalogue defined. No garment assets yet, so 3D previews are disabled and marked "asset missing". |
-| Wardrobe app: starter, owned, for sale; buy, equip, unequip | Foundation (local demo) | Ownership, purchase and equip rules work against the demo wallet. Equipping records the choice; the 3D look doesn't change until garment assets exist. |
+| Wardrobe app: starter, owned, for sale; buy, select, clear | Foundation (local demo) | Selecting is recorded as *selected*; the model visibly keeps its built-in red suit. Outfits without garment models are "Coming soon" and can't be bought (a dev-only switch allows test purchases). |
 | Server ownership and purchase rules | Planned | Specified in `docs/character-and-clothing.md`. |
 
 ## Paused

@@ -168,6 +168,8 @@ export type ActionResult<T = undefined> =
         | 'already_owned'
         | 'not_owned'
         | 'not_for_sale'
-        | 'incompatible_body';
+        | 'incompatible_body'
+        | 'coming_soon'
+        | 'body_unavailable';
       message: string;
     };

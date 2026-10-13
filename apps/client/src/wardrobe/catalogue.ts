@@ -173,6 +173,19 @@ export function canPreview3D(outfit: OutfitDefinition): boolean {
   return outfit.asset.status === 'ready' && BODY_TYPES[outfit.bodyTypeId].status === 'ready' && BODY_TYPES[outfit.bodyTypeId].supportsGarmentSwap;
 }
 
+/**
+ * The outfit the 3D character really shows. A selection is visible only when the garment
+ * asset exists and the body model can wear separate garments; otherwise null (the model's
+ * built-in clothing is what players see).
+ */
+export function visibleOutfit(selectedId: string | null | undefined): OutfitDefinition | null {
+  const outfit = selectedId ? findOutfit(selectedId) : undefined;
+  return outfit && canPreview3D(outfit) ? outfit : null;
+}
+
+/** Outfits are sold in normal play only once their garment asset exists. */
+export const isComingSoon = (outfit: OutfitDefinition) => outfit.asset.status !== 'ready';
+
 export function previewUnavailableReason(outfit: OutfitDefinition): string {
   if (BODY_TYPES[outfit.bodyTypeId].status !== 'ready') return 'Body model not supplied';
   if (outfit.asset.status !== 'ready') return '3D preview unavailable: garment model not supplied';

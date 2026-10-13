@@ -204,14 +204,24 @@ export function resolveClipBinding(
   return null;
 }
 
+const warnedFallback = new Set<string>();
+
 /** Picks the asset for an explicit id, or by gender (shared by gameplay, creator and UI). */
 export function resolveCharacterAsset(
   assetId?: 'citizen_female' | 'citizen_male',
   gender?: 'male' | 'female'
 ): CharacterAssetConfig {
   const requested = CHARACTER_ASSETS[assetId ?? (gender === 'female' ? 'citizen_female' : 'citizen_male')];
-  // Only models that really exist are rendered; the male model is the playable fallback.
-  return requested.metadata.status === 'ready' ? requested : CHARACTER_ASSETS.citizen_male;
+  // Only models that really exist are rendered. The creator refuses unavailable body types,
+  // so reaching this fallback is a bug: say so instead of switching silently.
+  if (requested.metadata.status !== 'ready') {
+    if (!warnedFallback.has(requested.id)) {
+      warnedFallback.add(requested.id);
+      console.warn(`[character] ${requested.id} has no model (${requested.metadata.status}); rendering citizen_male instead.`);
+    }
+    return CHARACTER_ASSETS.citizen_male;
+  }
+  return requested;
 }
 
 /**

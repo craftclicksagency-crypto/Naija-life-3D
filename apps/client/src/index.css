@@ -871,3 +871,6 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
 .wardrobe-toggle input { width: 20px; height: 20px; accent-color: #00d67d; }
 .wardrobe-ok { font-size: 0.72rem; color: #00d67d; }
 .wardrobe-err { font-size: 0.72rem; color: #fca5a5; }
+.wardrobe-visible { font-size: 0.68rem; color: #f5a623; }
+.wardrobe-dev { font-size: 0.66rem; color: #a5b4fc; padding: 0 4px; border: 1px dashed rgba(165,180,252,0.5); border-radius: 8px; }
+.creator-choice.unavailable { opacity: 0.75; border-style: dashed; }

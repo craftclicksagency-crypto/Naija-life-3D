@@ -10,7 +10,7 @@ Code:
 |---|---|
 | Body type registry | `apps/client/src/character/bodyTypes.ts` |
 | Outfit catalogue | `apps/client/src/wardrobe/catalogue.ts` |
-| Wardrobe rules (local demo) | `apps/client/src/gameplay/demoEconomy.ts` (`buyOutfit`, `equipOutfit`, `unequipOutfit`) |
+| Wardrobe rules (local demo) | `apps/client/src/gameplay/demoEconomy.ts` (`buyOutfit`, `selectOutfit`, `clearOutfitSelection`, `setupCharacter`) |
 | Likeness provider adapter | `apps/client/src/likeness/provider.ts` |
 | Face photo capture UI | `apps/client/src/likeness/FacePhotoStep.tsx` |
 | Creation flow | `apps/client/src/screens/CharacterCreationScreen.tsx` |
@@ -26,10 +26,14 @@ Code:
 
 Rules:
 
-- Female is shown on the creation screen as unavailable and can't be selected. The male model
-  is never used to stand in for female.
-- The male character stays the playable fallback. If a profile asks for a body type that
-  isn't ready, the game loads the male model and labels it.
+- Female is shown on the creation screen as unavailable. Tapping it is **refused with a
+  message** ("Female can't be selected yet: no rigged female model has been supplied. Your
+  selection is still Male."). The selection never switches silently, and the male model is
+  never used to stand in for female.
+- `setupCharacter` also rejects an unavailable body type with `body_unavailable`.
+- The male character stays the playable fallback. If a profile somehow asks for a body type
+  that isn't ready, the renderer loads the male model and logs a warning. This should never
+  happen, because the creator refuses it.
 - When a female model arrives, set its status to `ready` in `bodyTypes.ts` and
   `characterAssets.ts`. No UI change is needed.
 
@@ -121,35 +125,49 @@ Rules, enforced in the demo store:
   - price from the catalogue,
   - balance,
   - body-type compatibility,
-  - item exists and is for sale.
+  - item exists and is for sale,
+  - **garment asset exists.**
+- **Coming soon.** An outfit whose garment model is missing can't be bought in normal play. The
+  Shop shows "Coming soon", the Buy button is disabled, and `buyOutfit` returns `coming_soon`
+  without taking money. Today that is every outfit for sale.
+- **Dev-only testing.** In a development build, the Wardrobe shows a "DEV: allow test purchases"
+  switch (`economy.setCatalogueTesting`). It lets developers test the purchase flow on
+  coming-soon outfits. In a production build the switch isn't rendered and the setter does nothing.
 - **Payment** is one wallet transaction plus an `OutfitReceipt`. These appear in Wallet and Bag,
   like shop receipts.
 - **The Buy button** asks for confirmation first, and is disabled while the request is in
   flight, so you can't pay twice.
-- **Equipping** an owned item is free. Equipping an item you don't own returns `not_owned`.
-  Unequipping returns to the model's default clothing.
-- **Optional pieces** (cap, hijab) are toggles on the equipped outfit. They're free.
+- **Selecting** an owned item is free. Selecting an item you don't own returns `not_owned`.
+  Clearing the selection leaves no outfit selected.
+- **Optional pieces** (cap, hijab) are toggles on the selected outfit. They're free.
 - **Changing clothes** never changes the face, body type, skin or likeness. Those live on the
   character profile, not on the outfit.
-- **What equipping does now:** it records your choice. The 3D character doesn't change until a
-  garment model for that outfit exists. The UI says so.
+- **Selected is not the same as visibly worn.** The Wardrobe shows both:
+  - *Selected* is the player's choice.
+  - *Visibly worn* is what the 3D model actually shows (`visibleOutfit()`).
+
+  An outfit is visibly worn only when its garment asset exists **and** the body model supports
+  separate garments. Today neither is true, so it always reads "Visibly worn: the model's
+  built-in red suit (garment model not supplied)". The UI never says a selected outfit is worn.
 
 ### Server-authoritative requirements (later backend)
 
 | Method & path | Body | Success | Errors |
 |---|---|---|---|
-| `GET /v1/wardrobe` | — | `{ owned: OwnedOutfit[], equipped: EquippedOutfit \| null }` | — |
+| `GET /v1/wardrobe` | — | `{ owned: OwnedOutfit[], selected: SelectedOutfit \| null }` | — |
 | `GET /v1/wardrobe/catalogue` | — | `OutfitDefinition[]` with server prices | — |
-| `POST /v1/wardrobe/purchase` | `{ outfitId }` + `Idempotency-Key` | `OutfitReceipt` | `unknown_item`, `not_for_sale`, `already_owned`, `incompatible_body`, `insufficient_funds` |
-| `POST /v1/wardrobe/equip` | `{ outfitId \| null, options }` | `EquippedOutfit` | `not_owned`, `incompatible_body`, `unknown_item` |
+| `POST /v1/wardrobe/purchase` | `{ outfitId }` + `Idempotency-Key` | `OutfitReceipt` | `unknown_item`, `not_for_sale`, `coming_soon`, `already_owned`, `incompatible_body`, `insufficient_funds` |
+| `POST /v1/wardrobe/select` | `{ outfitId \| null, options }` | `SelectedOutfit` | `not_owned`, `incompatible_body`, `unknown_item` |
 
 - **Ownership:** a unique `(characterId, outfitId)` constraint. The purchase inserts the
   ownership row and the ledger debit in one transaction, so a duplicate purchase fails on the
   constraint and is never charged twice.
 - **Prices** come from the server catalogue. The client sends only `outfitId`.
 - **Starter outfits** are granted by the server when the character is created.
-- **Equip** is checked against server ownership and body type. Other players only ever see
-  the equipped outfit the server confirms.
+- **Select** is checked against server ownership and body type. Other players only ever see
+  the selection the server confirms, and only when its garment asset exists.
+- **Coming soon.** The server refuses to sell an outfit whose garment asset isn't published.
+  There is no dev bypass on the server.
 
 ## 5. Body and garment compatibility
 
@@ -186,9 +204,10 @@ current look stays as it is.
 | Feature | State shown in the UI |
 |---|---|
 | Male body | Selectable and playable |
-| Female body | "Unavailable: rigged model not supplied" |
 | Preset appearance | Selectable |
 | Face photo | Consent, capture or upload, preview, replace, remove and retry all work locally |
 | Likeness generation | "Unavailable: no provider connected" |
-| Starter outfits | Selectable as a choice; "3D preview unavailable: garment model not supplied" |
-| Buy, equip, unequip | Work against the local demo wallet; the look stays the same until garments exist |
+| Female body | Refused with a message when tapped; the selection stays Male |
+| Starter outfits | Selectable; "Visibly worn: the model's built-in red suit" |
+| Shop items | "Coming soon" (Buy disabled, no money taken); DEV switch allows test purchases |
+| Select, clear | Free; recorded as *selected*, never shown as *worn* |

@@ -2,15 +2,16 @@ import React, { useRef, useState } from 'react';
 import type { OutfitDefinition } from '@naija-life/shared';
 import { CLOTHING_STORE_NAME, economy, useEconomy } from '../../gameplay/demoEconomy';
 import { BODY_TYPES } from '../../character/bodyTypes';
-import { OUTFIT_CATALOGUE, findOutfit, outfitsForSale, starterOutfits } from '../../wardrobe/catalogue';
+import { OUTFIT_CATALOGUE, findOutfit, isComingSoon, outfitsForSale, starterOutfits, visibleOutfit } from '../../wardrobe/catalogue';
 import { OutfitCard } from '../../wardrobe/OutfitCard';
 
 type Tab = 'starter' | 'owned' | 'shop';
 
 /**
  * Wardrobe: free starter outfits, bought outfits and the clothing shop.
- * Buying grants ownership once (local demo wallet); wearing owned clothes is free.
- * Garment models are not supplied yet, so equipping records the choice only.
+ * "Selected" (the player's choice) is kept apart from "visibly worn" (what the 3D model
+ * shows). Outfits whose garment model is missing are "Coming soon" and can't be bought
+ * in normal play; a dev-only switch allows testing catalogue transactions.
  */
 export const WardrobeApp: React.FC = () => {
   const econ = useEconomy();
@@ -23,12 +24,15 @@ export const WardrobeApp: React.FC = () => {
   const inFlight = useRef(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const testing = import.meta.env.DEV && economy.isCatalogueTesting();
   const body = BODY_TYPES[wardrobe.bodyTypeId];
   const owned = new Set(wardrobe.owned);
   const bought = OUTFIT_CATALOGUE.filter((o) => !o.starter && owned.has(o.id) && o.bodyTypeId === wardrobe.bodyTypeId);
   const list: OutfitDefinition[] = tab === 'starter' ? starterOutfits(wardrobe.bodyTypeId) : tab === 'owned' ? bought : outfitsForSale(wardrobe.bodyTypeId);
-  const equipped = wardrobe.equipped ? findOutfit(wardrobe.equipped.outfitId) : null;
+  const selected = wardrobe.selected ? findOutfit(wardrobe.selected.outfitId) : null;
+  const visible = visibleOutfit(wardrobe.selected?.outfitId);
   const detail = detailId ? findOutfit(detailId) : null;
+  const purchasable = (o: OutfitDefinition) => o.forSale && (!isComingSoon(o) || testing);
 
   const openDetail = (id: string) => {
     setDetailId(id);
@@ -50,36 +54,47 @@ export const WardrobeApp: React.FC = () => {
     setMessage(r.ok ? { ok: true, text: `Bought ${r.value.outfitName} for ₦${r.value.price.toLocaleString()}. Receipt ${r.value.receiptId}.` } : { ok: false, text: r.message });
   };
 
-  const equip = (options: Record<string, boolean> = {}) => {
+  const select = (options: Record<string, boolean> = {}) => {
     if (!detail) return;
-    const r = economy.equipOutfit(detail.id, options);
-    setMessage(r.ok ? { ok: true, text: `Wearing ${detail.name}.` } : { ok: false, text: r.message });
+    const r = economy.selectOutfit(detail.id, options);
+    setMessage(r.ok ? { ok: true, text: `${detail.name} selected.${visibleOutfit(detail.id) ? '' : ` Your character still visibly wears ${body.builtInClothing} until the garment model is supplied.`}` } : { ok: false, text: r.message });
   };
 
+  const optionNames = selected && wardrobe.selected ? (selected.optionalPieces ?? []).filter((p) => wardrobe.selected!.options[p.id]).map((p) => p.name) : [];
   const tabLabel: Record<Tab, string> = { starter: 'Starter (free)', owned: `Owned (${bought.length})`, shop: 'Shop' };
+  const priceTag = (o: OutfitDefinition) => (isComingSoon(o) && !testing ? `Coming soon · ₦${o.price.toLocaleString()}` : `₦${o.price.toLocaleString()}`);
 
   return (
     <div className="wardrobe-app">
       <div>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Wardrobe</h3>
-        <p className="wardrobe-note">
-          Local demo · ₦ is fictional · {body.label} body. Garment models aren&apos;t supplied yet, so your character keeps the model&apos;s own clothes.
-        </p>
+        <p className="wardrobe-note">Local demo · ₦ is fictional · {body.label} body.</p>
       </div>
 
       <div className="wardrobe-wearing">
-        <span>
-          Wearing: <strong>{equipped ? equipped.name : 'Model default clothing'}</strong>
-          {equipped && wardrobe.equipped && Object.entries(wardrobe.equipped.options).some(([, v]) => v) && (
-            <> + {equipped.optionalPieces?.filter((p) => wardrobe.equipped!.options[p.id]).map((p) => p.name).join(', ')}</>
-          )}
-        </span>
-        {equipped && (
-          <button type="button" className="btn-secondary wardrobe-btn" onClick={() => economy.unequipOutfit()}>
-            Unequip
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+          <span>
+            Selected: <strong>{selected ? selected.name : 'None'}</strong>
+            {optionNames.length > 0 && <> + {optionNames.join(', ')}</>}
+          </span>
+          <span className="wardrobe-visible">
+            Visibly worn: <strong>{visible ? visible.name : body.builtInClothing}</strong>
+            {!visible && selected && ' (garment model not supplied)'}
+          </span>
+        </div>
+        {selected && (
+          <button type="button" className="btn-secondary wardrobe-btn" style={{ flex: '0 0 auto' }} onClick={() => economy.clearOutfitSelection()}>
+            Clear
           </button>
         )}
       </div>
+
+      {import.meta.env.DEV && (
+        <label className="wardrobe-toggle wardrobe-dev">
+          <input type="checkbox" checked={testing} onChange={(e) => economy.setCatalogueTesting(e.target.checked)} />
+          DEV: allow test purchases of “coming soon” outfits (not in production builds)
+        </label>
+      )}
 
       {!detail && (
         <>
@@ -93,15 +108,15 @@ export const WardrobeApp: React.FC = () => {
           <div className="wardrobe-list">
             {list.length === 0 && (
               <div className="wardrobe-note" style={{ padding: 8 }}>
-                {tab === 'owned' ? 'You haven’t bought any clothes yet. Browse the Shop tab.' : 'Nothing here for this body type.'}
+                {tab === 'owned' ? 'You haven’t bought any clothes yet.' : 'Nothing here for this body type.'}
               </div>
             )}
             {list.map((o) => (
               <OutfitCard
                 key={o.id}
                 outfit={o}
-                selected={wardrobe.equipped?.outfitId === o.id}
-                tag={wardrobe.equipped?.outfitId === o.id ? 'Wearing' : owned.has(o.id) ? (o.starter ? 'Free' : 'Owned') : `₦${o.price.toLocaleString()}`}
+                selected={wardrobe.selected?.outfitId === o.id}
+                tag={wardrobe.selected?.outfitId === o.id ? 'Selected' : owned.has(o.id) ? (o.starter ? 'Free' : 'Owned') : priceTag(o)}
                 onSelect={() => openDetail(o.id)}
               />
             ))}
@@ -114,43 +129,53 @@ export const WardrobeApp: React.FC = () => {
           <button type="button" className="btn-secondary wardrobe-btn" onClick={() => setDetailId(null)}>
             ← Back
           </button>
-          <OutfitCard outfit={detail} tag={owned.has(detail.id) ? (detail.starter ? 'Free starter' : 'Owned') : `₦${detail.price.toLocaleString()}`} />
+          <OutfitCard outfit={detail} tag={owned.has(detail.id) ? (detail.starter ? 'Free starter' : 'Owned') : priceTag(detail)} />
 
           {owned.has(detail.id) ? (
             <div className="wardrobe-actions">
-              {wardrobe.equipped?.outfitId === detail.id ? (
+              {wardrobe.selected?.outfitId === detail.id ? (
                 <>
                   {detail.optionalPieces?.map((p) => (
                     <label key={p.id} className="wardrobe-toggle">
                       <input
                         type="checkbox"
-                        checked={!!wardrobe.equipped?.options[p.id]}
-                        onChange={(e) => equip({ ...wardrobe.equipped!.options, [p.id]: e.target.checked })}
+                        checked={!!wardrobe.selected?.options[p.id]}
+                        onChange={(e) => select({ ...wardrobe.selected!.options, [p.id]: e.target.checked })}
                       />
-                      Wear {p.name.toLowerCase()} (free)
+                      Include {p.name.toLowerCase()} (free)
                     </label>
                   ))}
-                  <button type="button" className="btn-secondary wardrobe-btn" onClick={() => economy.unequipOutfit()}>
-                    Unequip
+                  <button type="button" className="btn-secondary wardrobe-btn" onClick={() => economy.clearOutfitSelection()}>
+                    Clear selection
                   </button>
                 </>
               ) : (
-                <button type="button" className="btn-primary wardrobe-btn" onClick={() => equip()}>
-                  Wear (free)
+                <button type="button" className="btn-primary wardrobe-btn" onClick={() => select()}>
+                  Select (free)
                 </button>
               )}
             </div>
+          ) : !purchasable(detail) ? (
+            <div className="wardrobe-actions">
+              <button type="button" className="btn-secondary wardrobe-btn" disabled>
+                Coming soon
+              </button>
+              <div className="wardrobe-note">Not on sale until its garment model is ready. No money is taken.</div>
+            </div>
           ) : !confirming ? (
             <div className="wardrobe-actions">
-              <div className="wardrobe-note">Wallet: ₦{econ.balance.toLocaleString()}</div>
-              <button type="button" className="btn-primary wardrobe-btn" onClick={() => setConfirming(true)} disabled={!detail.forSale}>
+              <div className="wardrobe-note">
+                Wallet: ₦{econ.balance.toLocaleString()}
+                {isComingSoon(detail) && ' · DEV test purchase: the outfit has no garment model'}
+              </div>
+              <button type="button" className="btn-primary wardrobe-btn" onClick={() => setConfirming(true)}>
                 Buy for ₦{detail.price.toLocaleString()}
               </button>
             </div>
           ) : (
             <div className="wardrobe-confirm">
               <div>
-                Buy <strong>{detail.name}</strong> from {CLOTHING_STORE_NAME} for <strong>₦{detail.price.toLocaleString()}</strong>? You own it once; wearing it is free.
+                Buy <strong>{detail.name}</strong> from {CLOTHING_STORE_NAME} for <strong>₦{detail.price.toLocaleString()}</strong>? You own it once; selecting it is free.
               </div>
               <div className="wardrobe-actions">
                 <button type="button" className="btn-secondary wardrobe-btn" onClick={() => setConfirming(false)} disabled={submitting}>
