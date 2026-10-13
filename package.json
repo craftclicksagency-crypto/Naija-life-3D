@@ -13,12 +13,17 @@
     "build": "npm --workspace=packages/shared run build && npm --workspace=apps/client run build",
     "lint": "npm --workspace=apps/client run lint",
     "optimize:character": "node tools/asset-pipeline/optimize-character.mjs",
-    "verify:character": "node tools/asset-pipeline/verify-character.mjs"
+    "verify:character": "node tools/asset-pipeline/verify-character.mjs",
+    "test:mobile": "playwright test",
+    "test:mobile:chromium": "playwright test --project=chromium-*",
+    "test:mobile:webkit": "playwright test --project=webkit-*",
+    "test:mobile:report": "playwright show-report test-results/mobile-report"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@playwright/test": "^1.49.1",
     "sharp": "^0.35.5",
     "typescript": "^5.7.3"
   }

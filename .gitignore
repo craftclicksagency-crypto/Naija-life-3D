@@ -29,3 +29,7 @@ Thumbs.db
 
 # Supplied vehicle source models (large; kept locally, see docs/asset-register.md)
 assets/source/vehicles/
+
+# Playwright mobile suite output (screenshots, traces, reports)
+test-results/
+playwright-report/

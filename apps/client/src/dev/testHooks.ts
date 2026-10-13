@@ -1,0 +1,140 @@
+/**
+ * DEV-ONLY hooks for automated browser tests (tests/mobile). Imported from main.tsx only
+ * when import.meta.env.DEV, so production builds never include them.
+ *
+ * Observation helpers are read-only. `setup.*` helpers change state and are only for
+ * labelled test setup (never for movement acceptance).
+ */
+import * as THREE from 'three';
+import { worldToStreet, streetPoint } from '../world/streetlife/layout';
+import { groundAt } from '../world/streetlife/physics';
+import { playerPlacement } from '../engine/playerPlacement';
+import { RESTAURANT_COUNTER, economy } from '../gameplay/demoEconomy';
+import { vehicleOccupancy, accessPointsWorld } from '../gameplay/vehicleOccupancy';
+
+type R3FState = { camera: THREE.Camera; gl: THREE.WebGLRenderer };
+const w = window as unknown as {
+  __playerPos?: THREE.Vector3;
+  __r3fGame?: R3FState;
+  __naijaTest?: unknown;
+};
+
+// Counts vehicle entries/exits (observation only) so tests can prove a burst of taps
+// produced exactly one transition.
+const vehicleTransitions = { enters: 0, exits: 0 };
+let lastOccupied: string | null = vehicleOccupancy.get().occupied?.instanceId ?? null;
+vehicleOccupancy.subscribe(() => {
+  const now = vehicleOccupancy.get().occupied?.instanceId ?? null;
+  if (now && !lastOccupied) vehicleTransitions.enters++;
+  if (!now && lastOccupied) vehicleTransitions.exits++;
+  lastOccupied = now;
+});
+
+const hooks = {
+  /** Player in the world (spawned) and the street physics registered. */
+  ready: () => !!w.__playerPos && !!w.__r3fGame && (w.__playerPos.x !== 0 || w.__playerPos.z !== 0),
+  /** Player position in street (s, u) and world (x, z) coordinates, and vehicle state. */
+  player: () => {
+    const p = w.__playerPos ?? new THREE.Vector3();
+    const st = worldToStreet(p.x, p.z);
+    return { s: st.s, u: st.u, x: p.x, z: p.z, inVehicle: vehicleOccupancy.get().occupied?.instanceId ?? null };
+  },
+  /** Camera forward/right on the ground plane (world), to steer the joystick toward a target. */
+  cameraBasis: () => {
+    const cam = w.__r3fGame!.camera;
+    const f = new THREE.Vector3();
+    cam.getWorldDirection(f);
+    f.y = 0;
+    f.normalize();
+    return { fx: f.x, fz: f.z, rx: -f.z, rz: f.x, yaw: Math.atan2(f.x, f.z) };
+  },
+  /** World point for a street coordinate. */
+  worldPoint: (s: number, u: number) => {
+    const p = streetPoint(s, u, 0);
+    return { x: p.x, z: p.z };
+  },
+  vehicleAccess: (instanceId: string) => accessPointsWorld(instanceId).map((a) => ({ id: a.id, ...worldToStreet(a.world.x, a.world.z) })),
+  occupancy: () => vehicleOccupancy.get(),
+  vehicleTransitions: () => ({ ...vehicleTransitions }),
+  economy: () => economy.get(),
+  /** Renderer counters for the last frame. */
+  renderInfo: () => {
+    const info = w.__r3fGame!.gl.info;
+    return { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures };
+  },
+  /** Frames per second measured with requestAnimationFrame (emulation FPS, not phone FPS). */
+  fps: (ms = 2000) =>
+    new Promise<number>((resolve) => {
+      let n = 0;
+      const t0 = performance.now();
+      const step = () => {
+        n++;
+        if (performance.now() - t0 < ms) requestAnimationFrame(step);
+        else resolve((n * 1000) / (performance.now() - t0));
+      };
+      requestAnimationFrame(step);
+    }),
+  /**
+   * DIAGNOSTICS ONLY (FPS investigation): temporarily hide objects or switch the shadow pass
+   * off to attribute frame cost. Never used by acceptance tests; nothing persists.
+   */
+  perf: {
+    /** Meshes, triangles and draw-call-sized parts under objects whose name starts with `prefix`. */
+    countByPrefix: (prefix: string) => {
+      let objects = 0, meshes = 0, triangles = 0;
+      const materials = new Set<string>();
+      const scene = (w.__r3fGame as unknown as { scene: THREE.Scene }).scene;
+      scene.traverse((o) => {
+        if (!o.name.startsWith(prefix)) return;
+        objects++;
+        o.traverse((m) => {
+          const mesh = m as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          meshes++;
+          const g = mesh.geometry;
+          triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+          for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(mat.uuid);
+        });
+      });
+      return { objects, meshes, triangles: Math.round(triangles), materials: materials.size };
+    },
+    setVisibleByPrefix: (prefix: string, visible: boolean) => {
+      const scene = (w.__r3fGame as unknown as { scene: THREE.Scene }).scene;
+      let n = 0;
+      scene.traverse((o) => {
+        if (o.name.startsWith(prefix)) {
+          o.visible = visible;
+          n++;
+        }
+      });
+      return n;
+    },
+    setShadows: (on: boolean) => {
+      const gl = w.__r3fGame!.gl;
+      gl.shadowMap.autoUpdate = on;
+      gl.shadowMap.needsUpdate = on;
+      return gl.shadowMap.enabled;
+    },
+    pixelRatio: () => w.__r3fGame!.gl.getPixelRatio(),
+  },
+  setup: {
+    /** SETUP ONLY: place the player at a street position (deterministic test start points). */
+    placePlayerAt: (s: number, u: number, yaw = 0) => {
+      const p = streetPoint(s, u, groundAt(s, u));
+      playerPlacement.request({ x: p.x, y: p.y, z: p.z, yaw });
+    },
+    /** SETUP ONLY: deterministic demo economy (starting wallet, empty bag and storage). */
+    resetEconomy: () => economy.reset(),
+    /**
+     * SETUP ONLY: puts food in the Bag through the normal restaurant order rules, placed at
+     * the counter's coordinates (fixture for Bag and storage tests).
+     */
+    giveTakeaway: (lines: Record<string, number>) => {
+      const c = streetPoint(RESTAURANT_COUNTER.s, RESTAURANT_COUNTER.u, 0);
+      return economy.placeRestaurantOrder(c.x, c.z, 'takeaway', lines, `test-fixture-${Date.now()}-${Math.random()}`);
+    },
+  },
+};
+
+w.__naijaTest = hooks;
+export type NaijaTestHooks = typeof hooks;

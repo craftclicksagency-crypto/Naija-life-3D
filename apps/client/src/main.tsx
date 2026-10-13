@@ -19,6 +19,7 @@ const showVehiclePreview = import.meta.env.DEV && new URLSearchParams(window.loc
 if (import.meta.env.DEV) {
   void import('./dev/canvasRecorder');
   void import('./dev/hudRecorder');
+  void import('./dev/testHooks'); // automated browser tests (tests/mobile)
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

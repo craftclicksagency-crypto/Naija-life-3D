@@ -10,6 +10,7 @@ import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
 import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
 import { useVehicleOccupancy, vehicleOccupancy } from '../gameplay/vehicleOccupancy';
+import { playerPlacement } from '../engine/playerPlacement';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
@@ -115,7 +116,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     }
 
     // 1b. Vehicles. Getting out: place the character once at the safe spot chosen by the store.
-    const exitPlacement = vehicleOccupancy.takePlacement();
+    const exitPlacement = vehicleOccupancy.takePlacement() ?? playerPlacement.take();
     if (exitPlacement) {
       posRef.current.set(exitPlacement.x, exitPlacement.y, exitPlacement.z);
       lastSafeRef.current.copy(posRef.current);
