@@ -874,3 +874,30 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
 .wardrobe-visible { font-size: 0.68rem; color: #f5a623; }
 .wardrobe-dev { font-size: 0.66rem; color: #a5b4fc; padding: 0 4px; border: 1px dashed rgba(165,180,252,0.5); border-radius: 8px; }
 .creator-choice.unavailable { opacity: 0.75; border-style: dashed; }
+
+/* ── Restaurant ordering ───────────────────────────────────────── */
+.seg-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.seg-toggle button { min-height: 44px; border-radius: 10px; border: 1px solid var(--color-border); background: rgba(255,255,255,0.05); color: #e2e8f0; font-weight: 700; cursor: pointer; }
+.seg-toggle button.active { background: rgba(0,135,81,0.3); border: 2px solid #00d67d; color: #fff; }
+.sheet-note { font-size: 0.7rem; color: var(--color-text-muted); }
+.menu-list { display: flex; flex-direction: column; gap: 6px; max-height: min(46vh, 380px); overflow-y: auto; }
+.menu-row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid var(--color-border); }
+.menu-row.bad { border-color: rgba(239,68,68,0.7); }
+.menu-emoji { font-size: 1.5rem; flex-shrink: 0; }
+.menu-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: 0.74rem; color: var(--color-text-muted); }
+.menu-text strong { color: #fff; font-size: 0.8rem; }
+.menu-price { color: #00d67d; font-weight: 700; }
+.menu-bad { color: #fca5a5; }
+.menu-stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.menu-stepper input { width: 46px; min-height: 44px; text-align: center; padding: 4px; }
+.menu-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8rem; color: #fff; }
+.review-box { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 0.8rem; color: #fff; }
+.review-line { display: flex; justify-content: space-between; gap: 10px; }
+.review-line.total { border-top: 1px solid var(--color-border); padding-top: 6px; font-weight: 800; color: #00d67d; }
+@media (max-width: 400px) {
+  .menu-row { flex-wrap: wrap; }
+  .menu-stepper { margin-left: auto; }
+}
+@media (max-height: 480px) {
+  .menu-list { max-height: 42vh; }
+}

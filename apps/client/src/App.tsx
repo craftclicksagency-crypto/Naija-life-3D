@@ -31,6 +31,7 @@ import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PauseMenu } from './ui/PauseMenu';
 import { JobMarkers, RouteMarkers } from './world/streetlife/RouteMarkers';
 import { CheckoutPanel, ShelfPanel } from './ui/ShopPanels';
+import { RestaurantOrderPanel, RestaurantTablePanel } from './ui/RestaurantPanels';
 import type { OpenPanel } from './gameplay/interactions';
 import { InteractionPrompt } from './ui/GameplayHUD';
 import { useEconomy } from './gameplay/demoEconomy';
@@ -499,6 +500,12 @@ export const App: React.FC = () => {
               {shopPanel?.kind === 'shelf' && <ShelfPanel shelfId={shopPanel.shelfId} onClose={() => setShopPanel(null)} />}
               {shopPanel?.kind === 'checkout' && (
                 <CheckoutPanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+              )}
+              {shopPanel?.kind === 'restaurant_order' && (
+                <RestaurantOrderPanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+              )}
+              {shopPanel?.kind === 'restaurant_table' && (
+                <RestaurantTablePanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
               )}
 
               {/* Nearby Spatial Chat */}

@@ -181,6 +181,8 @@ export interface CommercialSpec {
   seed: number;
   detail: boolean;
   frontU?: number;
+  /** Street-s range of the ground floor left open for an enterable unit (it supplies its own walls). */
+  groundCutout?: { s0: number; s1: number };
 }
 
 /** Right-side contemporary commercial block (faces the road). */
@@ -198,7 +200,13 @@ export function buildCommercial(b: GeometryBatcher, spec: CommercialSpec, collid
 
   // Upper mass (set back slightly) over a recessed glazed ground floor.
   box(b, wall, m, D, H - groundH, L, -D / 2, groundH + (H - groundH) / 2, 0);
-  box(b, wall, m, D - 1.4, groundH, L, -D / 2 - 0.7, groundH / 2, 0);
+  // Ground-floor mass, split around an enterable unit when one is cut out (local z = s0 - s).
+  const cut = spec.groundCutout;
+  const groundSegs: [number, number][] = cut
+    ? [[spec.s - L / 2, cut.s0], [cut.s1, spec.s + L / 2]]
+    : [[spec.s - L / 2, spec.s + L / 2]];
+  for (const [a, c] of groundSegs) if (c > a) box(b, wall, m, D - 1.4, groundH, c - a, -D / 2 - 0.7, groundH / 2, spec.s - (a + c) / 2);
+  const inCut = (z: number) => !!cut && spec.s - z > cut.s0 && spec.s - z < cut.s1;
   // Columns along the shopfront
   const bays = Math.max(2, Math.round(L / 4.5));
   const bayLen = L / bays;
@@ -207,6 +215,7 @@ export function buildCommercial(b: GeometryBatcher, spec: CommercialSpec, collid
   // Storefront glass (lit interiors, never flat black) + dark sign band
   for (let i = 0; i < bays; i++) {
     const z = -L / 2 + (i + 0.5) * bayLen;
+    if (inCut(z)) continue; // the enterable unit has its own front
     b.add(`storefront${(i + spec.seed) % 3}`, atlasPlane(bayLen - 0.5, groundH - 1.1), localMatrix(m, -1.38, (groundH - 1.1) / 2 + 0.05, z, 0, Math.PI / 2, 0));
     box(b, 'darkTrim', m, 0.08, 0.08, bayLen - 0.5, -1.34, groundH - 1.05, z);
   }
@@ -266,7 +275,7 @@ export function buildCommercial(b: GeometryBatcher, spec: CommercialSpec, collid
   // Collision follows the visible form: the glazed ground floor is recessed 1.4 m behind
   // the column line, so the arcade in front of the shops is walkable; columns (and the
   // stone pier) are solid. Local z maps to -s here (block rotated 180°).
-  colliders.push({ s0: spec.s - L / 2, s1: spec.s + L / 2, u0: frontU + 1.4, u1: frontU + D, h: H, label: 'Commercial building' });
+  for (const [a, c] of groundSegs) if (c > a) colliders.push({ s0: a, s1: c, u0: frontU + 1.4, u1: frontU + D, h: H, label: 'Commercial building' });
   for (let i = 0; i <= bays; i++) {
     const cs = spec.s - (-L / 2 + i * bayLen);
     colliders.push({ s0: cs - 0.25, s1: cs + 0.25, u0: frontU, u1: frontU + 0.5, h: groundH, label: 'Arcade column' });

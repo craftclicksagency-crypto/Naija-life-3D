@@ -7,6 +7,7 @@ import { buildSolarLight, placeVehicle, VehicleKind } from './props';
 import { HEIGHTS, SECTION, leftKerbBounds, seededRandom } from './layout';
 import { MAMA_CHIDI, SHOP } from '../buildings/mamaChidi';
 import { buildingColliders, interiorBox } from '../buildings/enterable';
+import { RESTAURANT, RESTAURANT_SLOT } from '../buildings/restaurant';
 import { streetMaterials as M } from './materials';
 import type { GraphicsQuality } from '../../types';
 
@@ -144,7 +145,24 @@ export function buildStreet(quality: GraphicsQuality) {
     [-26, 16, 'white2'], [-6, 20, 'cream3'], [24, 20, 'cream3'], [40, 12, 'darkClad'], [53, 14, 'glassBay'],
     [64, 8, 'white2'], [79, 18, 'brick'], [98, 16, 'cream2'], [115, 14, 'white2'], [132, 16, 'cream3'],
   ];
-  blocks.forEach(([s, length, style], i) => buildCommercial(b, { s, length, depth: 14, style, seed: 600 + i, detail: s < 70 }, colliders.boxes));
+  blocks.forEach(([s, length, style], i) =>
+    buildCommercial(
+      b,
+      // Iya Bisi's Kitchen occupies part of the ground floor of the s = 24 block.
+      { s, length, depth: 14, style, seed: 600 + i, detail: s < 70, groundCutout: s === RESTAURANT.anchor.s ? RESTAURANT_SLOT : undefined },
+      colliders.boxes
+    )
+  );
+  colliders.boxes.push(...buildingColliders(RESTAURANT));
+  colliders.rooms!.push(interiorBox(RESTAURANT));
+  // The playable area now reaches into the restaurant (PLAYABLE.uMax), so close the
+  // alleys between commercial blocks at the shopfront line.
+  const spans = blocks.map(([s, length]) => [s - length / 2, s + length / 2] as const).sort((p, q) => p[0] - q[0]);
+  let gapStart = -40;
+  for (const [s0, s1] of [...spans, [160, 160] as const]) {
+    if (s0 > gapStart + 0.01) colliders.boxes.push({ s0: gapStart, s1: s0, u0: SECTION.commercialFrontU + 1.4, u1: 30, h: 3, label: 'Back of arcade' });
+    gapStart = Math.max(gapStart, s1);
+  }
 
   // Topiary in a square planter on the right sidewalk (reference centre-right)
   b.add('planterGrey', meterBox(1.15, 0.5, 1.15), streetMatrix(17.3, 3.45, HEIGHTS.sidewalkRight + 0.25));

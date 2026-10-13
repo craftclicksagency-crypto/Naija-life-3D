@@ -9,7 +9,9 @@ import type { Box } from '../streetlife/architecture';
  *
  * Local frame: x runs from the front wall (x = -width/2, facing the street) to the
  * back wall; z runs along the street. Buildings sit square to the street frame:
- *   u = anchor.u - x,   s = anchor.s + z.
+ *   left side of the street:  u = anchor.u - x,   s = anchor.s + z
+ *   right side (rotated 180°): u = anchor.u + x,   s = anchor.s - z
+ * so interiors are authored the same way on either side.
  *
  * Only buildings with a definition are enterable; decorative buildings stay solid.
  */
@@ -53,22 +55,29 @@ export interface EnterableBuildingDef {
   fixtures: Fixture[];
   /** Distance (m) within which interior detail is mounted. */
   interiorLoadRadius: number;
+  /** Side of the street the building stands on (default 'left'). */
+  side?: 'left' | 'right';
 }
 
+/** +1 on the left side, -1 on the right (local x/z are mirrored through the anchor). */
+const sign = (def: EnterableBuildingDef) => (def.side === 'right' ? -1 : 1);
+
 export function toStreet(def: EnterableBuildingDef, x: number, z: number) {
-  return { u: def.anchor.u - x, s: def.anchor.s + z };
+  const k = sign(def);
+  return { u: def.anchor.u - k * x, s: def.anchor.s + k * z };
+}
+
+/** Inverse of toStreet: street frame to the building's local x/z. */
+export function toLocal(def: EnterableBuildingDef, s: number, u: number) {
+  const k = sign(def);
+  return { x: k * (def.anchor.u - u), z: k * (s - def.anchor.s) };
 }
 
 /** Street-frame box for a local rectangle. */
 export function rectToBox(def: EnterableBuildingDef, r: Rect, h: number, label: string): Box {
-  return {
-    u0: def.anchor.u - r.x1,
-    u1: def.anchor.u - r.x0,
-    s0: def.anchor.s + r.z0,
-    s1: def.anchor.s + r.z1,
-    h,
-    label,
-  };
+  const a = toStreet(def, r.x0, r.z0);
+  const b = toStreet(def, r.x1, r.z1);
+  return { u0: Math.min(a.u, b.u), u1: Math.max(a.u, b.u), s0: Math.min(a.s, b.s), s1: Math.max(a.s, b.s), h, label };
 }
 
 /**
@@ -99,8 +108,7 @@ export function buildingColliders(def: EnterableBuildingDef): Box[] {
 
 /** True when a street-frame point is inside the walls. */
 export function isInside(def: EnterableBuildingDef, s: number, u: number, margin = 0): boolean {
-  const x = def.anchor.u - u;
-  const z = s - def.anchor.s;
+  const { x, z } = toLocal(def, s, u);
   const hw = def.width / 2 - def.wall + margin;
   const hd = def.depth / 2 - def.wall + margin;
   return x > -hw && x < hw && z > -hd && z < hd;

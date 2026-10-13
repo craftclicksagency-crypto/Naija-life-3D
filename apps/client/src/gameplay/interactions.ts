@@ -1,7 +1,8 @@
 import { worldToStreet } from '../world/streetlife/layout';
 import { toStreet } from '../world/buildings/enterable';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
-import { DELIVERY_JOB, EconomyState, basketCount, economy } from './demoEconomy';
+import { RESTAURANT, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
+import { DELIVERY_JOB, EconomyState, activeDineIn, basketCount, economy } from './demoEconomy';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -10,7 +11,11 @@ import { DELIVERY_JOB, EconomyState, basketCount, economy } from './demoEconomy'
  * buttons. Rules live in the gameplay stores, not here.
  */
 
-export type OpenPanel = { kind: 'shelf'; shelfId: string } | { kind: 'checkout' };
+export type OpenPanel =
+  | { kind: 'shelf'; shelfId: string }
+  | { kind: 'checkout' }
+  | { kind: 'restaurant_order' }
+  | { kind: 'restaurant_table' };
 export interface InteractionOutcome {
   toast?: { ok: boolean; text: string };
   open?: OpenPanel;
@@ -102,3 +107,32 @@ registerInteractable({
   priority: 4,
   run: () => ({ open: { kind: 'checkout' } }),
 });
+
+// ---------------------------------------------------------------------------
+// Iya Bisi's Kitchen: order at the counter, eat at the assigned table
+// ---------------------------------------------------------------------------
+registerInteractable({
+  id: 'restaurant_counter',
+  label: () => 'Order food',
+  icon: '🍽️',
+  ...toStreet(RESTAURANT, RESTAURANT_STATIONS.counter.x, RESTAURANT_STATIONS.counter.z),
+  radius: RESTAURANT_STATIONS.counter.radius,
+  priority: 4,
+  run: () => ({ open: { kind: 'restaurant_order' } }),
+});
+for (const table of RESTAURANT_STATIONS.tables) {
+  registerInteractable({
+    id: `restaurant_${table.id}`,
+    label: (e) => {
+      const left = Object.values(activeDineIn(e)?.remaining ?? {}).reduce((n, q) => n + q, 0);
+      return `Eat at ${table.name} (${left} left)`;
+    },
+    icon: '🍛',
+    ...toStreet(RESTAURANT, table.standX, table.standZ),
+    radius: table.radius,
+    priority: 6,
+    // Only the table your dine-in order was served at.
+    available: (e) => activeDineIn(e)?.tableId === table.id,
+    run: () => ({ open: { kind: 'restaurant_table' } }),
+  });
+}

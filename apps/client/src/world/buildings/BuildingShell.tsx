@@ -10,11 +10,11 @@ import type { EnterableBuildingDef } from './enterable';
  * openings, floor, ceiling, roof) and a distance-based interior loader.
  */
 
-/** Group placed at the building anchor, oriented so local x points into the building. */
+/** Group placed at the building anchor, oriented so local x points into the building (either side of the street). */
 export const BuildingFrame: React.FC<{ def: EnterableBuildingDef; baseY: number; children: React.ReactNode }> = ({ def, baseY, children }) => {
   const { position, rotationY } = useMemo(() => {
     const p = streetPoint(def.anchor.s, def.anchor.u, baseY);
-    return { position: [p.x, p.y, p.z] as [number, number, number], rotationY: streetYaw(def.anchor.s) + Math.PI };
+    return { position: [p.x, p.y, p.z] as [number, number, number], rotationY: streetYaw(def.anchor.s) + (def.side === 'right' ? 0 : Math.PI) };
   }, [def, baseY]);
   return (
     <group position={position} rotation={[0, rotationY, 0]}>

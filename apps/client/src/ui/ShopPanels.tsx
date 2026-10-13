@@ -13,7 +13,7 @@ import {
 import { SHOP_STATIONS } from '../world/buildings/mamaChidi';
 
 /** Shared sheet chrome (bottom sheet on phones, dialog on larger screens). */
-const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode }> = ({ title, subtitle, onClose, children }) => {
+export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode }> = ({ title, subtitle, onClose, children }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => closeRef.current?.focus(), []);
   return (

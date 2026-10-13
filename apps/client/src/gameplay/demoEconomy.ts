@@ -6,6 +6,7 @@ import type {
   DeliveryJobAttempt,
   DeliveryJobDefinition,
   DeliveryJobState,
+  DineInOrder,
   InventoryEntry,
   OrderReceipt,
   OutfitReceipt,
@@ -18,6 +19,7 @@ import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { toStreet } from '../world/buildings/enterable';
 import { findOutfit, starterOutfits } from '../wardrobe/catalogue';
 import { BODY_TYPES } from '../character/bodyTypes';
+import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 
 /**
  * Local demo economy: wallet, delivery job and shop.
@@ -60,6 +62,18 @@ export const SHOP_CATALOGUE: ShopItem[] = [
 ];
 /** Maximum quantity of one item per order. */
 export const MAX_QUANTITY = 10;
+/** Maximum portions in one restaurant order. */
+export const MAX_ORDER_PORTIONS = 20;
+export const RESTAURANT_NAME = "Iya Bisi's Kitchen";
+/** Order and pay at the restaurant counter (same rule a server would enforce). */
+export const RESTAURANT_COUNTER = {
+  ...toStreet(RESTAURANT, RESTAURANT_STATIONS.counter.x, RESTAURANT_STATIONS.counter.z),
+  radius: RESTAURANT_STATIONS.counter.radius + 0.4,
+};
+/** Every food and drink item the player can hold (shop stock and restaurant menu). */
+export const ALL_ITEMS: ShopItem[] = [...SHOP_CATALOGUE, ...RESTAURANT_MENU];
+export const findItem = (id: string) => ALL_ITEMS.find((i) => i.id === id);
+export type Fulfilment = 'takeaway' | 'dine_in';
 /** Checkout must happen at the counter (same rule a server would enforce). */
 export const COUNTER = { ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z), radius: SHOP_STATIONS.counter.radius + 0.4 };
 
@@ -75,6 +89,12 @@ export interface EconomyState {
   /** Clothing: body type, owned outfit ids (starters included) and the selected outfit. */
   wardrobe: WardrobeState;
   outfitReceipts: OutfitReceipt[];
+  /** Restaurant dine-in orders (newest first). At most one is 'served' at a time. */
+  dineIn: DineInOrder[];
+  /** Restaurant idempotency keys already paid (key -> receipt id). */
+  paidOrderKeys: Record<string, string>;
+  /** Rotates the assigned table between orders. */
+  nextTable: number;
 }
 
 export interface WardrobeState {
@@ -110,6 +130,9 @@ const initialState = (): EconomyState => ({
   receipts: [],
   wardrobe: starterWardrobe('male'),
   outfitReceipts: [],
+  dineIn: [],
+  paidOrderKeys: {},
+  nextTable: 0,
 });
 
 let state: EconomyState = initialState();
@@ -136,6 +159,13 @@ export function jobState(s: EconomyState = state): DeliveryJobState {
   if (!s.job) return 'available';
   return s.job.state;
 }
+
+/** The dine-in order currently waiting at a table, if any. */
+export function activeDineIn(s: EconomyState = state): DineInOrder | undefined {
+  return s.dineIn.find((o) => o.status === 'served');
+}
+
+export const tableName = (tableId: string) => RESTAURANT_STATIONS.tables.find((t) => t.id === tableId)?.name ?? 'your table';
 
 export function isJobActive(s: EconomyState = state): boolean {
   return s.job?.state === 'accepted' || s.job?.state === 'collected';
@@ -385,6 +415,139 @@ export const economy = {
     if (state.wardrobe.selected) commit({ ...state, wardrobe: { ...state.wardrobe, selected: null } });
   },
 
+  /**
+   * Restaurant order at the counter: validates every line (menu item, whole quantity
+   * 1-10, at most 20 portions), the player's position and funds, then pays once.
+   * Takeaway goes into the Bag; dine-in is served at an assigned table.
+   * `orderKey` makes payment idempotent: a repeated submission of the same order is
+   * refused and never charged twice (like a server Idempotency-Key).
+   */
+  placeRestaurantOrder(x: number, z: number, fulfilment: Fulfilment, lines: Record<string, number>, orderKey: string): ActionResult<OrderReceipt> {
+    if (!orderKey) return fail('invalid_state', 'Missing order reference. Close the menu and try again.');
+    const paid = state.paidOrderKeys[orderKey];
+    if (paid) return fail('already_paid', `This order is already paid (receipt ${paid}).`);
+    const entries = Object.entries(lines).filter(([, q]) => q !== 0);
+    if (entries.length === 0) return fail('empty_basket', 'Choose at least one item.');
+    if (fulfilment !== 'takeaway' && fulfilment !== 'dine_in') return fail('invalid_state', 'Choose takeaway or dine-in.');
+    const priced: OrderReceipt['lines'] = [];
+    for (const [itemId, quantity] of entries) {
+      const item = RESTAURANT_MENU.find((i) => i.id === itemId);
+      if (!item) return fail('unknown_item', 'An item in your order is not on the menu.');
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+        return fail('invalid_quantity', `Quantities must be whole numbers from 1 to ${MAX_QUANTITY}.`);
+      }
+      priced.push({ itemId, itemName: item.name, quantity, unitPrice: item.price, lineTotal: item.price * quantity });
+    }
+    const portions = priced.reduce((n, l) => n + l.quantity, 0);
+    if (portions > MAX_ORDER_PORTIONS) return fail('invalid_quantity', `One order can have at most ${MAX_ORDER_PORTIONS} portions.`);
+    if (distanceTo(x, z, RESTAURANT_COUNTER) > RESTAURANT_COUNTER.radius) return fail('too_far', 'Order at the counter.');
+    if (fulfilment === 'dine_in' && activeDineIn()) {
+      return fail('invalid_state', `Finish your meal at ${tableName(activeDineIn()!.tableId)} first, or order takeaway.`);
+    }
+    const total = priced.reduce((sum, l) => sum + l.lineTotal, 0);
+    if (total > state.balance) {
+      return fail('insufficient_funds', `Not enough demo money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    }
+    const tables = RESTAURANT_STATIONS.tables;
+    const table = fulfilment === 'dine_in' ? tables[state.nextTable % tables.length] : undefined;
+    const txId = newId('tx_food');
+    const receipt: OrderReceipt = {
+      receiptId: newId('rcpt'),
+      shopId: RESTAURANT.id,
+      lines: priced,
+      total,
+      balanceAfter: state.balance - total,
+      timestamp: Date.now(),
+      transactionId: txId,
+      fulfilment,
+      tableId: table?.id,
+    };
+    const tx: WalletTransaction = {
+      id: txId,
+      senderId: SELF_ID,
+      senderName: 'You',
+      recipientId: RESTAURANT.id,
+      recipientName: RESTAURANT_NAME,
+      amount: total,
+      timestamp: receipt.timestamp,
+      description: `${fulfilment === 'takeaway' ? 'Takeaway' : `Dine-in (${table!.name})`}: ${priced.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')}`,
+      status: 'completed',
+    };
+    const inventory = { ...state.inventory };
+    let dineIn = state.dineIn;
+    if (fulfilment === 'takeaway') {
+      for (const l of priced) inventory[l.itemId] = (inventory[l.itemId] ?? 0) + l.quantity;
+    } else {
+      const order: DineInOrder = {
+        orderId: newId('dine'),
+        receiptId: receipt.receiptId,
+        tableId: table!.id,
+        remaining: Object.fromEntries(priced.map((l) => [l.itemId, l.quantity])),
+        status: 'served',
+        createdAt: receipt.timestamp,
+      };
+      dineIn = [order, ...state.dineIn];
+    }
+    commit({
+      ...state,
+      balance: receipt.balanceAfter,
+      transactions: [tx, ...state.transactions],
+      inventory,
+      receipts: [receipt, ...state.receipts],
+      dineIn,
+      paidOrderKeys: { ...state.paidOrderKeys, [orderKey]: receipt.receiptId },
+      nextTable: table ? state.nextTable + 1 : state.nextTable,
+    });
+    return { ok: true, value: receipt };
+  },
+
+  /** Eats one portion of a dine-in item at its table. Each call removes exactly one portion. */
+  eatAtTable(x: number, z: number, itemId: string): ActionResult<{ itemName: string; left: number; finished: boolean }> {
+    const order = activeDineIn();
+    if (!order) return fail('invalid_state', 'You have no food waiting at a table.');
+    const table = RESTAURANT_STATIONS.tables.find((t) => t.id === order.tableId)!;
+    const stand = toStreet(RESTAURANT, table.standX, table.standZ);
+    if (distanceTo(x, z, stand) > table.radius + 0.4) return fail('too_far', `Your food is at ${table.name}.`);
+    const left = order.remaining[itemId] ?? 0;
+    const item = findItem(itemId);
+    if (!item || left < 1) return fail('invalid_state', 'That has already been finished.');
+    const remaining = { ...order.remaining, [itemId]: left - 1 };
+    const finished = Object.values(remaining).every((n) => n === 0);
+    const next: DineInOrder = { ...order, remaining, status: finished ? 'finished' : 'served' };
+    commit({ ...state, dineIn: state.dineIn.map((o) => (o.orderId === order.orderId ? next : o)) });
+    return { ok: true, value: { itemName: item.name, left: left - 1, finished } };
+  },
+
+  /** Eats or drinks one item from the Bag. Each call removes exactly one. */
+  consumeItem(itemId: string): ActionResult<{ itemName: string; left: number }> {
+    const item = findItem(itemId);
+    if (!item) return fail('unknown_item', "That can't be eaten.");
+    const have = state.inventory[itemId] ?? 0;
+    if (have < 1) return fail('invalid_state', `You have no ${item.name} left.`);
+    const inventory = { ...state.inventory };
+    if (have === 1) delete inventory[itemId];
+    else inventory[itemId] = have - 1;
+    commit({ ...state, inventory });
+    return { ok: true, value: { itemName: item.name, left: have - 1 } };
+  },
+
+  /** Leaving the restaurant mid-meal: uneaten dine-in portions are packed into the Bag (nothing lost). */
+  packLeftovers(): ActionResult<number> {
+    const order = activeDineIn();
+    if (!order) return fail('invalid_state', 'No meal in progress.');
+    const inventory = { ...state.inventory };
+    let packed = 0;
+    for (const [itemId, n] of Object.entries(order.remaining)) {
+      if (n > 0) {
+        inventory[itemId] = (inventory[itemId] ?? 0) + n;
+        packed += n;
+      }
+    }
+    const next: DineInOrder = { ...order, remaining: Object.fromEntries(Object.keys(order.remaining).map((k) => [k, 0])), status: 'packed' };
+    commit({ ...state, inventory, dineIn: state.dineIn.map((o) => (o.orderId === order.orderId ? next : o)) });
+    return { ok: true, value: packed };
+  },
+
   /** Existing demo P2P transfer, now validated here. */
   sendMoney(recipient: string, amount: number): ActionResult<WalletTransaction> {
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) return fail('invalid_amount', 'Enter a whole amount above ₦0.');
@@ -411,7 +574,7 @@ export function useEconomy(): EconomyState {
 
 /** Inventory for display, including the job parcel while carried. */
 export function inventoryList(s: EconomyState): InventoryEntry[] {
-  const items: InventoryEntry[] = SHOP_CATALOGUE.filter((i) => (s.inventory[i.id] ?? 0) > 0).map((i) => ({
+  const items: InventoryEntry[] = ALL_ITEMS.filter((i) => (s.inventory[i.id] ?? 0) > 0).map((i) => ({
     itemId: i.id,
     name: i.name,
     emoji: i.emoji,

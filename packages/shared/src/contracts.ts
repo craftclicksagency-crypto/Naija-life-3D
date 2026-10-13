@@ -127,6 +127,21 @@ export interface OrderReceipt {
   balanceAfter: number;
   timestamp: number;
   transactionId: string;
+  /** Restaurant orders only. */
+  fulfilment?: 'takeaway' | 'dine_in';
+  tableId?: string;
+}
+
+/** A paid dine-in order waiting at its assigned table (food is eaten one portion at a time). */
+export interface DineInOrder {
+  orderId: string;
+  receiptId: string;
+  tableId: string;
+  /** Item id -> portions not yet eaten. */
+  remaining: Record<string, number>;
+  /** served = at the table; finished = all eaten; packed = leftovers moved to the Bag. */
+  status: 'served' | 'finished' | 'packed';
+  createdAt: number;
 }
 
 export interface PurchaseReceipt {

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DELIVERY_JOB, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
+import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { Interactable, OpenPanel, nearbyInteractables } from '../gameplay/interactions';
 import { worldToStreet } from '../world/streetlife/layout';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
+import { RESTAURANT } from '../world/buildings/restaurant';
 
 interface Props {
   playerX: number;
@@ -54,6 +55,17 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
     }
     wasInside.current = inside;
   }, [inside, show]);
+
+  // Leaving the restaurant mid-meal packs the uneaten dine-in food into the Bag.
+  const inRestaurant = isInside(RESTAURANT, s, u, 0.1);
+  const wasInRestaurant = useRef(inRestaurant);
+  useEffect(() => {
+    if (wasInRestaurant.current && !inRestaurant && activeDineIn(economy.get())) {
+      const r = economy.packLeftovers();
+      if (r.ok && r.value > 0) show(true, `You left ${RESTAURANT.name}: ${r.value} uneaten portion${r.value === 1 ? ' was' : 's were'} packed into your Bag.`);
+    }
+    wasInRestaurant.current = inRestaurant;
+  }, [inRestaurant, show]);
 
   const list: Interactable[] = enabled ? nearbyInteractables(playerX, playerZ, econ).slice(0, KEYS.length) : [];
 

@@ -5,6 +5,7 @@ import { currentRouteStep, useTestRoute } from '../world/streetlife/testRoute';
 import { jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
+import { RESTAURANT } from '../world/buildings/restaurant';
 
 interface MinimapProps {
   playerX: number;
@@ -114,6 +115,7 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
 export function locationName(x: number, z: number): string {
   const { s, u } = worldToStreet(x, z);
   if (isInside(MAMA_CHIDI, s, u)) return "Inside Mama Chidi's shop";
+  if (isInside(RESTAURANT, s, u)) return "Inside Iya Bisi's Kitchen";
   if (u < -5.6) return Math.abs(s - -25.6) < 6 ? "By Mama Chidi's shop" : 'West sidewalk';
   if (u < -4.7) return 'Kerb & drain';
   if (u <= SECTION.road[1]) return 'Carriageway';

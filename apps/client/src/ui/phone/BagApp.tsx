@@ -1,12 +1,23 @@
-import React from 'react';
-import { inventoryList, useEconomy } from '../../gameplay/demoEconomy';
+import React, { useRef, useState } from 'react';
+import { economy, findItem, inventoryList, useEconomy } from '../../gameplay/demoEconomy';
 
-/** Basic inventory: purchased food/drink and the delivery parcel while carried. */
+/** Basic inventory: food/drink (eat or drink one at a time) and the delivery parcel while carried. */
 export const BagApp: React.FC = () => {
   const econ = useEconomy();
   const items = inventoryList(econ);
   const lastReceipt = econ.receipts[0];
   const lastOutfit = econ.outfitReceipts[0];
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const busy = useRef(false);
+
+  const consume = (itemId: string) => {
+    if (busy.current) return; // a double tap consumes one item only
+    busy.current = true;
+    const r = economy.consumeItem(itemId);
+    setTimeout(() => (busy.current = false), 350);
+    const verb = findItem(itemId)?.category === 'drink' ? 'drank' : 'ate';
+    setMsg(r.ok ? { ok: true, text: `You ${verb} the ${r.value.itemName}. ${r.value.left} left.` } : { ok: false, text: r.message });
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: '#fff', fontSize: '0.8rem' }}>
@@ -14,22 +25,35 @@ export const BagApp: React.FC = () => {
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Bag</h3>
         <p style={{ fontSize: '0.68rem', color: '#f5a623' }}>Local demo inventory · resets when the page reloads</p>
       </div>
+      {msg && (
+        <div style={{ fontSize: '0.72rem', color: msg.ok ? '#00d67d' : '#fca5a5', marginBottom: 6 }} role="status">
+          {msg.text}
+        </div>
+      )}
       <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.length === 0 && (
           <div style={{ color: 'var(--color-text-muted)', fontSize: '0.74rem', padding: '12px 4px' }}>
-            Your bag is empty. Walk into Mama Chidi&apos;s shop, browse the shelves and pay at the counter, or collect a delivery parcel.
+            Your bag is empty. Shop at Mama Chidi&apos;s, order takeaway at Iya Bisi&apos;s Kitchen, or collect a delivery parcel.
           </div>
         )}
-        {items.map((it) => (
-          <div
-            key={it.itemId}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.05)', minHeight: 44 }}
-          >
-            <span style={{ fontSize: '1.3rem' }}>{it.emoji}</span>
-            <span style={{ flex: 1 }}>{it.name}</span>
-            <span style={{ fontWeight: 800, color: '#00d67d' }}>× {it.quantity}</span>
-          </div>
-        ))}
+        {items.map((it) => {
+          const food = findItem(it.itemId);
+          return (
+            <div
+              key={it.itemId}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.05)', minHeight: 44 }}
+            >
+              <span style={{ fontSize: '1.3rem' }}>{it.emoji}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>{it.name}</span>
+              <span style={{ fontWeight: 800, color: '#00d67d' }}>× {it.quantity}</span>
+              {food && (
+                <button type="button" className="btn-secondary" style={{ minHeight: 44, minWidth: 64, fontSize: '0.72rem' }} onClick={() => consume(it.itemId)}>
+                  {food.category === 'drink' ? 'Drink' : 'Eat'}
+                </button>
+              )}
+            </div>
+          );
+        })}
         {lastReceipt && (
           <div style={{ marginTop: 8, fontSize: '0.68rem', color: 'var(--color-text-muted)' }}>
             Last purchase: {lastReceipt.lines.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')} · ₦{lastReceipt.total.toLocaleString()} · receipt {lastReceipt.receiptId}
