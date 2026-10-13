@@ -1,0 +1,318 @@
+{
+  "toyota_corolla_e100": {
+    "id": "toyota_corolla_e100",
+    "name": "Toyota Corolla (E100 sedan)",
+    "source": "corolla.glb",
+    "sourceMB": 0.37,
+    "licence": null,
+    "author": null,
+    "sourceUrl": null,
+    "near": {
+      "file": "/models/vehicles/toyota_corolla_e100.glb",
+      "MB": 0.053,
+      "triangles": 3658,
+      "sourceTriangles": 3658,
+      "primitives": 13,
+      "materials": 13,
+      "textures": 0
+    },
+    "size": {
+      "length": 4.27,
+      "width": 1.873,
+      "height": 1.381
+    },
+    "scaleApplied": 1.00141,
+    "materialNotes": [],
+    "far": {
+      "file": "/models/vehicles/toyota_corolla_e100_far.glb",
+      "MB": 0.026,
+      "triangles": 2577,
+      "sourceTriangles": 3658,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "toyota_hiace": {
+    "id": "toyota_hiace",
+    "name": "Toyota Hiace (H200)",
+    "source": "Hiace.glb",
+    "sourceMB": 1.23,
+    "licence": null,
+    "author": null,
+    "sourceUrl": null,
+    "near": {
+      "file": "/models/vehicles/toyota_hiace.glb",
+      "MB": 0.232,
+      "triangles": 9383,
+      "sourceTriangles": 9383,
+      "primitives": 10,
+      "materials": 10,
+      "textures": 7
+    },
+    "size": {
+      "length": 4.7,
+      "width": 2.193,
+      "height": 1.935
+    },
+    "scaleApplied": 1.25625,
+    "materialNotes": [],
+    "far": {
+      "file": "/models/vehicles/toyota_hiace_far.glb",
+      "MB": 0.028,
+      "triangles": 2891,
+      "sourceTriangles": 8237,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "bmw_e36_m3": {
+    "id": "bmw_e36_m3",
+    "name": "BMW E36 M3",
+    "source": "bmw_e36_m3.glb",
+    "sourceMB": 5.14,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+    "sourceUrl": "https://sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac",
+    "near": {
+      "file": "/models/vehicles/bmw_e36_m3.glb",
+      "MB": 0.887,
+      "triangles": 35464,
+      "sourceTriangles": 67320,
+      "primitives": 14,
+      "materials": 14,
+      "textures": 9
+    },
+    "size": {
+      "length": 4.426,
+      "width": 1.802,
+      "height": 1.299
+    },
+    "scaleApplied": 0.19243,
+    "materialNotes": [],
+    "far": {
+      "file": "/models/vehicles/bmw_e36_m3_far.glb",
+      "MB": 0.105,
+      "triangles": 14846,
+      "sourceTriangles": 66788,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "toyota_century_g50": {
+    "id": "toyota_century_g50",
+    "name": "1997 Toyota Century",
+    "source": "1997_toyota_century.glb",
+    "sourceMB": 10.13,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "Randomness (https://sketchfab.com/jvfrhrbf9435793)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520",
+    "near": {
+      "file": "/models/vehicles/toyota_century_g50.glb",
+      "MB": 1.459,
+      "triangles": 126562,
+      "sourceTriangles": 204388,
+      "primitives": 26,
+      "materials": 26,
+      "textures": 8
+    },
+    "size": {
+      "length": 5.27,
+      "width": 2.168,
+      "height": 1.424
+    },
+    "scaleApplied": 0.80828,
+    "materialNotes": [
+      "dropped 11 line/point primitives (edge outlines)"
+    ],
+    "far": {
+      "file": "/models/vehicles/toyota_century_g50_far.glb",
+      "MB": 0.062,
+      "triangles": 6940,
+      "sourceTriangles": 198646,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "toyota_gr_corolla": {
+    "id": "toyota_gr_corolla",
+    "name": "2023 Toyota GR Corolla",
+    "source": "2023_toyota_gr_corolla (1).glb",
+    "sourceMB": 20.14,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "XENVOR creations (https://sketchfab.com/srineshchethiya)",
+    "sourceUrl": "https://sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e",
+    "near": {
+      "file": "/models/vehicles/toyota_gr_corolla.glb",
+      "MB": 1.175,
+      "triangles": 68738,
+      "sourceTriangles": 482036,
+      "primitives": 24,
+      "materials": 24,
+      "textures": 3
+    },
+    "size": {
+      "length": 4.409,
+      "width": 2.068,
+      "height": 1.49
+    },
+    "scaleApplied": 0.23283,
+    "materialNotes": [
+      "transmission→blend: red_glass",
+      "transmission→blend: glass",
+      "transmission→blend: glass_amber",
+      "transmission→blend: glass_2"
+    ],
+    "far": {
+      "file": "/models/vehicles/toyota_gr_corolla_far.glb",
+      "MB": 0.039,
+      "triangles": 3948,
+      "sourceTriangles": 395399,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "pontiac_firebird_1970": {
+    "id": "pontiac_firebird_1970",
+    "name": "1970 Pontiac Firebird Trans Am",
+    "source": "1970_pontiac_firebird_trans_am.glb",
+    "sourceMB": 19.97,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "everhard (https://sketchfab.com/everhard)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff",
+    "near": {
+      "file": "/models/vehicles/pontiac_firebird_1970.glb",
+      "MB": 2.093,
+      "triangles": 158279,
+      "sourceTriangles": 518337,
+      "primitives": 17,
+      "materials": 17,
+      "textures": 4
+    },
+    "size": {
+      "length": 4.862,
+      "width": 1.852,
+      "height": 1.282
+    },
+    "scaleApplied": 0.03075,
+    "materialNotes": [],
+    "far": {
+      "file": "/models/vehicles/pontiac_firebird_1970_far.glb",
+      "MB": 0.053,
+      "triangles": 4000,
+      "sourceTriangles": 468920,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "mercedes_w201": {
+    "id": "mercedes_w201",
+    "name": "1982 Mercedes-Benz W201",
+    "source": "1982_mercedes_w201.glb",
+    "sourceMB": 26.26,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287",
+    "near": {
+      "file": "/models/vehicles/mercedes_w201.glb",
+      "MB": 3.999,
+      "triangles": 97630,
+      "sourceTriangles": 185750,
+      "primitives": 56,
+      "materials": 56,
+      "textures": 57
+    },
+    "size": {
+      "length": 4.411,
+      "width": 1.802,
+      "height": 1.307
+    },
+    "scaleApplied": 0.99822,
+    "materialNotes": [],
+    "far": {
+      "file": "/models/vehicles/mercedes_w201_far.glb",
+      "MB": 0.04,
+      "triangles": 4061,
+      "sourceTriangles": 128810,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "buick_riviera_1963": {
+    "id": "buick_riviera_1963",
+    "name": "Buick Riviera (1963-65)",
+    "source": "buick_riviera_1963-1965__www.vecarz.com.glb",
+    "sourceMB": 35,
+    "licence": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+    "author": "vecarz (https://sketchfab.com/heynic)",
+    "sourceUrl": "https://sketchfab.com/3d-models/buick-riviera-1963-1965-wwwvecarzcom-cff9c088a0f746bb8cc8e96d405f2d5a",
+    "near": {
+      "file": "/models/vehicles/buick_riviera_1963.glb",
+      "MB": 1.337,
+      "triangles": 69543,
+      "sourceTriangles": 286089,
+      "primitives": 16,
+      "materials": 16,
+      "textures": 5
+    },
+    "size": {
+      "length": 5.299,
+      "width": 1.93,
+      "height": 1.253
+    },
+    "scaleApplied": 1.00235,
+    "materialNotes": [
+      "transmission→blend: glass_red",
+      "transmission→blend: headlight_glass02"
+    ],
+    "far": {
+      "file": "/models/vehicles/buick_riviera_1963_far.glb",
+      "MB": 0.041,
+      "triangles": 3996,
+      "sourceTriangles": 273386,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  },
+  "toyota_supra_a70": {
+    "id": "toyota_supra_a70",
+    "name": "1987 Toyota Supra Turbo",
+    "source": "1987_toyota_supra_turbo.glb",
+    "sourceMB": 5.22,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "tonielpro520 (https://sketchfab.com/tonielpro520)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08",
+    "near": {
+      "file": "/models/vehicles/toyota_supra_a70.glb",
+      "MB": 1.393,
+      "triangles": 49897,
+      "sourceTriangles": 78879,
+      "primitives": 15,
+      "materials": 15,
+      "textures": 8
+    },
+    "size": {
+      "length": 4.616,
+      "width": 1.804,
+      "height": 1.315
+    },
+    "scaleApplied": 0.0238,
+    "materialNotes": [],
+    "far": {
+      "file": "/models/vehicles/toyota_supra_a70_far.glb",
+      "MB": 0.035,
+      "triangles": 3676,
+      "sourceTriangles": 78701,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0
+    }
+  }
+}

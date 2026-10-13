@@ -12,6 +12,9 @@ const showClipPreview = new URLSearchParams(window.location.search).has('clipPre
 // Dev tool: ?refView compares the street against its reference photo via the reference camera.
 const ReferenceViewScreen = lazy(() => import('./dev/ReferenceViewScreen').then((m) => ({ default: m.ReferenceViewScreen })));
 const showReferenceView = new URLSearchParams(window.location.search).has('refView');
+// Dev tool: ?vehiclePreview checks every vehicle model's scale, facing and ground contact.
+const VehiclePreviewScreen = lazy(() => import('./dev/VehiclePreviewScreen').then((m) => ({ default: m.VehiclePreviewScreen })));
+const showVehiclePreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('vehiclePreview');
 
 if (import.meta.env.DEV) {
   void import('./dev/canvasRecorder');
@@ -20,7 +23,11 @@ if (import.meta.env.DEV) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {showReferenceView ? (
+    {showVehiclePreview ? (
+      <Suspense fallback={null}>
+        <VehiclePreviewScreen />
+      </Suspense>
+    ) : showReferenceView ? (
       <Suspense fallback={null}>
         <ReferenceViewScreen />
       </Suspense>

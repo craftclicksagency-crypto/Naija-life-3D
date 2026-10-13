@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { GeometryBatcher, meterBox, streetMatrix } from './batcher';
 import { Box, buildApartment, buildCommercial, buildFence, buildHouse, CommercialStyle } from './architecture';
 import { at, buildPalm, buildShadeTree, buildShrub, buildTopiary, buildUmbrellaTree } from './landscape';
-import { buildSolarLight, placeVehicle, VehicleKind } from './props';
+import { buildSolarLight } from './props';
+import { VEHICLE_PLACEMENTS, vehicleCollider } from '../vehicles/vehiclePlacements';
 import { HEIGHTS, SECTION, leftKerbBounds, seededRandom } from './layout';
 import { MAMA_CHIDI, SHOP } from '../buildings/mamaChidi';
 import { buildingColliders, interiorBox } from '../buildings/enterable';
@@ -35,8 +36,7 @@ function materialFor(key: string): THREE.Material {
     fenceMetal: M.fenceMetal, windows: M.windows, signBand: M.signBand, planterConcrete: M.planterConcrete,
     planterGrey: M.planterGrey, planting: M.planting, bark: M.bark, palmTrunk: M.palmTrunk, leavesShade: M.leavesShade,
     leavesAcacia: M.leavesAcacia, leavesShrub: M.leavesShrub, leavesTopiary: M.leavesTopiary, frond: M.frond,
-    pole: M.pole, lampHead: M.lampHead, solarPanel: M.solarPanel, carPaint: M.carPaint, carGlass: M.carGlass,
-    carTyre: M.carTyre, carLight: M.carLight, kerbStone: M.kerbStone,
+    pole: M.pole, lampHead: M.lampHead, solarPanel: M.solarPanel, kerbStone: M.kerbStone,
   };
   return (lookup[key] ?? M.plasterGrey)();
 }
@@ -44,10 +44,10 @@ function materialFor(key: string): THREE.Material {
 /** Mama Chidi Boutique & Provisions (enterable), left side behind the reference view. */
 export { SHOP } from '../buildings/mamaChidi';
 /** Gaps left in the parking row so the apron and shopfronts are reachable on foot. */
-export const PARKING_AISLES = [24, 47];
+export { PARKING_AISLES } from '../vehicles/vehiclePlacements';
 
 const ALPHA_KEYS = new Set(['leavesShade', 'leavesAcacia', 'leavesShrub', 'leavesTopiary', 'frond']);
-const NO_SHADOW_CAST = new Set(['windows', 'storefront0', 'storefront1', 'storefront2', 'planting', 'carLight']);
+const NO_SHADOW_CAST = new Set(['windows', 'storefront0', 'storefront1', 'storefront2', 'planting']);
 
 export function buildStreet(quality: GraphicsQuality) {
   const b = new GeometryBatcher();
@@ -213,32 +213,9 @@ export function buildStreet(quality: GraphicsQuality) {
   });
 
   // ---------------- Vehicles ----------------
-  const paints = ['#202226', '#b9bcbf', '#3a3d42', '#e8e8e6', '#141516', '#8d9196', '#5a5f66', '#d9d6cf'];
-  const r = seededRandom(800);
-  for (let s = -22; s < 62; s += 2.7) {
-    if (r() < 0.22) continue; // empty bays
-    const kind: VehicleKind = r() > 0.45 ? 'suv' : 'sedan';
-    const paint = paints[Math.floor(r() * paints.length)];
-    // Two pedestrian aisles through the parking row (draw order above is unchanged).
-    if (PARKING_AISLES.some((a) => Math.abs(s - a) < 1.5)) continue;
-    placeVehicle(b, s, 11.4, HEIGHTS.apron, kind, paint, -Math.PI / 2);
-    colliders.boxes.push({ s0: s - 1.0, s1: s + 1.0, u0: 9.0, u1: 13.8, h: 1.7, label: 'Parked car' });
-  }
-  const traffic: [number, number, VehicleKind, string, number][] = [
-    // Right lane moves away from the camera, left lane is oncoming (positions from the reference).
-    [14.5, -0.3, 'suv', '#1b1c1f', 0],
-    [44, -3.0, 'sedan', '#c3c5c7', Math.PI],
-    [62, 0.5, 'suv', '#2b2d31', 0],
-    [74, -3.1, 'suv', '#151618', Math.PI],
-    [92, 0.4, 'sedan', '#e3e3e0', 0],
-    [108, 0.6, 'suv', '#202124', 0],
-    [128, -3.0, 'sedan', '#9fa3a8', Math.PI],
-    [150, 0.4, 'sedan', '#3c3f44', 0],
-  ];
-  traffic.forEach(([s, u, kind, paint, yaw]) => {
-    placeVehicle(b, s, u, 0, kind, paint, yaw);
-    colliders.boxes.push({ s0: s - 2.4, s1: s + 2.4, u0: u - 1.0, u1: u + 1.0, h: 1.8, label: 'Car' });
-  });
+  // Rendered by world/vehicles/VehicleFleet from the supplied models; colliders come from
+  // the same placements and each model's measured footprint.
+  colliders.boxes.push(...VEHICLE_PLACEMENTS.map(vehicleCollider));
 
   // ---------------- Far end: apartment blocks at the vanishing point ----------------
   buildApartment(b, 172, -20, 24, 4, 900, 'left');

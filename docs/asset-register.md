@@ -23,6 +23,36 @@ Status values:
 | Male base body (split head/body/hands/feet) | **MISSING** | — | — | Needed before any garment can be worn. |
 | — | UNUSED | `apps/client/public/models/characters/white_mesh.glb` (1.1 MB) | Earlier test mesh | Not referenced by code. Candidate for removal (not removed in this milestone). |
 
+## Vehicles
+
+These nine models were supplied by the user, read from `E:\`. The originals are kept unchanged
+in `assets/source/vehicles/`, which is git-ignored and outside `public/`. The game copies are in
+`apps/client/public/models/vehicles/`; see `docs/vehicles.md` for processing and measurements.
+
+The licence and author below are copied from each file's embedded metadata (Sketchfab
+export). They have **not** been verified against the source pages.
+
+| Id | Source file | Author | Licence (as supplied) | Source page | Status |
+|---|---|---|---|---|---|
+| `toyota_corolla_e100` | `corolla.glb` | unknown | **UNVERIFIED**: no licence or author metadata | — | IN USE |
+| `toyota_hiace` | `Hiace.glb` | unknown | **UNVERIFIED**: no licence or author metadata. Part names (`*.smd`) suggest a game-engine model; confirm the origin before release. | — | IN USE |
+| `bmw_e36_m3` | `bmw_e36_m3.glb` | Martin Trafas | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac | IN USE |
+| `toyota_supra_a70` | `1987_toyota_supra_turbo.glb` | tonielpro520 | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08 | IN USE |
+| `toyota_century_g50` | `1997_toyota_century.glb` | Randomness | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520 | IN USE |
+| `toyota_gr_corolla` | `2023_toyota_gr_corolla (1).glb` | XENVOR creations | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e | IN USE |
+| `pontiac_firebird_1970` | `1970_pontiac_firebird_trans_am.glb` | everhard | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff | IN USE |
+| `mercedes_w201` | `1982_mercedes_w201.glb` | Dave Love SketchFab (Tyler_Dave) | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287 | IN USE (enter/exit test vehicle) |
+| `buick_riviera_1963` | `buick_riviera_1963-1965__www.vecarz.com.glb` | vecarz | **CC-BY-NC-SA-4.0: no commercial use, share-alike** | sketchfab.com/3d-models/buick-riviera-1963-1965-wwwvecarzcom-cff9c088a0f746bb8cc8e96d405f2d5a | IN USE: **must be replaced or relicensed before any commercial release** |
+
+Release requirements:
+- **CC-BY models:** credit each author, with the title, source link and licence, on an
+  in-game or website credits page.
+- **Buick:** its NonCommercial licence forbids commercial use.
+- **Corolla and Hiace:** their origin and licence must be confirmed before public release.
+
+Removed: the procedural placeholder cars (`buildVehicle`/`placeVehicle` and the `car*`
+materials) from the active street.
+
 ## Starter garments
 
 None of these garment assets exist yet. Catalogue entries are in `apps/client/src/wardrobe/catalogue.ts`.

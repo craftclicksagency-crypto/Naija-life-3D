@@ -488,11 +488,6 @@ class StreetLifeMaterials {
     );
   windows = () => this.get('windows', () => new THREE.MeshStandardMaterial({ map: windowAtlas(), roughness: 0.2, metalness: 0.3 }));
   signBand = () => this.get('signBand', () => new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.5 }));
-  carPaint = () => this.get('carPaint', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.55 }));
-  carGlass = () => this.get('carGlass', () => new THREE.MeshStandardMaterial({ color: '#6c7a86', roughness: 0.06, metalness: 0.9 }));
-  carTyre = () => this.get('carTyre', () => new THREE.MeshStandardMaterial({ color: '#1a1a1b', roughness: 0.9 }));
-  carLight = () =>
-    this.get('carLight', () => new THREE.MeshStandardMaterial({ color: '#b3151b', emissive: '#7a0c10', emissiveIntensity: 0.8, roughness: 0.4 }));
 }
 
 export const streetMaterials = new StreetLifeMaterials();

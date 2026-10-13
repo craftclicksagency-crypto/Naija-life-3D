@@ -26,3 +26,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Supplied vehicle source models (large; kept locally, see docs/asset-register.md)
+assets/source/vehicles/
