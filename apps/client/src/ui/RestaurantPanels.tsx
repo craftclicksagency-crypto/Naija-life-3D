@@ -52,10 +52,14 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
     setError(null);
     setQty((q) => ({ ...q, [id]: v }));
   };
+  // Functional update: rapid taps each count (no stale quantity between renders).
   const step1 = (id: string, d: number) => {
-    const cur = qty[id] ?? '';
-    const n = validQty(cur) ? parseQty(cur) : 0;
-    setItem(id, String(Math.min(MAX_QUANTITY, Math.max(0, n + d))));
+    setError(null);
+    setQty((q) => {
+      const cur = q[id] ?? '';
+      const n = validQty(cur) ? parseQty(cur) : 0;
+      return { ...q, [id]: String(Math.min(MAX_QUANTITY, Math.max(0, n + d))) };
+    });
   };
 
   const pay = () => {
@@ -142,7 +146,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
               Review order
             </button>
           </div>
-          <p className="sheet-note">Closing the menu before paying cancels the order. Nothing is charged.</p>
+          <p className="sheet-note">Closing the menu before paying cancels the order. Nothing is charged. Once paid, orders can&apos;t be cancelled or refunded.</p>
         </>
       )}
 
@@ -167,6 +171,10 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
               <span>₦{econ.balance.toLocaleString()}</span>
             </div>
           </div>
+          <div className="refund-note" role="note">
+            <strong>No refunds:</strong> the kitchen starts cooking as soon as you pay, so paid orders can&apos;t be cancelled or refunded.
+            {fulfilment === 'dine_in' ? ' Uneaten dine-in food is packed into your Bag if you leave.' : ''}
+          </div>
           {error && (
             <div className="shop-error" role="alert">
               {error}
@@ -180,7 +188,6 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
               {submitting ? 'Paying…' : `Confirm & pay ₦${total.toLocaleString()}`}
             </button>
           </div>
-          <p className="sheet-note">Paid orders can&apos;t be cancelled or refunded in this demo: the kitchen starts cooking straight away.</p>
         </>
       )}
 

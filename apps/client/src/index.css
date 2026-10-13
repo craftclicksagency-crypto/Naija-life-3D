@@ -901,3 +901,4 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
 @media (max-height: 480px) {
   .menu-list { max-height: 42vh; }
 }
+.refund-note { font-size: 0.72rem; color: #fde68a; background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.4); border-radius: 10px; padding: 8px 10px; }
