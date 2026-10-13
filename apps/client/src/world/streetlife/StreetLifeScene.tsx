@@ -6,6 +6,7 @@ import { StreetContent, StreetColliders } from './StreetContent';
 import { Backdrop } from './Backdrop';
 import { MamaChidiShop } from '../buildings/MamaChidiShop';
 import { RestaurantBuilding } from '../buildings/RestaurantBuilding';
+import { StarterHome } from '../buildings/StarterHomeBuilding';
 import { registerStreetPhysics } from './physics';
 import { physicsWorld } from '../../engine/physics/collision';
 import type { GraphicsQuality } from '../../types';
@@ -49,6 +50,7 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         {/* Enterable buildings (interior detail loads only nearby) */}
         <MamaChidiShop playerRef={focus} />
         <RestaurantBuilding playerRef={focus} />
+        <StarterHome playerRef={focus} />
       </group>
     );
   }

@@ -119,3 +119,50 @@ export interface PlayerTransform {
 1. Review the types in `packages/shared/src/`.
 2. Propose any modifications to the message schema before implementing the Colyseus room handlers.
 3. Agree on tick rates (propose 20 Hz for mobile bandwidth conservation).
+
+---
+
+## 6. Starter home: ownership, lights and storage (added after Milestone 1)
+
+In the client demo, the starter home lives in the local demo economy store
+(`apps/client/src/gameplay/demoEconomy.ts`: `home`, `toggleLights`, `depositToStorage`,
+`withdrawFromStorage`). The shared type is `HomeState` in `packages/shared/src/contracts.ts`.
+Everything is on the device only and resets on reload. The UI labels it as local demo state.
+
+### 6.1 Ownership
+- Each new character is granted **one free starter home** (`acquiredBy: 'starter_grant'`) in the
+  same transaction that creates the character. It has no price, no rent and no ledger entry.
+- Keep one ownership row per `(homeId, ownerId)`. Every home action checks ownership on the
+  server (`not_owner`). Guests and visitors wait for multiplayer and need their own permission
+  model.
+- The client never sends an owner id. The server takes it from the session.
+
+### 6.2 Proposed endpoints
+| Method & path | Body | Success | Errors |
+|---|---|---|---|
+| `GET /v1/homes/me` | — | `HomeState` | — |
+| `POST /v1/homes/{homeId}/lights` | `{ on: boolean, clientPos? }` | `{ lightsOn }` | `not_owner`, `too_far` |
+| `POST /v1/homes/{homeId}/storage/deposit` | `{ itemId, quantity, clientPos? }` + `Idempotency-Key` | `{ inventory, storage }` | `not_owner`, `unknown_item`, `invalid_quantity`, `not_enough_items`, `storage_full`, `too_far` |
+| `POST /v1/homes/{homeId}/storage/withdraw` | `{ itemId, quantity, clientPos? }` + `Idempotency-Key` | `{ inventory, storage }` | `not_owner`, `unknown_item`, `invalid_quantity`, `not_enough_items`, `too_far` |
+
+### 6.3 Server validation (same rules the demo enforces)
+- **Quantity:** a whole number from 1 to 20 per transfer. Reject fractions, zero, negatives and
+  larger amounts.
+- **Items:** only known food and drink item ids. Job items, such as the delivery parcel, can't
+  be stored.
+- **Deposit:** the player must carry at least `quantity`, and storage must stay within capacity
+  (60 items in the demo). **Withdraw:** storage must hold at least `quantity`.
+- **Position:** within 1.5 m of the cupboard, using the server's position record. The light
+  switch is within 1.4 m.
+- **Atomic move:** the inventory decrement and the storage increment (or the reverse) are one
+  database transaction. Lock both rows (`SELECT … FOR UPDATE`). Total quantity per item
+  (inventory + storage) must be unchanged by any transfer; add an invariant check or a test for it.
+- **Idempotency:** a repeated `Idempotency-Key` returns the first result and moves nothing.
+  The demo client also ignores double taps on the same button.
+- **Lights:** these are home state for multiplayer, so visitors see the same lighting. Send the
+  desired state (`on`), not a toggle, so repeats are harmless.
+
+### 6.4 Not implemented (animations)
+The character has only a walk clip. Sitting on the sofa, lying on the bed and sleeping are
+**pending** until sit, lie and sleep clips exist. The Home app lists them as not available
+yet. No standing character is ever placed on furniture.

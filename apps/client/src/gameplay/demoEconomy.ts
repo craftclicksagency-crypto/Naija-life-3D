@@ -7,6 +7,7 @@ import type {
   DeliveryJobDefinition,
   DeliveryJobState,
   DineInOrder,
+  HomeState,
   InventoryEntry,
   OrderReceipt,
   OutfitReceipt,
@@ -20,6 +21,7 @@ import { toStreet } from '../world/buildings/enterable';
 import { findOutfit, starterOutfits } from '../wardrobe/catalogue';
 import { BODY_TYPES } from '../character/bodyTypes';
 import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
+import { HOME_ADDRESS, HOME_STATIONS, HOME_STORAGE_CAPACITY, STARTER_HOME } from '../world/buildings/starterHome';
 
 /**
  * Local demo economy: wallet, delivery job and shop.
@@ -95,7 +97,24 @@ export interface EconomyState {
   paidOrderKeys: Record<string, string>;
   /** Rotates the assigned table between orders. */
   nextTable: number;
+  /** The free starter home (local demo ownership, lights and storage). */
+  home: HomeState;
 }
+
+/** Light switch and storage cupboard positions (street frame) with their use radius. */
+export const HOME_SWITCH = { ...toStreet(STARTER_HOME, HOME_STATIONS.lightSwitch.x, HOME_STATIONS.lightSwitch.z), radius: HOME_STATIONS.lightSwitch.radius + 0.4 };
+export const HOME_STORAGE = { ...toStreet(STARTER_HOME, HOME_STATIONS.storage.x, HOME_STATIONS.storage.z), radius: HOME_STATIONS.storage.radius + 0.4 };
+
+const starterHome = (): HomeState => ({
+  homeId: STARTER_HOME.id,
+  ownerId: SELF_ID,
+  address: HOME_ADDRESS,
+  acquiredBy: 'starter_grant',
+  acquiredAt: Date.now(),
+  lightsOn: false,
+  storage: {},
+  storageCapacity: HOME_STORAGE_CAPACITY,
+});
 
 export interface WardrobeState {
   bodyTypeId: BodyTypeId;
@@ -133,6 +152,7 @@ const initialState = (): EconomyState => ({
   dineIn: [],
   paidOrderKeys: {},
   nextTable: 0,
+  home: starterHome(),
 });
 
 let state: EconomyState = initialState();
@@ -159,6 +179,23 @@ export function jobState(s: EconomyState = state): DeliveryJobState {
   if (!s.job) return 'available';
   return s.job.state;
 }
+
+/** Shared checks for storage transfers (owner, item, whole quantity, position). */
+function storageGuard(x: number, z: number, itemId: string, quantity: number): ActionResult<ShopItem> {
+  if (state.home.ownerId !== SELF_ID) return fail('not_owner', "This isn't your home.");
+  const item = findItem(itemId);
+  if (!item) return fail('unknown_item', "That can't be stored.");
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_STORAGE_MOVE) {
+    return fail('invalid_quantity', `Move a whole number from 1 to ${MAX_STORAGE_MOVE}.`);
+  }
+  if (distanceTo(x, z, HOME_STORAGE) > HOME_STORAGE.radius) return fail('too_far', 'Use the storage cupboard in the bedroom.');
+  return { ok: true, value: item };
+}
+
+/** Largest single storage transfer. */
+export const MAX_STORAGE_MOVE = 20;
+
+export const storageCount = (s: EconomyState) => Object.values(s.home.storage).reduce((n, q) => n + q, 0);
 
 /** The dine-in order currently waiting at a table, if any. */
 export function activeDineIn(s: EconomyState = state): DineInOrder | undefined {
@@ -546,6 +583,49 @@ export const economy = {
     const next: DineInOrder = { ...order, remaining: Object.fromEntries(Object.keys(order.remaining).map((k) => [k, 0])), status: 'packed' };
     commit({ ...state, inventory, dineIn: state.dineIn.map((o) => (o.orderId === order.orderId ? next : o)) });
     return { ok: true, value: packed };
+  },
+
+  /** Flips the home lights (at the switch, owner only). */
+  toggleLights(x: number, z: number): ActionResult<boolean> {
+    if (state.home.ownerId !== SELF_ID) return fail('not_owner', "This isn't your home.");
+    if (distanceTo(x, z, HOME_SWITCH) > HOME_SWITCH.radius) return fail('too_far', 'Use the light switch by the front door.');
+    const lightsOn = !state.home.lightsOn;
+    commit({ ...state, home: { ...state.home, lightsOn } });
+    return { ok: true, value: lightsOn };
+  },
+
+  /**
+   * Moves items from the Bag into home storage. Validates the item, a whole quantity
+   * (1 or more), what you carry, the cupboard's capacity and your position, then moves
+   * both sides in one update, so nothing is duplicated or lost.
+   */
+  depositToStorage(x: number, z: number, itemId: string, quantity: number): ActionResult<{ itemName: string; stored: number; carried: number }> {
+    const check = storageGuard(x, z, itemId, quantity);
+    if (!check.ok) return check;
+    const carried = state.inventory[itemId] ?? 0;
+    if (quantity > carried) return fail('not_enough_items', `You only have ${carried} ${check.value.name} in your Bag.`);
+    const used = Object.values(state.home.storage).reduce((n, q) => n + q, 0);
+    if (used + quantity > state.home.storageCapacity) {
+      return fail('storage_full', `The cupboard has room for ${state.home.storageCapacity - used} more item${state.home.storageCapacity - used === 1 ? '' : 's'}.`);
+    }
+    const inventory = { ...state.inventory, [itemId]: carried - quantity };
+    if (inventory[itemId] === 0) delete inventory[itemId];
+    const storage = { ...state.home.storage, [itemId]: (state.home.storage[itemId] ?? 0) + quantity };
+    commit({ ...state, inventory, home: { ...state.home, storage } });
+    return { ok: true, value: { itemName: check.value.name, stored: storage[itemId], carried: inventory[itemId] ?? 0 } };
+  },
+
+  /** Moves items from home storage back into the Bag (same checks, one update). */
+  withdrawFromStorage(x: number, z: number, itemId: string, quantity: number): ActionResult<{ itemName: string; stored: number; carried: number }> {
+    const check = storageGuard(x, z, itemId, quantity);
+    if (!check.ok) return check;
+    const stored = state.home.storage[itemId] ?? 0;
+    if (quantity > stored) return fail('not_enough_items', `Only ${stored} ${check.value.name} in storage.`);
+    const storage = { ...state.home.storage, [itemId]: stored - quantity };
+    if (storage[itemId] === 0) delete storage[itemId];
+    const inventory = { ...state.inventory, [itemId]: (state.inventory[itemId] ?? 0) + quantity };
+    commit({ ...state, inventory, home: { ...state.home, storage } });
+    return { ok: true, value: { itemName: check.value.name, stored: storage[itemId] ?? 0, carried: inventory[itemId] } };
   },
 
   /** Existing demo P2P transfer, now validated here. */

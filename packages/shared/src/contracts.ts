@@ -132,6 +132,20 @@ export interface OrderReceipt {
   tableId?: string;
 }
 
+/** The player's home (demo: one free starter home, local state only). */
+export interface HomeState {
+  homeId: string;
+  ownerId: string;
+  address: string;
+  /** How the player got it (the starter home is free). */
+  acquiredBy: 'starter_grant';
+  acquiredAt: number;
+  lightsOn: boolean;
+  /** Item id -> quantity kept in the home (not carried). */
+  storage: Record<string, number>;
+  storageCapacity: number;
+}
+
 /** A paid dine-in order waiting at its assigned table (food is eaten one portion at a time). */
 export interface DineInOrder {
   orderId: string;
@@ -185,6 +199,9 @@ export type ActionResult<T = undefined> =
         | 'not_for_sale'
         | 'incompatible_body'
         | 'coming_soon'
-        | 'body_unavailable';
+        | 'body_unavailable'
+        | 'not_enough_items'
+        | 'storage_full'
+        | 'not_owner';
       message: string;
     };

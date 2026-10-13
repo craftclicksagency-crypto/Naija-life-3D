@@ -8,6 +8,7 @@ import { HEIGHTS, SECTION, leftKerbBounds, seededRandom } from './layout';
 import { MAMA_CHIDI, SHOP } from '../buildings/mamaChidi';
 import { buildingColliders, interiorBox } from '../buildings/enterable';
 import { RESTAURANT, RESTAURANT_SLOT } from '../buildings/restaurant';
+import { HOME_GATE, HOME_PLOT, STARTER_HOME } from '../buildings/starterHome';
 import { streetMaterials as M } from './materials';
 import type { GraphicsQuality } from '../../types';
 
@@ -58,7 +59,13 @@ export function buildStreet(quality: GraphicsQuality) {
   // Fence runs either side of Mama Chidi's shop, whose frontage sits on the fence line.
   // Segments keep the original 3.2 m pillar grid (unchanged in the reference view).
   buildFence(b, -40, SHOP.fenceGapStart, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
-  buildFence(b, SHOP.fenceGapEnd, 150, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
+  // The starter-home gate leaves one bay open between existing pillars (grid unchanged).
+  buildFence(b, SHOP.fenceGapEnd, HOME_GATE.s0, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
+  buildFence(b, HOME_GATE.s1, 150, quality === 'low' ? 45 : 80, fencePlanters, colliders.boxes);
+  for (const ps of [HOME_GATE.s0, HOME_GATE.s1]) {
+    // Gate pillars (the fence colliders stop at pillar centres).
+    colliders.boxes.push({ s0: ps - 0.33, s1: ps + 0.33, u0: SECTION.fenceU - 0.4, u1: SECTION.fenceU + 0.35, h: 2.9, label: 'Compound fence' });
+  }
   // Short wall returns closing the slots between the end pillars and the shop walls.
   for (const [a0, a1] of [[SHOP.fenceGapStart + 0.33, SHOP.s0], [SHOP.s1, SHOP.fenceGapEnd - 0.33]]) {
     b.add('pillar', meterBox(0.5, 2.7, a1 - a0 + 0.02), streetMatrix((a0 + a1) / 2, SHOP.frontU - 0.1, HEIGHTS.sidewalkLeft + 1.35));
@@ -72,7 +79,6 @@ export function buildStreet(quality: GraphicsQuality) {
   const houses: [number, number, number, number, 2 | 3, 'slab' | 'hipped', 'plasterCream' | 'plasterWarm' | 'plasterWhite'][] = [
     // s, length, depth, frontU, floors, roof, wall
     [-10, 15, 13, -15.5, 2, 'hipped', 'plasterWarm'],
-    [12, 15, 14, -15.2, 2, 'slab', 'plasterWarm'],
     [33, 14, 13, -17.0, 3, 'hipped', 'plasterCream'],
     [51, 14, 13, -16.2, 3, 'hipped', 'plasterWhite'],
     [68, 13, 12, -15.8, 3, 'slab', 'plasterCream'],
@@ -84,12 +90,36 @@ export function buildStreet(quality: GraphicsQuality) {
   houses.forEach(([s, length, depth, frontU, floors, roof, wall], i) =>
     buildHouse(b, { s, length, depth, frontU, floors, roof, wall, seed: 100 + i, detail: s < 95 }, colliders.boxes)
   );
-  // Yard paving behind the fence
-  b.add('plasterGrey', meterBox(3.6, 0.04, 190), streetMatrix(55, -13.1, HEIGHTS.sidewalkLeft + 0.02));
+  // Yard paving behind the fence (kept clear of the starter home's floor)
+  const pave = (s0: number, s1: number) => b.add('plasterGrey', meterBox(3.6, 0.04, s1 - s0), streetMatrix((s0 + s1) / 2, -13.1, HEIGHTS.sidewalkLeft + 0.02));
+  pave(-40, HOME_PLOT.s0);
+  pave(HOME_PLOT.s1, 150);
+
+  // ---------------- Starter home plot (enterable) ----------------
+  {
+    const frontU = STARTER_HOME.anchor.u + STARTER_HOME.width / 2; // u of the home's front wall
+    const wallH = 2.4;
+    const base = HEIGHTS.sidewalkLeft;
+    const fenceIn = SECTION.fenceU - 0.35;
+    // Front yard paving between the fence and the house, and a path from the gate to the door.
+    b.add('plasterGrey', meterBox(fenceIn - frontU, 0.04, HOME_PLOT.s1 - HOME_PLOT.s0), streetMatrix((HOME_PLOT.s0 + HOME_PLOT.s1) / 2, (fenceIn + frontU) / 2, base + 0.02));
+    b.add('stone', meterBox(fenceIn - frontU + 0.02, 0.05, 1.6), streetMatrix((HOME_GATE.s0 + HOME_GATE.s1) / 2, (fenceIn + frontU) / 2, base + 0.03));
+    // Side and back compound walls close the plot (the fence is its front).
+    const plotWall = (s0: number, s1: number, u0: number, u1: number) => {
+      b.add('plasterWhite', meterBox(u1 - u0, wallH, s1 - s0), streetMatrix((s0 + s1) / 2, (u0 + u1) / 2, base + wallH / 2));
+      b.add('pillar', meterBox(u1 - u0 + 0.06, 0.12, s1 - s0 + 0.06), streetMatrix((s0 + s1) / 2, (u0 + u1) / 2, base + wallH + 0.06));
+      colliders.boxes.push({ s0, s1, u0, u1, h: wallH, label: 'Compound fence' });
+    };
+    plotWall(HOME_PLOT.s0 - 0.25, HOME_PLOT.s0, HOME_PLOT.uBack - 0.25, fenceIn);
+    plotWall(HOME_PLOT.s1, HOME_PLOT.s1 + 0.25, HOME_PLOT.uBack - 0.25, fenceIn);
+    plotWall(HOME_PLOT.s0, HOME_PLOT.s1, HOME_PLOT.uBack - 0.25, HOME_PLOT.uBack);
+    colliders.boxes.push(...buildingColliders(STARTER_HOME));
+    colliders.rooms!.push(interiorBox(STARTER_HOME));
+  }
 
   // Palms inside the compounds, leaning over the fence (feather palms), and areca clumps in planters.
   const palmSpots: [number, number, number][] = [
-    [-20, -12.6, 5.5], [-6, -13.0, 6.2], [3, -12.4, 6.8], [10, -12.8, 4.2], [19, -12.5, 6.0], [27, -12.9, 4.8],
+    [-20, -12.6, 5.5], [-6, -13.0, 6.2], [3, -12.4, 6.8], [19, -12.5, 6.0], [27, -12.9, 4.8],
     [40, -12.6, 6.4], [47, -13.2, 4.5], [58, -12.7, 5.8], [75, -12.8, 6.2], [93, -12.7, 5.5], [112, -12.9, 6.0],
   ];
   palmSpots.forEach(([s, u, h], i) => buildPalm(b, at(s, u, HEIGHTS.sidewalkLeft), { seed: 300 + i, height: h, density, fronds: 13 }));

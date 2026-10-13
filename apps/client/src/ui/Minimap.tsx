@@ -6,6 +6,7 @@ import { jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 import { RESTAURANT } from '../world/buildings/restaurant';
+import { HOME_GATE, STARTER_HOME } from '../world/buildings/starterHome';
 
 interface MinimapProps {
   playerX: number;
@@ -19,11 +20,14 @@ interface MinimapProps {
  * the same boxes the collision uses — so it always matches the world.
  */
 const VIEW = 30; // metres from centre to edge
+/** Home marker: at the gate, on the street side. */
+const HOME_MARK = { s: (HOME_GATE.s0 + HOME_GATE.s1) / 2, u: SECTION.fenceU - 0.6 };
 
 const FILL: Record<string, string> = {
   Residence: '#c9b48f',
   'Commercial building': '#d7cdb8',
   "Mama Chidi's shop": '#00b46a',
+  'Your starter home': '#4f9fd8',
   'Compound fence': '#1b1b1b',
   'Parked car': '#5c6670',
   Car: '#3c444c',
@@ -72,6 +76,17 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
     );
   };
   const targetEl = [marker(target, '#00d67d', 'route'), marker(jobObjective(econ)?.target, '#f5a623', 'job')];
+  // Home marker at the gate (edge arrow when off-map, like other markers).
+  const [hx, hy] = toScreen(HOME_MARK.s, HOME_MARK.u);
+  const homeEl =
+    hx > 7 && hx < size - 7 && hy > 7 && hy < size - 7 ? (
+      <g key="home" transform={`translate(${hx},${hy})`} aria-label="Your home">
+        <circle r={6} fill="#1d4f7a" stroke="#fff" strokeWidth={1.3} />
+        <path d="M0,-3.6 L3.4,-0.6 L2.3,-0.6 L2.3,3 L-2.3,3 L-2.3,-0.6 L-3.4,-0.6 Z" fill="#fff" />
+      </g>
+    ) : (
+      marker(HOME_MARK, '#4f9fd8', 'home')
+    );
 
   return (
     <div
@@ -99,6 +114,7 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
           if (x1 < 0 || x0 > size || y1 < 0 || y0 > size) return null;
           return <rect key={i} x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={FILL[b.label]} rx={0.5} />;
         })}
+        {homeEl}
         {targetEl}
         <g transform={`translate(${size / 2},${size / 2}) rotate(${(heading * 180) / Math.PI})`}>
           <path d="M0,-7 L5,5 L0,2.5 L-5,5 Z" fill="#ffffff" stroke="#0b1118" strokeWidth={1.2} />
@@ -116,6 +132,9 @@ export function locationName(x: number, z: number): string {
   const { s, u } = worldToStreet(x, z);
   if (isInside(MAMA_CHIDI, s, u)) return "Inside Mama Chidi's shop";
   if (isInside(RESTAURANT, s, u)) return "Inside Iya Bisi's Kitchen";
+  if (isInside(STARTER_HOME, s, u)) return 'Inside your home';
+  if (u < SECTION.fenceU - 0.3 && s > HOME_GATE.s0 - 4 && s < HOME_GATE.s1 + 7) return 'Your front yard';
+  if (u < -5.6 && Math.abs(s - (HOME_GATE.s0 + HOME_GATE.s1) / 2) < 3) return 'By your home (No. 12)';
   if (u < -5.6) return Math.abs(s - -25.6) < 6 ? "By Mama Chidi's shop" : 'West sidewalk';
   if (u < -4.7) return 'Kerb & drain';
   if (u <= SECTION.road[1]) return 'Carriageway';

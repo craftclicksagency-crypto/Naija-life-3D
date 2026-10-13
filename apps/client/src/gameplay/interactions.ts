@@ -2,7 +2,8 @@ import { worldToStreet } from '../world/streetlife/layout';
 import { toStreet } from '../world/buildings/enterable';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { RESTAURANT, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
-import { DELIVERY_JOB, EconomyState, activeDineIn, basketCount, economy } from './demoEconomy';
+import { HOME_STATIONS, STARTER_HOME } from '../world/buildings/starterHome';
+import { DELIVERY_JOB, EconomyState, SELF_ID, activeDineIn, basketCount, economy } from './demoEconomy';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -15,7 +16,8 @@ export type OpenPanel =
   | { kind: 'shelf'; shelfId: string }
   | { kind: 'checkout' }
   | { kind: 'restaurant_order' }
-  | { kind: 'restaurant_table' };
+  | { kind: 'restaurant_table' }
+  | { kind: 'home_storage' };
 export interface InteractionOutcome {
   toast?: { ok: boolean; text: string };
   open?: OpenPanel;
@@ -136,3 +138,30 @@ for (const table of RESTAURANT_STATIONS.tables) {
     run: () => ({ open: { kind: 'restaurant_table' } }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Starter home: light switch and storage cupboard (owner only)
+// ---------------------------------------------------------------------------
+registerInteractable({
+  id: 'home_lights',
+  label: (e) => (e.home.lightsOn ? 'Turn lights off' : 'Turn lights on'),
+  icon: '💡',
+  ...toStreet(STARTER_HOME, HOME_STATIONS.lightSwitch.x, HOME_STATIONS.lightSwitch.z),
+  radius: HOME_STATIONS.lightSwitch.radius,
+  priority: 3,
+  available: (e) => e.home.ownerId === SELF_ID,
+  run: (x, z) => {
+    const r = economy.toggleLights(x, z);
+    return { toast: { ok: r.ok, text: r.ok ? (r.value ? '💡 Lights on.' : 'Lights off.') : r.message } };
+  },
+});
+registerInteractable({
+  id: 'home_storage',
+  label: () => 'Open storage',
+  icon: '🗄️',
+  ...toStreet(STARTER_HOME, HOME_STATIONS.storage.x, HOME_STATIONS.storage.z),
+  radius: HOME_STATIONS.storage.radius,
+  priority: 5,
+  available: (e) => e.home.ownerId === SELF_ID,
+  run: () => ({ open: { kind: 'home_storage' } }),
+});

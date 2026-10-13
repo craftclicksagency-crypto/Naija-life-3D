@@ -91,10 +91,11 @@ export const STREET_RANGE = { start: -40, end: 330 };
  * Explorable area in the street frame: from just short of the street end behind the
  * camera to the end of the built frontage, fence line to just inside the shop arcades.
  */
-// uMin reaches inside Mama Chidi's shop (back wall at u ≈ -17.5); the fence seals the compounds elsewhere.
+// uMin reaches the back wall of the starter-home plot (u ≈ -23); the compound fence, Mama
+// Chidi's shop and the plot walls seal the left side everywhere else.
 // uMax reaches inside Iya Bisi's Kitchen (back wall at u ≈ 26.5); commercial blocks and the
 // "back of arcade" colliders between them seal the rest of the right side.
-export const PLAYABLE = { sMin: -36, sMax: 146, uMin: -17.55, uMax: 26.6 };
+export const PLAYABLE = { sMin: -36, sMax: 146, uMin: -23.2, uMax: 26.6 };
 
 /** Reference camera, measured from the photo (eye 1.3 m above the left sidewalk). */
 export const REFERENCE_CAMERA = {

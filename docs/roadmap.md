@@ -18,6 +18,7 @@ Status words used here:
 | Enterable shop: Mama Chidi's, basket and checkout at the counter | Working (local demo) | Reusable building and interaction code in `world/buildings` and `gameplay/interactions.ts`. |
 
 | Enterable restaurant: Iya Bisi's Kitchen (takeaway, dine-in at an assigned table, eat from Bag or table) | Implemented; live gameplay and in-world mobile acceptance pending. | Checks so far used manually advanced frames or isolated panel layouts, because the browser pane wasn't rendering; they don't count as acceptance. How to test live: `docs/testing-on-devices.md`. Seated dining and eating gestures are **pending**: the character has no sit/eat clips (only a walk cycle). Food is eaten standing, with UI feedback. Paid orders aren't refundable in the demo; uneaten dine-in food is packed into the Bag when you leave. |
+| Starter home: No. 12 (free, local demo): gate, living area, kitchen, bedroom, bathroom, light switch, storage cupboard, Home app, minimap marker | Implemented; desktop checks done with manually advanced frames; live gameplay and in-world mobile acceptance pending. Physical-phone testing pending. | Sitting, lying down and sleeping are **pending**: the character has no sit, lie or sleep clips. Ownership and storage are local demo state; the server requirements are in `docs/backend-handoff.md` §6. |
 
 ## Current milestone: character creation and clothing
 
@@ -45,7 +46,7 @@ Full design: `docs/character-and-clothing.md`.
 3. Proper idle and run clips for the male model.
 4. Backend: accounts, wallet ledger, ownership, checkout and outfit purchase (server-authoritative).
 5. Likeness provider integration (only if a free or self-hosted option meets the privacy rules).
-6. Next enterable buildings: restaurant, then a starter home.
+6. Server-side ownership and storage for the starter home (handoff §6).
 7. Multiplayer (Stage 3).
 
 ## Out of scope for now

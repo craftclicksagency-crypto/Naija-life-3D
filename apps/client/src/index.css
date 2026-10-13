@@ -927,3 +927,26 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   .rest-review { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; overflow-y: auto; }
   .rest-review .review-box { overflow-y: auto; }
 }
+
+/* Home storage: Bag and cupboard lists (stacked on portrait, side by side when wide/landscape) */
+.storage-cols { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.storage-cols section { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.storage-head { font-size: 0.8rem; font-weight: 800; color: #fff; }
+.storage-cols .menu-list { max-height: min(28vh, 260px); }
+@media (min-width: 700px) {
+  .storage-cols { flex-direction: row; }
+  .storage-cols section { flex: 1; min-width: 0; }
+  .storage-cols .menu-list { max-height: min(46vh, 380px); }
+}
+.storage-toggle { display: none; }
+@media (max-height: 480px) and (orientation: landscape) {
+  /* One full-width list at a time (toggle), so rows stay one line tall and more fit. */
+  .storage-toggle { display: grid; }
+  .storage-close { display: none; }
+  .storage-cols { flex: 1; flex-direction: column; overflow: hidden; }
+  .storage-cols[data-view='bag'] section:nth-child(2),
+  .storage-cols[data-view='storage'] section:nth-child(1) { display: none; }
+  .storage-cols section { flex: 1; min-width: 0; }
+  .storage-cols .storage-head { display: none; }
+  .storage-cols .menu-list { max-height: none; flex: 1; overflow-y: auto; }
+}
