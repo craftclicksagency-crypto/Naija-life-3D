@@ -157,8 +157,34 @@ const NAIJA_CITIZEN_9JA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender'> = {
 };
 
 export const CHARACTER_ASSETS: Record<'citizen_female' | 'citizen_male', CharacterAssetConfig> = {
-  citizen_female: { ...NAIJA_CITIZEN_9JA_BASE, id: 'citizen_female', gender: 'female' },
   citizen_male: { ...NAIJA_CITIZEN_9JA_BASE, id: 'citizen_male', gender: 'male' },
+  // No rigged female model has been supplied. This entry exists so the registry and docs
+  // list it as missing; it is never rendered (resolveCharacterAsset falls back to male).
+  citizen_female: {
+    ...NAIJA_CITIZEN_9JA_BASE,
+    id: 'citizen_female',
+    gender: 'female',
+    displayName: 'Female citizen · model not supplied',
+    glbUrl: null,
+    clipBindings: {},
+    clothingAudit: {
+      topType: 'n/a (no model)',
+      bottomType: 'n/a (no model)',
+      headwearType: 'n/a (no model)',
+      footwearType: 'n/a (no model)',
+      deformationNotes: 'No model.',
+      clippingRiskNotes: 'No model.',
+    },
+    metadata: {
+      status: 'missing',
+      expectedSkeleton: 'Mixamo-compatible humanoid (65 joints) with separate head/body meshes',
+      license: 'n/a',
+      referenceSource: 'public/references/ref_character_female.jpg (reference photo only)',
+      referenceCoverage: 'full_body',
+      missingReferenceNotes: 'Rigged female model not supplied; female is shown as unavailable.',
+      sourceNotes: 'See docs/character-and-clothing.md §5 for model requirements.',
+    },
+  },
 };
 
 /**
@@ -183,7 +209,9 @@ export function resolveCharacterAsset(
   assetId?: 'citizen_female' | 'citizen_male',
   gender?: 'male' | 'female'
 ): CharacterAssetConfig {
-  return CHARACTER_ASSETS[assetId ?? (gender === 'female' ? 'citizen_female' : 'citizen_male')];
+  const requested = CHARACTER_ASSETS[assetId ?? (gender === 'female' ? 'citizen_female' : 'citizen_male')];
+  // Only models that really exist are rendered; the male model is the playable fallback.
+  return requested.metadata.status === 'ready' ? requested : CHARACTER_ASSETS.citizen_male;
 }
 
 /**

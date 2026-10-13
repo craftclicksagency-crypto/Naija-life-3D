@@ -2,17 +2,21 @@ import { useSyncExternalStore } from 'react';
 import type {
   ActionResult,
   BasketLine,
+  BodyTypeId,
+  EquippedOutfit,
   DeliveryJobAttempt,
   DeliveryJobDefinition,
   DeliveryJobState,
   InventoryEntry,
   OrderReceipt,
+  OutfitReceipt,
   ShopItem,
   WalletTransaction,
 } from '@naija-life/shared';
 import { worldToStreet } from '../world/streetlife/layout';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { toStreet } from '../world/buildings/enterable';
+import { findOutfit, starterOutfits } from '../wardrobe/catalogue';
 
 /**
  * Local demo economy: wallet, delivery job and shop.
@@ -42,6 +46,7 @@ export const DELIVERY_JOB: DeliveryJobDefinition = {
 };
 
 export const SHOP_NAME = "Mama Chidi's Provisions";
+export const CLOTHING_STORE_NAME = 'Wuse Threads (clothing, demo)';
 
 export const SHOP_CATALOGUE: ShopItem[] = [
   { id: 'puff_puff', name: 'Puff-puff (5 pcs)', category: 'food', price: 300, emoji: '🍩', description: 'Sweet fried dough balls, fresh this morning.' },
@@ -66,7 +71,22 @@ export interface EconomyState {
   /** Unpaid in-store basket (item id → quantity). Cleared on payment or leaving the shop. */
   basket: Record<string, number>;
   receipts: OrderReceipt[];
+  /** Clothing: body type, owned outfit ids (starters included) and what is worn. */
+  wardrobe: WardrobeState;
+  outfitReceipts: OutfitReceipt[];
 }
+
+export interface WardrobeState {
+  bodyTypeId: BodyTypeId;
+  owned: string[];
+  /** null = the model's own default clothing. */
+  equipped: EquippedOutfit | null;
+}
+
+const starterWardrobe = (bodyTypeId: BodyTypeId, equip?: string): WardrobeState => {
+  const owned = starterOutfits(bodyTypeId).map((o) => o.id);
+  return { bodyTypeId, owned, equipped: equip && owned.includes(equip) ? { outfitId: equip, options: {} } : null };
+};
 
 const initialState = (): EconomyState => ({
   balance: 25000,
@@ -87,6 +107,8 @@ const initialState = (): EconomyState => ({
   job: null,
   basket: {},
   receipts: [],
+  wardrobe: starterWardrobe('male'),
+  outfitReceipts: [],
 });
 
 let state: EconomyState = initialState();
@@ -266,6 +288,73 @@ export const economy = {
       receipts: [receipt, ...state.receipts],
     });
     return { ok: true, value: receipt };
+  },
+
+  /**
+   * Character creation: grants exactly the body type's three free starter outfits
+   * (replacing any previous starters) and optionally wears one. Bought outfits are kept.
+   */
+  setupCharacter(bodyTypeId: BodyTypeId, starterOutfitId?: string) {
+    const starters = starterWardrobe(bodyTypeId, starterOutfitId);
+    const bought = state.wardrobe.owned.filter((id) => !findOutfit(id)?.starter && findOutfit(id)?.bodyTypeId === bodyTypeId);
+    commit({ ...state, wardrobe: { ...starters, owned: [...starters.owned, ...bought] } });
+  },
+
+  /** Buys an outfit once: validates catalogue, sale status, body fit, ownership and funds; one transaction. */
+  buyOutfit(outfitId: string): ActionResult<OutfitReceipt> {
+    const outfit = findOutfit(outfitId);
+    if (!outfit) return fail('unknown_item', 'That outfit is not in the catalogue.');
+    if (state.wardrobe.owned.includes(outfitId)) return fail('already_owned', `You already own the ${outfit.name}.`);
+    if (!outfit.forSale) return fail('not_for_sale', 'That outfit is not for sale.');
+    if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
+    if (outfit.price > state.balance) {
+      return fail('insufficient_funds', `Not enough demo money: ₦${outfit.price.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    }
+    const txId = newId('tx_outfit');
+    const receipt: OutfitReceipt = {
+      receiptId: newId('rcpt'),
+      outfitId,
+      outfitName: outfit.name,
+      price: outfit.price,
+      balanceAfter: state.balance - outfit.price,
+      timestamp: Date.now(),
+      transactionId: txId,
+    };
+    const tx: WalletTransaction = {
+      id: txId,
+      senderId: SELF_ID,
+      senderName: 'You',
+      recipientId: 'wardrobe_store',
+      recipientName: CLOTHING_STORE_NAME,
+      amount: outfit.price,
+      timestamp: receipt.timestamp,
+      description: `Clothing: ${outfit.name}`,
+      status: 'completed',
+    };
+    commit({
+      ...state,
+      balance: receipt.balanceAfter,
+      transactions: [tx, ...state.transactions],
+      wardrobe: { ...state.wardrobe, owned: [...state.wardrobe.owned, outfitId] },
+      outfitReceipts: [receipt, ...state.outfitReceipts],
+    });
+    return { ok: true, value: receipt };
+  },
+
+  /** Wearing owned clothes is free. Identity (face, body, likeness) is never touched. */
+  equipOutfit(outfitId: string, options: Record<string, boolean> = {}): ActionResult<EquippedOutfit> {
+    const outfit = findOutfit(outfitId);
+    if (!outfit) return fail('unknown_item', 'That outfit is not in the catalogue.');
+    if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
+    if (!state.wardrobe.owned.includes(outfitId)) return fail('not_owned', `Buy the ${outfit.name} before wearing it.`);
+    const valid = new Set((outfit.optionalPieces ?? []).map((p) => p.id));
+    const equipped: EquippedOutfit = { outfitId, options: Object.fromEntries(Object.entries(options).filter(([k]) => valid.has(k))) };
+    commit({ ...state, wardrobe: { ...state.wardrobe, equipped } });
+    return { ok: true, value: equipped };
+  },
+
+  unequipOutfit() {
+    if (state.wardrobe.equipped) commit({ ...state, wardrobe: { ...state.wardrobe, equipped: null } });
   },
 
   /** Existing demo P2P transfer, now validated here. */

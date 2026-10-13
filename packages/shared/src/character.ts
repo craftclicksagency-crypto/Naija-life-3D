@@ -1,6 +1,7 @@
 /**
  * Shared Character Definitions for NAIJA Life
  */
+import type { CharacterLikeness } from './wardrobe';
 
 export type CharacterId = string;
 export type AccountId = string;
@@ -17,6 +18,10 @@ export interface CharacterAppearance {
   trouserCut?: 'wide_leg' | 'straight' | 'slim';
   height: number;
   assetId?: string;
+  /** Face/likeness choice. Kept separate from clothing so outfit changes never alter identity. */
+  likeness?: CharacterLikeness;
+  /** Starter outfit picked at creation (see wardrobe catalogue). */
+  starterOutfitId?: string;
 }
 
 export interface CharacterProfile {

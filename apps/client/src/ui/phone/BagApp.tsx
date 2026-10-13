@@ -6,6 +6,7 @@ export const BagApp: React.FC = () => {
   const econ = useEconomy();
   const items = inventoryList(econ);
   const lastReceipt = econ.receipts[0];
+  const lastOutfit = econ.outfitReceipts[0];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: '#fff', fontSize: '0.8rem' }}>
@@ -32,6 +33,11 @@ export const BagApp: React.FC = () => {
         {lastReceipt && (
           <div style={{ marginTop: 8, fontSize: '0.68rem', color: 'var(--color-text-muted)' }}>
             Last purchase: {lastReceipt.lines.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')} · ₦{lastReceipt.total.toLocaleString()} · receipt {lastReceipt.receiptId}
+          </div>
+        )}
+        {lastOutfit && (
+          <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)' }}>
+            Last clothing purchase: {lastOutfit.outfitName} · ₦{lastOutfit.price.toLocaleString()} · receipt {lastOutfit.receiptId} (see Wardrobe)
           </div>
         )}
       </div>

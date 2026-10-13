@@ -164,6 +164,10 @@ export type ActionResult<T = undefined> =
         | 'insufficient_funds'
         | 'unknown_item'
         | 'invalid_amount'
-        | 'empty_basket';
+        | 'empty_basket'
+        | 'already_owned'
+        | 'not_owned'
+        | 'not_for_sale'
+        | 'incompatible_body';
       message: string;
     };

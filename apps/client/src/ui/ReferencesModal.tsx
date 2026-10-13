@@ -229,14 +229,14 @@ export const ReferencesModal: React.FC<ReferencesModalProps> = ({ isOpen, onClos
                     border: '1px solid rgba(255, 184, 77, 0.4)',
                   }}
                 >
-                  Asset Status: Procedural Fallback Active (GLB Pending Export)
+                  Asset Status: {asset.metadata.status === 'ready' ? 'Ready (in use)' : 'Missing (not supplied)'}
                 </span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '0.75rem', marginTop: '4px' }}>
                 <div>
                   <span style={{ color: '#8e9ea9' }}>Target GLB Path:</span>{' '}
-                  <code style={{ color: '#fff' }}>{asset.glbUrl}</code>
+                  <code style={{ color: '#fff' }}>{asset.glbUrl ?? 'none'}</code>
                 </div>
                 <div>
                   <span style={{ color: '#8e9ea9' }}>Expected Skeleton:</span>{' '}

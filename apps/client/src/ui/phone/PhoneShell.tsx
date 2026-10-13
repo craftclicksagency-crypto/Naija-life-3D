@@ -7,6 +7,7 @@ import { HomeApp } from './HomeApp';
 import { MessagesApp } from './MessagesApp';
 import { ProfileApp } from './ProfileApp';
 import { BagApp } from './BagApp';
+import { WardrobeApp } from './WardrobeApp';
 import { jobState, useEconomy } from '../../gameplay/demoEconomy';
 
 interface PhoneShellProps {
@@ -39,6 +40,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
     { id: 'wallet', name: 'Wallet', icon: '💳', color: '#008751', badge: `₦${walletBalance >= 1000 ? (walletBalance / 1000).toFixed(0) + 'k' : walletBalance}` },
     { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
     { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
+    { id: 'wardrobe', name: 'Wardrobe', icon: '👕', color: '#be185d' },
     { id: 'events', name: 'Events', icon: '🗓️', color: '#d97706', badge: 'Active' },
     { id: 'messages', name: 'Messages', icon: '💬', color: '#2563eb', badge: '1' },
     { id: 'home', name: 'Home', icon: '🏠', color: '#7c3aed' },
@@ -204,6 +206,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
               <JobsApp />
             )}
             {activeApp === 'bag' && <BagApp />}
+            {activeApp === 'wardrobe' && <WardrobeApp />}
             {activeApp === 'events' && <EventsApp />}
             {activeApp === 'messages' && <MessagesApp />}
             {activeApp === 'home' && <HomeApp />}

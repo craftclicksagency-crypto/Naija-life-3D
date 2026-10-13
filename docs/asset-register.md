@@ -1,42 +1,70 @@
-# Asset Register — NAIJA Life (Milestone 1)
+# Asset Register — NAIJA Life
 
-This register tracks all 3D models, textures, materials, and audio considered or used in Frontend Milestone 1.
+This file tracks every 3D model, garment and service the game uses or needs.
 
-## Policy & Compliance
-- **No external accounts or purchased assets**: In accordance with the prototype rules, zero commercial store assets have been purchased and no credentials or proprietary URLs are embedded.
-- **Runnable offline/fallback guarantee**: The prototype includes a fully procedural, articulated mannequin character with rigged body segments, animated joint hierarchies, and authentic Nigerian fabric patterns (stylised Ankara prints procedurally generated in WebGL shaders/canvas).
-- **Milestone 1 scope**: All assets in this milestone are strictly for testing movement mechanics, scale, lighting, and collision response in a development test scene.
+**Policy:**
+- No paid assets or paid services.
+- No credentials in the repo.
+- Every asset records its source and licence.
+- A missing asset is marked **MISSING**. It is never faked with another asset.
 
----
+Status values:
+- **IN USE:** in the game and working.
+- **MISSING:** needed but not supplied.
+- **UNUSED:** in the repo but not loaded.
+- **DEV:** development tool output.
 
-## Registered Assets
+## Characters
 
-### 1. Prototype Character Model
-- **Identifier**: `char_placeholder_mannequin_v1`
-- **Asset Type**: Articulated procedural 3D character mesh with head, torso, pelvis, limbs, shoes, and cap.
-- **Creator / Source**: In-engine procedural generation (Craftclicks Frontend Team).
-- **Licence**: MIT / Project Internal.
-- **Format**: Three.js dynamic Group / Mesh hierarchy.
-- **Polycount**: ~2,400 triangles.
-- **Textures / Shaders**: Procedural Ankara wax-print shader & matte cloth materials (Zero external network dependencies).
-- **Animations**: In-engine kinematic walk cycle, run cycle, idle breathing, and action reach.
-- **Status / Verification**: Verified in browser test scene. Fully compatible with frame-rate-independent delta animation.
-- **Notes**: Clearly labelled as a temporary development character. Not a final realistic human model.
+| Id | Status | File | Source / licence | Notes |
+|---|---|---|---|---|
+| `citizen_male` | IN USE | `apps/client/public/models/characters/naija_citizen_9ja.glb` (8.1 MB). Source kept at `assets/source/characters/9ja_life_character_test.glb` (56.2 MB). | "9ja Life character test.glb", supplied by the user (Mixamo Ch20) | Mixamo `mixamorig6`, 65 joints. **Single baked skinned mesh** (27,488 verts): body, head and armoured suit are one mesh, so clothing can't be swapped on it. Walk clip only; idle and sprint are temporary substitutes. This is the playable fallback for every profile. |
+| `citizen_female` | **MISSING** | — | — | No rigged female model has been supplied. The creation screen shows female as unavailable. Requirements are in `docs/character-and-clothing.md` §5. |
+| Male base body (split head/body/hands/feet) | **MISSING** | — | — | Needed before any garment can be worn. |
+| — | UNUSED | `apps/client/public/models/characters/white_mesh.glb` (1.1 MB) | Earlier test mesh | Not referenced by code. Candidate for removal (not removed in this milestone). |
 
-### 2. Development Test Scene Environment
-- **Identifier**: `env_dev_test_scene_v1`
-- **Asset Type**: Modular street block (asphalt road, sidewalk kerbs, zebra crossing, concrete barriers, street lamps, market kiosk stalls, bollards).
-- **Creator / Source**: Procedural Three.js geometry & PBR procedural materials.
-- **Licence**: MIT / Project Internal.
-- **Format**: Three.js composite scene hierarchy.
-- **Scale / Proportions**: 1 unit = 1 metre (Road width: 7m, Sidewalk: 2.5m, Kiosks: 3x2.5x2.6m).
-- **Status / Verification**: Verified. Static collision bounds registered in the physics engine.
-- **Notes**: Explicitly labelled "Development test scene". Not an accurate or complete recreation of Wuse 2, Abuja.
+## Starter garments
 
----
+None of these garment assets exist yet. Catalogue entries are in `apps/client/src/wardrobe/catalogue.ts`.
 
-## Assets Deferred to Future Milestones
-- High-fidelity rigged GLTF/GLB human models (subject to licence verification and polycount optimization for mobile WebGL).
-- Exterior buildings and architectural facades for Wuse 2 anchor roads (Adetokunbo Ademola / Aminu Kano Crescent).
-- Vehicle model (sedan with independent wheels and collision mesh).
-- Audio sound effects (footsteps, ambient Abuja street soundscapes, vehicle engine).
+| Outfit id | Body | Outfit | Status |
+|---|---|---|---|
+| `m_starter_casual` | Male | Casual shirt, trousers, trainers | **MISSING** |
+| `m_starter_ankara` | Male | Ankara outfit | **MISSING** |
+| `m_starter_kaftan` | Male | Kaftan (+ optional cap mesh) | **MISSING** |
+| `f_starter_casual` | Female | Casual blouse, trousers, trainers | **MISSING** (also needs a female body) |
+| `f_starter_ankara` | Female | Ankara dress or coordinated set | **MISSING** (also needs a female body) |
+| `f_starter_long` | Female | Modest long outfit (+ optional hijab mesh) | **MISSING** (also needs a female body) |
+
+## Shop garments
+
+These are catalogue only; no garment assets exist yet.
+
+| Outfit id | Body | Status |
+|---|---|---|
+| `m_senator_suit` | Male | **MISSING** |
+| `m_agbada_set` | Male | **MISSING** |
+| `f_iro_buba` | Female | **MISSING** |
+| `f_kaftan_gown` | Female | **MISSING** |
+| `u_tracksuit_green_m` / `u_tracksuit_green_f` | Male / Female (one asset each) | **MISSING** |
+
+## Services
+
+| Service | Status | Notes |
+|---|---|---|
+| Likeness generation provider | **MISSING**, not connected | Adapter: `apps/client/src/likeness/provider.ts`. Must be free or self-hosted, run behind the backend and meet the deletion rules in `docs/character-and-clothing.md` §2. |
+| Backend: wallet, ownership, checkout | **MISSING** | Specs in `docs/backend-economy-interfaces.md` and `docs/character-and-clothing.md` §4. |
+
+## Environment
+
+| Id | Status | File / source | Notes |
+|---|---|---|---|
+| Wuse 2 Street Life scene | IN USE | Procedural geometry in `apps/client/src/world/streetlife` | Project-made. `docs/street-life-reconstruction.md` |
+| Mama Chidi's shop (exterior and interior) | IN USE | Procedural geometry in `apps/client/src/world/buildings` | Project-made. Interior loads only near the shop. |
+| City export | DEV | `apps/client/public/models/wuse_2_city.glb` | Output of the dev "export city" tool. Not loaded by the game. |
+| Reference photos | IN USE (reference only) | `apps/client/public/references/*.jpg` | Visual references supplied by the user. Not game assets. |
+
+## History
+
+Milestone 1 used a procedural mannequin (`char_placeholder_mannequin_v1`) and a procedural
+test scene (`env_dev_test_scene_v1`). Both have been replaced by the entries above.
