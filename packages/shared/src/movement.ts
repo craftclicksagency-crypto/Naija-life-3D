@@ -1,5 +1,5 @@
 /**
- * Shared Movement Contracts for Naija Life 3D
+ * Shared Movement Contracts for NAIJA Life
  * Standardised coordinate format and frame-rate-independent movement inputs.
  */
 

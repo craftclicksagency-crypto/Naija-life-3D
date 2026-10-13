@@ -1,8 +1,8 @@
-# Naija Life 3D — Frontend Prototype (Milestone 1)
+# NAIJA Life — Frontend Prototype (Milestone 1)
 
 Craftclicks Agency | Adults-Only Nigerian Multiplayer Society Simulator
 
-This repository contains the browser-based 3D frontend client and shared contracts for **Naija Life 3D**. Milestone 1 implements a runnable, local 3D movement test prototype in a development test scene.
+This repository contains the browser-based 3D frontend client and shared contracts for **NAIJA Life**. Milestone 1 implements a runnable, local 3D movement test prototype in a development test scene.
 
 ---
 

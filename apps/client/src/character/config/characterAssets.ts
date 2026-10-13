@@ -3,7 +3,7 @@ import { AnimationState } from '@naija-life/shared';
 /**
  * Character Asset Configuration and Pipeline Contracts
  * Defines asset loading, alignment, explicit clip bindings and metadata
- * for the rigged GLB characters in Naija Life 3D.
+ * for the rigged GLB characters in NAIJA Life.
  */
 
 /** Clip key for the procedural idle generated when an asset ships no usable idle clip. */

@@ -51,7 +51,7 @@ class GltfErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 
   componentDidCatch(error: Error) {
     console.error(
-      `[Naija Life Asset Pipeline] GLB asset load failed for "${this.props.assetName}". Error: ${error.message}`
+      `[NAIJA Life Asset Pipeline] GLB asset load failed for "${this.props.assetName}". Error: ${error.message}`
     );
   }
 
@@ -152,7 +152,7 @@ export function getPreparedClips(gltf: GLTF, config: CharacterAssetConfig): Prep
   for (const report of reports) {
     if (report.droppedTracks.length > 0 || report.isStatic) {
       console.info(
-        `[Naija Life Asset Pipeline] clip "${report.name}": ${report.boundTracks}/${report.trackCount} tracks bound` +
+        `[NAIJA Life Asset Pipeline] clip "${report.name}": ${report.boundTracks}/${report.trackCount} tracks bound` +
           (report.droppedTracks.length ? `, dropped ${report.droppedTracks.join(', ')}` : '') +
           (report.isStatic ? ', static bind pose (excluded)' : '')
       );

@@ -2,7 +2,7 @@
   "name": "naija-life-3d",
   "version": "0.1.0",
   "private": true,
-  "description": "Naija Life 3D - Adults-only Nigerian multiplayer society simulator prototype",
+  "description": "NAIJA Life - Adults-only Nigerian multiplayer society simulator prototype",
   "workspaces": [
     "packages/*",
     "apps/*"

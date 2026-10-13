@@ -79,7 +79,7 @@ export const ReferencesModal: React.FC<ReferencesModalProps> = ({ isOpen, onClos
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="naija-badge">Authentic Art & Asset Pipeline</span>
-            <span style={{ fontSize: '0.72rem', color: '#00d67d' }}>Naija Life Specification</span>
+            <span style={{ fontSize: '0.72rem', color: '#00d67d' }}>NAIJA Life Specification</span>
           </div>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#fff', marginTop: '4px' }}>
             Visual References, Character Pipeline & Rigging Audit

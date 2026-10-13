@@ -25,7 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#ffffff' }}>
-              Naija Life <span style={{ color: 'var(--color-naija-green-bright)' }}>3D</span>
+              NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
             </h1>
             <span className="naija-badge">M1 Test</span>
           </div>

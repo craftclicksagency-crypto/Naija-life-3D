@@ -1,4 +1,4 @@
-# Backend Handoff — Naija Life 3D (Milestone 1 to Milestone 2)
+# Backend Handoff — NAIJA Life (Milestone 1 to Milestone 2)
 
 **Author:** Developer 1 (Frontend Lead)  
 **Target Audience:** Developer 2 (Backend Lead)  

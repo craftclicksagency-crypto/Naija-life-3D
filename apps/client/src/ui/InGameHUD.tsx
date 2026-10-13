@@ -35,9 +35,9 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   return (
     <>
       <header className="game-header" role="banner">
-        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flexShrink: 1 }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>
-            Naija Life <span style={{ color: 'var(--color-naija-green-bright)' }}>3D</span>
+        <div className="hud-brand">
+          <span className="hud-brand-title">
+            NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
           </span>
           <span className="hud-location" title={`${citizenName} · Wuse 2, Abuja`}>
             📍 Wuse 2 · {place}
@@ -51,7 +51,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           title="Open demo wallet (fictional money)"
           aria-label={`Demo wallet, ${walletBalance.toLocaleString()} fictional naira`}
         >
-          <span className="hud-wallet-label">DEMO WALLET</span>
+          <span className="hud-wallet-label">DEMO</span>
           <span className="hud-wallet-amount">₦{walletBalance.toLocaleString()}</span>
         </button>
 

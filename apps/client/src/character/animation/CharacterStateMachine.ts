@@ -17,7 +17,7 @@ export interface StateMachineOutput {
 }
 
 /**
- * Robust Animation State Machine for Naija Life 3D characters.
+ * Robust Animation State Machine for NAIJA Life characters.
  * Handles transitions between Idle, Walk, Run, Turn, Wave, Sit Down, Seated Idle, and Stand Up.
  * Ensures movement interrupts greetings and enforces seated constraints.
  */

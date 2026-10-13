@@ -1,4 +1,4 @@
-# Asset Register — Naija Life 3D (Milestone 1)
+# Asset Register — NAIJA Life (Milestone 1)
 
 This register tracks all 3D models, textures, materials, and audio considered or used in Frontend Milestone 1.
 

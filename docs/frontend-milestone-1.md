@@ -1,6 +1,6 @@
 # Frontend Milestone 1 — Movement & Game Interface Documentation
 
-**Craftclicks Agency | Naija Life 3D**  
+**Craftclicks Agency | NAIJA Life**  
 **Architecture:** Browser-based Web Game (React, TypeScript, Vite, Three.js, React Three Fiber)  
 **Milestone:** 1 (Local Movement, Core Game Screens, In-Game Smartphone, and UI Preview)  
 **Status:** Completed & Authorised  
@@ -8,7 +8,7 @@
 ---
 
 ## 1. Scope & Architectural Clarification
-Naija Life 3D is a **browser-based web game**, not a downloadable desktop application or cloud-streamed binary. The React interface built here is the actual game user interface running directly in the browser on desktop and mobile.
+NAIJA Life is a **browser-based web game**, not a downloadable desktop application or cloud-streamed binary. The React interface built here is the actual game user interface running directly in the browser on desktop and mobile.
 
 Milestone 1 covers:
 1. **Local 3D Movement Scene**: Kinematic character controller, ground snapping, obstacle collision, and third-person camera in a development test strip.

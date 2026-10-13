@@ -1,5 +1,5 @@
 /* ===================================================
-   NAIJA LIFE 3D — Design System & Layout
+   NAIJA LIFE — Design System & Layout
    =================================================== */
 
 /* ---------- Google Fonts ---------- */
@@ -501,6 +501,14 @@ html, body, #root {
 }
 
 /* ---------- Exploration-test HUD ---------- */
+.hud-brand { display: flex; flex-direction: column; flex-shrink: 0; min-width: 0; }
+.hud-brand-title {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+}
 .hud-location {
   font-size: 0.66rem;
   color: #c5d4e0;
@@ -591,9 +599,21 @@ html, body, #root {
 
 @media (max-width: 480px) {
   .hud-right-stack { max-width: 52vw; }
+  .hud-brand-title { font-size: 0.86rem; }
+  .hud-location { max-width: 96px; }
+  .hud-wallet { padding: 2px 8px; }
+  .hud-wallet-amount { font-size: 0.8rem; }
 }
 @media (max-height: 480px) {
   .hud-right-stack { flex-direction: row; align-items: flex-start; max-width: min(360px, 55vw); }
   .hud-btn { min-width: 40px; min-height: 40px; }
   .hud-wallet { min-height: 38px; }
+}
+@media (max-width: 400px) {
+  .game-header { padding: 0 8px; gap: 6px; }
+  .hud-brand-title { font-size: 0.78rem; }
+  .hud-location { max-width: 88px; font-size: 0.6rem; }
+  .hud-wallet { padding: 2px 6px; }
+  .hud-wallet-label { font-size: 0.46rem; }
+  .hud-wallet-amount { font-size: 0.76rem; }
 }

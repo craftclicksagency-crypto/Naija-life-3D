@@ -1,4 +1,4 @@
-# Naija Life 3D — Prototype Specification
+# NAIJA Life — Prototype Specification
 Craftclicks Agency | Version 1.0 | 11 October 2026
 
 ## 1. Purpose and decision status

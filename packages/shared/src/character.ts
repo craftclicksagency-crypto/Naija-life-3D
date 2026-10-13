@@ -1,5 +1,5 @@
 /**
- * Shared Character Definitions for Naija Life 3D
+ * Shared Character Definitions for NAIJA Life
  */
 
 export type CharacterId = string;

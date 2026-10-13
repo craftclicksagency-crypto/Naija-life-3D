@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Naija Life 3D WebGL / Runtime Error:', error, errorInfo);
+    console.error('NAIJA Life WebGL / Runtime Error:', error, errorInfo);
   }
 
   public render() {

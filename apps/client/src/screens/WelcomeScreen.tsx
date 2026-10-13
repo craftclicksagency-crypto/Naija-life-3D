@@ -19,7 +19,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdultConfirmed) {
-      setErrorMsg('You must certify that you are 18 years or older to access Naija Life 3D.');
+      setErrorMsg('You must certify that you are 18 years or older to access NAIJA Life.');
       return;
     }
     setErrorMsg('');
@@ -105,7 +105,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 lineHeight: 1.1,
               }}
             >
-              Naija Life <span style={{ color: 'var(--color-naija-green-bright)' }}>3D</span>
+              NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
             </h1>
             <p style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
               Adults-Only Nigerian Multiplayer Society Simulator
