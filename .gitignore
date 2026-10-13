@@ -27,8 +27,13 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Supplied vehicle source models (large; kept locally, see docs/asset-register.md)
-assets/source/vehicles/
+# Original source models (large; kept locally, see docs/asset-register.md).
+# The optimized runtime models in apps/client/public/models are tracked.
+assets/source/
+/human character.glb
+
+# Dev canvas/HUD recordings (written by the dev server; kept locally)
+docs/recordings/
 
 # Playwright mobile suite output (screenshots, traces, reports)
 test-results/
