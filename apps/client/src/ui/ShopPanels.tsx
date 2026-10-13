@@ -34,10 +34,14 @@ export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => v
   );
 };
 
-const QuantityStepper: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
-  const n = Number(value);
-  const valid = Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY;
-  const step = (d: number) => onChange(String(Math.min(MAX_QUANTITY, Math.max(1, (valid ? n : 1) + d))));
+/** Quantity input with -/+; steps are functional updates so rapid taps each count. */
+const QuantityStepper: React.FC<{ value: string; onChange: React.Dispatch<React.SetStateAction<string>> }> = ({ value, onChange }) => {
+  const step = (d: number) =>
+    onChange((prev) => {
+      const n = Number(prev);
+      const valid = Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY;
+      return String(Math.min(MAX_QUANTITY, Math.max(1, (valid ? n : 1) + d)));
+    });
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <button type="button" className="btn-secondary qty-btn" onClick={() => step(-1)} aria-label="Fewer">
