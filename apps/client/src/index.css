@@ -902,3 +902,26 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   .menu-list { max-height: 42vh; }
 }
 .refund-note { font-size: 0.72rem; color: #fde68a; background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.4); border-radius: 10px; padding: 8px 10px; }
+
+/* Restaurant menu: stacked on portrait phones; two columns on short landscape screens
+   so the scrolling menu gets the full height and totals/Pay stay in view. */
+.rest-layout, .rest-review, .rest-review-side, .rest-top, .rest-bottom { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .sheet-panel.wide { width: min(780px, 100%); max-height: 100%; overflow: hidden; padding: 10px 14px; gap: 6px; }
+  .sheet-panel.wide h2 { font-size: 0.95rem !important; }
+  .rest-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 236px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'list top' 'list bottom';
+    gap: 6px 12px;
+  }
+  .rest-layout > .menu-list { grid-area: list; max-height: none; height: 100%; overflow-y: auto; }
+  .rest-top { grid-area: top; }
+  .rest-bottom { grid-area: bottom; justify-content: flex-end; }
+  .rest-bottom .menu-footer { flex-direction: column; align-items: stretch; gap: 6px; }
+  .rest-layout .menu-text span:not(.menu-price):not(.menu-bad) { display: none; } /* hide descriptions, keep name/price */
+  .rest-review { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; overflow-y: auto; }
+  .rest-review .review-box { overflow-y: auto; }
+}

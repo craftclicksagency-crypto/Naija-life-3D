@@ -13,12 +13,12 @@ import {
 import { SHOP_STATIONS } from '../world/buildings/mamaChidi';
 
 /** Shared sheet chrome (bottom sheet on phones, dialog on larger screens). */
-export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode }> = ({ title, subtitle, onClose, children }) => {
+export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, subtitle, onClose, children, wide }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => closeRef.current?.focus(), []);
   return (
     <div className="sheet-backdrop ui-interactive" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="glass-panel sheet-panel" onClick={(e) => e.stopPropagation()}>
+      <div className={`glass-panel sheet-panel${wide ? ' wide' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{title}</h2>

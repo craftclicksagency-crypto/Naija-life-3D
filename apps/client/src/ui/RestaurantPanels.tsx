@@ -87,9 +87,10 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
   };
 
   return (
-    <Sheet title={`${RESTAURANT_NAME} · Menu`} subtitle="Local demo · fictional ₦ · not server-secured" onClose={onClose}>
+    <Sheet wide title={`${RESTAURANT_NAME} · Menu`} subtitle="Local demo · fictional ₦ · not server-secured" onClose={onClose}>
       {step === 'menu' && (
-        <>
+        <div className="rest-layout">
+          <div className="rest-top">
           <div className="seg-toggle" role="radiogroup" aria-label="Order type">
             {(['takeaway', 'dine_in'] as Fulfilment[]).map((f) => (
               <button key={f} type="button" role="radio" aria-checked={fulfilment === f} className={fulfilment === f ? 'active' : ''} onClick={() => setFulfilment(f)}>
@@ -101,6 +102,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
             {fulfilment === 'takeaway' ? 'Takeaway goes into your Bag. Eat it from the Bag app.' : 'Dine-in is served at a table assigned when you pay.'}
           </p>
           {dineInBlocked && <div className="shop-error">Your meal is still waiting at {tableName(dineIn!.tableId)}. Finish it first, or order takeaway.</div>}
+          </div>
 
           <div className="menu-list">
             {RESTAURANT_MENU.map((item) => {
@@ -138,6 +140,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
             })}
           </div>
 
+          <div className="rest-bottom">
           <div className="menu-footer">
             <span>
               {portions} item{portions === 1 ? '' : 's'} · <strong>₦{total.toLocaleString()}</strong>
@@ -147,11 +150,12 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
             </button>
           </div>
           <p className="sheet-note">Closing the menu before paying cancels the order. Nothing is charged. Once paid, orders can&apos;t be cancelled or refunded.</p>
-        </>
+          </div>
+        </div>
       )}
 
       {step === 'review' && (
-        <>
+        <div className="rest-review">
           <div className="review-box">
             <div style={{ fontWeight: 700 }}>{fulfilment === 'takeaway' ? '🥡 Takeaway' : '🍽️ Dine-in'}</div>
             {lines.map((l) => (
@@ -171,6 +175,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
               <span>₦{econ.balance.toLocaleString()}</span>
             </div>
           </div>
+          <div className="rest-review-side">
           <div className="refund-note" role="note">
             <strong>No refunds:</strong> the kitchen starts cooking as soon as you pay, so paid orders can&apos;t be cancelled or refunded.
             {fulfilment === 'dine_in' ? ' Uneaten dine-in food is packed into your Bag if you leave.' : ''}
@@ -188,7 +193,8 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
               {submitting ? 'Paying…' : `Confirm & pay ₦${total.toLocaleString()}`}
             </button>
           </div>
-        </>
+          </div>
+        </div>
       )}
 
       {step === 'done' && receipt && (
