@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { Html } from '@react-three/drei';
+import { CanvasTextPanel } from './CanvasTextPanel';
 import { WUSE_STREET_CONFIG } from '../config/wuseStreetConfig';
 
 /**
@@ -249,31 +249,19 @@ export const StreetProps: React.FC = () => {
           <boxGeometry args={[18, 2.6, 0.4]} />
           <meshStandardMaterial color="#0c131c" roughness={0.7} />
         </mesh>
-        <Html position={[0, 0, 0.25]} transform center>
-          <div
-            style={{
-              width: '560px',
-              padding: '16px',
-              background: 'linear-gradient(135deg, rgba(14,21,30,0.96), rgba(0,135,81,0.3))',
-              border: '2px solid #00d67d',
-              borderRadius: '8px',
-              textAlign: 'center',
-              color: '#ffffff',
-              fontFamily: 'Outfit, sans-serif',
-              boxShadow: '0 8px 30px rgba(0,0,0,0.8)',
-            }}
-          >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#00d67d', letterSpacing: '0.12em' }}>
-              WUSE 2, ABUJA — DISTRICT STREETWALK
-            </div>
-            <div style={{ fontSize: '17px', fontWeight: 700, margin: '4px 0' }}>
-              Adetokunbo Ademola & Aminu Kano Crescent Corridor
-            </div>
-            <div style={{ fontSize: '11px', color: '#f5a623' }}>
-              Wuse 2-inspired architecture, paved sidewalks, drainage channels, and native landscaping
-            </div>
-          </div>
-        </Html>
+        <CanvasTextPanel
+          position={[0, 0, 0.21]}
+          width={15}
+          height={2.3}
+          background={['rgba(14,21,30,0.96)', 'rgba(0,135,81,0.55)']}
+          border={{ color: '#00d67d', width: 0.025 }}
+          radius={0.08}
+          lines={[
+            { text: 'WUSE 2, ABUJA — DISTRICT STREETWALK', size: 0.13, weight: 800, color: '#00d67d', letterSpacing: 0.12 },
+            { text: 'Adetokunbo Ademola & Aminu Kano Crescent Corridor', size: 0.17, weight: 700, color: '#ffffff', gapBefore: 0.03 },
+            { text: 'Wuse 2-inspired architecture, paved sidewalks, drainage channels, and native landscaping', size: 0.11, weight: 500, color: '#f5a623', gapBefore: 0.03 },
+          ]}
+        />
       </group>
     </group>
   );

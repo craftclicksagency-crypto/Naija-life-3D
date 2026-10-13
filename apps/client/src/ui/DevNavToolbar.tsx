@@ -9,6 +9,9 @@ interface DevNavToolbarProps {
   onOpenPlayerCard: () => void;
   onOpenAdmin: () => void;
   onOpenReferences?: () => void;
+  /** Toggles the fixed reference-photo camera (also the V key). */
+  onToggleReferenceCamera?: () => void;
+  isReferenceCamera?: boolean;
 }
 
 export const DevNavToolbar: React.FC<DevNavToolbarProps> = ({
@@ -18,6 +21,8 @@ export const DevNavToolbar: React.FC<DevNavToolbarProps> = ({
   onOpenPlayerCard,
   onOpenAdmin,
   onOpenReferences,
+  onToggleReferenceCamera,
+  isReferenceCamera = false,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -115,6 +120,16 @@ export const DevNavToolbar: React.FC<DevNavToolbarProps> = ({
                 style={{ color: '#00d67d' }}
               >
                 📸 Photo References
+              </button>
+            )}
+
+            {onToggleReferenceCamera && (
+              <button
+                className={`dev-nav-btn ${isReferenceCamera ? 'active' : ''}`}
+                onClick={onToggleReferenceCamera}
+                title="Show the street from the reference photo's viewpoint (V)"
+              >
+                🎥 {isReferenceCamera ? 'Gameplay Cam' : 'Reference Cam'}
               </button>
             )}
 

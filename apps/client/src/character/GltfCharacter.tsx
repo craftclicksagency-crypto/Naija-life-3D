@@ -11,6 +11,7 @@ import {
   DERIVED_STANDING_CLIP,
   PROCEDURAL_IDLE_CLIP,
   StateClipBinding,
+  resolveCharacterAsset,
   resolveClipBinding,
 } from './config/characterAssets';
 import { generateHumanProceduralClips } from './animation/proceduralHumanAnimations';
@@ -92,9 +93,7 @@ const LoadingSilhouette: React.FC<CharacterViewProps> = ({ position, rotationY }
 export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
   const { assetId, gender, glbUrl } = props;
 
-  const resolvedAssetId: 'citizen_female' | 'citizen_male' =
-    assetId || (gender === 'female' ? 'citizen_female' : 'citizen_male');
-  const assetConfig = CHARACTER_ASSETS[resolvedAssetId];
+  const assetConfig = resolveCharacterAsset(assetId, gender);
 
   const targetGlbUrl = glbUrl !== undefined ? glbUrl : assetConfig.glbUrl;
 

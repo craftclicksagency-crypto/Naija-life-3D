@@ -40,6 +40,42 @@ export default defineConfig({
       },
     },
     {
+      // Dev-only: serves the street reference photo to ?refView (never part of the build)
+      // and saves comparison captures under docs/reference/renders/.
+      name: 'reference-compare-plugin',
+      configureServer(server) {
+        server.middlewares.use('/__reference', (req, res) => {
+          const file = path.resolve(__dirname, '../../docs/reference', path.basename(req.url ?? ''));
+          if (!fs.existsSync(file)) {
+            res.statusCode = 404;
+            res.end('Not found');
+            return;
+          }
+          res.setHeader('Content-Type', file.endsWith('.webp') ? 'image/webp' : 'image/png');
+          fs.createReadStream(file).pipe(res);
+        });
+        server.middlewares.use('/api/save-image', (req, res) => {
+          if (req.method !== 'POST') {
+            res.statusCode = 405;
+            res.end('Method Not Allowed');
+            return;
+          }
+          const url = new URL(req.url ?? '', 'http://localhost');
+          const name = (url.searchParams.get('name') ?? 'capture').replace(/[^\w.-]/g, '_');
+          const chunks: Buffer[] = [];
+          req.on('data', (chunk) => chunks.push(chunk));
+          req.on('end', () => {
+            const dir = path.resolve(__dirname, '../../docs/reference/renders');
+            fs.mkdirSync(dir, { recursive: true });
+            const file = path.resolve(dir, `${name}.png`);
+            fs.writeFileSync(file, Buffer.concat(chunks));
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ path: file }));
+          });
+        });
+      },
+    },
+    {
       // Dev-only: stores canvas recordings posted by src/dev/canvasRecorder.ts
       name: 'save-recording-plugin',
       configureServer(server) {

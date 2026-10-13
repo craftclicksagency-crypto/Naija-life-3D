@@ -1,5 +1,5 @@
 import React from 'react';
-import { Html } from '@react-three/drei';
+import { CanvasTextPanel } from '../CanvasTextPanel';
 import { envMaterials } from '../../materials/EnvironmentMaterials';
 
 interface NeighbourhoodShopProps {
@@ -81,24 +81,15 @@ export const NeighbourhoodShop: React.FC<NeighbourhoodShopProps> = ({
           <boxGeometry args={[0.1, 0.75, 6.2]} />
           <meshStandardMaterial color="#0b131e" roughness={0.4} />
         </mesh>
-        <Html position={[-0.06, 0, 0]} rotation={[0, -Math.PI / 2, 0]} transform center distanceFactor={12}>
-          <div
-            style={{
-              background: '#008751',
-              color: '#ffffff',
-              padding: '3px 12px',
-              fontFamily: 'Outfit, sans-serif',
-              fontWeight: 800,
-              fontSize: '12px',
-              borderRadius: '4px',
-              letterSpacing: '0.08em',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.6)',
-            }}
-          >
-            MAMA CHIDI BOUTIQUE & PROVISIONS
-          </div>
-        </Html>
+        <CanvasTextPanel
+          position={[-0.06, 0, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+          width={5.8}
+          height={0.55}
+          background="#008751"
+          radius={0.12}
+          lines={[{ text: 'MAMA CHIDI BOUTIQUE & PROVISIONS', size: 0.46, weight: 800, color: '#ffffff', letterSpacing: 0.08 }]}
+        />
       </group>
     </group>
   );

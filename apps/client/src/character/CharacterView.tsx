@@ -2,7 +2,8 @@ import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { AnimationState, Vector3D } from '@naija-life/shared';
-import { Html } from '@react-three/drei';
+import { Billboard } from '@react-three/drei';
+import { CanvasTextPanel } from '../world/components/CanvasTextPanel';
 
 export interface CharacterViewProps {
   position: Vector3D;
@@ -407,14 +408,20 @@ export const CharacterView: React.FC<CharacterViewProps> = ({
     <group ref={groupRef}>
       {/* 1. Overhead Citizen Nameplate (Hidden for local player by default per UI spec; compact for other players) */}
       {!isLocalPlayer && (
-        <Html position={[0, 2.25, 0]} center distanceFactor={12}>
-          <div className="nameplate">
-            <span style={{ fontWeight: 700, color: 'var(--color-naija-green-bright)' }}>{displayName}</span>
-            <span className="nameplate-sub">
-              {isFemale ? 'Citizen · Amina (Abuja)' : 'Citizen · Emeka (Abuja)'}
-            </span>
-          </div>
-        </Html>
+        <Billboard position={[0, 2.25, 0]}>
+          <CanvasTextPanel
+            width={1.1}
+            height={0.3}
+            background="rgba(8, 11, 15, 0.88)"
+            border={{ color: 'rgba(0, 214, 125, 0.45)', width: 0.03 }}
+            radius={0.16}
+            pixelsPerMetre={400}
+            lines={[
+              { text: displayName, size: 0.38, weight: 700, color: '#00d67d' },
+              { text: isFemale ? 'Citizen · Amina (Abuja)' : 'Citizen · Emeka (Abuja)', size: 0.26, weight: 500, color: '#f5a623', letterSpacing: 0.04 },
+            ]}
+          />
+        </Billboard>
       )}
 
       {/* Articulated Body Hierarchy with Root Pelvis Transform */}

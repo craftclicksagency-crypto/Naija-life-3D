@@ -1,7 +1,14 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { inputManager } from '../engine/input/InputManager';
+import type { SupportedActions } from '../character/config/characterAssets';
 
-export const MobileControls: React.FC = () => {
+interface MobileControlsProps {
+  /** Actions the active character has animations for; unsupported ones are not offered. */
+  supportedActions?: SupportedActions;
+}
+
+export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions = { wave: false, sit: false } }) => {
+  const hasGestures = supportedActions.wave || supportedActions.sit;
   const joystickBaseRef = useRef<HTMLDivElement>(null);
   const joystickKnobRef = useRef<HTMLDivElement>(null);
 
@@ -229,9 +236,10 @@ export const MobileControls: React.FC = () => {
       </div>
 
       {/* C. Right side Action Buttons (Run toggle, Gestures, & Context Action) */}
-      <div className="mobile-actions-zone" style={{ position: 'relative' }}>
+      {/* Positioned by .mobile-actions-zone (absolute, bottom-right); also anchors the gestures popup. */}
+      <div className="mobile-actions-zone">
         {/* Expanded Gestures Popup Menu */}
-        {isGesturesOpen && (
+        {hasGestures && isGesturesOpen && (
           <div
             style={{
               position: 'absolute',
@@ -251,6 +259,7 @@ export const MobileControls: React.FC = () => {
               minWidth: '120px',
             }}
           >
+            {supportedActions.wave && (
             <button
               onClick={() => triggerGesture('wave')}
               style={{
@@ -271,6 +280,8 @@ export const MobileControls: React.FC = () => {
               <span>👋</span>
               <span>Wave / Greet</span>
             </button>
+            )}
+            {supportedActions.sit && (
             <button
               onClick={() => triggerGesture('sit')}
               style={{
@@ -291,10 +302,12 @@ export const MobileControls: React.FC = () => {
               <span>🪑</span>
               <span>Sit / Stand</span>
             </button>
+            )}
           </div>
         )}
 
         {/* Gestures Drawer Toggle Button */}
+        {hasGestures && (
         <button
           className={`action-circle-btn ${isGesturesOpen ? 'active' : ''}`}
           onClick={() => setIsGesturesOpen(!isGesturesOpen)}
@@ -304,6 +317,7 @@ export const MobileControls: React.FC = () => {
           <span style={{ fontSize: '18px' }}>🎭</span>
           <span style={{ fontSize: '9px', marginTop: '2px' }}>EMOTE</span>
         </button>
+        )}
 
         {/* Sprint Toggle */}
         <button
@@ -313,10 +327,11 @@ export const MobileControls: React.FC = () => {
           style={{ width: '56px', height: '56px' }}
         >
           <span style={{ fontSize: '18px' }}>⚡</span>
-          <span style={{ fontSize: '9px', marginTop: '2px' }}>{isRunning ? 'RUN' : 'WALK'}</span>
+          <span style={{ fontSize: '9px', marginTop: '2px' }}>{isRunning ? 'SPRINT' : 'WALK'}</span>
         </button>
 
-        {/* Action Button */}
+        {/* Action Button (only when the character has an action to perform) */}
+        {hasGestures && (
         <button
           className={`action-circle-btn ${isActionActive ? 'active' : ''}`}
           onTouchStart={handleActionStart}
@@ -328,6 +343,7 @@ export const MobileControls: React.FC = () => {
           <span style={{ fontSize: '18px' }}>👋</span>
           <span style={{ fontSize: '9px', marginTop: '2px' }}>ACTION</span>
         </button>
+        )}
       </div>
     </div>
   );

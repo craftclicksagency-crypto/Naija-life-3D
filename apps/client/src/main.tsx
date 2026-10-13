@@ -6,6 +6,9 @@ import './index.css';
 // Dev tool: ?clipPreview audits the character's embedded animation clips.
 const ClipPreviewScreen = lazy(() => import('./dev/ClipPreviewScreen').then((m) => ({ default: m.ClipPreviewScreen })));
 const showClipPreview = new URLSearchParams(window.location.search).has('clipPreview');
+// Dev tool: ?refView compares the street against its reference photo via the reference camera.
+const ReferenceViewScreen = lazy(() => import('./dev/ReferenceViewScreen').then((m) => ({ default: m.ReferenceViewScreen })));
+const showReferenceView = new URLSearchParams(window.location.search).has('refView');
 
 if (import.meta.env.DEV) {
   void import('./dev/canvasRecorder');
@@ -13,7 +16,11 @@ if (import.meta.env.DEV) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {showClipPreview ? (
+    {showReferenceView ? (
+      <Suspense fallback={null}>
+        <ReferenceViewScreen />
+      </Suspense>
+    ) : showClipPreview ? (
       <Suspense fallback={null}>
         <ClipPreviewScreen />
       </Suspense>

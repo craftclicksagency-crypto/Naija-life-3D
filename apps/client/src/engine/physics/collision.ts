@@ -68,8 +68,50 @@ export class PhysicsWorld {
     });
   }
 
+  /** Optional scene-provided ground height function (kerbs, sidewalks, aprons). */
+  public groundSampler: ((x: number, z: number) => number) | null = null;
+
   public clear() {
     this.colliders = [];
+    this.groundSampler = null;
+  }
+
+  /**
+   * Distance along a ray to the first box collider it enters (camera obstruction).
+   * Thin cylinders (poles, trunks) are ignored so the camera doesn't jitter around them.
+   */
+  public raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number): number {
+    let best = maxDist;
+    for (const col of this.colliders) {
+      if (col.type !== 'box') continue;
+      let tMin = 0;
+      let tMax = best;
+      let hit = true;
+      for (const axis of ['x', 'y', 'z'] as const) {
+        const o = origin[axis];
+        const d = dir[axis];
+        const lo = col.min[axis];
+        const hi = col.max[axis];
+        if (Math.abs(d) < 1e-8) {
+          if (o < lo || o > hi) {
+            hit = false;
+            break;
+          }
+        } else {
+          let t1 = (lo - o) / d;
+          let t2 = (hi - o) / d;
+          if (t1 > t2) [t1, t2] = [t2, t1];
+          tMin = Math.max(tMin, t1);
+          tMax = Math.min(tMax, t2);
+          if (tMin > tMax) {
+            hit = false;
+            break;
+          }
+        }
+      }
+      if (hit && tMin > 0 && tMin < best) best = tMin;
+    }
+    return best;
   }
 
   /**
@@ -187,6 +229,7 @@ export class PhysicsWorld {
    * Handles sidewalks (raised 0.18m) and curbs
    */
   public getGroundHeight(x: number, z: number): number {
+    if (this.groundSampler) return this.groundSampler(x, z);
     // Check if player is on the pavement sidewalk
     // Road runs along Z from -30 to +30, width = 7 (x: -3.5 to 3.5)
     // Sidewalks are at |x| > 3.5 and |x| < 7.5 with height = 0.18
@@ -200,3 +243,7 @@ export class PhysicsWorld {
 
 // Global physics world singleton
 export const physicsWorld = new PhysicsWorld();
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __physics: PhysicsWorld }).__physics = physicsWorld;
+}

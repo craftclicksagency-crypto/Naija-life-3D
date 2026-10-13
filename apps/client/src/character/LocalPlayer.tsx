@@ -7,6 +7,9 @@ import { physicsWorld } from '../engine/physics/collision';
 import { GltfCharacter } from './GltfCharacter';
 import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
+import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
+
+const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
 interface LocalPlayerProps {
   onTransformChange?: (transform: PlayerTransform) => void;
@@ -17,6 +20,8 @@ interface LocalPlayerProps {
   shirtColor?: string;
   skinTone?: string;
   assetId?: 'citizen_female' | 'citizen_male';
+  /** Spawn / reset point provided by the active scene. */
+  spawn?: { x: number; y: number; z: number };
 }
 
 export const LocalPlayer: React.FC<LocalPlayerProps> = ({
@@ -28,32 +33,40 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
   shirtColor,
   skinTone,
   assetId,
+  spawn = DEFAULT_SPAWN,
 }) => {
   const { camera } = useThree();
 
   // Internal kinematic state
-  const posRef = useRef(new THREE.Vector3(0, 0, 12));
+  const posRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
   const velRef = useRef(new THREE.Vector3(0, 0, 0));
   const rotationYRef = useRef(Math.PI);
   const isGroundedRef = useRef(true);
 
+  // Character-specific locomotion and the actions it has real clips for
+  const assetConfig = resolveCharacterAsset(assetId, gender);
+  const { walkSpeed, sprintSpeed } = assetConfig.locomotion;
+  const supportedActions = useMemo(() => getSupportedActions(assetConfig), [assetConfig]);
+
   // Animation State Machine instance
   const stateMachineRef = useRef(new CharacterStateMachine('idle'));
   const playbackRateRef = useRef(1.0);
+  stateMachineRef.current.configureLocomotion(walkSpeed, sprintSpeed);
 
-  // Bench seat anchors from Wuse 2 street configuration
+  // Bench seat anchors from Wuse 2 street configuration (only when the character can sit)
   const streetSeats: SeatAnchor[] = useMemo(() => {
+    if (!supportedActions.sit) return [];
     return (WUSE_STREET_CONFIG.benches || []).map((b) => ({
       id: b.id,
       position: { x: b.position[0], y: b.position[1], z: b.position[2] },
       rotationY: b.rotationY ?? 0,
       label: 'Sidewalk Bench',
     }));
-  }, []);
+  }, [supportedActions.sit]);
 
   // React state for triggering CharacterView render
   const [renderTransform, setRenderTransform] = useState<PlayerTransform>({
-    position: { x: 0, y: 0, z: 12 },
+    position: { x: spawn.x, y: spawn.y, z: spawn.z },
     rotationY: Math.PI,
     velocity: { x: 0, y: 0, z: 0 },
     isGrounded: true,
@@ -62,19 +75,21 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
 
   const lastResetSignalRef = useRef(resetSignal);
 
-  // Locomotion Constants
-  const WALK_SPEED = 4.2; // metres / second
-  const RUN_SPEED = 8.2; // metres / second
+  // Locomotion Constants (speeds come from the character's asset config)
   const ACCELERATION = 28.0;
   const DECELERATION = 22.0;
   const GRAVITY = 18.0;
   const PLAYER_RADIUS = 0.35;
   const PLAYER_HEIGHT = 1.8;
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    // Clamp long frames (tab restored from background, hitches) so movement never takes a
+    // multi-second step that could tunnel through collision.
+    const delta = Math.min(rawDelta, 0.1);
+
     // 1. Handle Reset Signal
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetSignalRef.current)) {
-      posRef.current.set(0, 0, 12);
+      posRef.current.set(spawn.x, spawn.y, spawn.z);
       velRef.current.set(0, 0, 0);
       rotationYRef.current = Math.PI;
       isGroundedRef.current = true;
@@ -106,7 +121,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       }
     }
 
-    // 4. Determine contextual action
+    // 4. Determine contextual action (only actions this character has clips for)
     let requestedAction: ActionIdentifier | null = input.requestedAction || null;
     if (!requestedAction && input.actionRequested) {
       if (stateMachineRef.current.getIsSeated()) {
@@ -117,6 +132,8 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
         requestedAction = 'wave';
       }
     }
+    if ((requestedAction === 'sit' || requestedAction === 'stand') && !supportedActions.sit) requestedAction = null;
+    if (requestedAction === 'wave' && !supportedActions.wave) requestedAction = null;
 
     // 5. Check if movement is currently allowed by state machine
     const isSeatedCurrently = stateMachineRef.current.getIsSeated();
@@ -145,7 +162,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       }
     }
 
-    const maxSpeed = input.isRunning ? RUN_SPEED : WALK_SPEED;
+    const maxSpeed = input.isRunning ? sprintSpeed : walkSpeed;
     const targetVelX = wishDir.x * maxSpeed;
     const targetVelZ = wishDir.z * maxSpeed;
 

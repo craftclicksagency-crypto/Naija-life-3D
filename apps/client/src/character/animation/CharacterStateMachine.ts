@@ -31,8 +31,18 @@ export class CharacterStateMachine {
   private readonly SIT_DOWN_DURATION = 0.8;
   private readonly STAND_UP_DURATION = 0.7;
 
+  // Speed thresholds (m/s); set per character from its locomotion config.
+  private walkMinSpeed = 0.2;
+  private runMinSpeed = 4.5;
+
   constructor(initialState: AnimationState = 'idle') {
     this.currentState = initialState;
+  }
+
+  /** Derives state thresholds from a character's walk and sprint speeds. */
+  public configureLocomotion(walkSpeed: number, sprintSpeed: number) {
+    this.walkMinSpeed = Math.min(0.2, walkSpeed * 0.25);
+    this.runMinSpeed = (walkSpeed + sprintSpeed) / 2;
   }
 
   public getState(): AnimationState {
@@ -109,7 +119,7 @@ export class CharacterStateMachine {
     if (this.currentState === 'wave') {
       // Rule: Locomotion interrupts a greeting gracefully
       if (horizontalSpeed > 0.25) {
-        this.currentState = horizontalSpeed > 4.5 ? 'run' : 'walk';
+        this.currentState = horizontalSpeed > this.runMinSpeed ? 'run' : 'walk';
         this.actionTimer = 0;
       } else {
         this.actionTimer += delta;
@@ -157,14 +167,13 @@ export class CharacterStateMachine {
     let nextState: AnimationState = 'idle';
     let playbackRate = 1.0;
 
-    if (horizontalSpeed > 4.5) {
+    // Playback speed is stride-matched by the character animator; this rate is only a hint.
+    if (horizontalSpeed > this.runMinSpeed) {
       nextState = 'run';
-      // Match animation speed to movement speed within sensible limits (0.8x to 1.35x)
-      playbackRate = Math.min(1.35, Math.max(0.8, horizontalSpeed / 7.5));
-    } else if (horizontalSpeed > 0.2) {
+      playbackRate = horizontalSpeed / this.runMinSpeed;
+    } else if (horizontalSpeed > this.walkMinSpeed) {
       nextState = 'walk';
-      // Scaled naturally for walk speed
-      playbackRate = Math.min(1.3, Math.max(0.75, horizontalSpeed / 3.8));
+      playbackRate = horizontalSpeed / this.runMinSpeed;
     } else if (isTurning) {
       nextState = 'turn';
       playbackRate = 1.0;

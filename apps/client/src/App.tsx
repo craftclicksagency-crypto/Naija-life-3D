@@ -6,7 +6,12 @@ import { PlayerTransform, CharacterProfile, WalletTransaction } from '@naija-lif
 import { inputManager } from './engine/input/InputManager';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
-import { WuseStreetScene } from './world/WuseStreetScene';
+import { getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
+import { StreetLifeScene } from './world/streetlife/StreetLifeScene';
+import { ReferenceCamera } from './world/streetlife/ReferenceCamera';
+import { spawnPoint } from './world/streetlife/layout';
+
+const STREET_SPAWN = spawnPoint();
 
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { CharacterCreationScreen } from './screens/CharacterCreationScreen';
@@ -25,7 +30,7 @@ import { LoadingOverlay } from './ui/LoadingOverlay';
 import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { ReferencesModal } from './ui/ReferencesModal';
 import { ErrorBoundary } from './ui/ErrorBoundary';
-import { GraphicsSettings, DevMetrics } from './types';
+import { GraphicsSettings, DevMetrics, GRAPHICS_PRESETS, GraphicsQuality } from './types';
 
 /**
  * In-scene monitor to capture live FPS and performance metrics
@@ -106,6 +111,23 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
   const [devMode, setDevMode] = useState(false);
+  // Dev hook for automated preset/performance checks.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __setGraphics: (q: GraphicsQuality) => void }).__setGraphics = (q) => setSettings(GRAPHICS_PRESETS[q]);
+  }, []);
+  // 'reference' shows the street from the reference photo's viewpoint (separate from gameplay camera)
+  const [cameraMode, setCameraMode] = useState<'follow' | 'reference'>('follow');
+  const shadowFocusRef = useRef(new THREE.Vector3());
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (e.key.toLowerCase() === 'v') setCameraMode((m) => (m === 'follow' ? 'reference' : 'follow'));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Graphics Settings
   const [settings, setSettings] = useState<GraphicsSettings>({
@@ -267,6 +289,12 @@ export const App: React.FC = () => {
     playerTransform.position.y,
     playerTransform.position.z
   );
+  shadowFocusRef.current.copy(targetVector);
+
+  // Active character: gameplay, mobile controls and help all read its supported actions
+  const playerGender = profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male');
+  const playerAssetId = profile.appearance.assetId as 'citizen_female' | 'citizen_male' | undefined;
+  const supportedActions = getSupportedActions(resolveCharacterAsset(playerAssetId, playerGender));
 
   return (
     <ErrorBoundary>
@@ -283,6 +311,8 @@ export const App: React.FC = () => {
             onOpenPlayerCard={() => setIsPlayerCardOpen(true)}
             onOpenAdmin={() => setIsAdminOpen(true)}
             onOpenReferences={() => setIsReferencesOpen(true)}
+            onToggleReferenceCamera={() => setCameraMode((m) => (m === 'follow' ? 'reference' : 'follow'))}
+            isReferenceCamera={cameraMode === 'reference'}
           />
         )}
 
@@ -298,19 +328,24 @@ export const App: React.FC = () => {
             camera={{
               position: [0, 3.5, 6],
               fov: 50,
-              near: 0.1,
-              far: 200,
+              near: 0.2,
+              far: 2500, // distant hills of the street reference sit ~1.6 km away
             }}
-            onCreated={({ scene, gl }) => {
+            onCreated={(state) => {
+              const { scene, gl } = state;
+              if (import.meta.env.DEV) (window as unknown as { __r3fGame: unknown }).__r3fGame = state;
               // Ensure WebGL clears to sky blue, not black
               gl.setClearColor('#2a72c4', 1);
               scene.background = null; // let sky dome handle the background
             }}
           >
-            {/* Modular Wuse 2 Walkable District Streetscape */}
-            <WuseStreetScene
+            {/* Wuse 2 Street Life: playable reconstruction of the street reference photo */}
+            <StreetLifeScene
               shadows={settings.shadows}
               shadowMapSize={settings.shadowMapSize}
+              quality={settings.quality}
+              focusRef={shadowFocusRef}
+              registerPhysics
             />
 
             {/* Local Player Character & Controller (halting input when menus are open) */}
@@ -319,15 +354,20 @@ export const App: React.FC = () => {
               resetSignal={resetCounter}
               isPaused={isMenuOpen}
               displayName={profile.displayName}
-              gender={profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male')}
+              gender={playerGender}
               shirtColor={profile.appearance.clothingColorTop}
               skinTone={profile.appearance.skinTone}
-              assetId={profile.appearance.assetId as any}
+              assetId={playerAssetId}
+              spawn={STREET_SPAWN}
 
             />
 
-            {/* Third Person Orbit Camera */}
-            <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} />
+            {/* Third-person gameplay camera, or the fixed reference-photo camera (V key / dev toolbar) */}
+            {cameraMode === 'reference' ? (
+              <ReferenceCamera />
+            ) : (
+              <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} />
+            )}
 
             {/* Performance Sampling Monitor */}
             <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
@@ -367,7 +407,7 @@ export const App: React.FC = () => {
         {activeScreen === 'world' && (
           <>
             {/* Mobile Touch Layer */}
-            <MobileControls />
+            <MobileControls supportedActions={supportedActions} />
 
             {/* HUD Overlay */}
             <div className="ui-overlay">
@@ -402,6 +442,7 @@ export const App: React.FC = () => {
 
               {/* Collapsible Help / Controls Guide */}
               <HelpPanel
+                supportedActions={supportedActions}
                 isOpen={isHelpOpen}
                 onClose={() => setIsHelpOpen(false)}
               />

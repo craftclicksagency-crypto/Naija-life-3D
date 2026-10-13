@@ -1,5 +1,5 @@
 import React from 'react';
-import { GraphicsQuality, GraphicsSettings } from '../types';
+import { GRAPHICS_PRESETS, GraphicsQuality, GraphicsSettings } from '../types';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -16,33 +16,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const setPreset = (preset: GraphicsQuality) => {
-    if (preset === 'low') {
-      onUpdateSettings({
-        quality: 'low',
-        shadows: false,
-        dpr: 1.0,
-        antialias: false,
-        shadowMapSize: 512,
-      });
-    } else if (preset === 'medium') {
-      onUpdateSettings({
-        quality: 'medium',
-        shadows: true,
-        dpr: 1.5,
-        antialias: true,
-        shadowMapSize: 1024,
-      });
-    } else if (preset === 'high') {
-      onUpdateSettings({
-        quality: 'high',
-        shadows: true,
-        dpr: 2.0,
-        antialias: true,
-        shadowMapSize: 2048,
-      });
-    }
-  };
+  const setPreset = (preset: GraphicsQuality) => onUpdateSettings(GRAPHICS_PRESETS[preset]);
 
   return (
     <div

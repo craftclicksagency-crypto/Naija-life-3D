@@ -1,11 +1,15 @@
 import React from 'react';
+import type { SupportedActions } from '../character/config/characterAssets';
 
 interface HelpPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Actions the active character has animations for. */
+  supportedActions?: SupportedActions;
 }
 
-export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose }) => {
+export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supportedActions = { wave: false, sit: false } }) => {
+  const actionLabel = [supportedActions.wave && 'Wave', supportedActions.sit && 'Sit / Stand'].filter(Boolean).join(' / ');
   if (!isOpen) return null;
 
   return (
@@ -45,10 +49,10 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose }) => {
           </div>
           <ul style={{ listStyle: 'none', paddingLeft: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <li><b>W, A, S, D / Arrows:</b> Walk forward / strafe</li>
-            <li><b>Shift (Hold):</b> Sprint / Run</li>
+            <li><b>Shift (Hold):</b> Sprint</li>
             <li><b>Mouse Drag (Left):</b> Rotate camera view</li>
             <li><b>Mouse Scroll:</b> Zoom in / Zoom out</li>
-            <li><b>E or Space:</b> Contextual Action / Wave</li>
+            {actionLabel && <li><b>E or Space:</b> {actionLabel}</li>}
             <li><b>R:</b> Reset player to spawn point</li>
           </ul>
         </div>
@@ -60,8 +64,8 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose }) => {
           <ul style={{ listStyle: 'none', paddingLeft: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <li><b>Left Thumbstick:</b> Move 360°</li>
             <li><b>Right Half Drag:</b> Orbit camera view</li>
-            <li><b>Sprint Button:</b> Tap to lock/unlock running</li>
-            <li><b>Action Button:</b> Tap to wave / interact</li>
+            <li><b>Sprint Button:</b> Tap to lock/unlock sprinting</li>
+            {actionLabel && <li><b>Action Button:</b> {actionLabel}</li>}
           </ul>
         </div>
 

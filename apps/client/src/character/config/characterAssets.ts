@@ -26,6 +26,22 @@ export interface StateClipBinding {
   /** Clamp for stride-matched playback. */
   minTimeScale?: number;
   maxTimeScale?: number;
+  /** Set when the clip stands in for a missing animation (shown in docs/tools, never as a genuine clip). */
+  substituteNote?: string;
+}
+
+/** Per-character controller speeds, chosen to match the character's clips. */
+export interface LocomotionConfig {
+  /** Walk speed (m/s). Match the walk clip's measured stride so playback runs at 1x. */
+  walkSpeed: number;
+  /** Sprint speed (m/s) while the sprint modifier is held. */
+  sprintSpeed: number;
+}
+
+/** Gameplay actions that need dedicated clips. */
+export interface SupportedActions {
+  wave: boolean;
+  sit: boolean;
 }
 
 export interface ClothingAuditNotes {
@@ -63,6 +79,7 @@ export interface CharacterAssetConfig {
   stateFallbacks: Partial<Record<AnimationState, AnimationState[]>>;
   /** Cross-fade duration between different clips (seconds). */
   crossFadeSeconds: number;
+  locomotion: LocomotionConfig;
   clothingAudit: ClothingAuditNotes;
   metadata: AssetSourceMetadata;
 }
@@ -89,30 +106,41 @@ const NAIJA_CITIZEN_9JA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender'> = {
   // Measured in ?clipPreview: lowest sole sits between -1.1 cm and +0.4 cm over the walk cycle.
   groundOffset: 0.011,
   clipBindings: {
-    // No embedded idle exists. The procedural idle was tested on this rig and leaves one arm
-    // horizontal, so idle is a static stance built from bind-pose legs + mean walk upper body.
-    idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: WALK_CLIP },
-    // Measured planted-foot speed 1.55 m/s at 1x. The controller walks at 4.2 m/s and runs at
-    // 8.2 m/s, so playback is capped (beyond ~2x a walk cycle looks frantic) and feet slide at top speed.
-    walk: { clip: WALK_CLIP, groundSpeed: 1.55, minTimeScale: 0.6, maxTimeScale: 2.0 },
-    run: { clip: WALK_CLIP, groundSpeed: 1.55, minTimeScale: 1.6, maxTimeScale: 2.4 },
+    // TEMPORARY: no embedded idle exists. Static stance built from bind-pose legs + mean walk
+    // upper body (the old procedural idle leaves one arm horizontal on this rig).
+    idle: {
+      clip: DERIVED_STANDING_CLIP,
+      derivedFrom: WALK_CLIP,
+      substituteNote: 'Temporary static stance; replace with an embedded idle clip',
+    },
+    // Measured planted-foot speed 1.55 m/s at 1x; locomotion.walkSpeed matches it.
+    walk: { clip: WALK_CLIP, groundSpeed: 1.55, minTimeScale: 0.5, maxTimeScale: 1.2 },
+    // TEMPORARY sprint substitute: the walk clip accelerated, stride-matched to sprintSpeed.
+    // Not a run animation (no flight phase); replace when a run/jog clip exists.
+    run: {
+      clip: WALK_CLIP,
+      groundSpeed: 1.55,
+      minTimeScale: 1.2,
+      maxTimeScale: 1.8,
+      substituteNote: 'Accelerated walk standing in for a sprint; not a run animation',
+    },
     turn: { clip: WALK_CLIP, timeScale: 0.7 },
+    // No wave or sit/stand clips: those actions are disabled (see getSupportedActions).
   },
-  stateFallbacks: {
-    wave: ['idle'],
-    action: ['idle'],
-    sit_down: ['idle'],
-    seated_idle: ['idle'],
-    stand_up: ['idle'],
-  },
+  stateFallbacks: {},
   crossFadeSeconds: 0.25,
+  locomotion: {
+    walkSpeed: 1.55,
+    // 1.68x the walk cycle: brisk, and still inside maxTimeScale so feet stay planted.
+    sprintSpeed: 2.6,
+  },
   clothingAudit: {
     topType: 'Red and white armoured suit (PBR diffuse, normal, packed metal/roughness, specular)',
     bottomType: 'Integrated suit legs',
     headwearType: 'Integrated helmet',
     footwearType: 'Integrated armoured boots',
     deformationNotes:
-      'Single skinned mesh, 27,488 vertices, 65 joints. Walk uses the embedded clip; idle is a static stance derived from embedded data because every non-walk clip is a T-pose. No procedural bone animation is used.',
+      'Single skinned mesh, 27,488 vertices, 65 joints. Walk uses the embedded clip at 1x; sprint is the same clip accelerated (temporary substitute); idle is a temporary static stance derived from embedded data. No procedural bone animation is used.',
     clippingRiskNotes: 'In-place locomotion; horizontal hips drift removed so the LocalPlayer collider owns movement.',
   },
   metadata: {
@@ -122,7 +150,7 @@ const NAIJA_CITIZEN_9JA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender'> = {
     referenceSource: '9ja Life character test.glb -> naija_citizen_9ja.glb (mobile optimised)',
     referenceCoverage: 'full_body',
     missingReferenceNotes:
-      'No embedded Idle, Run, Wave, Sit or Stand clips: 7 of 9 clips are static T-poses. Run plays the walk cycle faster.',
+      'No embedded Idle, Run, Wave, Sit or Stand clips: 7 of 9 clips are static T-poses. Idle is a temporary static stance, sprint is the walk cycle accelerated, and wave/sit are disabled.',
     sourceNotes:
       'Original 56.2 MB (4× 4096² PNG). Served copy 8.1 MB: textures resized and WebP-encoded; geometry, skin weights and animation tracks verified identical.',
   },
@@ -148,4 +176,24 @@ export function resolveClipBinding(
     if (binding && available.has(binding.clip)) return binding;
   }
   return null;
+}
+
+/** Picks the asset for an explicit id, or by gender (shared by gameplay, creator and UI). */
+export function resolveCharacterAsset(
+  assetId?: 'citizen_female' | 'citizen_male',
+  gender?: 'male' | 'female'
+): CharacterAssetConfig {
+  return CHARACTER_ASSETS[assetId ?? (gender === 'female' ? 'citizen_female' : 'citizen_male')];
+}
+
+/**
+ * Actions are offered only when the character has real clips for them, so a missing
+ * clip never falls back to an unrelated pose (e.g. standing on a bench).
+ */
+export function getSupportedActions(config: CharacterAssetConfig): SupportedActions {
+  const has = (state: AnimationState) => !!config.clipBindings[state];
+  return {
+    wave: has('wave'),
+    sit: has('sit_down') && has('seated_idle') && has('stand_up'),
+  };
 }
