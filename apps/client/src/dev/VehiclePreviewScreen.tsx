@@ -62,6 +62,9 @@ const CameraRig: React.FC = () => {
         side: [x + 6.5, 0.9, 0, x, 0.6, 0],
         top: [x, 9, 0.01, x, 0, 0],
         interior: [x + 0.25, 1.15, -0.1, x + 0.25, 0.9, L / 2],
+        // Front seats, looking at the dashboard (+X is the car's left side).
+        seatLeft: [x + 0.37, 1.12, -0.05, x + 0.37, 0.8, L / 2],
+        seatRight: [x - 0.37, 1.12, -0.05, x - 0.37, 0.8, L / 2],
       };
       const v = views[view] ?? views.overview;
       // Single-car views hide the neighbours (side cameras would otherwise sit inside them).

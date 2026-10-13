@@ -166,3 +166,35 @@ Everything is on the device only and resets on reload. The UI labels it as local
 The character has only a walk clip. Sitting on the sofa, lying on the bed and sleeping are
 **pending** until sit, lie and sleep clips exist. The Home app lists them as not available
 yet. No standing character is ever placed on furniture.
+
+---
+
+## 7. Vehicle occupancy (entry/exit; no driving yet)
+
+Client: `apps/client/src/gameplay/vehicleOccupancy.ts` (local only). For multiplayer, the server
+must own occupancy.
+
+- **Instance ids.** Vehicles have stable instance ids (placement keys such as `p11`).
+  Enterability is configured per instance. Seats, access points and exit spots are configured
+  per type, in the model's local frame.
+- **Proposed messages.**
+  - Client → server:
+    - `vehicle.enter { instanceId, seat? }`
+    - `vehicle.exit { instanceId }`
+  - Server → room:
+    - `vehicle.occupied { instanceId, seat, playerId }`
+    - `vehicle.vacated { instanceId, seat, playerId, position, yaw }`
+  - Errors: `too_far`, `not_enterable`, `seat_taken`, `already_in_vehicle`, `no_safe_exit`, `busy`.
+- **Server validation.**
+  - The player is within reach of the access point, using the server's position.
+  - The seat is free, and the player is in no other vehicle.
+  - One request per player is in flight; repeats are idempotent.
+- **Exit placement.**
+  - The server runs the same ordered candidate search: bounds, ground level, overlap with
+    static colliders *and other players*, and line of sight.
+  - It sends the chosen position, which the client applies.
+  - With no safe spot, the player stays seated and gets `no_safe_exit`.
+- **Lifecycle.** Disconnect, Leave World or respawn vacate the seat, using the same exit search
+  or the spawn point.
+- **Presentation.** Seated players are hidden, with a nameplate shown on the car, until sitting
+  clips exist. Remote clients must not render a standing character inside the cabin.

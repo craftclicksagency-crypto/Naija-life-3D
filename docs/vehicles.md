@@ -156,3 +156,65 @@ performance is not measured.
   - The Mercedes and the Firebird are the heaviest near models. If phones struggle, cut the
     Mercedes' 56 material parts and lower the Firebird's near budget first.
 - **Enter World:** not delayed by vehicles. All far models together are 420 KB.
+
+## Entering and leaving a vehicle (no driving)
+
+Code: `apps/client/src/gameplay/vehicleOccupancy.ts` (config, rules, safe exit) and
+`gameplay/interactions.ts` (prompts). `LocalPlayer`, `ThirdPersonCamera`, `MobileControls` and
+`VehicleFleet` read the occupancy store.
+
+### Configuration
+
+- **Per vehicle type** (`VEHICLE_INTERACTION`): seats, access points and ordered exit candidates,
+  all in the model's local frame. Only `mercedes_w201` is configured. Its driver's side is +X
+  (left-hand drive, checked in `?vehiclePreview`: the instrument cluster is on the +X seat).
+- **Per vehicle instance** (`ENTERABLE_VEHICLES`): stable placement ids. Only `p11` is enabled:
+  the Mercedes beside the s = 24 aisle, in front of Iya Bisi's Kitchen. Other cars don't
+  advertise entry, and the store refuses them (`not_enterable`).
+
+### Getting in
+
+- **Prompt:** "Enter car" appears within 1.1 m of the driver's door, with the E key or the touch
+  dock button (52 px tall).
+- **On entry:**
+  - held walking input is cleared, and the player state becomes "in vehicle";
+  - the character is hidden and no physics runs, so the car's collider can't push the player out.
+    The hidden player is parked at the driver's seat, so the minimap and detail loading follow
+    the car;
+  - the camera switches to an exterior orbit around the car (starts behind it at 6.5 m; zoom
+    4.5–10 m);
+  - the joystick and walking buttons hide, the camera drag zone stays, and "Exit car" shows;
+  - the car stays stationary and is pinned to its near model.
+
+### Getting out
+
+Exit candidates are tried in this order:
+1. the driver's door, then the driver's side rear;
+2. the passenger door, then the passenger side rear;
+3. behind the car, then in front of it.
+
+A spot is accepted only if:
+- it is inside the playable bounds;
+- its ground is within 0.35 m of the car's level;
+- no collider overlaps it (`physicsWorld.isSpaceFree`, radius 0.40 m);
+- nothing solid lies between the seat and the spot (camera raycast).
+
+If no spot passes, the player stays inside with the message "There's no safe space to get out
+here." Using a fallback says so ("Driver's side blocked: you got out on the passenger side.").
+On exit, the character, walking controls and walking camera distance come back.
+
+### Conflicting states
+
+- A 600 ms transition lock, plus the prompt's 250 ms guard, makes repeated presses or taps do
+  nothing extra.
+- Open menus hide the prompts and clear held inputs.
+- Reset spawn, Leave World and Enter World all clear occupancy.
+
+### Visual limitation
+
+The character has no sitting animation and the models have no separate doors. So the
+character is **hidden while inside**: no door animation, no standing figure in the cabin and
+no deformation. Driving, wheel rotation and door animation are a later stage. Doors would first
+have to be separated from the body mesh.
+
+![In-car camera](reference/vehicles/in_car_camera.jpg)

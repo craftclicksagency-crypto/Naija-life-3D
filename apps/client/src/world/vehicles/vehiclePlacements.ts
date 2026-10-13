@@ -1,4 +1,6 @@
-import { seededRandom } from '../streetlife/layout';
+import * as THREE from 'three';
+import { seededRandom, streetPoint, streetYaw } from '../streetlife/layout';
+import { groundAt } from '../streetlife/physics';
 import type { Box } from '../streetlife/architecture';
 import { VEHICLE_TYPES, type VehicleTypeId } from './vehicleRegistry';
 
@@ -12,6 +14,7 @@ import { VEHICLE_TYPES, type VehicleTypeId } from './vehicleRegistry';
  * arcade), -π/2 = nose toward -u (the road).
  */
 export interface VehiclePlacement {
+  /** Stable instance id (deterministic placement order), e.g. "p11" = 12th parked car. */
   key: string;
   type: VehicleTypeId;
   s: number;
@@ -94,3 +97,14 @@ export function vehicleCollider(p: VehiclePlacement): Box {
     label: p.kind === 'parked' ? 'Parked car' : 'Car',
   };
 }
+
+/** World transform of a placed vehicle (shared by rendering and interaction). */
+export function vehicleTransform(p: VehiclePlacement) {
+  const position = streetPoint(p.s, p.u, groundAt(p.s, p.u), new THREE.Vector3());
+  const yaw = streetYaw(p.s) + p.yaw;
+  const quaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const matrix = new THREE.Matrix4().compose(position, quaternion, new THREE.Vector3(1, 1, 1));
+  return { position, yaw, quaternion, matrix };
+}
+
+export const placementById = (id: string) => VEHICLE_PLACEMENTS.find((p) => p.key === id);

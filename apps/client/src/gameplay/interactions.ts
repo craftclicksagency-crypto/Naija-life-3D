@@ -4,6 +4,8 @@ import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { RESTAURANT, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 import { HOME_STATIONS, STARTER_HOME } from '../world/buildings/starterHome';
 import { DELIVERY_JOB, EconomyState, SELF_ID, activeDineIn, basketCount, economy } from './demoEconomy';
+import { ENTERABLE_VEHICLES, accessPointsWorld, vehicleOccupancy } from './vehicleOccupancy';
+import { placementById } from '../world/vehicles/vehiclePlacements';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -165,3 +167,44 @@ registerInteractable({
   available: (e) => e.home.ownerId === SELF_ID,
   run: () => ({ open: { kind: 'home_storage' } }),
 });
+
+// ---------------------------------------------------------------------------
+// Vehicles: enter at the driver's door, exit while seated (configured instances only)
+// ---------------------------------------------------------------------------
+for (const instanceId of ENTERABLE_VEHICLES) {
+  const p = placementById(instanceId);
+  if (!p) continue;
+  for (const a of accessPointsWorld(instanceId)) {
+    const st = worldToStreet(a.world.x, a.world.z);
+    registerInteractable({
+      id: `vehicle_enter_${instanceId}_${a.id}`,
+      label: () => 'Enter car',
+      icon: '🚗',
+      s: st.s,
+      u: st.u,
+      radius: a.reach,
+      priority: 7,
+      available: () => !vehicleOccupancy.get().occupied,
+      run: (x, z) => {
+        const r = vehicleOccupancy.enter(instanceId, x, z);
+        if (r.ok) return { toast: { ok: true, text: `${r.message} Driving isn't available yet.` } };
+        return r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
+      },
+    });
+  }
+  registerInteractable({
+    id: `vehicle_exit_${instanceId}`,
+    label: () => 'Exit car',
+    icon: '🚪',
+    s: p.s,
+    u: p.u,
+    radius: 5,
+    priority: 20,
+    available: () => vehicleOccupancy.get().occupied?.instanceId === instanceId,
+    run: () => {
+      const r = vehicleOccupancy.exit();
+      if (r.ok) return r.message === 'You got out of the car.' ? {} : { toast: { ok: true, text: r.message } };
+      return r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
+    },
+  });
+}

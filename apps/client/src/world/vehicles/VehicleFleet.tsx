@@ -2,11 +2,10 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { streetPoint, streetYaw } from '../streetlife/layout';
-import { groundAt } from '../streetlife/physics';
 import type { GraphicsQuality } from '../../types';
 import { VEHICLE_TYPES, type VehicleTypeId } from './vehicleRegistry';
-import { VEHICLE_PLACEMENTS, type VehiclePlacement } from './vehiclePlacements';
+import { VEHICLE_PLACEMENTS, vehicleTransform, type VehiclePlacement } from './vehiclePlacements';
+import { vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
 
 /**
  * Renders every street vehicle from the supplied models with distance-based detail:
@@ -35,9 +34,8 @@ interface Placed extends VehiclePlacement {
 }
 
 const placed: Placed[] = VEHICLE_PLACEMENTS.map((p) => {
-  const position = streetPoint(p.s, p.u, groundAt(p.s, p.u), new THREE.Vector3());
-  const quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), streetYaw(p.s) + p.yaw);
-  return { ...p, position, matrix: new THREE.Matrix4().compose(position, quat, new THREE.Vector3(1, 1, 1)) };
+  const { position, matrix } = vehicleTransform(p);
+  return { ...p, position, matrix };
 });
 const byType = new Map<VehicleTypeId, Placed[]>();
 for (const p of placed) byType.set(p.type, [...(byType.get(p.type) ?? []), p]);
@@ -177,10 +175,13 @@ export const VehicleFleet: React.FC<{ playerRef: React.MutableRefObject<THREE.Ve
     const keys: string[] = [];
     const types = new Set<VehicleTypeId>();
     let rangeChanged = false;
+    // The occupied car always keeps its detailed model (distance-based loading never swaps it).
+    const pinned = vehicleOccupancy.get().occupied?.instanceId;
     for (const p of placed) {
       const dist = Math.hypot(p.position.x - pl.x, p.position.z - pl.z);
       const wasNear = near.keys.includes(p.key);
-      if (dist < d.near + (wasNear ? HYSTERESIS : 0)) keys.push(p.key);
+      if (p.key === pinned || dist < d.near + (wasNear ? HYSTERESIS : 0)) keys.push(p.key);
+      if (p.key === pinned) types.add(p.type);
       if (dist < d.near + PRELOAD_MARGIN) types.add(p.type);
       const inRange = dist < d.far;
       if (inRange !== fleet.inRange.has(p.key)) {

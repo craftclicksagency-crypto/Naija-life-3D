@@ -188,6 +188,41 @@ export class PhysicsWorld {
   }
 
   /** True when the point lies inside the playable bounds (with a tolerance in metres). */
+  /**
+   * True when a standing player (feet at y, given radius and height) would overlap no
+   * collider at world (x, z). Same step tolerance as movement, so kerbs don't count.
+   * Read-only: used to choose safe placements (e.g. getting out of a vehicle).
+   */
+  public isSpaceFree(x: number, y: number, z: number, radius: number, height: number): boolean {
+    let lx = x;
+    let lz = z;
+    if (this.frame) {
+      this.frame.toLocal(x, z, this._xz);
+      lx = this._xz.x;
+      lz = this._xz.z;
+    }
+    const minY = y;
+    const maxY = y + height;
+    const step = 0.25;
+    for (const col of this.colliders) {
+      if (col.type === 'box') {
+        if (maxY <= col.min.y || minY + step >= col.max.y) continue;
+        const cx = Math.max(col.min.x, Math.min(lx, col.max.x));
+        const cz = Math.max(col.min.z, Math.min(lz, col.max.z));
+        if ((lx - cx) ** 2 + (lz - cz) ** 2 < radius * radius) return false;
+      } else {
+        if (maxY <= col.minY || minY + step >= col.maxY) continue;
+        if ((lx - col.center.x) ** 2 + (lz - col.center.y) ** 2 < (radius + col.radius) ** 2) return false;
+      }
+    }
+    return true;
+  }
+
+  /** Removes colliders whose id starts with the given prefix (dynamic or test colliders). */
+  public removeById(prefix: string) {
+    this.colliders = this.colliders.filter((c) => !c.id.startsWith(prefix));
+  }
+
   public isInsideBounds(x: number, z: number, tolerance = 0): boolean {
     let lx = x;
     let lz = z;

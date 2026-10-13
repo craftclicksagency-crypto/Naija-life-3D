@@ -4,12 +4,24 @@ import * as THREE from 'three';
 import { inputManager } from '../input/InputManager';
 import { physicsWorld } from '../physics/collision';
 
+/** Exterior camera around an occupied vehicle (orbit and zoom still work). */
+export interface VehicleCameraView {
+  target: { x: number; y: number; z: number };
+  distance: number;
+  /** Vehicle heading (world yaw, nose direction) — the camera starts behind it. */
+  heading: number;
+}
+
 interface ThirdPersonCameraProps {
   targetPosition: THREE.Vector3;
   resetSignal?: number;
+  vehicleView?: VehicleCameraView | null;
 }
 
-export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal }) => {
+const WALK_DISTANCE = { def: 4.8, min: 2.2, max: 8.0 };
+const VEHICLE_DISTANCE = { min: 4.5, max: 10 };
+
+export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal, vehicleView = null }) => {
   const { camera } = useThree();
 
   // Spherical camera coordinates
@@ -23,6 +35,9 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
   const smoothedLookTarget = useRef(new THREE.Vector3(0, 1.3, 0));
   const desiredCamPos = useRef(new THREE.Vector3());
   const rayDir = useRef(new THREE.Vector3());
+  // Switching between walking and vehicle views: remember the walking distance.
+  const lastVehicle = useRef<VehicleCameraView | null>(null);
+  const walkDistance = useRef(WALK_DISTANCE.def);
 
   useFrame((_, delta) => {
     // 0. Reset camera orientation if reset triggered
@@ -33,10 +48,26 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
       lastResetRef.current = resetSignal;
     }
 
+    const spherical = sphericalRef.current;
+    if (vehicleView !== lastVehicle.current) {
+      if (vehicleView && !lastVehicle.current) {
+        // Entering: start behind the car at the vehicle distance.
+        walkDistance.current = spherical.distance;
+        spherical.distance = vehicleView.distance;
+        spherical.yaw = vehicleView.heading + Math.PI;
+        spherical.pitch = 0.32;
+      } else if (!vehicleView && lastVehicle.current) {
+        // Leaving: back to the walking distance.
+        spherical.distance = walkDistance.current;
+        spherical.pitch = 0.28;
+      }
+      lastVehicle.current = vehicleView;
+    }
+    const zoomLimits = vehicleView ? VEHICLE_DISTANCE : WALK_DISTANCE;
+
     // 1. Ingest input deltas
     const { yawDelta, pitchDelta, zoomDelta } = inputManager.consumeCameraDelta();
 
-    const spherical = sphericalRef.current;
     spherical.yaw -= yawDelta;
     spherical.pitch = THREE.MathUtils.clamp(
       spherical.pitch + pitchDelta,
@@ -44,18 +75,12 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
       1.25 // Maximum pitch (~72 degrees high angle)
     );
 
-    spherical.distance = THREE.MathUtils.clamp(
-      spherical.distance + zoomDelta,
-      2.2, // Closest zoom
-      8.0 // Farthest zoom
-    );
+    spherical.distance = THREE.MathUtils.clamp(spherical.distance + zoomDelta, zoomLimits.min, zoomLimits.max);
 
-    // 2. Smoothly follow target position (chest height offset ~1.3m)
-    const targetOffset = new THREE.Vector3(
-      targetPosition.x,
-      targetPosition.y + 1.3,
-      targetPosition.z
-    );
+    // 2. Smoothly follow the player (chest height ~1.3 m) or the occupied vehicle
+    const targetOffset = vehicleView
+      ? new THREE.Vector3(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z)
+      : new THREE.Vector3(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
 
     // Frame-rate-independent exponential damping
     const followFactor = 1.0 - Math.exp(-12 * delta);

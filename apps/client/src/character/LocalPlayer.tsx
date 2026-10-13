@@ -9,6 +9,7 @@ import { GltfCharacter } from './GltfCharacter';
 import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
 import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
+import { useVehicleOccupancy, vehicleOccupancy } from '../gameplay/vehicleOccupancy';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
@@ -90,6 +91,8 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
   const PLAYER_RADIUS = 0.35;
   const PLAYER_HEIGHT = 1.8;
 
+  const inVehicle = !!useVehicleOccupancy();
+
   useFrame((_, rawDelta) => {
     // Clamp long frames (tab restored from background, hitches) so movement never takes a
     // multi-second step that could tunnel through collision.
@@ -107,6 +110,41 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       stateMachineRef.current.forceState('idle');
       inputManager.resetRequested = false;
       lastResetSignalRef.current = resetSignal;
+      // A reset always ends any vehicle occupancy.
+      vehicleOccupancy.reset();
+    }
+
+    // 1b. Vehicles. Getting out: place the character once at the safe spot chosen by the store.
+    const exitPlacement = vehicleOccupancy.takePlacement();
+    if (exitPlacement) {
+      posRef.current.set(exitPlacement.x, exitPlacement.y, exitPlacement.z);
+      lastSafeRef.current.copy(posRef.current);
+      velRef.current.set(0, 0, 0);
+      rotationYRef.current = exitPlacement.yaw;
+      isGroundedRef.current = true;
+      stuckTimeRef.current = 0;
+      stuckOriginRef.current.copy(posRef.current);
+      stateMachineRef.current.forceState('idle');
+    }
+    // Seated: no walking, no physics (the car's collider would push the player out); the
+    // hidden player is parked at the seat so the camera, minimap and LOD follow the car.
+    const occupied = vehicleOccupancy.get().occupied;
+    if (occupied) {
+      inputManager.sampleInput(); // consume and ignore walking input
+      posRef.current.set(occupied.seatWorld.x, occupied.seatWorld.y, occupied.seatWorld.z);
+      velRef.current.set(0, 0, 0);
+      rotationYRef.current = occupied.heading;
+      const seated: PlayerTransform = {
+        position: { x: posRef.current.x, y: posRef.current.y, z: posRef.current.z },
+        rotationY: rotationYRef.current,
+        velocity: { x: 0, y: 0, z: 0 },
+        isGrounded: true,
+        animation: 'idle',
+        actionState: { currentAction: null, isSeated: false, actionProgress: 0, timestamp: performance.now() },
+      };
+      setRenderTransform(seated);
+      onTransformChange?.(seated);
+      return;
     }
 
     // 2. Sample inputs
@@ -311,6 +349,8 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
   });
 
   return (
+    // No sitting clip and no separate car doors: the character is hidden while in a vehicle.
+    <group visible={!inVehicle}>
     <GltfCharacter
       position={renderTransform.position}
       rotationY={renderTransform.rotationY}
@@ -325,5 +365,6 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       playbackRate={playbackRateRef.current}
       isSeated={stateMachineRef.current.getIsSeated()}
     />
+    </group>
   );
 };

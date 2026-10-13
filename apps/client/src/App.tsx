@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PlayerTransform, CharacterProfile } from '@naija-life/shared';
 
 import { inputManager } from './engine/input/InputManager';
+import { useVehicleOccupancy, vehicleOccupancy } from './gameplay/vehicleOccupancy';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
 import { CHARACTER_ASSETS, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
@@ -231,11 +232,19 @@ export const App: React.FC = () => {
     }));
   }, [playerTransform]);
 
+  // Vehicle occupancy (entry/exit only; no driving): exterior camera around the car.
+  const occupiedVehicle = useVehicleOccupancy();
+  const vehicleView = useMemo(
+    () => (occupiedVehicle ? { target: occupiedVehicle.cameraTarget, distance: occupiedVehicle.cameraDistance, heading: occupiedVehicle.heading } : null),
+    [occupiedVehicle]
+  );
+
   const handlePlayerTransformChange = useCallback((transform: PlayerTransform) => {
     setPlayerTransform(transform);
   }, []);
 
   const handleResetPosition = useCallback(() => {
+    vehicleOccupancy.reset();
     setResetCounter((c) => c + 1);
     inputManager.resetRequested = true;
   }, []);
@@ -251,6 +260,7 @@ export const App: React.FC = () => {
     setIsSettingsOpen(false);
     setIsHelpOpen(false);
     testRoute.stop();
+    vehicleOccupancy.reset();
     inputManager.clearAllInputs();
     setActiveScreen('welcome');
   }, []);
@@ -267,7 +277,8 @@ export const App: React.FC = () => {
   }, []);
 
   const handleEnterWorld = useCallback(() => {
-    // Every entry starts at the spawn with a clean input state.
+    // Every entry starts at the spawn, on foot, with a clean input state.
+    vehicleOccupancy.reset();
     inputManager.clearAllInputs();
     setResetCounter((c) => c + 1);
     inputManager.resetRequested = true;
@@ -387,7 +398,7 @@ export const App: React.FC = () => {
             {cameraMode === 'reference' ? (
               <ReferenceCamera />
             ) : (
-              <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} />
+              <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} vehicleView={vehicleView} />
             )}
 
             {/* Optional exploration test route: beacon + position checks */}
@@ -435,7 +446,7 @@ export const App: React.FC = () => {
         {activeScreen === 'world' && (
           <>
             {/* Mobile Touch Layer */}
-            <MobileControls supportedActions={supportedActions} />
+            <MobileControls supportedActions={supportedActions} walkingEnabled={!occupiedVehicle} />
 
             {/* HUD Overlay */}
             <div className="ui-overlay">

@@ -5,9 +5,11 @@ import type { SupportedActions } from '../character/config/characterAssets';
 interface MobileControlsProps {
   /** Actions the active character has animations for; unsupported ones are not offered. */
   supportedActions?: SupportedActions;
+  /** False while seated in a vehicle: joystick and walking buttons are hidden (camera drag stays). */
+  walkingEnabled?: boolean;
 }
 
-export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions = { wave: false, sit: false } }) => {
+export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions = { wave: false, sit: false }, walkingEnabled = true }) => {
   const hasGestures = supportedActions.wave || supportedActions.sit;
   const joystickBaseRef = useRef<HTMLDivElement>(null);
   const joystickKnobRef = useRef<HTMLDivElement>(null);
@@ -27,6 +29,15 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
   const JOYSTICK_MAX_RADIUS = 46; // pixels
 
   // 1. Virtual Joystick Touch Handlers
+  // Walking controls hidden (e.g. seated in a car): drop any joystick touch in progress.
+  useEffect(() => {
+    if (walkingEnabled) return;
+    activeTouchIdRef.current = null;
+    baseCenterRef.current = null;
+    setIsJoystickActive(false);
+    setKnobOffset({ x: 0, y: 0 });
+  }, [walkingEnabled]);
+
   const handleJoystickTouchStart = (e: React.TouchEvent) => {
     e.preventDefault();
     if (activeTouchIdRef.current !== null) return;
@@ -179,6 +190,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
       />
 
       {/* B. Left side movement thumbstick */}
+      {walkingEnabled && (
       <div
         ref={joystickBaseRef}
         className="mobile-joystick-zone"
@@ -235,8 +247,11 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         </div>
       </div>
 
+      )}
+
       {/* C. Right side Action Buttons (Run toggle, Gestures, & Context Action) */}
       {/* Positioned by .mobile-actions-zone (absolute, bottom-right); also anchors the gestures popup. */}
+      {walkingEnabled && (
       <div className="mobile-actions-zone">
         {/* Expanded Gestures Popup Menu */}
         {hasGestures && isGesturesOpen && (
@@ -345,6 +360,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         </button>
         )}
       </div>
+      )}
     </div>
   );
 };
