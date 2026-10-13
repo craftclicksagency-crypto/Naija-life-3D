@@ -8,13 +8,14 @@ export const BagApp: React.FC = () => {
   const lastReceipt = econ.receipts[0];
   const lastOutfit = econ.outfitReceipts[0];
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const busy = useRef(false);
+  // Per-item guard: a double tap eats once; other items stay usable.
+  const busy = useRef(new Set<string>());
 
   const consume = (itemId: string) => {
-    if (busy.current) return; // a double tap consumes one item only
-    busy.current = true;
+    if (busy.current.has(itemId)) return; // a double tap consumes one item only
+    busy.current.add(itemId);
     const r = economy.consumeItem(itemId);
-    setTimeout(() => (busy.current = false), 350);
+    setTimeout(() => busy.current.delete(itemId), 350);
     const verb = findItem(itemId)?.category === 'drink' ? 'drank' : 'ate';
     setMsg(r.ok ? { ok: true, text: `You ${verb} the ${r.value.itemName}. ${r.value.left} left.` } : { ok: false, text: r.message });
   };
