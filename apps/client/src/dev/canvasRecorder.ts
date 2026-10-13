@@ -27,44 +27,48 @@ if (import.meta.env.DEV) {
 }
 
 /**
- * Dev-only tab recorder (HUD included): records the current tab via getDisplayMedia.
- * Needs a real user click (browser rule) and the browser's permission prompt.
+ * Dev-only tab recorder (HUD included): records the current tab via getDisplayMedia
+ * until window.__stopTabRecording() is called, then saves it via the dev server.
+ * Must be started from a real user click (browser rule).
  */
-export async function recordTab(seconds: number, name: string): Promise<string> {
+let stopTab: (() => Promise<string>) | null = null;
+
+export async function startTabRecording(name: string): Promise<void> {
   const stream = await navigator.mediaDevices.getDisplayMedia({
     video: { frameRate: 30 },
     audio: false,
     preferCurrentTab: true,
   } as DisplayMediaStreamOptions & { preferCurrentTab: boolean });
   const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
-  recorder.start(250);
-  await new Promise((r) => setTimeout(r, seconds * 1000));
-  recorder.stop();
-  stream.getTracks().forEach((t) => t.stop());
-  await stopped;
-  const res = await fetch(`/api/save-recording?name=${encodeURIComponent(name)}`, { method: 'POST', body: new Blob(chunks, { type: 'video/webm' }) });
-  return (await res.json()).path as string;
+  recorder.start(500);
+  stopTab = async () => {
+    recorder.stop();
+    stream.getTracks().forEach((t) => t.stop());
+    await stopped;
+    const res = await fetch(`/api/save-recording?name=${encodeURIComponent(name)}`, { method: 'POST', body: new Blob(chunks, { type: 'video/webm' }) });
+    stopTab = null;
+    return (await res.json()).path as string;
+  };
 }
 
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('recordTab')) {
-  // A visible trigger, because screen capture must start from a user gesture.
+  const w = window as unknown as { __stopTabRecording?: () => Promise<string>; __recordingState?: string };
+  w.__stopTabRecording = () => (stopTab ? stopTab() : Promise.resolve('not recording'));
   const button = document.createElement('button');
-  button.textContent = '● Record tab 30 s';
-  button.style.cssText = 'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:99999;padding:4px 10px;font-size:11px;opacity:0.85';
+  button.textContent = '● Record tab';
+  button.style.cssText = 'position:fixed;left:6px;top:50%;z-index:99999;padding:4px 8px;font-size:11px;opacity:0.85';
   button.onclick = async () => {
-    button.disabled = true;
-    button.textContent = 'recording…';
     try {
-      const path = await recordTab(30, 'exploration_session_hud');
-      button.textContent = 'saved';
-      (window as unknown as { __lastRecording: string }).__lastRecording = path;
+      await startTabRecording(new URLSearchParams(window.location.search).get('recordTab') || 'session_hud');
+      w.__recordingState = 'recording';
+      button.remove();
     } catch (err) {
+      w.__recordingState = 'ERROR ' + String(err);
       button.textContent = 'capture blocked';
-      (window as unknown as { __lastRecording: string }).__lastRecording = 'ERROR ' + String(err);
     }
   };
   document.body.appendChild(button);

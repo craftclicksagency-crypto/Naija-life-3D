@@ -15,6 +15,7 @@ const showReferenceView = new URLSearchParams(window.location.search).has('refVi
 
 if (import.meta.env.DEV) {
   void import('./dev/canvasRecorder');
+  void import('./dev/hudRecorder');
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

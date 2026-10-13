@@ -2,6 +2,9 @@ import React, { useMemo, useSyncExternalStore } from 'react';
 import { streetLayout, subscribeStreetLayout } from '../world/streetlife/physics';
 import { SECTION, streetYaw, worldToStreet } from '../world/streetlife/layout';
 import { currentRouteStep, useTestRoute } from '../world/streetlife/testRoute';
+import { jobObjective, useEconomy } from '../gameplay/demoEconomy';
+import { isInside } from '../world/buildings/enterable';
+import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 
 interface MinimapProps {
   playerX: number;
@@ -29,6 +32,7 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
   const layout = useSyncExternalStore(subscribeStreetLayout, () => streetLayout, () => streetLayout);
   const route = useTestRoute();
   const target = currentRouteStep(route);
+  const econ = useEconomy();
 
   const { s, u } = worldToStreet(playerX, playerZ);
   const scale = size / (2 * VIEW);
@@ -51,25 +55,22 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
   // Heading relative to the street, clockwise from screen-up.
   const heading = Math.PI + streetYaw(s) - rotationY;
 
-  let targetEl: React.ReactNode = null;
-  if (target) {
-    const [tx, ty] = toScreen(target.s, target.u);
-    const inside = tx > 6 && tx < size - 6 && ty > 6 && ty < size - 6;
-    if (inside) {
-      targetEl = <circle cx={tx} cy={ty} r={4.5} fill="#00d67d" stroke="#fff" strokeWidth={1.5} />;
-    } else {
-      // Edge pointer toward the off-map target
-      const ang = Math.atan2(ty - size / 2, tx - size / 2);
-      const r = size / 2 - 7;
-      const ex = size / 2 + Math.cos(ang) * r;
-      const ey = size / 2 + Math.sin(ang) * r;
-      targetEl = (
-        <g transform={`translate(${ex},${ey}) rotate(${(ang * 180) / Math.PI + 90})`}>
-          <path d="M0,-6 L5,4 L-5,4 Z" fill="#00d67d" stroke="#fff" strokeWidth={1} />
-        </g>
-      );
+  // Target markers: green = test route, amber = delivery job. Off-map targets get an edge arrow.
+  const marker = (t: { s: number; u: number } | null | undefined, color: string, key: string): React.ReactNode => {
+    if (!t) return null;
+    const [tx, ty] = toScreen(t.s, t.u);
+    if (tx > 6 && tx < size - 6 && ty > 6 && ty < size - 6) {
+      return <circle key={key} cx={tx} cy={ty} r={4.5} fill={color} stroke="#fff" strokeWidth={1.5} />;
     }
-  }
+    const ang = Math.atan2(ty - size / 2, tx - size / 2);
+    const r = size / 2 - 7;
+    return (
+      <g key={key} transform={`translate(${size / 2 + Math.cos(ang) * r},${size / 2 + Math.sin(ang) * r}) rotate(${(ang * 180) / Math.PI + 90})`}>
+        <path d="M0,-6 L5,4 L-5,4 Z" fill={color} stroke="#fff" strokeWidth={1} />
+      </g>
+    );
+  };
+  const targetEl = [marker(target, '#00d67d', 'route'), marker(jobObjective(econ)?.target, '#f5a623', 'job')];
 
   return (
     <div
@@ -112,6 +113,7 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
 /** Human-readable place name for the player's position (HUD location line). */
 export function locationName(x: number, z: number): string {
   const { s, u } = worldToStreet(x, z);
+  if (isInside(MAMA_CHIDI, s, u)) return "Inside Mama Chidi's shop";
   if (u < -5.6) return Math.abs(s - -25.6) < 6 ? "By Mama Chidi's shop" : 'West sidewalk';
   if (u < -4.7) return 'Kerb & drain';
   if (u <= SECTION.road[1]) return 'Carriageway';

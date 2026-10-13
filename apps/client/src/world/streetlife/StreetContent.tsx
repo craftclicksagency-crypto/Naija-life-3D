@@ -4,8 +4,9 @@ import { GeometryBatcher, meterBox, streetMatrix } from './batcher';
 import { Box, buildApartment, buildCommercial, buildFence, buildHouse, CommercialStyle } from './architecture';
 import { at, buildPalm, buildShadeTree, buildShrub, buildTopiary, buildUmbrellaTree } from './landscape';
 import { buildSolarLight, placeVehicle, VehicleKind } from './props';
-import { HEIGHTS, SECTION, leftKerbBounds, seededRandom, streetPoint, streetYaw } from './layout';
-import { NeighbourhoodShop } from '../components/buildings/NeighbourhoodShop';
+import { HEIGHTS, SECTION, leftKerbBounds, seededRandom } from './layout';
+import { MAMA_CHIDI, SHOP } from '../buildings/mamaChidi';
+import { buildingColliders, interiorBox } from '../buildings/enterable';
 import { streetMaterials as M } from './materials';
 import type { GraphicsQuality } from '../../types';
 
@@ -17,6 +18,8 @@ import type { GraphicsQuality } from '../../types';
 
 export interface StreetColliders {
   boxes: Box[];
+  /** Interior rooms (street frame, h = ceiling height above the floor). */
+  rooms?: Box[];
   cylinders: { s: number; u: number; r: number; h: number; label: string }[];
 }
 
@@ -36,8 +39,8 @@ function materialFor(key: string): THREE.Material {
   return (lookup[key] ?? M.plasterGrey)();
 }
 
-/** Mama Chidi Boutique & Provisions (existing shop model), left side behind the reference view. */
-export const SHOP = { s: -25.6, s0: -29.7, s1: -21.5, frontU: SECTION.fenceU, fenceGapStart: -30.4, fenceGapEnd: -20.8 };
+/** Mama Chidi Boutique & Provisions (enterable), left side behind the reference view. */
+export { SHOP } from '../buildings/mamaChidi';
 /** Gaps left in the parking row so the apron and shopfronts are reachable on foot. */
 export const PARKING_AISLES = [24, 47];
 
@@ -59,7 +62,12 @@ export function buildStreet(quality: GraphicsQuality) {
   for (const [a0, a1] of [[SHOP.fenceGapStart + 0.33, SHOP.s0], [SHOP.s1, SHOP.fenceGapEnd - 0.33]]) {
     b.add('pillar', meterBox(0.5, 2.7, a1 - a0 + 0.02), streetMatrix((a0 + a1) / 2, SHOP.frontU - 0.1, HEIGHTS.sidewalkLeft + 1.35));
   }
-  colliders.boxes.push({ s0: SHOP.fenceGapStart, s1: SHOP.fenceGapEnd, u0: SHOP.frontU - 6.5, u1: SHOP.frontU, h: 4.6, label: "Mama Chidi's shop" });
+  // Enterable: walls with a real doorway gap and solid fixtures (same definition as the rendered shell),
+  // plus the short wall returns between the end pillars and the shop.
+  colliders.boxes.push(...buildingColliders(MAMA_CHIDI));
+  colliders.rooms = [interiorBox(MAMA_CHIDI)];
+  colliders.boxes.push({ s0: SHOP.fenceGapStart, s1: SHOP.s0, u0: SHOP.frontU - 0.35, u1: SHOP.frontU + 0.15, h: 2.7, label: 'Compound fence' });
+  colliders.boxes.push({ s0: SHOP.s1, s1: SHOP.fenceGapEnd, u0: SHOP.frontU - 0.35, u1: SHOP.frontU + 0.15, h: 2.7, label: 'Compound fence' });
   const houses: [number, number, number, number, 2 | 3, 'slab' | 'hipped', 'plasterCream' | 'plasterWarm' | 'plasterWhite'][] = [
     // s, length, depth, frontU, floors, roof, wall
     [-10, 15, 13, -15.5, 2, 'hipped', 'plasterWarm'],
@@ -219,14 +227,8 @@ export const StreetContent: React.FC<{ quality: GraphicsQuality; onColliders?: (
     return map;
   }, []);
 
-  const shopPose = useMemo(() => {
-    const p = streetPoint(SHOP.s, SHOP.frontU - 3.25, HEIGHTS.sidewalkLeft);
-    return { position: [p.x, p.y, p.z] as [number, number, number], rotationY: streetYaw(SHOP.s) + Math.PI };
-  }, []);
-
   return (
     <group>
-      <NeighbourhoodShop position={shopPose.position} rotationY={shopPose.rotationY} />
       {[...built.geometries].map(([key, geometry]) => (
         <mesh
           key={key}

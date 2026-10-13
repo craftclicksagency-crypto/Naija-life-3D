@@ -68,6 +68,25 @@ export class PhysicsWorld {
     });
   }
 
+  /** Interior ceilings (local frame rects + world y): the camera never rises above them inside. */
+  public ceilings: { min: THREE.Vector2; max: THREE.Vector2; y: number }[] = [];
+
+  /** World y of the ceiling over (x, z), or Infinity when outdoors. */
+  public ceilingAt(x: number, z: number): number {
+    if (this.ceilings.length === 0) return Infinity;
+    let lx = x;
+    let lz = z;
+    if (this.frame) {
+      this.frame.toLocal(x, z, this._xz);
+      lx = this._xz.x;
+      lz = this._xz.z;
+    }
+    for (const c of this.ceilings) {
+      if (lx >= c.min.x && lx <= c.max.x && lz >= c.min.y && lz <= c.max.y) return c.y;
+    }
+    return Infinity;
+  }
+
   /** Optional scene-provided ground height function (kerbs, sidewalks, aprons). */
   public groundSampler: ((x: number, z: number) => number) | null = null;
 
@@ -75,6 +94,7 @@ export class PhysicsWorld {
     this.colliders = [];
     this.groundSampler = null;
     this.frame = null;
+    this.ceilings = [];
   }
 
   /**

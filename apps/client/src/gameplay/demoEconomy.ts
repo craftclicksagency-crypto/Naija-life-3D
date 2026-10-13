@@ -1,0 +1,333 @@
+import { useSyncExternalStore } from 'react';
+import type {
+  ActionResult,
+  BasketLine,
+  DeliveryJobAttempt,
+  DeliveryJobDefinition,
+  DeliveryJobState,
+  InventoryEntry,
+  OrderReceipt,
+  ShopItem,
+  WalletTransaction,
+} from '@naija-life/shared';
+import { worldToStreet } from '../world/streetlife/layout';
+import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
+import { toStreet } from '../world/buildings/enterable';
+
+/**
+ * Local demo economy: wallet, delivery job and shop.
+ *
+ * Gameplay state lives here, separate from UI components. Every action is
+ * guarded by state and (for world actions) a real position check, so repeated
+ * clicks/keys cannot duplicate jobs, payouts or purchases.
+ *
+ * DEMO ONLY: state is in memory on this device, resets on reload and is not
+ * server-secured. A backend must re-validate each transition
+ * (docs/backend-economy-interfaces.md).
+ */
+
+export const SELF_ID = 'self';
+
+export const DELIVERY_JOB: DeliveryJobDefinition = {
+  id: 'job_parcel_01',
+  title: 'Parcel delivery: Mama Chidi → Plaza courier desk',
+  employer: 'Abuja Express Couriers (demo)',
+  wage: 3500,
+  // Collected at the service counter inside the shop.
+  pickup: { ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z), label: "Mama Chidi's counter (inside the shop)" },
+  // Arcade of the dark-clad commercial block, between its columns (walkable).
+  dropoff: { s: 40, u: 16.0, label: 'Plaza courier desk (shop arcade, east side)' },
+  interactRadius: 2.0,
+  description: "Collect a sealed parcel from Mama Chidi's shop and carry it across the road to the courier desk in the plaza arcade.",
+};
+
+export const SHOP_NAME = "Mama Chidi's Provisions";
+
+export const SHOP_CATALOGUE: ShopItem[] = [
+  { id: 'puff_puff', name: 'Puff-puff (5 pcs)', category: 'food', price: 300, emoji: '🍩', description: 'Sweet fried dough balls, fresh this morning.' },
+  { id: 'meat_pie', name: 'Meat pie', category: 'food', price: 700, emoji: '🥧', description: 'Flaky pastry with minced beef, potato and carrot.' },
+  { id: 'suya_wrap', name: 'Suya wrap', category: 'food', price: 1500, emoji: '🌯', description: 'Spiced grilled beef with onions and pepper in a wrap.' },
+  { id: 'jollof_pack', name: 'Jollof rice pack', category: 'food', price: 2000, emoji: '🍛', description: 'Smoky party jollof with fried plantain.' },
+  { id: 'water', name: 'Bottled water', category: 'drink', price: 200, emoji: '💧', description: '75 cl chilled table water.' },
+  { id: 'zobo', name: 'Zobo drink', category: 'drink', price: 400, emoji: '🧃', description: 'Chilled hibiscus drink with ginger.' },
+  { id: 'chapman', name: 'Chapman', category: 'drink', price: 900, emoji: '🍹', description: 'Fizzy fruit cocktail, non-alcoholic.' },
+];
+/** Maximum quantity of one item per order. */
+export const MAX_QUANTITY = 10;
+/** Checkout must happen at the counter (same rule a server would enforce). */
+export const COUNTER = { ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z), radius: SHOP_STATIONS.counter.radius + 0.4 };
+
+export interface EconomyState {
+  balance: number;
+  transactions: WalletTransaction[];
+  inventory: Record<string, number>;
+  /** Current or most recent attempt of the delivery job (null = never accepted). */
+  job: DeliveryJobAttempt | null;
+  /** Unpaid in-store basket (item id → quantity). Cleared on payment or leaving the shop. */
+  basket: Record<string, number>;
+  receipts: OrderReceipt[];
+}
+
+const initialState = (): EconomyState => ({
+  balance: 25000,
+  transactions: [
+    {
+      id: 'tx_init_01',
+      senderId: 'fct_grant',
+      senderName: 'Starter allowance (demo)',
+      recipientId: SELF_ID,
+      recipientName: 'You',
+      amount: 25000,
+      timestamp: Date.now() - 3600000,
+      description: 'Starter allowance (fictional demo money)',
+      status: 'completed',
+    },
+  ],
+  inventory: {},
+  job: null,
+  basket: {},
+  receipts: [],
+});
+
+let state: EconomyState = initialState();
+const listeners = new Set<() => void>();
+let seq = 0;
+const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}_${(++seq).toString(36)}`;
+
+function commit(next: EconomyState) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+const fail = <T>(error: Extract<ActionResult<T>, { ok: false }>['error'], message: string): ActionResult<T> => ({ ok: false, error, message });
+
+function distanceTo(x: number, z: number, p: { s: number; u: number }): number {
+  const st = worldToStreet(x, z);
+  return Math.hypot(st.s - p.s, st.u - p.u);
+}
+
+/** Job state as the player sees it (no attempt or a cancelled one → available again). */
+export function jobState(s: EconomyState = state): DeliveryJobState {
+  if (!s.job) return 'available';
+  return s.job.state;
+}
+
+export function isJobActive(s: EconomyState = state): boolean {
+  return s.job?.state === 'accepted' || s.job?.state === 'collected';
+}
+
+export const economy = {
+  get: () => state,
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  },
+  /** Test/reset hook (dev tools and Leave World keep state; reload resets). */
+  reset() {
+    commit(initialState());
+  },
+
+  acceptJob(): ActionResult<DeliveryJobAttempt> {
+    if (isJobActive()) return fail('job_already_active', 'You already have an active delivery. Finish or cancel it first.');
+    if (state.job?.state === 'delivered') return fail('job_already_completed', 'This delivery is complete and has been paid.');
+    const attempt: DeliveryJobAttempt = { attemptId: newId('attempt'), jobId: DELIVERY_JOB.id, state: 'accepted', acceptedAt: Date.now() };
+    commit({ ...state, job: attempt });
+    return { ok: true, value: attempt };
+  },
+
+  collectParcel(x: number, z: number): ActionResult<DeliveryJobAttempt> {
+    const job = state.job;
+    if (!job || job.state !== 'accepted') return fail('invalid_state', job?.state === 'collected' ? 'You already have the parcel.' : 'Accept the delivery job first.');
+    if (distanceTo(x, z, DELIVERY_JOB.pickup) > DELIVERY_JOB.interactRadius) return fail('too_far', "Walk up to Mama Chidi's counter to collect the parcel.");
+    const next: DeliveryJobAttempt = { ...job, state: 'collected', collectedAt: Date.now() };
+    commit({ ...state, job: next });
+    return { ok: true, value: next };
+  },
+
+  deliverParcel(x: number, z: number): ActionResult<WalletTransaction> {
+    const job = state.job;
+    if (!job) return fail('invalid_state', 'No delivery in progress.');
+    if (job.state === 'delivered' || job.payoutTransactionId) return fail('already_paid', 'This delivery was already completed and paid.');
+    if (job.state !== 'collected') return fail('invalid_state', job.state === 'accepted' ? 'Collect the parcel first.' : 'No delivery in progress.');
+    if (distanceTo(x, z, DELIVERY_JOB.dropoff) > DELIVERY_JOB.interactRadius) return fail('too_far', 'Walk to the courier desk in the plaza arcade to deliver.');
+    const tx: WalletTransaction = {
+      id: newId('tx_wage'),
+      senderId: 'abuja_express',
+      senderName: DELIVERY_JOB.employer,
+      recipientId: SELF_ID,
+      recipientName: 'You',
+      amount: DELIVERY_JOB.wage,
+      timestamp: Date.now(),
+      description: `Wage: ${DELIVERY_JOB.title} (ref ${job.attemptId})`,
+      status: 'completed',
+    };
+    commit({
+      ...state,
+      balance: state.balance + DELIVERY_JOB.wage,
+      transactions: [tx, ...state.transactions],
+      job: { ...job, state: 'delivered', deliveredAt: Date.now(), payoutTransactionId: tx.id },
+    });
+    return { ok: true, value: tx };
+  },
+
+  /** Cancelling never charges you; after collection the wage is forfeited and the parcel is returned. */
+  cancelJob(): ActionResult<DeliveryJobAttempt> {
+    const job = state.job;
+    if (!job || !isJobActive()) return fail('invalid_state', 'There is no active delivery to cancel.');
+    const next: DeliveryJobAttempt = { ...job, state: 'cancelled', cancelledAt: Date.now() };
+    commit({ ...state, job: next });
+    return { ok: true, value: next };
+  },
+
+  /** Adds to the unpaid basket (validated; per-item total capped at MAX_QUANTITY). */
+  addToBasket(itemId: string, quantity: number): ActionResult<BasketLine> {
+    const item = SHOP_CATALOGUE.find((i) => i.id === itemId);
+    if (!item) return fail('unknown_item', 'That item is not sold here.');
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+      return fail('invalid_quantity', `Choose a quantity from 1 to ${MAX_QUANTITY}.`);
+    }
+    const next = (state.basket[itemId] ?? 0) + quantity;
+    if (next > MAX_QUANTITY) return fail('invalid_quantity', `You can buy at most ${MAX_QUANTITY} of one item per order.`);
+    commit({ ...state, basket: { ...state.basket, [itemId]: next } });
+    return { ok: true, value: { itemId, quantity: next } };
+  },
+
+  /** Sets a basket line (0 removes it). */
+  setBasketQuantity(itemId: string, quantity: number): ActionResult<BasketLine> {
+    if (!SHOP_CATALOGUE.some((i) => i.id === itemId)) return fail('unknown_item', 'That item is not sold here.');
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY) {
+      return fail('invalid_quantity', `Choose a quantity from 0 to ${MAX_QUANTITY}.`);
+    }
+    const basket = { ...state.basket };
+    if (quantity === 0) delete basket[itemId];
+    else basket[itemId] = quantity;
+    commit({ ...state, basket });
+    return { ok: true, value: { itemId, quantity } };
+  },
+
+  /** Empties the basket without paying (browsing and cancelling never cost money). */
+  clearBasket() {
+    if (Object.keys(state.basket).length) commit({ ...state, basket: {} });
+  },
+
+  /**
+   * Pays for the whole basket at the counter: validates every line, the total and
+   * the player's position, then debits once and moves items to the inventory.
+   * A second submission finds an empty basket, so double-taps cannot pay twice.
+   */
+  checkout(x: number, z: number): ActionResult<OrderReceipt> {
+    const lines = Object.entries(state.basket).filter(([, q]) => q > 0);
+    if (lines.length === 0) return fail('empty_basket', 'Your basket is empty.');
+    if (distanceTo(x, z, COUNTER) > COUNTER.radius) return fail('too_far', 'Pay at the counter.');
+    const priced: OrderReceipt['lines'] = [];
+    for (const [itemId, quantity] of lines) {
+      const item = SHOP_CATALOGUE.find((i) => i.id === itemId);
+      if (!item) return fail('unknown_item', 'An item in your basket is not sold here.');
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+        return fail('invalid_quantity', `Quantities must be 1 to ${MAX_QUANTITY}.`);
+      }
+      priced.push({ itemId, itemName: item.name, quantity, unitPrice: item.price, lineTotal: item.price * quantity });
+    }
+    const total = priced.reduce((sum, l) => sum + l.lineTotal, 0);
+    if (total > state.balance) {
+      return fail('insufficient_funds', `Not enough demo money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    }
+    const txId = newId('tx_shop');
+    const receipt: OrderReceipt = {
+      receiptId: newId('rcpt'),
+      shopId: MAMA_CHIDI.id,
+      lines: priced,
+      total,
+      balanceAfter: state.balance - total,
+      timestamp: Date.now(),
+      transactionId: txId,
+    };
+    const tx: WalletTransaction = {
+      id: txId,
+      senderId: SELF_ID,
+      senderName: 'You',
+      recipientId: MAMA_CHIDI.id,
+      recipientName: SHOP_NAME,
+      amount: total,
+      timestamp: receipt.timestamp,
+      description: `Purchase: ${priced.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')}`,
+      status: 'completed',
+    };
+    const inventory = { ...state.inventory };
+    for (const l of priced) inventory[l.itemId] = (inventory[l.itemId] ?? 0) + l.quantity;
+    commit({
+      ...state,
+      balance: receipt.balanceAfter,
+      transactions: [tx, ...state.transactions],
+      inventory,
+      basket: {},
+      receipts: [receipt, ...state.receipts],
+    });
+    return { ok: true, value: receipt };
+  },
+
+  /** Existing demo P2P transfer, now validated here. */
+  sendMoney(recipient: string, amount: number): ActionResult<WalletTransaction> {
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) return fail('invalid_amount', 'Enter a whole amount above ₦0.');
+    if (amount > state.balance) return fail('insufficient_funds', 'Not enough demo money.');
+    const tx: WalletTransaction = {
+      id: newId('tx_p2p'),
+      senderId: SELF_ID,
+      senderName: 'You',
+      recipientId: 'rec_' + recipient,
+      recipientName: recipient,
+      amount,
+      timestamp: Date.now(),
+      description: 'Transfer to ' + recipient + ' (demo)',
+      status: 'completed',
+    };
+    commit({ ...state, balance: state.balance - amount, transactions: [tx, ...state.transactions] });
+    return { ok: true, value: tx };
+  },
+};
+
+export function useEconomy(): EconomyState {
+  return useSyncExternalStore(economy.subscribe, economy.get, economy.get);
+}
+
+/** Inventory for display, including the job parcel while carried. */
+export function inventoryList(s: EconomyState): InventoryEntry[] {
+  const items: InventoryEntry[] = SHOP_CATALOGUE.filter((i) => (s.inventory[i.id] ?? 0) > 0).map((i) => ({
+    itemId: i.id,
+    name: i.name,
+    emoji: i.emoji,
+    quantity: s.inventory[i.id],
+  }));
+  if (s.job?.state === 'collected') items.unshift({ itemId: 'parcel', name: 'Sealed parcel (Abuja Express)', emoji: '📦', quantity: 1 });
+  return items;
+}
+
+/** Next step and its world target for the active job (HUD, minimap, beacon). */
+export function jobObjective(s: EconomyState): { text: string; target: { s: number; u: number } | null } | null {
+  switch (s.job?.state) {
+    case 'accepted':
+      return { text: "Collect the parcel at Mama Chidi's shop", target: DELIVERY_JOB.pickup };
+    case 'collected':
+      return { text: 'Deliver the parcel to the plaza courier desk', target: DELIVERY_JOB.dropoff };
+    default:
+      return null;
+  }
+}
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __economy: typeof economy }).__economy = economy;
+}
+
+/** Basket lines with prices for display. */
+export function basketLines(s: EconomyState) {
+  return Object.entries(s.basket)
+    .map(([itemId, quantity]) => {
+      const item = SHOP_CATALOGUE.find((i) => i.id === itemId);
+      return item ? { item, quantity, lineTotal: item.price * quantity } : null;
+    })
+    .filter((l): l is { item: ShopItem; quantity: number; lineTotal: number } => !!l && l.quantity > 0);
+}
+export const basketTotal = (s: EconomyState) => basketLines(s).reduce((sum, l) => sum + l.lineTotal, 0);
+export const basketCount = (s: EconomyState) => basketLines(s).reduce((sum, l) => sum + l.quantity, 0);

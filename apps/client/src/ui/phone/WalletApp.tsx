@@ -1,56 +1,42 @@
 import React, { useState } from 'react';
 import { WalletTransaction } from '@naija-life/shared';
+import { SELF_ID, economy, useEconomy } from '../../gameplay/demoEconomy';
 
-interface WalletAppProps {
-  balance: number;
-  onSendMoney: (recipient: string, amount: number) => boolean;
-  transactions: WalletTransaction[];
-}
-
-export const WalletApp: React.FC<WalletAppProps> = ({
-  balance,
-  onSendMoney,
-  transactions,
-}) => {
+/** Demo wallet backed by the local economy store (fictional money, this device only). */
+export const WalletApp: React.FC = () => {
+  const { balance, transactions } = useEconomy();
   const [recipient, setRecipient] = useState('Mama Chidi Provisions');
   const [amount, setAmount] = useState('1500');
   const [showConfirm, setShowConfirm] = useState(false);
   const [lastReceipt, setLastReceipt] = useState<WalletTransaction | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const contacts = ['Mama Chidi Provisions', 'Tunde_V', 'Amina_Bello', 'Emeka_Abuja'];
 
   const handleInitiateTransfer = (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(amount);
-    if (isNaN(num) || num <= 0) {
-      alert('Enter a valid amount');
+    if (!Number.isInteger(num) || num <= 0) {
+      setError('Enter a whole amount above ₦0.');
       return;
     }
     if (num > balance) {
-      alert('Insufficient fictional funds! Current balance is ₦' + balance.toLocaleString());
+      setError(`Not enough demo money. Balance is ₦${balance.toLocaleString()}.`);
       return;
     }
+    setError(null);
     setShowConfirm(true);
   };
 
   const handleConfirmTransfer = () => {
-    const num = Number(amount);
-    const success = onSendMoney(recipient, num);
-    if (success) {
-      const receipt: WalletTransaction = {
-        id: 'tx_' + Date.now().toString().slice(-6),
-        senderId: 'self',
-        senderName: 'You',
-        recipientId: 'rec_' + recipient,
-        recipientName: recipient,
-        amount: num,
-        timestamp: Date.now(),
-        description: 'P2P Transfer to ' + recipient,
-        status: 'completed',
-      };
-      setLastReceipt(receipt);
-      setShowConfirm(false);
+    const result = economy.sendMoney(recipient, Number(amount));
+    setShowConfirm(false);
+    if (result.ok) {
+      setLastReceipt(result.value);
       setAmount('');
+      setError(null);
+    } else {
+      setError(result.message);
     }
   };
 
@@ -67,13 +53,13 @@ export const WalletApp: React.FC<WalletAppProps> = ({
         }}
       >
         <div style={{ fontSize: '0.7rem', color: '#c2f0dc', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          Fictional Prototype Balance
+          Local demo wallet
         </div>
         <div style={{ fontSize: '1.6rem', fontWeight: 800, marginTop: '2px', fontFamily: 'var(--font-display)' }}>
           ₦{balance.toLocaleString()}
         </div>
         <div style={{ fontSize: '0.66rem', color: '#a0dbbe', marginTop: '4px' }}>
-          * Fictional in-game currency only. No real money value.
+          Fictional money on this device only. Not a real, server-secured or persistent balance.
         </div>
       </div>
 
@@ -176,7 +162,12 @@ export const WalletApp: React.FC<WalletAppProps> = ({
             />
           </div>
 
-          <button type="submit" className="btn-primary" style={{ padding: '8px', fontSize: '0.78rem', marginTop: '4px' }}>
+          {error && (
+            <div role="alert" style={{ fontSize: '0.72rem', color: '#f87171' }}>
+              {error}
+            </div>
+          )}
+          <button type="submit" className="btn-primary" style={{ padding: '8px', fontSize: '0.78rem', marginTop: '4px', minHeight: 44 }}>
             Review Payment →
           </button>
         </form>
@@ -205,12 +196,15 @@ export const WalletApp: React.FC<WalletAppProps> = ({
                   alignItems: 'center',
                 }}
               >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '0.74rem' }}>{tx.recipientName}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.74rem' }}>{tx.recipientId === SELF_ID ? tx.senderName : tx.recipientName}</div>
                   <div style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)' }}>{tx.description}</div>
+                  <div style={{ fontSize: '0.58rem', color: '#64748b' }}>
+                    {new Date(tx.timestamp).toLocaleTimeString()} · {tx.id}
+                  </div>
                 </div>
-                <div style={{ fontWeight: 700, color: '#f87171', fontSize: '0.78rem' }}>
-                  -₦{tx.amount.toLocaleString()}
+                <div style={{ fontWeight: 700, color: tx.recipientId === SELF_ID ? '#00d67d' : '#f87171', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                  {tx.recipientId === SELF_ID ? '+' : '−'}₦{tx.amount.toLocaleString()}
                 </div>
               </div>
             ))}

@@ -91,7 +91,8 @@ export const STREET_RANGE = { start: -40, end: 330 };
  * Explorable area in the street frame: from just short of the street end behind the
  * camera to the end of the built frontage, fence line to just inside the shop arcades.
  */
-export const PLAYABLE = { sMin: -36, sMax: 146, uMin: -11.3, uMax: 16.75 };
+// uMin reaches inside Mama Chidi's shop (back wall at u ≈ -17.5); the fence seals the compounds elsewhere.
+export const PLAYABLE = { sMin: -36, sMax: 146, uMin: -17.55, uMax: 16.75 };
 
 /** Reference camera, measured from the photo (eye 1.3 m above the left sidewalk). */
 export const REFERENCE_CAMERA = {

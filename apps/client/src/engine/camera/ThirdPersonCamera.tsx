@@ -85,13 +85,17 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
       rayDir.current.divideScalar(wanted);
       const hit = physicsWorld.raycast(smoothedLookTarget.current, rayDir.current, wanted);
       if (hit < wanted) {
-        // Stay out of the character's body (≥ 0.8 m) but always short of the wall.
-        const safe = Math.min(hit - 0.08, Math.max(0.8, hit - 0.3));
+        // Keep ≥ 0.35 m in front of the wall, clear of the 0.2 m near plane.
+        const safe = Math.max(0.35, hit - 0.35);
         desiredCamPos.current.copy(smoothedLookTarget.current).addScaledVector(rayDir.current, safe);
         // Pushed in close: rise over the shoulder so the character doesn't fill the screen.
         desiredCamPos.current.y += Math.max(0, 1.8 - safe) * 1.1;
       }
     }
+
+    // 3c. Indoors: keep the eye under the ceiling.
+    const ceiling = physicsWorld.ceilingAt(smoothedLookTarget.current.x, smoothedLookTarget.current.z);
+    if (Number.isFinite(ceiling)) desiredCamPos.current.y = Math.min(desiredCamPos.current.y, ceiling - 0.3);
 
     // 4. Smooth camera motion (snap inward quickly when obstructed, ease back out)
     const obstructed = camera.position.distanceTo(smoothedLookTarget.current) > desiredCamPos.current.distanceTo(smoothedLookTarget.current) + 0.05;

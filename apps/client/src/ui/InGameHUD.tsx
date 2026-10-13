@@ -3,6 +3,7 @@ import { PlayerTransform } from '@naija-life/shared';
 import { Minimap, locationName } from './Minimap';
 import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world/streetlife/testRoute';
 import { playerEvents } from '../engine/playerEvents';
+import { BasketChip, JobTracker } from './GameplayHUD';
 
 interface InGameHUDProps {
   citizenName: string;
@@ -11,6 +12,7 @@ interface InGameHUDProps {
   onTogglePhone: () => void;
   onToggleChat: () => void;
   onOpenPause: () => void;
+  onOpenJobs: () => void;
   isPhoneOpen: boolean;
   isChatOpen: boolean;
 }
@@ -26,6 +28,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   onTogglePhone,
   onToggleChat,
   onOpenPause,
+  onOpenJobs,
   isPhoneOpen,
   isChatOpen,
 }) => {
@@ -48,7 +51,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           type="button"
           className="hud-wallet"
           onClick={onTogglePhone}
-          title="Open demo wallet (fictional money)"
+          title="Open local demo wallet (fictional money, this device only)"
           aria-label={`Demo wallet, ${walletBalance.toLocaleString()} fictional naira`}
         >
           <span className="hud-wallet-label">DEMO</span>
@@ -70,6 +73,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
 
       <div className="hud-right-stack ui-interactive">
         <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} />
+        <BasketChip />
+        <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />
         <RouteTracker />
       </div>
 

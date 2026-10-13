@@ -617,3 +617,153 @@ html, body, #root {
   .hud-wallet-label { font-size: 0.46rem; }
   .hud-wallet-amount { font-size: 0.76rem; }
 }
+
+/* ---------- Gameplay loop: interactions, job tracker, shop ---------- */
+.interact-dock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom) + 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 40;
+  max-width: calc(100vw - 280px);
+  min-width: 150px;
+}
+.interact-btn {
+  min-height: 52px;
+  padding: 8px 16px;
+  border-radius: 26px;
+  border: 2px solid #f5a623;
+  background: rgba(8, 11, 15, 0.92);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+}
+.interact-btn.secondary { border-color: #00d67d; }
+.interact-btn kbd {
+  background: #f5a623;
+  color: #000;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  margin-right: 4px;
+}
+.interact-btn.secondary kbd { background: #00d67d; }
+.gameplay-toast {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom) + 150px);
+  max-width: calc(100vw - 32px);
+  padding: 9px 16px;
+  border-radius: 20px;
+  background: rgba(8, 11, 15, 0.94);
+  color: #fff;
+  font-size: 0.8rem;
+  text-align: center;
+  z-index: 41;
+  pointer-events: none;
+}
+.gameplay-toast.ok { border: 1px solid #00d67d; }
+.gameplay-toast.err { border: 1px solid #f87171; }
+
+.hud-job {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 0.7rem;
+  color: #e2e8f0;
+  border: 1px solid rgba(245, 166, 35, 0.6);
+  cursor: pointer;
+  min-height: 44px;
+}
+.hud-job-head { color: #f5a623; font-weight: 800; }
+.hud-job-dist { color: #f5a623; }
+
+/* Bottom sheet on phones, centred dialog on larger screens */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  bottom: auto;
+  height: var(--vvh, 100%);
+  background: rgba(4, 7, 10, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 85;
+  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
+}
+.sheet-panel {
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shop-grid { display: flex; flex-direction: column; gap: 6px; }
+.shop-cat { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; color: #94a3b8; text-transform: uppercase; margin-top: 4px; }
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.shop-item.selected { border-color: #00d67d; background: rgba(0, 214, 125, 0.14); }
+.shop-buy {
+  position: sticky;
+  bottom: -16px;
+  background: rgba(9, 13, 18, 0.97);
+  border: 1px solid #00d67d;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #fff;
+  font-size: 0.82rem;
+}
+.qty-btn { min-width: 44px; min-height: 44px; font-size: 1.2rem; justify-content: center; }
+.shop-receipt { background: rgba(0, 214, 125, 0.12); border: 1px solid #00d67d; border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; color: #e2e8f0; }
+.shop-error { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.6); border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; color: #fecaca; }
+
+@media (max-width: 600px) {
+  .sheet-backdrop { align-items: flex-end; padding-left: 0; padding-right: 0; padding-bottom: 0; }
+  .sheet-panel { width: 100%; border-radius: 18px 18px 0 0; padding-bottom: calc(var(--safe-bottom) + 16px); }
+  .interact-dock { max-width: calc(100vw - 230px); min-width: 130px; }
+  .interact-btn { padding: 8px 12px; font-size: 0.8rem; }
+}
+@media (max-height: 480px) {
+  .interact-dock { bottom: calc(var(--safe-bottom) + 14px); }
+  .gameplay-toast { bottom: calc(var(--safe-bottom) + 90px); }
+  .sheet-panel { width: min(560px, 100%); }
+}
+.hud-basket {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.7rem;
+  color: #e2e8f0;
+  border: 1px solid rgba(0, 214, 125, 0.6);
+}
+/* Narrow portrait: lift interaction buttons above the joystick row (never overlap its touch zone) */
+@media (max-width: 600px) and (orientation: portrait) {
+  .interact-dock { bottom: calc(var(--safe-bottom) + 160px); max-width: calc(100vw - 32px); }
+  .gameplay-toast { bottom: calc(var(--safe-bottom) + 290px); }
+}
+

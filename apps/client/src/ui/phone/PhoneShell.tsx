@@ -1,20 +1,18 @@
-import React, { useState } from 'react';
-import { CharacterProfile, WalletTransaction } from '@naija-life/shared';
+import React, { useEffect, useState } from 'react';
+import { CharacterProfile } from '@naija-life/shared';
 import { WalletApp } from './WalletApp';
 import { JobsApp } from './JobsApp';
 import { EventsApp } from './EventsApp';
 import { HomeApp } from './HomeApp';
 import { MessagesApp } from './MessagesApp';
 import { ProfileApp } from './ProfileApp';
+import { BagApp } from './BagApp';
+import { jobState, useEconomy } from '../../gameplay/demoEconomy';
 
 interface PhoneShellProps {
   isOpen: boolean;
   onClose: () => void;
   profile: CharacterProfile;
-  walletBalance: number;
-  onSendMoney: (recipient: string, amount: number) => boolean;
-  transactions: WalletTransaction[];
-  onJobCompleted: (payout: number, title: string) => void;
   initialApp?: string | null;
 }
 
@@ -22,19 +20,25 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   isOpen,
   onClose,
   profile,
-  walletBalance,
-  onSendMoney,
-  transactions,
-  onJobCompleted,
   initialApp = null,
 }) => {
   const [activeApp, setActiveApp] = useState<string | null>(initialApp);
+  const econ = useEconomy();
+  // Open on the requested app each time the phone opens (it stays mounted while closed).
+  useEffect(() => {
+    if (isOpen) setActiveApp(initialApp);
+  }, [isOpen, initialApp]);
 
   if (!isOpen) return null;
 
+  const walletBalance = econ.balance;
+  const job = jobState(econ);
+  const jobBadge = job === 'accepted' || job === 'collected' ? 'Active' : job === 'delivered' ? 'Paid' : '1 Job';
+
   const appIcons = [
     { id: 'wallet', name: 'Wallet', icon: '💳', color: '#008751', badge: `₦${walletBalance >= 1000 ? (walletBalance / 1000).toFixed(0) + 'k' : walletBalance}` },
-    { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: '2 Gigs' },
+    { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
+    { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
     { id: 'events', name: 'Events', icon: '🗓️', color: '#d97706', badge: 'Active' },
     { id: 'messages', name: 'Messages', icon: '💬', color: '#2563eb', badge: '1' },
     { id: 'home', name: 'Home', icon: '🏠', color: '#7c3aed' },
@@ -93,6 +97,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '4px',
+              minHeight: 44,
+              minWidth: 44,
+              padding: '0 6px',
             }}
           >
             ← Apps
@@ -109,8 +116,11 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
             color: 'var(--color-text-muted)',
             fontSize: '1.1rem',
             cursor: 'pointer',
+            minHeight: 44,
+            minWidth: 44,
           }}
           title="Close Phone"
+          aria-label="Close phone"
         >
           ✕
         </button>
@@ -188,15 +198,12 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
           /* Active App View */
           <div>
             {activeApp === 'wallet' && (
-              <WalletApp
-                balance={walletBalance}
-                onSendMoney={onSendMoney}
-                transactions={transactions}
-              />
+              <WalletApp />
             )}
             {activeApp === 'jobs' && (
-              <JobsApp onJobCompleted={onJobCompleted} />
+              <JobsApp />
             )}
+            {activeApp === 'bag' && <BagApp />}
             {activeApp === 'events' && <EventsApp />}
             {activeApp === 'messages' && <MessagesApp />}
             {activeApp === 'home' && <HomeApp />}

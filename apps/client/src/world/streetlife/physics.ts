@@ -91,4 +91,10 @@ export function registerStreetPhysics(colliders: StreetColliders) {
     maxZ: -PLAYABLE.sMin,
   };
   physicsWorld.groundSampler = streetGroundHeight;
+
+  // Interior ceilings for the camera (local frame x = u, z = -s).
+  for (const r of colliders.rooms ?? []) {
+    const base = groundAt((r.s0 + r.s1) / 2, (r.u0 + r.u1) / 2);
+    physicsWorld.ceilings.push({ min: new THREE.Vector2(r.u0, -r.s1), max: new THREE.Vector2(r.u1, -r.s0), y: base + r.h });
+  }
 }

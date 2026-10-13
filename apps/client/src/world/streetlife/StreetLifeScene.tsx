@@ -4,6 +4,7 @@ import { RoadCorridor } from './RoadCorridor';
 import { StreetLifeLighting } from './StreetLifeLighting';
 import { StreetContent, StreetColliders } from './StreetContent';
 import { Backdrop } from './Backdrop';
+import { MamaChidiShop } from '../buildings/MamaChidiShop';
 import { registerStreetPhysics } from './physics';
 import { physicsWorld } from '../../engine/physics/collision';
 import type { GraphicsQuality } from '../../types';
@@ -44,6 +45,8 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <RoadCorridor quality={quality} />
         <StreetContent quality={quality} onColliders={onColliders} />
         <Backdrop />
+        {/* Enterable buildings (interior detail loads only nearby) */}
+        <MamaChidiShop playerRef={focus} />
       </group>
     );
   }

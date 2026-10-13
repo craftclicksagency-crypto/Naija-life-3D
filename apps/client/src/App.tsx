@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { PlayerTransform, CharacterProfile, WalletTransaction } from '@naija-life/shared';
+import { PlayerTransform, CharacterProfile } from '@naija-life/shared';
 
 import { inputManager } from './engine/input/InputManager';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
@@ -29,7 +29,11 @@ import { PerfStats } from './ui/PerfStats';
 import { MobileControls } from './ui/MobileControls';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PauseMenu } from './ui/PauseMenu';
-import { RouteMarkers } from './world/streetlife/RouteMarkers';
+import { JobMarkers, RouteMarkers } from './world/streetlife/RouteMarkers';
+import { CheckoutPanel, ShelfPanel } from './ui/ShopPanels';
+import type { OpenPanel } from './gameplay/interactions';
+import { InteractionPrompt } from './ui/GameplayHUD';
+import { useEconomy } from './gameplay/demoEconomy';
 import { testRoute } from './world/streetlife/testRoute';
 import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { ReferencesModal } from './ui/ReferencesModal';
@@ -89,20 +93,11 @@ export const App: React.FC = () => {
   });
 
   // Fictional Prototype Economy (₦25,000 starting wallet per specification)
-  const [walletBalance, setWalletBalance] = useState<number>(25000);
-  const [transactions, setTransactions] = useState<WalletTransaction[]>([
-    {
-      id: 'tx_init_01',
-      senderId: 'fct_grant',
-      senderName: 'Abuja Starter Grant',
-      recipientId: 'self',
-      recipientName: 'You',
-      amount: 25000,
-      timestamp: Date.now() - 3600000,
-      description: 'Initial Starter Allowance',
-      status: 'completed',
-    },
-  ]);
+  // Wallet, delivery job, shop and inventory live in the local demo economy store.
+  const econ = useEconomy();
+  // Shop shelf / counter panel (blocks movement while open)
+  const [shopPanel, setShopPanel] = useState<OpenPanel | null>(null);
+  const isShopOpen = shopPanel !== null;
 
   // In-Game Modals and Overlays
   const [isPhoneOpen, setIsPhoneOpen] = useState(false);
@@ -205,6 +200,7 @@ export const App: React.FC = () => {
   const isMenuOpen =
     activeScreen !== 'world' ||
     isPauseOpen ||
+    isShopOpen ||
     isPhoneOpen ||
     isPlayerCardOpen ||
     isAdminOpen ||
@@ -217,43 +213,6 @@ export const App: React.FC = () => {
       inputManager.clearAllInputs();
     }
   }, [isMenuOpen]);
-
-  // P2P Money Transfer Handler
-  const handleSendMoney = useCallback((recipient: string, amount: number): boolean => {
-    if (amount > walletBalance) return false;
-
-    setWalletBalance((prev) => prev - amount);
-    const newTx: WalletTransaction = {
-      id: 'tx_' + Date.now().toString().slice(-6),
-      senderId: profile.id,
-      senderName: profile.displayName,
-      recipientId: 'rec_' + recipient,
-      recipientName: recipient,
-      amount,
-      timestamp: Date.now(),
-      description: 'P2P Transfer to ' + recipient,
-      status: 'completed',
-    };
-    setTransactions((prev) => [newTx, ...prev]);
-    return true;
-  }, [walletBalance, profile]);
-
-  // Job Completion Payout Handler
-  const handleJobCompleted = useCallback((payout: number, title: string) => {
-    setWalletBalance((prev) => prev + payout);
-    const newTx: WalletTransaction = {
-      id: 'tx_' + Date.now().toString().slice(-6),
-      senderId: 'employer',
-      senderName: 'Abuja Employer',
-      recipientId: profile.id,
-      recipientName: profile.displayName,
-      amount: payout,
-      timestamp: Date.now(),
-      description: `Wages for: ${title}`,
-      status: 'completed',
-    };
-    setTransactions((prev) => [newTx, ...prev]);
-  }, [profile]);
 
   const handleMetricsUpdate = useCallback((fps: number, frameTimeMs: number) => {
     const vx = playerTransform.velocity.x;
@@ -282,6 +241,7 @@ export const App: React.FC = () => {
   // Leave World cleanly disconnects to Welcome Screen (Main Menu)
   const handleLeaveWorld = useCallback(() => {
     setIsPauseOpen(false);
+    setShopPanel(null);
     setIsPhoneOpen(false);
     setIsChatOpen(false);
     setIsPlayerCardOpen(false);
@@ -320,8 +280,9 @@ export const App: React.FC = () => {
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       const key = e.key.toLowerCase();
       if (key !== 'escape' && key !== 'p') return;
-      if (isSettingsOpen || isHelpOpen || isPlayerCardOpen || isAdminOpen || isPhoneOpen) {
+      if (isSettingsOpen || isHelpOpen || isPlayerCardOpen || isAdminOpen || isPhoneOpen || isShopOpen) {
         if (key === 'escape') {
+          setShopPanel(null);
           setIsSettingsOpen(false);
           setIsHelpOpen(false);
           setIsPlayerCardOpen(false);
@@ -334,7 +295,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeScreen, isSettingsOpen, isHelpOpen, isPlayerCardOpen, isAdminOpen, isPhoneOpen]);
+  }, [activeScreen, isSettingsOpen, isHelpOpen, isPlayerCardOpen, isAdminOpen, isPhoneOpen, isShopOpen]);
 
   const handleOpenPhoneWithApp = (appId: string) => {
     setPhoneInitialApp(appId);
@@ -429,6 +390,8 @@ export const App: React.FC = () => {
 
             {/* Optional exploration test route: beacon + position checks */}
             <RouteMarkers playerRef={shadowFocusRef} />
+            {/* Delivery job beacon (pickup / drop-off) */}
+            <JobMarkers />
 
             {/* Performance Sampling Monitor */}
             <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
@@ -476,7 +439,7 @@ export const App: React.FC = () => {
             <div className="ui-overlay">
               <InGameHUD
                 citizenName={profile.displayName}
-                walletBalance={walletBalance}
+                walletBalance={econ.balance}
                 playerTransform={playerTransform}
                 onTogglePhone={() => {
                   setPhoneInitialApp(null);
@@ -484,6 +447,10 @@ export const App: React.FC = () => {
                 }}
                 onToggleChat={() => setIsChatOpen((prev) => !prev)}
                 onOpenPause={() => setIsPauseOpen(true)}
+                onOpenJobs={() => {
+                  setPhoneInitialApp('jobs');
+                  setIsPhoneOpen(true);
+                }}
                 isPhoneOpen={isPhoneOpen}
                 isChatOpen={isChatOpen}
               />
@@ -522,6 +489,18 @@ export const App: React.FC = () => {
                 }
               />
 
+              {/* Contextual interactions (collect / deliver / shop) and feedback */}
+              <InteractionPrompt
+                playerX={playerTransform.position.x}
+                playerZ={playerTransform.position.z}
+                enabled={!isMenuOpen}
+                onOpenPanel={setShopPanel}
+              />
+              {shopPanel?.kind === 'shelf' && <ShelfPanel shelfId={shopPanel.shelfId} onClose={() => setShopPanel(null)} />}
+              {shopPanel?.kind === 'checkout' && (
+                <CheckoutPanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+              )}
+
               {/* Nearby Spatial Chat */}
               <ChatBox
                 isOpen={isChatOpen}
@@ -557,10 +536,6 @@ export const App: React.FC = () => {
               isOpen={isPhoneOpen}
               onClose={() => setIsPhoneOpen(false)}
               profile={profile}
-              walletBalance={walletBalance}
-              onSendMoney={handleSendMoney}
-              transactions={transactions}
-              onJobCompleted={handleJobCompleted}
               initialApp={phoneInitialApp}
             />
 

@@ -1,0 +1,104 @@
+import { worldToStreet } from '../world/streetlife/layout';
+import { toStreet } from '../world/buildings/enterable';
+import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
+import { DELIVERY_JOB, EconomyState, basketCount, economy } from './demoEconomy';
+
+/**
+ * Reusable proximity interactions. Anything in the world (job points, shop
+ * shelves, a counter, later a restaurant table or a front door) registers an
+ * Interactable; the HUD shows the nearby, available ones with E/F keys and touch
+ * buttons. Rules live in the gameplay stores, not here.
+ */
+
+export type OpenPanel = { kind: 'shelf'; shelfId: string } | { kind: 'checkout' };
+export interface InteractionOutcome {
+  toast?: { ok: boolean; text: string };
+  open?: OpenPanel;
+}
+
+export interface Interactable {
+  id: string;
+  label: (econ: EconomyState) => string;
+  icon: string;
+  s: number;
+  u: number;
+  radius: number;
+  /** Higher first (E key), then nearer. */
+  priority?: number;
+  available?: (econ: EconomyState) => boolean;
+  run: (x: number, z: number) => InteractionOutcome;
+}
+
+const registry = new Map<string, Interactable>();
+
+export function registerInteractable(i: Interactable) {
+  registry.set(i.id, i);
+  return () => {
+    registry.delete(i.id);
+  };
+}
+
+export function nearbyInteractables(x: number, z: number, econ: EconomyState): Interactable[] {
+  const { s, u } = worldToStreet(x, z);
+  return [...registry.values()]
+    .map((i) => ({ i, d: Math.hypot(s - i.s, u - i.u) }))
+    .filter(({ i, d }) => d <= i.radius && (i.available ? i.available(econ) : true))
+    .sort((a, b) => (b.i.priority ?? 0) - (a.i.priority ?? 0) || a.d - b.d)
+    .map(({ i }) => i);
+}
+
+// ---------------------------------------------------------------------------
+// Delivery job points
+// ---------------------------------------------------------------------------
+registerInteractable({
+  id: 'job_collect',
+  label: () => 'Collect parcel',
+  icon: '📦',
+  s: DELIVERY_JOB.pickup.s,
+  u: DELIVERY_JOB.pickup.u,
+  radius: DELIVERY_JOB.interactRadius,
+  priority: 10,
+  available: (e) => e.job?.state === 'accepted',
+  run: (x, z) => {
+    const r = economy.collectParcel(x, z);
+    return { toast: { ok: r.ok, text: r.ok ? '📦 Parcel collected. Deliver it to the plaza courier desk.' : r.message } };
+  },
+});
+registerInteractable({
+  id: 'job_deliver',
+  label: () => 'Deliver parcel',
+  icon: '📦',
+  s: DELIVERY_JOB.dropoff.s,
+  u: DELIVERY_JOB.dropoff.u,
+  radius: DELIVERY_JOB.interactRadius,
+  priority: 10,
+  available: (e) => e.job?.state === 'collected',
+  run: (x, z) => {
+    const r = economy.deliverParcel(x, z);
+    return { toast: { ok: r.ok, text: r.ok ? `✓ Delivered! ₦${r.value.amount.toLocaleString()} demo wage paid (receipt in Wallet).` : r.message } };
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Mama Chidi's shop stations (shelves and counter)
+// ---------------------------------------------------------------------------
+for (const shelf of SHOP_STATIONS.shelves) {
+  registerInteractable({
+    id: `shelf_${shelf.id}`,
+    label: () => `Browse ${shelf.name.toLowerCase()}`,
+    icon: '🛍️',
+    ...toStreet(MAMA_CHIDI, shelf.x, shelf.z),
+    radius: shelf.radius,
+    priority: 5,
+    run: () => ({ open: { kind: 'shelf', shelfId: shelf.id } }),
+  });
+}
+registerInteractable({
+  id: 'shop_counter',
+  label: (e) => (basketCount(e) > 0 ? `Pay at counter (${basketCount(e)})` : 'Counter'),
+  icon: '🧾',
+  ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z),
+  radius: SHOP_STATIONS.counter.radius,
+  priority: 4,
+  run: () => ({ open: { kind: 'checkout' } }),
+});
