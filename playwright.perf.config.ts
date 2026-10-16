@@ -1,0 +1,40 @@
+import { defineConfig } from '@playwright/test';
+
+/**
+ * Performance benchmark (measurement only). In bash:
+ *   PERF_TARGET=dev  PERF_LABEL=before npx playwright test -c playwright.perf.config.ts tests/perf/bench.spec.ts
+ *   PERF_TARGET=prod PERF_LABEL=before npx playwright test -c playwright.perf.config.ts tests/perf/bench.spec.ts
+ * (prod serves the existing apps/client/dist: run `npm run build` first). PowerShell: set
+ * $env:PERF_TARGET first. Uses the installed Chrome with the GPU enabled.
+ * Results: test-results/perf/<label>-<target>-<project>.json.
+ * Desktop = 1280x720 keyboard/mouse; mobile = 390x844 at 3x pixel ratio with touch
+ * (emulation on this PC's GPU, not phone performance).
+ */
+const TARGET = process.env.PERF_TARGET ?? 'dev';
+const PORT = TARGET === 'prod' ? 5181 : 5180;
+
+export default defineConfig({
+  testDir: './tests/perf',
+  outputDir: './test-results/perf-artifacts',
+  timeout: 900_000,
+  workers: 1,
+  retries: 0,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    browserName: 'chromium',
+    channel: process.env.PW_CHANNEL ?? 'chrome',
+    launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] },
+    trace: 'off',
+    video: 'off',
+    screenshot: 'off',
+  },
+  projects: [
+    { name: 'desktop', use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false } },
+    { name: 'mobile', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
+  ],
+  webServer:
+    TARGET === 'prod'
+      ? { command: `npm --workspace=apps/client run preview -- --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000 }
+      : { command: `npm --workspace=apps/client run dev -- --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000 },
+});
