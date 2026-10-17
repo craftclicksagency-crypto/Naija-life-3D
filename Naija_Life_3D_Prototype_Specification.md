@@ -54,6 +54,24 @@ Location inventory fields: source, capture date, coordinates, dimensions, exteri
 Verified road geometry and selected exteriors should be recognisable. Designed interiors must not be described as exact replicas. Use fictional shop identities for player-owned commerce.
 Apartments use separate interior instances. They remain linked to the same persistent world identity and economy.
 
+### 7.1 Real-world geography requirement (permanent)
+Added 16 October 2026. Applies to every city, starting with Wuse 2, Abuja. Details and current findings: Wuse 2 Geographic Reference Report.
+
+Naija Life 3D is based on authentic Nigerian geography and verifiable real-world information. Before any city geometry is created or replaced:
+
+1. Research the actual district boundaries, roads, intersections, street names and landmarks.
+2. Evaluate legally reusable geospatial data, beginning with OpenStreetMap.
+3. Record the source, licence, retrieval date and confidence level of every dataset.
+4. Verify major roads and landmarks against independent, permitted sources.
+5. Use one defined geographic coordinate system with a reproducible conversion to Three.js world coordinates.
+6. Preserve real-world geographic relationships (positions, distances, directions, connectivity) wherever feasible.
+7. Mark every place as verified, approximate or fictional (gameplay). Never present an approximation as verified.
+8. Do not invent real business names, addresses, building details or landmarks. Player-owned and gameplay businesses use fictional identities.
+9. Document every gameplay-driven departure from real geography, with its reason.
+10. Agree a map-data licensing and attribution plan before importing any map data or assets.
+
+The current playable street is an approximation built from one reference photograph. It is not a verified location and must be labelled that way until it is replaced through this process.
+
 ## 8. Proposed economy for testing
 All figures are fictional game prices, not Nigerian market quotations.
 Starting wallet ₦25,000; free basic starter room; temporary shared/rental tutorial car rather than permanent free ownership.
