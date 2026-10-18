@@ -1,10 +1,11 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, useLayoutEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { PlayerTransform, ActionIdentifier, SeatAnchor } from '@naija-life/shared';
+import { AnimationState, ActionIdentifier, SeatAnchor } from '@naija-life/shared';
 import { inputManager } from '../engine/input/InputManager';
 import { physicsWorld } from '../engine/physics/collision';
 import { playerEvents } from '../engine/playerEvents';
+import { playerState } from '../engine/playerState';
 import { GltfCharacter } from './GltfCharacter';
 import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
@@ -14,8 +15,12 @@ import { playerPlacement } from '../engine/playerPlacement';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
+// Reused every frame so the movement loop allocates nothing.
+const camForward = new THREE.Vector3();
+const camRight = new THREE.Vector3();
+const wishDir = new THREE.Vector3();
+
 interface LocalPlayerProps {
-  onTransformChange?: (transform: PlayerTransform) => void;
   resetSignal?: number;
   isPaused?: boolean;
   displayName?: string;
@@ -28,7 +33,6 @@ interface LocalPlayerProps {
 }
 
 export const LocalPlayer: React.FC<LocalPlayerProps> = ({
-  onTransformChange,
   resetSignal,
   isPaused = false,
   displayName = 'Local Player',
@@ -40,11 +44,16 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
 }) => {
   const { camera } = useThree();
 
-  // Internal kinematic state
-  const posRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
-  const velRef = useRef(new THREE.Vector3(0, 0, 0));
+  // Internal kinematic state. Position and velocity live in the shared player store (mutated in
+  // place), so the camera, shadows, streaming and the HUD all read the same values.
+  const posRef = useRef(playerState.position);
+  const velRef = useRef(playerState.velocity);
   const rotationYRef = useRef(Math.PI);
   const isGroundedRef = useRef(true);
+  // Place the player at the spawn point before the first frame (and before children read it).
+  useLayoutEffect(() => {
+    playerState.reset(spawn);
+  }, []);
   // Recovery state
   if (import.meta.env.DEV) (window as unknown as { __playerPos: THREE.Vector3 }).__playerPos = posRef.current;
   const lastSafeRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
@@ -74,14 +83,22 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     }));
   }, [supportedActions.sit]);
 
-  // React state for triggering CharacterView render
-  const [renderTransform, setRenderTransform] = useState<PlayerTransform>({
-    position: { x: spawn.x, y: spawn.y, z: spawn.z },
-    rotationY: Math.PI,
-    velocity: { x: 0, y: 0, z: 0 },
-    isGrounded: true,
-    animation: 'idle',
-  });
+  // Only values that change occasionally are React state. Position, rotation and velocity are
+  // followed by the character mesh straight from the player store, every frame.
+  const [animation, setAnimation] = useState<AnimationState>('idle');
+  const [isSeated, setIsSeated] = useState(false);
+  const shownAnimationRef = useRef<AnimationState>('idle');
+  const shownSeatedRef = useRef(false);
+  const showDiscrete = (next: AnimationState, seated: boolean) => {
+    if (shownAnimationRef.current !== next) {
+      shownAnimationRef.current = next;
+      setAnimation(next);
+    }
+    if (shownSeatedRef.current !== seated) {
+      shownSeatedRef.current = seated;
+      setIsSeated(seated);
+    }
+  };
 
   const lastResetSignalRef = useRef(resetSignal);
 
@@ -98,9 +115,12 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     // Clamp long frames (tab restored from background, hitches) so movement never takes a
     // multi-second step that could tunnel through collision.
     const delta = Math.min(rawDelta, 0.1);
+    // A reset or vehicle exit moves the player at once; the HUD snapshot must not wait for it.
+    let teleported = false;
 
     // 1. Handle Reset Signal
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetSignalRef.current)) {
+      teleported = true;
       posRef.current.set(spawn.x, spawn.y, spawn.z);
       lastSafeRef.current.set(spawn.x, spawn.y, spawn.z);
       if (stuckNotifiedRef.current) playerEvents.emit({ type: 'unstuck' });
@@ -118,6 +138,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     // 1b. Vehicles. Getting out: place the character once at the safe spot chosen by the store.
     const exitPlacement = vehicleOccupancy.takePlacement() ?? playerPlacement.take();
     if (exitPlacement) {
+      teleported = true;
       posRef.current.set(exitPlacement.x, exitPlacement.y, exitPlacement.z);
       lastSafeRef.current.copy(posRef.current);
       velRef.current.set(0, 0, 0);
@@ -135,16 +156,11 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       posRef.current.set(occupied.seatWorld.x, occupied.seatWorld.y, occupied.seatWorld.z);
       velRef.current.set(0, 0, 0);
       rotationYRef.current = occupied.heading;
-      const seated: PlayerTransform = {
-        position: { x: posRef.current.x, y: posRef.current.y, z: posRef.current.z },
-        rotationY: rotationYRef.current,
-        velocity: { x: 0, y: 0, z: 0 },
-        isGrounded: true,
-        animation: 'idle',
-        actionState: { currentAction: null, isSeated: false, actionProgress: 0, timestamp: performance.now() },
-      };
-      setRenderTransform(seated);
-      onTransformChange?.(seated);
+      playerState.rotationY = rotationYRef.current;
+      playerState.isGrounded = true;
+      playerState.animation = 'idle';
+      showDiscrete('idle', false);
+      playerState.publish(performance.now(), teleported);
       return;
     }
 
@@ -189,14 +205,13 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     const isSeatedCurrently = stateMachineRef.current.getIsSeated();
 
     // Determine target horizontal direction relative to camera
-    const camForward = new THREE.Vector3();
     camera.getWorldDirection(camForward);
     camForward.y = 0;
     camForward.normalize();
 
-    const camRight = new THREE.Vector3(-camForward.z, 0, camForward.x);
+    camRight.set(-camForward.z, 0, camForward.x);
 
-    const wishDir = new THREE.Vector3();
+    wishDir.set(0, 0, 0);
     const hasMoveIntent = Math.abs(input.moveX) > 0.01 || Math.abs(input.moveZ) > 0.01;
 
     // Movement while seated triggers stand up before moving
@@ -327,36 +342,26 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       currentVel.set(0, 0, 0);
     }
 
-    // 10. Sync with CharacterView
-    const newTransform: PlayerTransform = {
-      position: { x: pos.x, y: pos.y, z: pos.z },
-      rotationY: rotationYRef.current,
-      velocity: { x: currentVel.x, y: currentVel.y, z: currentVel.z },
-      isGrounded: isGroundedRef.current,
-      animation: smOutput.currentState,
-      actionState: {
-        currentAction: requestedAction,
-        isSeated: smOutput.isSeated,
-        seatId: smOutput.currentSeat?.id,
-        actionProgress: 0,
-        timestamp: performance.now(),
-      },
-    };
-
-    setRenderTransform(newTransform);
-    if (onTransformChange) {
-      onTransformChange(newTransform);
-    }
-  });
+    // 10. Publish to the player store. Position and velocity already live there (posRef and
+    // velRef are the store's own vectors); the rest is copied in. The character mesh, camera
+    // and streaming read these live; the HUD gets a throttled snapshot.
+    playerState.rotationY = rotationYRef.current;
+    playerState.isGrounded = isGroundedRef.current;
+    playerState.animation = smOutput.currentState;
+    playerState.playbackRate = smOutput.playbackRate;
+    showDiscrete(smOutput.currentState, stateMachineRef.current.getIsSeated());
+    playerState.publish(performance.now(), teleported);
+  }, -1); // negative priority: runs before the camera and the character mesh, without taking over rendering
 
   return (
     // No sitting clip and no separate car doors: the character is hidden while in a vehicle.
     <group visible={!inVehicle}>
     <GltfCharacter
-      position={renderTransform.position}
-      rotationY={renderTransform.rotationY}
-      velocity={renderTransform.velocity}
-      animation={renderTransform.animation}
+      position={playerState.position}
+      rotationY={playerState.rotationY}
+      velocity={playerState.velocity}
+      transformSource={playerState}
+      animation={animation}
       displayName={displayName}
       isLocalPlayer={true}
       gender={gender}
@@ -364,7 +369,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       skinTone={skinTone}
       assetId={assetId}
       playbackRate={playbackRateRef.current}
-      isSeated={stateMachineRef.current.getIsSeated()}
+      isSeated={isSeated}
     />
     </group>
   );

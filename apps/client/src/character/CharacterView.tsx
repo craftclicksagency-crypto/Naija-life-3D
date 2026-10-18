@@ -4,11 +4,18 @@ import * as THREE from 'three';
 import { AnimationState, Vector3D } from '@naija-life/shared';
 import { Billboard } from '@react-three/drei';
 import { CanvasTextPanel } from '../world/components/CanvasTextPanel';
+import type { PlayerLiveTransform } from '../engine/playerState';
 
 export interface CharacterViewProps {
   position: Vector3D;
   rotationY: number;
   velocity: Vector3D;
+  /**
+   * When set, the avatar follows these live values every frame instead of the position, rotation
+   * and velocity props (which then only seed the first render). Used by the local player, whose
+   * transform changes every frame without re-rendering React.
+   */
+  transformSource?: PlayerLiveTransform;
   animation: AnimationState;
   displayName?: string;
   isLocalPlayer?: boolean;
@@ -33,6 +40,7 @@ export interface CharacterViewProps {
 export const CharacterView: React.FC<CharacterViewProps> = ({
   position,
   rotationY,
+  transformSource,
   animation,
   displayName = 'Dev Prototype Avatar',
   isLocalPlayer = true,
@@ -177,8 +185,9 @@ export const CharacterView: React.FC<CharacterViewProps> = ({
     if (!groupRef.current) return;
 
     // Smoothly update root transform
-    groupRef.current.position.set(position.x, position.y, position.z);
-    groupRef.current.rotation.y = rotationY;
+    const at = transformSource ? transformSource.position : position;
+    groupRef.current.position.set(at.x, at.y, at.z);
+    groupRef.current.rotation.y = transformSource ? transformSource.rotationY : rotationY;
 
     // Determine animation speed multiplier
     let cadence = 1.0;

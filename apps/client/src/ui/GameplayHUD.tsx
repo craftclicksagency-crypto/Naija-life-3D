@@ -6,10 +6,9 @@ import { worldToStreet } from '../world/streetlife/layout';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 import { RESTAURANT } from '../world/buildings/restaurant';
+import { playerState, usePlayerSnapshot } from '../engine/playerState';
 
 interface Props {
-  playerX: number;
-  playerZ: number;
   /** False while any menu/panel is open: no prompts, keys ignored. */
   enabled: boolean;
   onOpenPanel: (panel: OpenPanel) => void;
@@ -27,8 +26,10 @@ const dist = (x: number, z: number, p: { s: number; u: number }) => {
  * on phones) plus feedback toasts. Also returns an unpaid basket to the shelves
  * when the player walks out of the shop.
  */
-export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, onOpenPanel }) => {
+export const InteractionPrompt: React.FC<Props> = ({ enabled, onOpenPanel }) => {
   const econ = useEconomy();
+  // Throttled position decides which prompts to show; running one reads the live position.
+  const { x: playerX, z: playerZ } = usePlayerSnapshot();
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const busy = useRef(false);
@@ -70,15 +71,15 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
 
   const list: Interactable[] = enabled ? nearbyInteractables(playerX, playerZ, econ).slice(0, KEYS.length) : [];
 
-  const latest = useRef({ list, playerX, playerZ, enabled });
-  latest.current = { list, playerX, playerZ, enabled };
+  const latest = useRef({ list, enabled });
+  latest.current = { list, enabled };
 
   const run = useCallback(
     (i: Interactable) => {
       if (busy.current) return; // one action at a time (double taps, key repeat)
       busy.current = true;
-      const { playerX: x, playerZ: z } = latest.current;
-      const outcome = i.run(x, z);
+      // The action's own distance checks use where the player is now, not the throttled snapshot.
+      const outcome = i.run(playerState.position.x, playerState.position.z);
       if (outcome.toast) show(outcome.toast.ok, outcome.toast.text);
       if (outcome.open) onOpenPanel(outcome.open);
       setTimeout(() => (busy.current = false), 250);

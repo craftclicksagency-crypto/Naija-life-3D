@@ -12,6 +12,7 @@ import {
 } from '../gameplay/demoEconomy';
 import { RESTAURANT_MENU } from '../world/buildings/restaurant';
 import { Sheet } from './ShopPanels';
+import { playerState } from '../engine/playerState';
 
 const newOrderKey = () => `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 const parseQty = (v: string) => (v === '' ? 0 : Number(v));
@@ -28,7 +29,7 @@ export const SEATED_DINING_NOTE = 'Seated dining is pending: the current charact
  * Closing before paying cancels the order at no cost. Payment is idempotent per
  * order (orderKey), and the Pay button is guarded against double taps.
  */
-export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const RestaurantOrderPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
   const dineIn = activeDineIn(econ);
   const [fulfilment, setFulfilment] = useState<Fulfilment>('takeaway');
@@ -66,7 +67,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
     if (inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
-    const r = economy.placeRestaurantOrder(playerX, playerZ, fulfilment, Object.fromEntries(lines.map((l) => [l.item.id, l.quantity])), orderKey);
+    const r = economy.placeRestaurantOrder(playerState.position.x, playerState.position.z, fulfilment, Object.fromEntries(lines.map((l) => [l.item.id, l.quantity])), orderKey);
     setSubmitting(false);
     setTimeout(() => (inFlight.current = false), 400);
     if (r.ok) {
@@ -224,7 +225,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
 };
 
 /** Eat a dine-in order at its table, one portion per tap. */
-export const RestaurantTablePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const RestaurantTablePanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
   const order = activeDineIn(econ);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -233,7 +234,7 @@ export const RestaurantTablePanel: React.FC<{ playerX: number; playerZ: number; 
   const eat = (itemId: string) => {
     if (busy.current) return; // double taps eat one portion only
     busy.current = true;
-    const r = economy.eatAtTable(playerX, playerZ, itemId);
+    const r = economy.eatAtTable(playerState.position.x, playerState.position.z, itemId);
     setTimeout(() => (busy.current = false), 350);
     if (!r.ok) setMsg({ ok: false, text: r.message });
     else if (r.value.finished) setMsg({ ok: true, text: `You finished your ${r.value.itemName}. Meal finished. Thanks for eating at ${RESTAURANT_NAME}!` });

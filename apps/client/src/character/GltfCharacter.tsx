@@ -285,7 +285,7 @@ interface GltfRiggedAvatarInternalProps extends GltfCharacterProps {
 }
 
 const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
-  const { glbUrl, assetConfig, animation, position, rotationY, velocity, playbackRate = 1.0 } = props;
+  const { glbUrl, assetConfig, animation, position, rotationY, velocity, transformSource, playbackRate = 1.0 } = props;
 
   const gltf = useGLTF(glbUrl) as unknown as GLTF;
   const prepared = useMemo(() => getPreparedClips(gltf, assetConfig), [gltf, assetConfig]);
@@ -302,19 +302,29 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     return () => animator.dispose();
   }, [animator, props.isLocalPlayer]);
 
-  // Latest per-frame inputs (props update every frame from LocalPlayer).
+  // Latest inputs. Without a transformSource the props are the source of truth (they update when
+  // the parent re-renders); with one, position, rotation, velocity and playback rate are read
+  // live every frame, so the parent does not have to re-render this component to move it.
   const inputRef = useRef({ animation, velocity, playbackRate });
   inputRef.current = { animation, velocity, playbackRate };
+  const groupRef = useRef<THREE.Group>(null);
+  const { rotationOffset, scale } = assetConfig;
 
   useFrame((_, delta) => {
-    const { animation: state, velocity: v, playbackRate: rate } = inputRef.current;
+    const { animation: state, velocity: vProp, playbackRate: rateProp } = inputRef.current;
+    const v = transformSource ? transformSource.velocity : vProp;
+    const rate = transformSource ? transformSource.playbackRate : rateProp;
+    if (transformSource && groupRef.current) {
+      const p = transformSource.position;
+      groupRef.current.position.set(p.x, p.y, p.z);
+      groupRef.current.rotation.set(rotationOffset[0], transformSource.rotationY + rotationOffset[1], rotationOffset[2]);
+    }
     animator.update(state, Math.hypot(v.x, v.z), Math.min(delta, 0.1), rate);
   });
 
-  const { rotationOffset, scale } = assetConfig;
-
   return (
     <group
+      ref={groupRef}
       position={[position.x, position.y, position.z]}
       rotation={[rotationOffset[0], rotationY + rotationOffset[1], rotationOffset[2]]}
       scale={scale}

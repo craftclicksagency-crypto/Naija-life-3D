@@ -34,6 +34,7 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
   const lastResetRef = useRef(resetSignal);
   const smoothedLookTarget = useRef(new THREE.Vector3(0, 1.3, 0));
   const desiredCamPos = useRef(new THREE.Vector3());
+  const followTarget = useRef(new THREE.Vector3());
   const rayDir = useRef(new THREE.Vector3());
   // Switching between walking and vehicle views: remember the walking distance.
   const lastVehicle = useRef<VehicleCameraView | null>(null);
@@ -79,8 +80,8 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
 
     // 2. Smoothly follow the player (chest height ~1.3 m) or the occupied vehicle
     const targetOffset = vehicleView
-      ? new THREE.Vector3(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z)
-      : new THREE.Vector3(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
+      ? followTarget.current.set(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z)
+      : followTarget.current.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
 
     // Frame-rate-independent exponential damping
     const followFactor = 1.0 - Math.exp(-12 * delta);

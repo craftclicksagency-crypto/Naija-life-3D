@@ -11,6 +11,7 @@ import {
   useEconomy,
 } from '../gameplay/demoEconomy';
 import { SHOP_STATIONS } from '../world/buildings/mamaChidi';
+import { playerState } from '../engine/playerState';
 
 /** Shared sheet chrome (bottom sheet on phones, dialog on larger screens). */
 export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, subtitle, onClose, children, wide }) => {
@@ -137,7 +138,7 @@ export const ShelfPanel: React.FC<{ shelfId: string; onClose: () => void }> = ({
 };
 
 /** Counter: review the basket, confirm payment once, or empty it without paying. */
-export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const CheckoutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
   const lines = basketLines(econ);
   const total = basketTotal(econ);
@@ -149,7 +150,7 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
   const pay = () => {
     if (submitting) return;
     setSubmitting(true);
-    const r = economy.checkout(playerX, playerZ);
+    const r = economy.checkout(playerState.position.x, playerState.position.z);
     if (r.ok) {
       setReceipt(r.value);
       setError(null);

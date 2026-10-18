@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { tapProps } from './touchTap';
-import { PlayerTransform } from '@naija-life/shared';
+import { usePlayerSnapshot } from '../engine/playerState';
 import { Minimap, locationName } from './Minimap';
 import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world/streetlife/testRoute';
 import { playerEvents } from '../engine/playerEvents';
@@ -9,7 +9,6 @@ import { BasketChip, JobTracker } from './GameplayHUD';
 interface InGameHUDProps {
   citizenName: string;
   walletBalance: number;
-  playerTransform: PlayerTransform;
   onTogglePhone: () => void;
   onToggleChat: () => void;
   onOpenPause: () => void;
@@ -25,7 +24,6 @@ interface InGameHUDProps {
 export const InGameHUD: React.FC<InGameHUDProps> = ({
   citizenName,
   walletBalance,
-  playerTransform,
   onTogglePhone,
   onToggleChat,
   onOpenPause,
@@ -33,7 +31,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   isPhoneOpen,
   isChatOpen,
 }) => {
-  const { x, z } = playerTransform.position;
+  // Throttled: re-renders only while the player moves, a few times a second.
+  const { x, z, rotationY } = usePlayerSnapshot();
   const place = locationName(x, z);
 
   return (
@@ -73,7 +72,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
       </header>
 
       <div className="hud-right-stack ui-interactive">
-        <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} />
+        <Minimap playerX={x} playerZ={z} rotationY={rotationY} />
         <BasketChip />
         <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />
         <RouteTracker />

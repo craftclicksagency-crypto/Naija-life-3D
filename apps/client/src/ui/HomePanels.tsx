@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ALL_ITEMS, MAX_STORAGE_MOVE, economy, storageCount, useEconomy } from '../gameplay/demoEconomy';
 import { Sheet } from './ShopPanels';
+import { playerState } from '../engine/playerState';
 
 type Side = 'bag' | 'storage';
 
@@ -14,7 +15,7 @@ const valid = (v: string, max: number) => {
  * Each transfer moves both sides in one store update (no duplication or loss);
  * quantities are validated and buttons are guarded against double taps.
  */
-export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const StoragePanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
   const [qty, setQty] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -40,7 +41,7 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
     if (busy.current.has(k)) return; // one transfer per tap
     busy.current.add(k);
     const n = Number(qty[k] ?? '1');
-    const r = side === 'bag' ? economy.depositToStorage(playerX, playerZ, itemId, n) : economy.withdrawFromStorage(playerX, playerZ, itemId, n);
+    const r = side === 'bag' ? economy.depositToStorage(playerState.position.x, playerState.position.z, itemId, n) : economy.withdrawFromStorage(playerState.position.x, playerState.position.z, itemId, n);
     setTimeout(() => busy.current.delete(k), 300);
     if (r.ok) {
       setMsg({ ok: true, text: side === 'bag' ? `Stored ${n} × ${r.value.itemName}. ${r.value.carried} left in your Bag.` : `Took ${n} × ${r.value.itemName}. ${r.value.stored} left in storage.` });

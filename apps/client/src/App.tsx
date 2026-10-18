@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import { PlayerTransform, CharacterProfile } from '@naija-life/shared';
+import { CharacterProfile } from '@naija-life/shared';
 
 import { inputManager } from './engine/input/InputManager';
+import { playerState } from './engine/playerState';
 import { useVehicleOccupancy, vehicleOccupancy } from './gameplay/vehicleOccupancy';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
@@ -122,7 +122,8 @@ export const App: React.FC = () => {
   }, []);
   // 'reference' shows the street from the reference photo's viewpoint (separate from gameplay camera)
   const [cameraMode, setCameraMode] = useState<'follow' | 'reference'>('follow');
-  const shadowFocusRef = useRef(new THREE.Vector3());
+  // The player's live position; the camera, shadows and streaming follow it frame by frame.
+  const shadowFocusRef = playerState.focusRef;
   useEffect(() => {
     if (!import.meta.env.DEV) return; // reference camera is a developer tool
     const onKey = (e: KeyboardEvent) => {
@@ -141,15 +142,6 @@ export const App: React.FC = () => {
     dpr: Math.min(window.devicePixelRatio, 1.5),
     antialias: true,
     shadowMapSize: 1024,
-  });
-
-  // Player Transform for Camera and Stats
-  const [playerTransform, setPlayerTransform] = useState<PlayerTransform>({
-    position: { x: 0, y: 0, z: 0 },
-    rotationY: 0,
-    velocity: { x: 0, y: 0, z: 0 },
-    isGrounded: true,
-    animation: 'idle',
   });
 
   // Performance Metrics
@@ -218,19 +210,16 @@ export const App: React.FC = () => {
   }, [isMenuOpen]);
 
   const handleMetricsUpdate = useCallback((fps: number, frameTimeMs: number) => {
-    const vx = playerTransform.velocity.x;
-    const vz = playerTransform.velocity.z;
-    const speed = Math.sqrt(vx * vx + vz * vz);
-
+    const { position, velocity, isGrounded } = playerState;
     setMetrics((prev) => ({
       ...prev,
       fps,
       frameTimeMs,
-      playerPos: playerTransform.position,
-      playerSpeed: speed,
-      isGrounded: playerTransform.isGrounded,
+      playerPos: { x: position.x, y: position.y, z: position.z },
+      playerSpeed: Math.hypot(velocity.x, velocity.z),
+      isGrounded,
     }));
-  }, [playerTransform]);
+  }, []);
 
   // Vehicle occupancy (entry/exit only; no driving): exterior camera around the car.
   const occupiedVehicle = useVehicleOccupancy();
@@ -238,10 +227,6 @@ export const App: React.FC = () => {
     () => (occupiedVehicle ? { target: occupiedVehicle.cameraTarget, distance: occupiedVehicle.cameraDistance, heading: occupiedVehicle.heading } : null),
     [occupiedVehicle]
   );
-
-  const handlePlayerTransformChange = useCallback((transform: PlayerTransform) => {
-    setPlayerTransform(transform);
-  }, []);
 
   const handleResetPosition = useCallback(() => {
     vehicleOccupancy.reset();
@@ -315,13 +300,6 @@ export const App: React.FC = () => {
     setIsPhoneOpen(true);
   };
 
-  const targetVector = new THREE.Vector3(
-    playerTransform.position.x,
-    playerTransform.position.y,
-    playerTransform.position.z
-  );
-  shadowFocusRef.current.copy(targetVector);
-
   // Active character: gameplay, mobile controls and help all read its supported actions
   const playerGender = profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male');
   const playerAssetId = profile.appearance.assetId as 'citizen_female' | 'citizen_male' | undefined;
@@ -382,7 +360,6 @@ export const App: React.FC = () => {
             {/* Local Player Character & Controller (halting input when menus are open) */}
             <LocalPlayer
               key={assetAttempt}
-              onTransformChange={handlePlayerTransformChange}
               resetSignal={resetCounter}
               isPaused={isMenuOpen}
               displayName={profile.displayName}
@@ -398,7 +375,7 @@ export const App: React.FC = () => {
             {cameraMode === 'reference' ? (
               <ReferenceCamera />
             ) : (
-              <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} vehicleView={vehicleView} />
+              <ThirdPersonCamera targetPosition={playerState.position} resetSignal={resetCounter} vehicleView={vehicleView} />
             )}
 
             {/* Optional exploration test route: beacon + position checks */}
@@ -406,8 +383,9 @@ export const App: React.FC = () => {
             {/* Delivery job beacon (pickup / drop-off) */}
             <JobMarkers />
 
-            {/* Performance Sampling Monitor */}
-            <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
+            {/* Performance Sampling Monitor: only while the dev metrics panel is shown, because
+                every sample re-renders App */}
+            {import.meta.env.DEV && devMode && <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />}
           </Canvas>
         </div>
 
@@ -453,7 +431,6 @@ export const App: React.FC = () => {
               <InGameHUD
                 citizenName={profile.displayName}
                 walletBalance={econ.balance}
-                playerTransform={playerTransform}
                 onTogglePhone={() => {
                   setPhoneInitialApp(null);
                   setIsPhoneOpen((prev) => !prev);
@@ -504,23 +481,21 @@ export const App: React.FC = () => {
 
               {/* Contextual interactions (collect / deliver / shop) and feedback */}
               <InteractionPrompt
-                playerX={playerTransform.position.x}
-                playerZ={playerTransform.position.z}
                 enabled={!isMenuOpen}
                 onOpenPanel={setShopPanel}
               />
               {shopPanel?.kind === 'shelf' && <ShelfPanel shelfId={shopPanel.shelfId} onClose={() => setShopPanel(null)} />}
               {shopPanel?.kind === 'checkout' && (
-                <CheckoutPanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+                <CheckoutPanel onClose={() => setShopPanel(null)} />
               )}
               {shopPanel?.kind === 'restaurant_order' && (
-                <RestaurantOrderPanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+                <RestaurantOrderPanel onClose={() => setShopPanel(null)} />
               )}
               {shopPanel?.kind === 'home_storage' && (
-                <StoragePanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+                <StoragePanel onClose={() => setShopPanel(null)} />
               )}
               {shopPanel?.kind === 'restaurant_table' && (
-                <RestaurantTablePanel playerX={playerTransform.position.x} playerZ={playerTransform.position.z} onClose={() => setShopPanel(null)} />
+                <RestaurantTablePanel onClose={() => setShopPanel(null)} />
               )}
 
               {/* Nearby Spatial Chat */}
