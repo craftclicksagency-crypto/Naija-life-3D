@@ -38,3 +38,6 @@ docs/recordings/
 # Playwright mobile suite output (screenshots, traces, reports)
 test-results/
 playwright-report/
+
+# Wuse II raw OSM downloads (reproducible from tools/geo/fetch-overpass.ps1; see data/wuse2/README.md)
+data/wuse2/raw/

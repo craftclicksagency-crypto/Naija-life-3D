@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { GreyboxScene, buildLabels, type RenderStats, type ViewMode, type Visibility } from '../world/greybox/GreyboxScene';
+import { GreyboxScene, buildLabels, type ColourBy, type RenderStats, type ViewMode, type Visibility } from '../world/greybox/GreyboxScene';
 import { SYNTHETIC_FIXTURE } from '../world/greybox/fixture';
 import { CONFIDENCE_COLOUR } from '../world/greybox/geometry';
 import { validateWorldData, type Confidence, type WorldData } from '../world/greybox/worldData';
@@ -8,9 +8,9 @@ import { validateWorldData, type Confidence, type WorldData } from '../world/gre
 /**
  * Developer inspection viewer for the geographic grey-box:  /?greybox
  *
- * Loads /greybox/world.json (the generated dataset) when it exists. `&fixture` loads a synthetic
- * test fixture instead, loudly marked as not Wuse II. With neither, it shows an empty grid and says
- * so. Nothing here touches the playable game.
+ * Loads /greybox/world.json (the generated dataset) when it exists; `&src=/path.json` loads another file.
+ * `&fixture` loads a synthetic test fixture instead, loudly marked as not Wuse II. With none of these it
+ * shows an empty grid and says so. Nothing here touches the playable game.
  */
 type Load = { state: 'loading' } | { state: 'none'; reason: string } | { state: 'ready'; world: WorldData };
 
@@ -38,7 +38,8 @@ export const GreyboxScreen: React.FC = () => {
   const useFixture = params.has('fixture');
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [mode, setMode] = useState<ViewMode>((params.get('view') as ViewMode) || 'top');
-  const [vis, setVis] = useState<Visibility>({ roads: true, buildings: true, grid: true, labels: true });
+  const [vis, setVis] = useState<Visibility>({ roads: true, buildings: true, grid: true, labels: true, junctions: true });
+  const [colourBy, setColourBy] = useState<ColourBy>('geometry');
   const [showStats, setShowStats] = useState(true);
   const [showHelp, setShowHelp] = useState(true);
   const [frameSignal, setFrameSignal] = useState(0);
@@ -54,14 +55,14 @@ export const GreyboxScreen: React.FC = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/greybox/world.json', { cache: 'no-store' });
+        const res = await fetch(params.get('src') ?? '/greybox/world.json', { cache: 'no-store' });
         const text = await res.text();
         // Vite answers unknown paths with index.html, so a 200 is not proof of data.
         let json: unknown;
         try {
           json = JSON.parse(text);
         } catch {
-          if (!cancelled) setLoad({ state: 'none', reason: 'No dataset found at /greybox/world.json.' });
+          if (!cancelled) setLoad({ state: 'none', reason: `No dataset found at ${params.get('src') ?? '/greybox/world.json'}.` });
           return;
         }
         const errors = validateWorldData(json);
@@ -75,10 +76,10 @@ export const GreyboxScreen: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [useFixture]);
+  }, [useFixture, params]);
 
   const world = load.state === 'ready' ? load.world : null;
-  const labels = useMemo(() => buildLabels(world), [world]);
+  const labels = useMemo(() => buildLabels(world, vis.junctions), [world, vis.junctions]);
   const toggle = (k: keyof Visibility) => setVis((v) => ({ ...v, [k]: !v[k] }));
 
   useEffect(() => {
@@ -92,6 +93,8 @@ export const GreyboxScreen: React.FC = () => {
         case 'r': toggle('roads'); break;
         case 'b': toggle('buildings'); break;
         case 'l': toggle('labels'); break;
+        case 'j': toggle('junctions'); break;
+        case 'c': setColourBy((c) => (c === 'geometry' ? 'dimensions' : 'geometry')); break;
         case 'p': setShowStats((s) => !s); break;
         case 'h': setShowHelp((s) => !s); break;
         case 'f': setFrameSignal((n) => n + 1); break;
@@ -110,15 +113,15 @@ export const GreyboxScreen: React.FC = () => {
       estimated: { roads: 0, buildings: 0 },
       fictional: { roads: 0, buildings: 0 },
     };
-    world?.roads.forEach((r) => c[r.confidence].roads++);
-    world?.buildings.forEach((b) => c[b.confidence].buildings++);
+    world?.roads.forEach((r) => c[colourBy === 'dimensions' ? r.widthConfidence : r.confidence].roads++);
+    world?.buildings.forEach((b) => c[colourBy === 'dimensions' ? b.heightConfidence : b.confidence].buildings++);
     return c;
-  }, [world]);
+  }, [world, colourBy]);
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#0b0f14', fontFamily: 'system-ui, sans-serif' }} data-testid="greybox-root">
       <Canvas dpr={[1, 1.5]} camera={{ fov: 50, near: 0.1, far: 8000, position: [0, 150, 0.1] }}>
-        <GreyboxScene world={world} mode={mode} vis={vis} frameSignal={frameSignal} labels={labels} labelContainer={labelContainer} onCursor={onCursor} onStats={onStats} />
+        <GreyboxScene world={world} mode={mode} vis={vis} frameSignal={frameSignal} colourBy={colourBy} labels={labels} labelContainer={labelContainer} onCursor={onCursor} onStats={onStats} />
       </Canvas>
 
       {/* World labels: plain DOM, positioned every frame by LabelProjector */}
@@ -135,7 +138,7 @@ export const GreyboxScreen: React.FC = () => {
               borderRadius: 3,
               fontSize: 11,
               whiteSpace: 'nowrap',
-              background: l.kind === 'road' ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.92)',
+              background: l.kind === 'road' ? 'rgba(0,0,0,0.65)' : l.kind === 'junction' ? 'rgba(255,225,77,0.92)' : 'rgba(255,255,255,0.92)',
               color: l.kind === 'road' ? '#fff' : '#111',
             }}
           >
@@ -152,7 +155,7 @@ export const GreyboxScreen: React.FC = () => {
         </div>
         {world?.synthetic && (
           <div style={{ ...panel, borderColor: '#c23db0', color: '#ffd1f4' }} data-testid="greybox-warning">
-            <b>SYNTHETIC TEST FIXTURE: NOT WUSE II.</b> This geometry is hand-written to test the viewer. It has no geographic meaning.
+            <b>SYNTHETIC TEST DATA: NOT WUSE II.</b> This geometry exists only to test the viewer and the data pipeline. It has no geographic meaning.
           </div>
         )}
         {load.state === 'none' && (
@@ -176,6 +179,8 @@ export const GreyboxScreen: React.FC = () => {
             <button style={btn(vis.buildings)} onClick={() => toggle('buildings')}>B Buildings</button>
             <button style={btn(vis.grid)} onClick={() => toggle('grid')}>G Grid</button>
             <button style={btn(vis.labels)} onClick={() => toggle('labels')}>L Labels</button>
+            <button style={btn(vis.junctions)} onClick={() => toggle('junctions')}>J Junctions</button>
+            <button style={btn(colourBy === 'dimensions')} onClick={() => setColourBy((c) => (c === 'geometry' ? 'dimensions' : 'geometry'))}>C Colour: {colourBy === 'geometry' ? 'position' : 'width/height'}</button>
             <button style={btn(showStats)} onClick={() => setShowStats((s) => !s)}>P Stats</button>
             <button style={btn(showHelp)} onClick={() => setShowHelp((s) => !s)}>H Help</button>
           </div>
@@ -192,7 +197,7 @@ export const GreyboxScreen: React.FC = () => {
           </div>
         )}
         <div style={panel}>
-          <b>Confidence (colour = trust)</b>
+          <b>{colourBy === 'geometry' ? 'Position confidence' : 'Width / height confidence'} (colour = trust)</b>
           {(['verified', 'estimated', 'fictional'] as Confidence[]).map((c) => (
             <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 12, height: 12, background: CONFIDENCE_COLOUR[c].road, display: 'inline-block', borderRadius: 2 }} />
@@ -209,7 +214,7 @@ export const GreyboxScreen: React.FC = () => {
             <div style={{ color: '#8fa0b3' }}>CRS: {world.crs.name}</div>
             {world.sources.map((s) => (
               <div key={s.id}>
-                {s.name} · {s.licence} · retrieved {s.retrieved}
+                {s.name} · {s.licence} · retrieved {s.retrieved}{s.attribution ? ` · ${s.attribution}` : ''}{s.sha256 ? ` · sha256 ${s.sha256.slice(0, 10)}…` : ''}
               </div>
             ))}
           </div>
@@ -223,7 +228,8 @@ export const GreyboxScreen: React.FC = () => {
           <div>1 / 2 / 3: top-down / street-level / free camera · F: frame everything</div>
           <div>Mouse: drag to rotate (top-down: drag to pan), right-drag to pan, wheel to zoom</div>
           <div>W A S D: move (Shift = faster) · Q / E: down / up in free view</div>
-          <div>R / B / G / L: roads / buildings / grid / labels · P: stats · H: this help</div>
+          <div>R / B / G / L / J: roads / buildings / grid / labels / junctions · P: stats · H: this help</div>
+          <div>C: colour by position confidence or by width/height confidence (amber = estimated)</div>
           <div style={{ color: '#8fa0b3' }}>Grid: thin lines every 10 m, bright lines every 100 m. Red arrow = east, blue = north.</div>
         </div>
       )}

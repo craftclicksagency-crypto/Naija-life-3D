@@ -17,7 +17,10 @@
     "test:mobile": "playwright test",
     "test:mobile:chromium": "playwright test --project=chromium-*",
     "test:mobile:webkit": "playwright test --project=webkit-*",
-    "test:mobile:report": "playwright show-report test-results/mobile-report"
+    "test:mobile:report": "playwright show-report test-results/mobile-report",
+    "geo:test": "node --test tools/geo/projection.test.mjs tools/geo/build-world.test.mjs",
+    "geo:discover": "node tools/geo/discover.mjs",
+    "geo:build": "node tools/geo/build-world.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

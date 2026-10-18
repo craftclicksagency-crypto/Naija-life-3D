@@ -18,6 +18,9 @@ export interface WorldSource {
   /** ISO date the data was retrieved. */
   retrieved: string;
   attribution?: string;
+  /** Checksum and server of the raw download, for reproducibility. */
+  sha256?: string;
+  endpoint?: string;
 }
 
 export interface WorldRoad {
@@ -28,6 +31,8 @@ export interface WorldRoad {
   /** Carriageway width in metres. */
   width: number;
   widthConfidence: Confidence;
+  /** How the width was obtained, for example "width tag" or "default for highway=primary". */
+  widthBasis?: string;
   confidence: Confidence;
   sourceId: string;
   osmId?: string;
@@ -40,6 +45,7 @@ export interface WorldBuilding {
   name?: string;
   height: number;
   heightConfidence: Confidence;
+  heightBasis?: string;
   confidence: Confidence;
   sourceId: string;
   osmId?: string;
@@ -50,8 +56,20 @@ export interface WorldBuilding {
 export interface WorldLandmark {
   id: string;
   name: string;
+  kind?: string;
   x: number;
   y: number;
+  confidence: Confidence;
+  sourceId: string;
+}
+
+/** A junction taken from an OSM node shared by two or more roads. */
+export interface WorldJunction {
+  id: string;
+  x: number;
+  y: number;
+  /** Names of the roads that meet here. */
+  roads: string[];
   confidence: Confidence;
   sourceId: string;
 }
@@ -66,6 +84,9 @@ export interface WorldData {
   roads: WorldRoad[];
   buildings: WorldBuilding[];
   landmarks: WorldLandmark[];
+  junctions?: WorldJunction[];
+  /** The square clip window around the origin (half the side length, metres). */
+  window?: { halfSizeMetres: number };
 }
 
 const isPoint = (p: unknown): p is [number, number] =>

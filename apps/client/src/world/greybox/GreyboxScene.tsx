@@ -11,7 +11,10 @@ export interface Visibility {
   buildings: boolean;
   grid: boolean;
   labels: boolean;
+  junctions: boolean;
 }
+/** 'geometry' colours by trust in the position; 'dimensions' by trust in the width or height. */
+export type ColourBy = 'geometry' | 'dimensions';
 export interface RenderStats {
   fps: number;
   drawCalls: number;
@@ -24,23 +27,25 @@ const CONFIDENCES: Confidence[] = ['verified', 'estimated', 'fictional'];
 const ROAD_Y = 0.03;
 
 /** Merged geometry per confidence class: a handful of draw calls however many features there are. */
-function useWorldMeshes(world: WorldData | null) {
+function useWorldMeshes(world: WorldData | null, colourBy: ColourBy) {
   const meshes = useMemo(() => {
     const roads = new Map<Confidence, THREE.BufferGeometry>();
     const buildings = new Map<Confidence, THREE.BufferGeometry>();
     const edges = new Map<Confidence, THREE.BufferGeometry>();
     if (!world) return { roads, buildings, edges };
     for (const c of CONFIDENCES) {
-      const r = mergeOrEmpty(world.roads.filter((x) => x.confidence === c).map((x) => roadGeometry(x, ROAD_Y)));
+      const roadConf = (x: WorldData['roads'][number]) => (colourBy === 'dimensions' ? x.widthConfidence : x.confidence);
+      const bldConf = (x: WorldData['buildings'][number]) => (colourBy === 'dimensions' ? x.heightConfidence : x.confidence);
+      const r = mergeOrEmpty(world.roads.filter((x) => roadConf(x) === c).map((x) => roadGeometry(x, ROAD_Y)));
       if (r) roads.set(c, r);
-      const b = mergeOrEmpty(world.buildings.filter((x) => x.confidence === c).map(buildingGeometry));
+      const b = mergeOrEmpty(world.buildings.filter((x) => bldConf(x) === c).map(buildingGeometry));
       if (b) {
         buildings.set(c, b);
         edges.set(c, new THREE.EdgesGeometry(b, 25));
       }
     }
     return { roads, buildings, edges };
-  }, [world]);
+  }, [world, colourBy]);
   useEffect(
     () => () => {
       for (const group of [meshes.roads, meshes.buildings, meshes.edges]) group.forEach((g) => g.dispose());
@@ -56,10 +61,10 @@ export interface LabelSpec {
   id: string;
   text: string;
   position: [number, number, number];
-  kind: 'road' | 'landmark';
+  kind: 'road' | 'landmark' | 'junction';
 }
 
-export function buildLabels(world: WorldData | null): LabelSpec[] {
+export function buildLabels(world: WorldData | null, includeJunctions = true): LabelSpec[] {
   if (!world) return [];
   const labels: LabelSpec[] = [];
   for (const r of world.roads) {
@@ -72,6 +77,9 @@ export function buildLabels(world: WorldData | null): LabelSpec[] {
     }
     const a = r.points[best], b = r.points[best + 1];
     labels.push({ id: `road-${r.id}`, text: r.name, position: toScene((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 3), kind: 'road' });
+  }
+  if (includeJunctions) {
+    for (const j of world.junctions ?? []) labels.push({ id: `jn-${j.id}`, text: j.roads.join(' + '), position: toScene(j.x, j.y, 5), kind: 'junction' });
   }
   for (const l of world.landmarks) labels.push({ id: `lm-${l.id}`, text: l.name, position: toScene(l.x, l.y, 10), kind: 'landmark' });
   return labels;
@@ -96,11 +104,36 @@ export const LabelProjector: React.FC<{ labels: LabelSpec[]; container: React.Re
   return null;
 };
 
-const WorldMeshes: React.FC<{ world: WorldData | null; vis: Visibility }> = ({ world, vis }) => {
-  const meshes = useWorldMeshes(world);
+const WindowOutline: React.FC<{ half: number }> = ({ half }) => {
+  const geo = useMemo(() => {
+    const c: [number, number][] = [[-half, -half], [half, -half], [half, half], [-half, half]];
+    const pts: number[] = [];
+    for (let i = 0; i < 4; i++) pts.push(...toScene(...c[i], 0.08), ...toScene(...c[(i + 1) % 4], 0.08));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, [half]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <lineSegments geometry={geo}>
+      <lineBasicMaterial color="#ffcc33" />
+    </lineSegments>
+  );
+};
+
+const WorldMeshes: React.FC<{ world: WorldData | null; vis: Visibility; colourBy: ColourBy }> = ({ world, vis, colourBy }) => {
+  const meshes = useWorldMeshes(world, colourBy);
   if (!world) return null;
   return (
     <group name="greybox-world">
+      {world.window && <WindowOutline half={world.window.halfSizeMetres} />}
+      {vis.junctions &&
+        (world.junctions ?? []).map((j) => (
+          <mesh key={j.id} position={toScene(j.x, j.y, 1.6)}>
+            <cylinderGeometry args={[1.4, 1.4, 3.2, 16]} />
+            <meshBasicMaterial color="#ffe14d" />
+          </mesh>
+        ))}
       {vis.roads &&
         [...meshes.roads].map(([c, g]) => (
           <mesh key={`road-${c}`} geometry={g} name={`roads-${c}`}>
@@ -290,11 +323,12 @@ export const GreyboxScene: React.FC<{
   mode: ViewMode;
   vis: Visibility;
   frameSignal: number;
+  colourBy: ColourBy;
   labels: LabelSpec[];
   labelContainer: React.RefObject<HTMLDivElement | null>;
   onCursor: (c: { x: number; y: number } | null) => void;
   onStats: (s: RenderStats) => void;
-}> = ({ world, mode, vis, frameSignal, labels, labelContainer, onCursor, onStats }) => {
+}> = ({ world, mode, vis, frameSignal, colourBy, labels, labelContainer, onCursor, onStats }) => {
   const three = useThree();
   useEffect(() => {
     (window as unknown as { __greybox: unknown }).__greybox = three;
@@ -305,7 +339,7 @@ export const GreyboxScene: React.FC<{
       <hemisphereLight args={['#cfe0ff', '#202830', 0.9]} />
       <directionalLight position={[120, 220, 80]} intensity={1.1} />
       <Reference vis={vis} onCursor={onCursor} />
-      <WorldMeshes world={world} vis={vis} />
+      <WorldMeshes world={world} vis={vis} colourBy={colourBy} />
       <CameraRig world={world} mode={mode} frameSignal={frameSignal} />
       <LabelProjector labels={labels} container={labelContainer} enabled={vis.labels} />
       <StatsProbe onStats={onStats} />
