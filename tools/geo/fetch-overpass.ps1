@@ -1,4 +1,7 @@
 <#
+  SUPERSEDED by tools/geo/fetch-overpass.mjs (Node). Windows PowerShell 5.1 could not negotiate TLS with
+  overpass-api.de ("Could not create SSL/TLS secure channel"). Kept only for reference; use the Node script.
+
 .SYNOPSIS
   Downloads OpenStreetMap data for the Wuse II grey-box through the public Overpass API.
 

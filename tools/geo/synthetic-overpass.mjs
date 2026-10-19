@@ -16,7 +16,7 @@ const nodeAt = (x, y) => {
   if (!nodeIds.has(k)) nodeIds.set(k, nextNode++);
   return nodeIds.get(k);
 };
-const way = (id, tags, pts) => ({ type: 'way', id, tags, nodes: pts.map(([x, y]) => nodeAt(x, y)), geometry: pts.map(([x, y]) => ll(x, y)) });
+export const way = (id, tags, pts) => ({ type: 'way', id, tags, nodes: pts.map(([x, y]) => nodeAt(x, y)), geometry: pts.map(([x, y]) => ll(x, y)) });
 
 export const SYNTHETIC_OVERPASS = {
   elements: [

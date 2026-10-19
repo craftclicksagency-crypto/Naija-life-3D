@@ -18,9 +18,10 @@
     "test:mobile:chromium": "playwright test --project=chromium-*",
     "test:mobile:webkit": "playwright test --project=webkit-*",
     "test:mobile:report": "playwright show-report test-results/mobile-report",
-    "geo:test": "node --test tools/geo/projection.test.mjs tools/geo/build-world.test.mjs",
+    "geo:test": "node --test tools/geo/projection.test.mjs tools/geo/osm-tags.test.mjs tools/geo/junctions.test.mjs tools/geo/build-world.test.mjs tools/geo/fetch-overpass.test.mjs tools/geo/discover.test.mjs",
     "geo:discover": "node tools/geo/discover.mjs",
-    "geo:build": "node tools/geo/build-world.mjs"
+    "geo:build": "node tools/geo/build-world.mjs",
+    "geo:fetch": "node tools/geo/fetch-overpass.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
