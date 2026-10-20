@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import data from './geo/wuse2-benchmark.json';
 import imageryUrl from './geo/s2-benchmark.png';
+import { GeoRoads, ROAD_ESTIMATES } from './GeoRoads';
 
 /**
  * Dev tool (?geoGreybox): the geographic grey-box of the approved benchmark, Aminu Kano
@@ -79,25 +81,44 @@ const Terrain: React.FC<{ imagery: boolean }> = ({ imagery }) => {
     t.magFilter = THREE.NearestFilter; // show the real 10 m pixels, not a smoothed guess
     return t;
   }, []);
+  // The ground is meshed from the SAME bilinear surface (groundY) the roads are draped on, at a
+  // 5 m step: the 30 m triangles differed from it by tens of centimetres on slopes and hid the
+  // road surfaces. Imagery UVs are interpolated from the exact per-30 m-vertex UVs.
   const geo = useMemo(() => {
+    const STEP = 5;
+    const span = (T.size - 1) * T.step;
+    const n = Math.round(span / STEP) + 1;
     const g = new THREE.BufferGeometry();
-    const pos: number[] = [];
-    const idx: number[] = [];
-    for (let j = 0; j < T.size; j++) for (let i = 0; i < T.size; i++) pos.push(T.origin[0] + i * T.step, T.heights[j * T.size + i] - 0.3, T.origin[1] + j * T.step);
-    for (let j = 0; j < T.size - 1; j++)
-      for (let i = 0; i < T.size - 1; i++) {
-        const a = j * T.size + i, b = a + 1, c = a + T.size, d = c + 1;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    const uvAt = (fx: number, fz: number, k: 0 | 1) => {
+      const i = Math.min(T.size - 2, Math.floor(fx)), j = Math.min(T.size - 2, Math.floor(fz));
+      const tx = fx - i, tz = fz - j;
+      const u = (a: number, b: number) => T.imageryUV[(b * T.size + a) * 2 + k];
+      return (u(i, j) * (1 - tx) + u(i + 1, j) * tx) * (1 - tz) + (u(i, j + 1) * (1 - tx) + u(i + 1, j + 1) * tx) * tz;
+    };
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const x = T.origin[0] + i * STEP, z = T.origin[1] + j * STEP;
+        pos.push(x, groundY(x, z) - 0.1, z);
+        const fx = (i * STEP) / T.step, fz = (j * STEP) / T.step;
+        uv.push(uvAt(fx, fz, 0), uvAt(fx, fz, 1));
+      }
+    for (let j = 0; j < n - 1; j++)
+      for (let i = 0; i < n - 1; i++) {
+        const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
         idx.push(a, c, b, b, c, d);
       }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(T.imageryUV, 2));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
     return g;
   }, []);
+  // Pushed back in depth so road surfaces always win where the two nearly coincide.
+  const offset = { polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 };
   return (
     <mesh geometry={geo} receiveShadow>
-      {imagery ? <meshBasicMaterial map={tex} /> : <meshStandardMaterial color="#b9b7ae" roughness={1} />}
+      {imagery ? <meshBasicMaterial map={tex} {...offset} /> : <meshStandardMaterial color="#9c8f6d" roughness={1} {...offset} />}
     </mesh>
   );
 };
@@ -131,7 +152,8 @@ const ARROW = (() => {
 
 const ROAD_COLOUR = (r: Road) => (r.name === 'Aminu Kano Crescent' ? '#e8590c' : r.name ? '#2b6cb0' : r.highway === 'service' ? '#8a8f98' : '#5c6470');
 
-const Roads: React.FC = () => {
+/** OSM centrelines (and one-way arrows): the source geometry, shown on top for checking the surfaces. */
+const Roads: React.FC<{ show: boolean }> = ({ show }) => {
   const parts = useMemo(() => {
     const out: { geo: THREE.BufferGeometry; colour: string; arrows: { p: THREE.Vector3; yaw: number }[] }[] = [];
     for (const r of D.roads) {
@@ -144,30 +166,36 @@ const Roads: React.FC = () => {
           const seg = Math.hypot(bx - ax, bz - az);
           for (let s = (25 - acc) % 25; s < seg; s += 25) {
             const t = s / seg, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-            arrows.push({ p: new THREE.Vector3(x, groundY(x, z) + 0.3, z), yaw: Math.atan2(bx - ax, bz - az) });
+            arrows.push({ p: new THREE.Vector3(x, groundY(x, z) + 0.36, z), yaw: Math.atan2(bx - ax, bz - az) });
           }
           acc = (acc + seg) % 25;
         }
       }
-      out.push({ geo: ribbon(r.points, width, 0.25), colour: ROAD_COLOUR(r), arrows });
+      out.push({ geo: ribbon(r.points, width, 0.32), colour: ROAD_COLOUR(r), arrows });
     }
     return out;
   }, []);
+  // One-way direction: flat arrows painted on the road, all in ONE instanced draw call (they were
+  // one mesh each: ~360 extra draw calls, measured).
+  const arrows = useMemo(() => {
+    const all = parts.flatMap((p) => p.arrows);
+    const mesh = new THREE.InstancedMesh(ARROW, new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide }), Math.max(1, all.length));
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    all.forEach((a, i) => mesh.setMatrixAt(i, m.compose(a.p, q.setFromAxisAngle(up, a.yaw), one)));
+    mesh.count = all.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    return mesh;
+  }, [parts]);
+  if (!show) return null;
   return (
     <>
       {parts.map((p, i) => (
-        <group key={i}>
-          <mesh geometry={p.geo}>
-            <meshBasicMaterial color={p.colour} side={THREE.DoubleSide} />
-          </mesh>
-          {/* One-way direction: flat arrows painted on the road (they no longer block street views). */}
-          {p.arrows.map((a, k) => (
-            <mesh key={k} position={a.p} rotation={[0, a.yaw, 0]} geometry={ARROW}>
-              <meshBasicMaterial color="#111827" side={THREE.DoubleSide} />
-            </mesh>
-          ))}
-        </group>
+        <mesh key={i} geometry={p.geo}>
+          <meshBasicMaterial color={p.colour} side={THREE.DoubleSide} />
+        </mesh>
       ))}
+      <primitive object={arrows} />
     </>
   );
 };
@@ -186,22 +214,38 @@ const Buildings: React.FC<{ show: boolean }> = ({ show }) => {
         // Edge colour shows the footprint's status: dark = confirmed by independent evidence,
         // orange = OSM only (approximate).
         const edge = unknown ? '#7f1d1d' : b.footprintStatus === 'verified' ? '#4b5563' : '#c2410c';
-        return { geo, y: groundY(cx, cz), colour, unknown, edge, edges: new THREE.EdgesGeometry(geo) };
+        // Lift to the ground in the geometry itself so buildings can be merged.
+        const y = groundY(cx, cz);
+        geo.translate(0, y, 0);
+        const edges = new THREE.EdgesGeometry(geo);
+        geo.deleteAttribute('uv');
+        return { geo, colour, unknown, edge, edges };
       }),
     []
   );
+  // One merged mesh per fill colour and one merged outline per edge colour: ~6 draw calls
+  // instead of ~390 (one mesh + one outline per building), measured as the top view's main cost.
+  // Footprint coordinates and heights are unchanged; only the draw batching differs.
+  const merged = useMemo(() => {
+    const group = <K extends 'colour' | 'edge'>(key: K, pick: 'geo' | 'edges') => {
+      const by = new Map<string, THREE.BufferGeometry[]>();
+      for (const it of items) by.set(it[key], [...(by.get(it[key]) ?? []), it[pick]]);
+      return [...by.entries()].map(([c, gs]) => ({ colour: c, geo: mergeGeometries(gs, false)!, unknown: items.find((i) => i[key] === c)!.unknown }));
+    };
+    return { fills: group('colour', 'geo'), outlines: group('edge', 'edges') };
+  }, [items]);
   if (!show) return null;
   return (
     <>
-      {items.map((b, i) => (
-        <group key={i} position={[0, b.y, 0]}>
-          <mesh geometry={b.geo} castShadow receiveShadow>
-            <meshStandardMaterial color={b.colour} transparent={b.unknown} opacity={b.unknown ? 0.55 : 1} roughness={0.9} />
-          </mesh>
-          <lineSegments geometry={b.edges}>
-            <lineBasicMaterial color={b.edge} />
-          </lineSegments>
-        </group>
+      {merged.fills.map((f) => (
+        <mesh key={f.colour} geometry={f.geo} castShadow receiveShadow>
+          <meshStandardMaterial color={f.colour} transparent={f.unknown} opacity={f.unknown ? 0.55 : 1} roughness={0.9} />
+        </mesh>
+      ))}
+      {merged.outlines.map((o) => (
+        <lineSegments key={o.colour} geometry={o.geo}>
+          <lineBasicMaterial color={o.colour} />
+        </lineSegments>
       ))}
     </>
   );
@@ -284,8 +328,8 @@ const Labels: React.FC = () => {
         <Label key={name} text={name} position={[x, groundY(x, z) + 6, z]} size={name === 'Aminu Kano Crescent' ? 0.04 : 0.028} colour={name === 'Aminu Kano Crescent' ? '#9a3412' : '#1e3a8a'} />
       ))}
       {junctions.map((j) => (
-        <mesh key={j.osmNode} position={[j.world[0], groundY(j.world[0], j.world[1]) + 0.6, j.world[1]]}>
-          <cylinderGeometry args={[1.6, 1.6, 1.2, 20]} />
+        <mesh key={j.osmNode} position={[j.world[0], groundY(j.world[0], j.world[1]) + 0.1, j.world[1]]}>
+          <cylinderGeometry args={[1.2, 1.2, 0.12, 24]} />
           <meshBasicMaterial color="#facc15" />
         </mesh>
       ))}
@@ -322,6 +366,28 @@ const Views: React.FC = () => {
         camera.position.set(p[0], groundY(p[0], p[1]) + EYE_HEIGHT, p[1]);
         target = new THREE.Vector3(ahead[0], groundY(ahead[0], ahead[1]) + EYE_HEIGHT, ahead[1]);
         (window as unknown as { __geoStreetPath: { s0: number; points: XZ[] } }).__geoStreetPath = { s0, points: akc.points };
+      } else if (view === 'junction' || view === 'overhead') {
+        // Junction (street level, 28 m before the Alexandria Crescent junction on the Aminu Kano
+        // Crescent centreline) or overhead (a 45 m "drone" view of the same junction).
+        const akc = D.roads.filter((r) => r.name === 'Aminu Kano Crescent').sort((a, b) => polyLength(b.points) - polyLength(a.points))[0];
+        const js = D.junctions.filter((j) => j.with === 'Alexandria Crescent');
+        const jx = js.reduce((a, j) => a + j.world[0], 0) / js.length, jz = js.reduce((a, j) => a + j.world[1], 0) / js.length;
+        const total = polyLength(akc.points);
+        let sJ = 0, dJ = Infinity;
+        for (let s = 0; s <= total; s += 1) {
+          const { p } = along(akc.points, s);
+          const d = Math.hypot(p[0] - jx, p[1] - jz);
+          if (d < dJ) { dJ = d; sJ = s; }
+        }
+        if (view === 'junction') {
+          const { p } = along(akc.points, Math.max(0, sJ - 28));
+          camera.position.set(p[0], groundY(p[0], p[1]) + EYE_HEIGHT, p[1]);
+          target = new THREE.Vector3(jx, groundY(jx, jz) + 1.2, jz);
+        } else {
+          const { p, d } = along(akc.points, Math.max(0, sJ - 55));
+          camera.position.set(p[0] - d[1] * 25, groundY(p[0], p[1]) + 45, p[1] + d[0] * 25);
+          target = new THREE.Vector3(jx, groundY(jx, jz), jz);
+        }
       } else {
         if (view === 'top') camera.position.set(cx, gy + 720, cz + 0.01);
         else camera.position.set(cx - 260, gy + 230, cz + 300);
@@ -353,17 +419,63 @@ const Views: React.FC = () => {
   return null;
 };
 
+/** Test hook window.__geoPerf(ms): frame rate, frame-time percentiles and renderer counters. */
+const PerfProbe: React.FC = () => {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    (window as unknown as { __geoPerf: (ms?: number) => Promise<unknown> }).__geoPerf = (ms = 4000) =>
+      new Promise((resolve) => {
+        const frames: number[] = [];
+        let last = 0;
+        const t0 = performance.now();
+        const step = (t: number) => {
+          if (last) frames.push(t - last);
+          last = t;
+          if (performance.now() - t0 < ms) requestAnimationFrame(step);
+          else {
+            const s = [...frames].sort((a, b) => a - b);
+            const q = (p: number) => Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 10) / 10;
+            const total = frames.reduce((a, b) => a + b, 0);
+            const ctx = gl.getContext();
+            const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
+            resolve({
+              fps: Math.round((frames.length / (total / 1000)) * 10) / 10,
+              p50Ms: q(0.5),
+              p95Ms: q(0.95),
+              maxMs: q(1),
+              drawCalls: gl.info.render.calls,
+              triangles: gl.info.render.triangles,
+              geometries: gl.info.memory.geometries,
+              textures: gl.info.memory.textures,
+              pixelRatio: gl.getPixelRatio(),
+              canvas: `${gl.domElement.width}x${gl.domElement.height}`,
+              gpu: dbg ? ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown',
+            });
+          }
+        };
+        requestAnimationFrame(step);
+      });
+  }, [gl]);
+  return null;
+};
+
 export const GeoGreyboxScreen: React.FC = () => {
   const [imagery, setImagery] = useState(false);
   const [showBuildings, setShowBuildings] = useState(true);
   const [evidence, setEvidence] = useState(false);
+  // GEO-3A road surfaces (estimated widths) are on by default; the OSM centrelines can be shown
+  // on top to check the surfaces against the source geometry.
+  const [roadSurfaces, setRoadSurfaces] = useState(true);
+  const [centrelines, setCentrelines] = useState(false);
   // Legend starts collapsed on narrow screens so the map stays visible.
   const [legendOpen, setLegendOpen] = useState(() => window.innerWidth >= 700);
   // Full data credits open by default on wide screens; on phones the OSM notice stays visible.
   const [creditsOpen, setCreditsOpen] = useState(() => window.innerWidth >= 700);
   useEffect(() => {
-    const w = window as unknown as { __geoSet: (o: { imagery?: boolean; buildings?: boolean; evidence?: boolean; legend?: boolean }) => void; __geoReady: boolean };
+    const w = window as unknown as { __geoSet: (o: { imagery?: boolean; buildings?: boolean; evidence?: boolean; legend?: boolean; roads?: boolean; centrelines?: boolean }) => void; __geoReady: boolean };
     w.__geoSet = (o) => {
+      if (o.roads !== undefined) setRoadSurfaces(o.roads);
+      if (o.centrelines !== undefined) setCentrelines(o.centrelines);
       if (o.imagery !== undefined) setImagery(o.imagery);
       if (o.buildings !== undefined) setShowBuildings(o.buildings);
       if (o.evidence !== undefined) setEvidence(o.evidence);
@@ -381,6 +493,7 @@ export const GeoGreyboxScreen: React.FC = () => {
       verifiedFootprints: b.filter((x) => x.footprintStatus === 'verified').length,
     };
   }, []);
+  const akcWidth = ROAD_ESTIMATES.find((r) => r.name === 'Aminu Kano Crescent')?.widthM ?? '?';
   const panel: React.CSSProperties = { position: 'absolute', zIndex: 2, background: 'rgba(255,255,255,0.93)', color: '#111827', font: '12px/1.45 system-ui, sans-serif', padding: '10px 12px', borderRadius: 8, maxWidth: 'min(360px, calc(100vw - 32px))', boxShadow: '0 2px 10px rgba(0,0,0,0.2)' };
   const sw = (c: string, extra: React.CSSProperties = {}) => <span style={{ display: 'inline-block', width: 12, height: 12, background: c, borderRadius: 2, marginRight: 6, verticalAlign: -2, ...extra }} />;
   return (
@@ -394,8 +507,15 @@ export const GeoGreyboxScreen: React.FC = () => {
           <>
             <div>{D.benchmark.name}</div>
             <div style={{ color: '#4b5563' }}>Grid {D.grid.name} · 1 unit = 1 m · north = −z · separate from the playable street</div>
+            {roadSurfaces && (
+              <>
+                <div style={{ marginTop: 6 }}>{sw('#4a4a48')}Road surfaces from the OSM centrelines: widths ESTIMATED from road class and lanes (Aminu Kano Crescent {akcWidth} m per carriageway). Not surveyed.</div>
+                <div>{sw('#e9e7e0')}Lane markings: estimated pattern (edge lines and lane dividers on the dual carriageway; centre dashes on residential streets), kept out of junctions</div>
+                <div>{sw('#d8d2c4')}Kerb, gutter, drain and sidewalk: profile measured on the Wuse 2 reference photograph, applied here as an ESTIMATE · {sw('#c9b28f')}paving slabs</div>
+              </>
+            )}
             <div style={{ marginTop: 6 }}>{sw('#e8590c')}Aminu Kano Crescent (name verified; centreline from OSM, approximate)</div>
-            <div>{sw('#2b6cb0')}Other named roads (OSM) · {sw('#5c6470')}unnamed · ▲ one-way direction</div>
+            <div>{sw('#2b6cb0')}Other named roads (OSM centrelines{centrelines ? '' : ', hidden'}) · {sw('#5c6470')}unnamed · ▲ one-way direction</div>
             <div>{sw('#facc15')}Junctions with Alexandria Cres. and Monrovia St.</div>
             <div style={{ marginTop: 6 }}>{sw('#d9d6cc')}Height ESTIMATED: Open Buildings 2023 model ({counts.model})</div>
             <div>{sw('#7fb3e6')}Height from OSM storeys × 3.2 m, approximate ({counts.levels})</div>
@@ -403,7 +523,7 @@ export const GeoGreyboxScreen: React.FC = () => {
             <div>{sw('transparent', { border: '2px solid #4b5563' })}Footprint confirmed by independent evidence ({counts.verifiedFootprints}) · {sw('transparent', { border: '2px solid #c2410c' })}OSM only ({counts.total - counts.verifiedFootprints})</div>
             {evidence && <div>{sw('transparent', { border: '2px solid #0891b2' })}Microsoft ML footprints 2026 (evidence only, high-resolution imagery)</div>}
             <div style={{ color: '#4b5563', marginTop: 4 }}>
-              Alignment: OSM and Microsoft footprints agree within ~1 m; the Sentinel-2-derived height raster sits ~3.5–4 m west of both and is shift-corrected when sampling heights. OSM geometry is not moved. Road widths unknown (not drawn). Terrain: 30 m surface model, approximate. {imagery && 'Satellite overlay is 10 m Sentinel-2: context only, not metre-level evidence.'}
+              Alignment: OSM and Microsoft footprints agree within ~1 m; the Sentinel-2-derived height raster sits ~3.5–4 m west of both and is shift-corrected when sampling heights. OSM geometry is not moved. Estimated road surfaces yield to building footprints where they would overlap. Terrain: 30 m surface model, approximate. {imagery && 'Satellite overlay is 10 m Sentinel-2: context only, not metre-level evidence.'}
             </div>
           </>
         )}
@@ -411,7 +531,9 @@ export const GeoGreyboxScreen: React.FC = () => {
           <button type="button" onClick={() => setImagery((v) => !v)} style={{ minHeight: 32 }}>{imagery ? 'Hide' : 'Show'} satellite</button>
           <button type="button" onClick={() => setEvidence((v) => !v)} style={{ minHeight: 32 }}>{evidence ? 'Hide' : 'Show'} evidence</button>
           <button type="button" onClick={() => setShowBuildings((v) => !v)} style={{ minHeight: 32 }}>{showBuildings ? 'Hide' : 'Show'} buildings</button>
-          {(['top', 'oblique', 'street'] as const).map((v) => (
+          <button type="button" onClick={() => setRoadSurfaces((v) => !v)} style={{ minHeight: 32 }}>{roadSurfaces ? 'Hide' : 'Show'} road surfaces</button>
+          <button type="button" onClick={() => setCentrelines((v) => !v)} style={{ minHeight: 32 }}>{centrelines ? 'Hide' : 'Show'} centrelines</button>
+          {(['street', 'junction', 'overhead', 'top', 'oblique'] as const).map((v) => (
             <button key={v} type="button" onClick={() => (window as unknown as { __geoView: (x: string) => void }).__geoView(v)} style={{ minHeight: 32 }}>{v}</button>
           ))}
         </div>
@@ -434,12 +556,14 @@ export const GeoGreyboxScreen: React.FC = () => {
         <hemisphereLight args={['#ffffff', '#8a8170', 0.9]} />
         <directionalLight position={[CENTRE[0] - 300, 500, CENTRE[1] - 200]} intensity={2.2} />
         <Terrain imagery={imagery} />
-        <Roads />
+        <GeoRoads groundY={groundY} show={roadSurfaces} />
+        <Roads show={centrelines || !roadSurfaces} />
         <Buildings show={showBuildings} />
         <Evidence show={evidence} />
         <Labels />
         <OrbitControls makeDefault target={[CENTRE[0], 0, CENTRE[1]]} maxPolarAngle={Math.PI / 2 - 0.02} />
         <Views />
+        <PerfProbe />
       </Canvas>
     </div>
   );

@@ -20,13 +20,14 @@
     "test:mobile:report": "playwright show-report test-results/mobile-report",
     "test:geo": "node --test \"tests/geo/*.test.ts\"",
     "geo:fetch": "node tools/geo/fetch-osm.mjs && node tools/geo/fetch-dem.mjs && node tools/geo/fetch-heights.mjs && node tools/geo/fetch-imagery.mjs && node tools/geo/fetch-ms-footprints.mjs",
-    "geo:build": "node tools/geo/align.mjs && node tools/geo/estimate-heights.mjs && node tools/geo/build-benchmark.mjs"
+    "geo:build": "node tools/geo/align.mjs && node tools/geo/estimate-heights.mjs && node tools/geo/build-benchmark.mjs && node tools/geo/build-roads.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "@playwright/test": "^1.49.1",
+    "clipper-lib": "^6.4.2",
     "geotiff": "^2.1.3",
     "proj4": "^2.15.0",
     "sharp": "^0.35.5",
