@@ -11,6 +11,7 @@ import { groundAt } from '../world/streetlife/physics';
 import { playerPlacement } from '../engine/playerPlacement';
 import { RESTAURANT_COUNTER, economy } from '../gameplay/demoEconomy';
 import { vehicleOccupancy, accessPointsWorld } from '../gameplay/vehicleOccupancy';
+import { localPlayerMotion } from '../engine/playerMotion';
 
 type R3FState = { camera: THREE.Camera; gl: THREE.WebGLRenderer };
 const w = window as unknown as {
@@ -19,14 +20,15 @@ const w = window as unknown as {
   __naijaTest?: unknown;
 };
 
-// Counts vehicle entries/exits (observation only) so tests can prove a burst of taps
-// produced exactly one transition.
-const vehicleTransitions = { enters: 0, exits: 0 };
+// Counts vehicle entries/exits and when they happened (performance.now(), the same clock as
+// DOM event timestamps), so tests can check the transition lock against real tap timing.
+const vehicleTransitions = { enters: 0, exits: 0, times: [] as number[] };
 let lastOccupied: string | null = vehicleOccupancy.get().occupied?.instanceId ?? null;
 vehicleOccupancy.subscribe(() => {
   const now = vehicleOccupancy.get().occupied?.instanceId ?? null;
   if (now && !lastOccupied) vehicleTransitions.enters++;
   if (!now && lastOccupied) vehicleTransitions.exits++;
+  if (!!now !== !!lastOccupied) vehicleTransitions.times.push(performance.now());
   lastOccupied = now;
 });
 
@@ -39,6 +41,8 @@ const hooks = {
     const st = worldToStreet(p.x, p.z);
     return { s: st.s, u: st.u, x: p.x, z: p.z, inVehicle: vehicleOccupancy.get().occupied?.instanceId ?? null };
   },
+  /** The player's current horizontal speed (m/s) and animation state, from the live motion. */
+  motion: () => ({ speed: Math.hypot(localPlayerMotion.velocity.x, localPlayerMotion.velocity.z), animation: localPlayerMotion.animation }),
   /** Camera forward/right on the ground plane (world), to steer the joystick toward a target. */
   cameraBasis: () => {
     const cam = w.__r3fGame!.camera;

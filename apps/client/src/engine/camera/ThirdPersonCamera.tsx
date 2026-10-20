@@ -13,6 +13,7 @@ export interface VehicleCameraView {
 }
 
 interface ThirdPersonCameraProps {
+  /** Followed point, read every frame (pass a vector that is updated in place, e.g. the player's motion position). */
   targetPosition: THREE.Vector3;
   resetSignal?: number;
   vehicleView?: VehicleCameraView | null;
@@ -21,7 +22,7 @@ interface ThirdPersonCameraProps {
 const WALK_DISTANCE = { def: 4.8, min: 2.2, max: 8.0 };
 const VEHICLE_DISTANCE = { min: 4.5, max: 10 };
 
-export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal, vehicleView = null }) => {
+const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal, vehicleView = null }) => {
   const { camera } = useThree();
 
   // Spherical camera coordinates
@@ -35,6 +36,7 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
   const smoothedLookTarget = useRef(new THREE.Vector3(0, 1.3, 0));
   const desiredCamPos = useRef(new THREE.Vector3());
   const rayDir = useRef(new THREE.Vector3());
+  const targetOffset = useRef(new THREE.Vector3()).current;
   // Switching between walking and vehicle views: remember the walking distance.
   const lastVehicle = useRef<VehicleCameraView | null>(null);
   const walkDistance = useRef(WALK_DISTANCE.def);
@@ -78,9 +80,8 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
     spherical.distance = THREE.MathUtils.clamp(spherical.distance + zoomDelta, zoomLimits.min, zoomLimits.max);
 
     // 2. Smoothly follow the player (chest height ~1.3 m) or the occupied vehicle
-    const targetOffset = vehicleView
-      ? new THREE.Vector3(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z)
-      : new THREE.Vector3(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
+    if (vehicleView) targetOffset.set(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z);
+    else targetOffset.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
 
     // Frame-rate-independent exponential damping
     const followFactor = 1.0 - Math.exp(-12 * delta);
@@ -133,3 +134,6 @@ export const ThirdPersonCamera: React.FC<ThirdPersonCameraProps> = ({ targetPosi
 
   return null;
 };
+
+/** Memoised: re-renders only when its props change (the target is read every frame). */
+export const ThirdPersonCamera = React.memo(ThirdPersonCameraImpl);

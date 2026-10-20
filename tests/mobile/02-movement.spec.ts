@@ -45,22 +45,24 @@ test.describe('touch movement', () => {
     // Walking speed is ~1.5 m/s, so 0.8 s of held input would be ~1.2 m; allow a small settle.
     expect(Math.hypot(b.x - a.x, b.z - a.z), 'no drift after release').toBeLessThan(0.15);
 
-    // Walk vs sprint speed, measured over the same time with full joystick deflection.
-    // Walk goes backward and sprint comes back forward over the same clear ground.
+    // Walk vs sprint speed with full joystick deflection, read from the character's live speed
+    // (observation only). Distance walked near spawn was unreliable: planters and trees block
+    // the character, which says nothing about the controls. Configured speeds: 1.55 and 2.6 m/s.
     const speed = async (dir: 1 | -1) => {
       await touch.start(3, joy.x, joy.y);
       await touch.move(3, joy.x, joy.y + dir * 46);
-      await page.waitForTimeout(1500); // turn to face the new direction and accelerate
-      const s0 = await player(page);
+      await page.waitForTimeout(800); // accelerate
+      const samples: number[] = [];
       const t0 = Date.now();
       while (Date.now() - t0 < 1500) {
-        await page.waitForTimeout(100);
         await touch.move(3, joy.x, joy.y + dir * 46);
+        samples.push((await hooks<{ speed: number }>(page, 'motion')).speed);
+        await page.waitForTimeout(100);
       }
-      const s1 = await player(page);
       await touch.end(3);
-      await page.waitForTimeout(500);
-      return Math.hypot(s1.x - s0.x, s1.z - s0.z) / ((Date.now() - t0) / 1000);
+      await page.waitForTimeout(600);
+      samples.sort((a, b) => a - b);
+      return samples[Math.floor(samples.length / 2)];
     };
     const walk = await speed(1);
     const sprintBtn = page.getByTestId('sprint-toggle');
@@ -69,8 +71,11 @@ test.describe('touch movement', () => {
     const sprint = await speed(-1);
     await sprintBtn.tap();
     await expect(sprintBtn).toHaveAttribute('aria-pressed', 'false');
-    testInfo.annotations.push({ type: 'speeds', description: `walk ${walk.toFixed(2)} m/s, sprint ${sprint.toFixed(2)} m/s` });
-    expect(sprint, 'sprint faster than walk').toBeGreaterThan(walk * 1.3);
+    testInfo.annotations.push({ type: 'speeds', description: `walk ${walk.toFixed(2)} m/s, sprint ${sprint.toFixed(2)} m/s (median of live speed)` });
+    expect(walk, 'walk speed unchanged (1.55 m/s)').toBeGreaterThan(1.55 * 0.9);
+    expect(walk).toBeLessThan(1.55 * 1.1);
+    expect(sprint, 'sprint speed unchanged (2.6 m/s)').toBeGreaterThan(2.6 * 0.9);
+    expect(sprint).toBeLessThan(2.6 * 1.1);
   });
 
   test('opening a menu clears held joystick input', async ({ page, browserName }) => {

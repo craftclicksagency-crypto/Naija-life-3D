@@ -1,7 +1,7 @@
 import React, { useRef, useState, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { PlayerTransform, ActionIdentifier, SeatAnchor } from '@naija-life/shared';
+import { ActionIdentifier, AnimationState, SeatAnchor } from '@naija-life/shared';
 import { inputManager } from '../engine/input/InputManager';
 import { physicsWorld } from '../engine/physics/collision';
 import { playerEvents } from '../engine/playerEvents';
@@ -11,11 +11,13 @@ import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
 import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
 import { useVehicleOccupancy, vehicleOccupancy } from '../gameplay/vehicleOccupancy';
 import { playerPlacement } from '../engine/playerPlacement';
+import { CharacterMotion, localPlayerMotion } from '../engine/playerMotion';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
 interface LocalPlayerProps {
-  onTransformChange?: (transform: PlayerTransform) => void;
+  /** Motion written every frame (camera, lighting, LOD and HUD read it). Defaults to the local player's. */
+  motion?: CharacterMotion;
   resetSignal?: number;
   isPaused?: boolean;
   displayName?: string;
@@ -27,8 +29,8 @@ interface LocalPlayerProps {
   spawn?: { x: number; y: number; z: number };
 }
 
-export const LocalPlayer: React.FC<LocalPlayerProps> = ({
-  onTransformChange,
+const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
+  motion = localPlayerMotion,
   resetSignal,
   isPaused = false,
   displayName = 'Local Player',
@@ -40,10 +42,24 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
 }) => {
   const { camera } = useThree();
 
-  // Internal kinematic state
-  const posRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
-  const velRef = useRef(new THREE.Vector3(0, 0, 0));
+  // Kinematic state lives in the shared motion object (mutated in place every frame).
+  useState(() => {
+    motion.position.set(spawn.x, spawn.y, spawn.z);
+    motion.velocity.set(0, 0, 0);
+    motion.rotationY = Math.PI;
+    motion.isGrounded = true;
+    motion.animation = 'idle';
+    motion.playbackRate = 1;
+    motion.isSeated = false;
+    return true;
+  });
+  const posRef = useRef(motion.position);
+  const velRef = useRef(motion.velocity);
   const rotationYRef = useRef(Math.PI);
+  // Scratch vectors reused every frame (no per-frame allocation).
+  const camForward = useRef(new THREE.Vector3()).current;
+  const camRight = useRef(new THREE.Vector3()).current;
+  const wishDir = useRef(new THREE.Vector3()).current;
   const isGroundedRef = useRef(true);
   // Recovery state
   if (import.meta.env.DEV) (window as unknown as { __playerPos: THREE.Vector3 }).__playerPos = posRef.current;
@@ -74,14 +90,22 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     }));
   }, [supportedActions.sit]);
 
-  // React state for triggering CharacterView render
-  const [renderTransform, setRenderTransform] = useState<PlayerTransform>({
-    position: { x: spawn.x, y: spawn.y, z: spawn.z },
-    rotationY: Math.PI,
-    velocity: { x: 0, y: 0, z: 0 },
-    isGrounded: true,
-    animation: 'idle',
-  });
+  // React state only for discrete changes (the procedural fallback avatar reads the animation
+  // state from props). Position, rotation and velocity reach the renderer through `motion`.
+  const [animView, setAnimView] = useState<{ animation: AnimationState; isSeated: boolean }>({ animation: 'idle', isSeated: false });
+  const animViewRef = useRef(animView);
+  const publish = (animation: AnimationState, isSeated: boolean) => {
+    motion.rotationY = rotationYRef.current;
+    motion.isGrounded = isGroundedRef.current;
+    motion.animation = animation;
+    motion.isSeated = isSeated;
+    motion.playbackRate = playbackRateRef.current;
+    const v = animViewRef.current;
+    if (v.animation !== animation || v.isSeated !== isSeated) {
+      animViewRef.current = { animation, isSeated };
+      setAnimView(animViewRef.current);
+    }
+  };
 
   const lastResetSignalRef = useRef(resetSignal);
 
@@ -94,7 +118,7 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
 
   const inVehicle = !!useVehicleOccupancy();
 
-  useFrame((_, rawDelta) => {
+  const step = (_: unknown, rawDelta: number) => {
     // Clamp long frames (tab restored from background, hitches) so movement never takes a
     // multi-second step that could tunnel through collision.
     const delta = Math.min(rawDelta, 0.1);
@@ -135,16 +159,9 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       posRef.current.set(occupied.seatWorld.x, occupied.seatWorld.y, occupied.seatWorld.z);
       velRef.current.set(0, 0, 0);
       rotationYRef.current = occupied.heading;
-      const seated: PlayerTransform = {
-        position: { x: posRef.current.x, y: posRef.current.y, z: posRef.current.z },
-        rotationY: rotationYRef.current,
-        velocity: { x: 0, y: 0, z: 0 },
-        isGrounded: true,
-        animation: 'idle',
-        actionState: { currentAction: null, isSeated: false, actionProgress: 0, timestamp: performance.now() },
-      };
-      setRenderTransform(seated);
-      onTransformChange?.(seated);
+      isGroundedRef.current = true;
+      playbackRateRef.current = 1;
+      publish('idle', false);
       return;
     }
 
@@ -189,14 +206,13 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
     const isSeatedCurrently = stateMachineRef.current.getIsSeated();
 
     // Determine target horizontal direction relative to camera
-    const camForward = new THREE.Vector3();
     camera.getWorldDirection(camForward);
     camForward.y = 0;
     camForward.normalize();
 
-    const camRight = new THREE.Vector3(-camForward.z, 0, camForward.x);
+    camRight.set(-camForward.z, 0, camForward.x);
 
-    const wishDir = new THREE.Vector3();
+    wishDir.set(0, 0, 0);
     const hasMoveIntent = Math.abs(input.moveX) > 0.01 || Math.abs(input.moveZ) > 0.01;
 
     // Movement while seated triggers stand up before moving
@@ -327,45 +343,44 @@ export const LocalPlayer: React.FC<LocalPlayerProps> = ({
       currentVel.set(0, 0, 0);
     }
 
-    // 10. Sync with CharacterView
-    const newTransform: PlayerTransform = {
-      position: { x: pos.x, y: pos.y, z: pos.z },
-      rotationY: rotationYRef.current,
-      velocity: { x: currentVel.x, y: currentVel.y, z: currentVel.z },
-      isGrounded: isGroundedRef.current,
-      animation: smOutput.currentState,
-      actionState: {
-        currentAction: requestedAction,
-        isSeated: smOutput.isSeated,
-        seatId: smOutput.currentSeat?.id,
-        actionProgress: 0,
-        timestamp: performance.now(),
-      },
-    };
-
-    setRenderTransform(newTransform);
-    if (onTransformChange) {
-      onTransformChange(newTransform);
-    }
-  });
+    // 10. Publish to the shared motion (position and velocity are already the same objects).
+    publish(smOutput.currentState, smOutput.isSeated);
+  };
 
   return (
     // No sitting clip and no separate car doors: the character is hidden while in a vehicle.
     <group visible={!inVehicle}>
+    {/* First child, so the step runs before the character and camera read the motion. */}
+    <FrameDriver step={step} />
     <GltfCharacter
-      position={renderTransform.position}
-      rotationY={renderTransform.rotationY}
-      velocity={renderTransform.velocity}
-      animation={renderTransform.animation}
+      motion={motion}
+      position={ORIGIN}
+      rotationY={0}
+      velocity={ORIGIN}
+      animation={animView.animation}
       displayName={displayName}
       isLocalPlayer={true}
       gender={gender}
       shirtColor={shirtColor}
       skinTone={skinTone}
       assetId={assetId}
-      playbackRate={playbackRateRef.current}
-      isSeated={stateMachineRef.current.getIsSeated()}
+      isSeated={animView.isSeated}
     />
     </group>
   );
 };
+
+const ORIGIN = { x: 0, y: 0, z: 0 };
+
+/**
+ * Runs the player step in the frame loop. R3F calls frame callbacks in subscription order and
+ * React subscribes children before parents, so a first-child driver runs before the avatar's
+ * motion wrapper and before the camera (a later sibling): no one-frame lag between them.
+ */
+const FrameDriver: React.FC<{ step: (state: unknown, delta: number) => void }> = ({ step }) => {
+  useFrame(step);
+  return null;
+};
+
+/** Memoised: with stable props it never re-renders from its parent's HUD updates. */
+export const LocalPlayer = React.memo(LocalPlayerImpl);

@@ -16,13 +16,32 @@ import {
 } from './config/characterAssets';
 import { generateHumanProceduralClips } from './animation/proceduralHumanAnimations';
 import { deriveStandingPoseClip, prepareEmbeddedClips, PreparedClipReport } from './animation/clipPipeline';
+import type { CharacterMotion } from '../engine/playerMotion';
 
 export interface GltfCharacterProps extends CharacterViewProps {
   glbUrl?: string | null;
   assetId?: 'citizen_female' | 'citizen_male';
   /** Legacy playback hint from the state machine; used only for bindings without stride matching. */
   playbackRate?: number;
+  /**
+   * Per-frame motion read in place every frame (position, rotation, velocity, animation).
+   * When set, `position`/`rotationY`/`velocity` props are ignored for placement, and the
+   * character never needs a React re-render to move.
+   */
+  motion?: CharacterMotion;
 }
+
+/** Places its children from a motion object every frame (no React state involved). */
+const MotionGroup: React.FC<{ motion: CharacterMotion; children: ReactNode }> = ({ motion, children }) => {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    g.position.copy(motion.position);
+    g.rotation.y = motion.rotationY;
+  });
+  return <group ref={ref}>{children}</group>;
+};
 
 interface ErrorBoundaryProps {
   fallback: ReactNode;
@@ -97,17 +116,17 @@ export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
 
   const targetGlbUrl = glbUrl !== undefined ? glbUrl : assetConfig.glbUrl;
 
-  if (!targetGlbUrl) {
-    return <CharacterView {...props} />;
-  }
-
-  return (
+  const body = !targetGlbUrl ? (
+    <CharacterView {...props} />
+  ) : (
     <GltfErrorBoundary assetName={assetConfig.displayName} fallback={<CharacterView {...props} />}>
       <Suspense fallback={<LoadingSilhouette {...props} />}>
         <GltfRiggedAvatar {...props} glbUrl={targetGlbUrl} assetConfig={assetConfig} />
       </Suspense>
     </GltfErrorBoundary>
   );
+  // With a motion object the children render at the origin and the wrapper moves them.
+  return props.motion ? <MotionGroup motion={props.motion}>{body}</MotionGroup> : body;
 };
 
 // ---------------------------------------------------------------------------
@@ -302,11 +321,17 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     return () => animator.dispose();
   }, [animator, props.isLocalPlayer]);
 
-  // Latest per-frame inputs (props update every frame from LocalPlayer).
+  // Latest inputs: read from the motion object when there is one (updated in place every
+  // frame), otherwise from props.
   const inputRef = useRef({ animation, velocity, playbackRate });
   inputRef.current = { animation, velocity, playbackRate };
+  const motion = props.motion;
 
   useFrame((_, delta) => {
+    if (motion) {
+      animator.update(motion.animation, Math.hypot(motion.velocity.x, motion.velocity.z), Math.min(delta, 0.1), motion.playbackRate);
+      return;
+    }
     const { animation: state, velocity: v, playbackRate: rate } = inputRef.current;
     animator.update(state, Math.hypot(v.x, v.z), Math.min(delta, 0.1), rate);
   });

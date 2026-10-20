@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import type { GraphicsQuality } from '../../types';
 import { VEHICLE_TYPES, type VehicleTypeId } from './vehicleRegistry';
@@ -125,9 +125,42 @@ const NearCar: React.FC<{ scene: THREE.Object3D; p: Placed; shadows: boolean }> 
 
 const unloadTimers = new Map<VehicleTypeId, ReturnType<typeof setTimeout>>();
 
+/** Near models whose shaders and textures are already on the GPU. */
+const warmed = new Set<string>();
+
 const NearType: React.FC<{ type: VehicleTypeId; keys: string[]; shadows: boolean }> = ({ type, keys, shadows }) => {
   const url = VEHICLE_TYPES[type].nearUrl;
   const { scene } = useGLTF(url);
+  const { gl, camera, scene: world } = useThree();
+  // Warm-up before first display: compiling a car's shaders inside a frame froze the page for
+  // 2.1 s (measured, 8 programs). compileAsync uses parallel shader compilation where the
+  // browser supports it; until it resolves the car keeps showing its far model.
+  const [ready, setReady] = useState(() => warmed.has(url));
+  useEffect(() => {
+    if (warmed.has(url)) {
+      setReady(true);
+      return;
+    }
+    let cancelled = false;
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      // Same flags as the clones, so the compiled programs are the ones they will use.
+      m.castShadow = shadows;
+      m.receiveShadow = true;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material])
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) gl.initTexture(v);
+    });
+    gl.compileAsync(scene, camera, world)
+      .catch(() => undefined)
+      .then(() => {
+        warmed.add(url);
+        if (!cancelled) setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url, scene, gl, camera, world, shadows]);
   useEffect(() => {
     clearTimeout(unloadTimers.get(type));
     fleet.loaded.near.add(type);
@@ -137,6 +170,7 @@ const NearType: React.FC<{ type: VehicleTypeId; keys: string[]; shadows: boolean
         type,
         setTimeout(() => {
           fleet.loaded.near.delete(type);
+          warmed.delete(url);
           scene.traverse((o) => {
             const m = o as THREE.Mesh;
             if (!m.isMesh) return;
@@ -151,7 +185,7 @@ const NearType: React.FC<{ type: VehicleTypeId; keys: string[]; shadows: boolean
       );
     };
   }, [type, url, scene]);
-  const list = (byType.get(type) ?? []).filter((p) => keys.includes(p.key));
+  const list = ready ? (byType.get(type) ?? []).filter((p) => keys.includes(p.key)) : [];
   return (
     <>
       {list.map((p) => (

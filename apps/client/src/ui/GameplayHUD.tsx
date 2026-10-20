@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { tapProps } from './touchTap';
+import { localPlayerMotion } from '../engine/playerMotion';
 import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { Interactable, OpenPanel, nearbyInteractables } from '../gameplay/interactions';
 import { worldToStreet } from '../world/streetlife/layout';
@@ -77,7 +78,9 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
     (i: Interactable) => {
       if (busy.current) return; // one action at a time (double taps, key repeat)
       busy.current = true;
-      const { playerX: x, playerZ: z } = latest.current;
+      // Validate against the live position, not the ≤10 Hz HUD snapshot: a player who has just
+      // walked up to a door could otherwise be judged out of reach.
+      const { x, z } = localPlayerMotion.position;
       const outcome = i.run(x, z);
       if (outcome.toast) show(outcome.toast.ok, outcome.toast.text);
       if (outcome.open) onOpenPanel(outcome.open);

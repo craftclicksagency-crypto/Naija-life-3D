@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import { PlayerTransform, CharacterProfile } from '@naija-life/shared';
+import { CharacterProfile } from '@naija-life/shared';
+import { localPlayerMotion } from './engine/playerMotion';
+import { usePlayerSnapshot } from './engine/usePlayerSnapshot';
 
 import { inputManager } from './engine/input/InputManager';
 import { useVehicleOccupancy, vehicleOccupancy } from './gameplay/vehicleOccupancy';
@@ -46,7 +47,7 @@ import { GraphicsSettings, DevMetrics, GRAPHICS_PRESETS, GraphicsQuality } from 
 /**
  * In-scene monitor to capture live FPS and performance metrics
  */
-const FrameStatsMonitor: React.FC<{
+const FrameStatsMonitorImpl: React.FC<{
   onMetricsUpdate: (fps: number, frameTimeMs: number) => void;
 }> = ({ onMetricsUpdate }) => {
   const frameCountRef = useRef(0);
@@ -70,6 +71,7 @@ const FrameStatsMonitor: React.FC<{
 
   return null;
 };
+const FrameStatsMonitor = React.memo(FrameStatsMonitorImpl);
 
 export const App: React.FC = () => {
   // Navigation Screens ('world' keeps movement scene accessible; 'welcome', 'creator', 'world-entry' provide flows)
@@ -122,7 +124,8 @@ export const App: React.FC = () => {
   }, []);
   // 'reference' shows the street from the reference photo's viewpoint (separate from gameplay camera)
   const [cameraMode, setCameraMode] = useState<'follow' | 'reference'>('follow');
-  const shadowFocusRef = useRef(new THREE.Vector3());
+  // Shadow frustum, vehicle LOD and route checks follow the player's live position.
+  const shadowFocusRef = useRef(localPlayerMotion.position);
   useEffect(() => {
     if (!import.meta.env.DEV) return; // reference camera is a developer tool
     const onKey = (e: KeyboardEvent) => {
@@ -143,14 +146,9 @@ export const App: React.FC = () => {
     shadowMapSize: 1024,
   });
 
-  // Player Transform for Camera and Stats
-  const [playerTransform, setPlayerTransform] = useState<PlayerTransform>({
-    position: { x: 0, y: 0, z: 0 },
-    rotationY: 0,
-    velocity: { x: 0, y: 0, z: 0 },
-    isGrounded: true,
-    animation: 'idle',
-  });
+  // Player position for the HUD, minimap and panels: a throttled snapshot (≤10 Hz, only when
+  // it changes). The camera, lighting and LOD read localPlayerMotion every frame instead.
+  const playerTransform = usePlayerSnapshot(localPlayerMotion, 10);
 
   // Performance Metrics
   const [metrics, setMetrics] = useState<DevMetrics>({
@@ -217,20 +215,22 @@ export const App: React.FC = () => {
     }
   }, [isMenuOpen]);
 
+  // Metrics only update while the dev stats panel is visible (otherwise this re-rendered the
+  // whole app four times a second for nothing).
+  const statsVisibleRef = useRef(false);
+  statsVisibleRef.current = import.meta.env.DEV && devMode && isStatsOpen;
   const handleMetricsUpdate = useCallback((fps: number, frameTimeMs: number) => {
-    const vx = playerTransform.velocity.x;
-    const vz = playerTransform.velocity.z;
-    const speed = Math.sqrt(vx * vx + vz * vz);
-
+    if (!statsVisibleRef.current) return;
+    const m = localPlayerMotion;
     setMetrics((prev) => ({
       ...prev,
       fps,
       frameTimeMs,
-      playerPos: playerTransform.position,
-      playerSpeed: speed,
-      isGrounded: playerTransform.isGrounded,
+      playerPos: { x: m.position.x, y: m.position.y, z: m.position.z },
+      playerSpeed: Math.hypot(m.velocity.x, m.velocity.z),
+      isGrounded: m.isGrounded,
     }));
-  }, [playerTransform]);
+  }, []);
 
   // Vehicle occupancy (entry/exit only; no driving): exterior camera around the car.
   const occupiedVehicle = useVehicleOccupancy();
@@ -238,10 +238,6 @@ export const App: React.FC = () => {
     () => (occupiedVehicle ? { target: occupiedVehicle.cameraTarget, distance: occupiedVehicle.cameraDistance, heading: occupiedVehicle.heading } : null),
     [occupiedVehicle]
   );
-
-  const handlePlayerTransformChange = useCallback((transform: PlayerTransform) => {
-    setPlayerTransform(transform);
-  }, []);
 
   const handleResetPosition = useCallback(() => {
     vehicleOccupancy.reset();
@@ -315,12 +311,6 @@ export const App: React.FC = () => {
     setIsPhoneOpen(true);
   };
 
-  const targetVector = new THREE.Vector3(
-    playerTransform.position.x,
-    playerTransform.position.y,
-    playerTransform.position.z
-  );
-  shadowFocusRef.current.copy(targetVector);
 
   // Active character: gameplay, mobile controls and help all read its supported actions
   const playerGender = profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male');
@@ -351,7 +341,9 @@ export const App: React.FC = () => {
         <div className="webgl-container">
           <Canvas
             shadows={settings.shadows}
-            dpr={settings.dpr}
+            // Never render more pixels than the screen has: on a 1x laptop, Medium (1.5) and
+            // High (2.0) used to render 2.25–4x the pixels (measured 23.5 / 13.2 fps vs 41.5).
+            dpr={Math.min(settings.dpr, window.devicePixelRatio || 1)}
             gl={{
               antialias: settings.antialias,
               powerPreference: 'high-performance',
@@ -382,7 +374,7 @@ export const App: React.FC = () => {
             {/* Local Player Character & Controller (halting input when menus are open) */}
             <LocalPlayer
               key={assetAttempt}
-              onTransformChange={handlePlayerTransformChange}
+              motion={localPlayerMotion}
               resetSignal={resetCounter}
               isPaused={isMenuOpen}
               displayName={profile.displayName}
@@ -398,7 +390,7 @@ export const App: React.FC = () => {
             {cameraMode === 'reference' ? (
               <ReferenceCamera />
             ) : (
-              <ThirdPersonCamera targetPosition={targetVector} resetSignal={resetCounter} vehicleView={vehicleView} />
+              <ThirdPersonCamera targetPosition={localPlayerMotion.position} resetSignal={resetCounter} vehicleView={vehicleView} />
             )}
 
             {/* Optional exploration test route: beacon + position checks */}

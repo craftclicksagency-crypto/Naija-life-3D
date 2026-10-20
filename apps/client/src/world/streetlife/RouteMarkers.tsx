@@ -37,7 +37,7 @@ export const Beacon: React.FC<{ s: number; u: number; radius: number; color: str
 };
 
 /** Test-route beacon (green) and the per-frame position check that advances the route. */
-export const RouteMarkers: React.FC<{ playerRef: React.MutableRefObject<THREE.Vector3> }> = ({ playerRef }) => {
+export const RouteMarkers = React.memo(function RouteMarkers({ playerRef }: { playerRef: React.MutableRefObject<THREE.Vector3> }) {
   const route = useTestRoute();
   const step = currentRouteStep(route);
   useFrame(() => {
@@ -46,12 +46,12 @@ export const RouteMarkers: React.FC<{ playerRef: React.MutableRefObject<THREE.Ve
   });
   if (!step) return null;
   return <Beacon s={step.s} u={step.u} radius={step.radius} color="#00d67d" />;
-};
+});
 
 /** Delivery job beacon (amber) at the current pickup/drop-off. */
-export const JobMarkers: React.FC = () => {
+export const JobMarkers = React.memo(function JobMarkers() {
   const econ = useEconomy();
   const objective = jobObjective(econ);
   if (!objective?.target) return null;
   return <Beacon s={objective.target.s} u={objective.target.u} radius={DELIVERY_JOB.interactRadius} color="#f5a623" />;
-};
+});
