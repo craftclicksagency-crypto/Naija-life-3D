@@ -69,49 +69,8 @@ const bin = Buffer.concat([Buffer.from(Float32Array.from(presence).buffer), Buff
 fs.writeFileSync(path.join(RAW, 'heights-window.bin'), bin);
 fs.writeFileSync(path.join(RAW, 'heights-window.json'), JSON.stringify(header, null, 2));
 
-// Per-footprint estimates for OSM buildings in the window.
-const osm = JSON.parse(fs.readFileSync(path.join(RAW, 'osm-benchmark.json'), 'utf8')).elements;
-const nodes = new Map(osm.filter((e) => e.type === 'node').map((n) => [n.id, n]));
-const inPoly = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
-const results = [];
-for (const w of osm.filter((e) => e.type === 'way' && e.tags?.building)) {
-  const pts = w.nodes.map((id) => nodes.get(id)).filter(Boolean);
-  if (pts.length < 4) continue;
-  const poly = pts.map((p) => proj4('WGS84', UTM32N, [p.lon, p.lat]));
-  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
-  const c0 = Math.max(0, Math.floor((Math.min(...xs) - header.originE) / res)), c1 = Math.min(W - 1, Math.ceil((Math.max(...xs) - header.originE) / res));
-  const r0 = Math.max(0, Math.floor((header.originN - Math.max(...ys)) / res)), r1 = Math.min(H - 1, Math.ceil((header.originN - Math.min(...ys)) / res));
-  let inside = 0;
-  const hs = [];
-  for (let r = r0; r <= r1; r++)
-    for (let c = c0; c <= c1; c++) {
-      const x = header.originE + (c + 0.5) * res, y = header.originN - (r + 0.5) * res;
-      if (!inPoly(x, y, poly)) continue;
-      inside++;
-      const i = r * W + c;
-      if (presence[i] >= 0.5 && heightR[i] > 0) hs.push(heightR[i]);
-    }
-  hs.sort((a, b) => a - b);
-  const coverage = inside ? hs.length / inside : 0;
-  const ok = inside >= 16 && coverage >= 0.3; // ≥ 4 m² of footprint and ≥ 30% detected
-  results.push({
-    osmId: w.id,
-    footprintPixels: inside,
-    detectedFraction: Math.round(coverage * 100) / 100,
-    heightMedian: ok ? Math.round(hs[Math.floor(hs.length / 2)] * 10) / 10 : null,
-    heightP90: ok ? Math.round(hs[Math.floor(hs.length * 0.9)] * 10) / 10 : null,
-    status: ok ? 'approximate' : 'unknown',
-  });
-}
-const withH = results.filter((r) => r.heightMedian !== null);
-console.log(`footprints ${results.length}; with height estimate ${withH.length}; unknown ${results.length - withH.length}`);
-if (withH.length) {
-  const hs = withH.map((r) => r.heightMedian).sort((a, b) => a - b);
-  console.log(`estimated heights: min ${hs[0]} m, median ${hs[Math.floor(hs.length / 2)]} m, max ${hs[hs.length - 1]} m`);
-}
-const outFile = path.join(RAW, 'building-heights.json');
-const outBuf = Buffer.from(JSON.stringify({ method: 'median building_height where building_presence ≥ 0.5 inside the OSM footprint; null if < 16 px or < 30% detected', year: 2023, results }, null, 2));
-fs.writeFileSync(outFile, outBuf);
+// Per-footprint estimates: tools/geo/estimate-heights.mjs (applies the GEO-2 raster shift).
+
 record({
   id: 'google-open-buildings-temporal-2023',
   name: 'Google Open Buildings 2.5D Temporal v1 (2023): building presence and height',
@@ -120,8 +79,8 @@ record({
   licence: 'CC BY 4.0 or ODbL 1.0 at the user\'s choice; used under ODbL 1.0',
   attribution: 'Google Open Buildings 2.5D Temporal (Sirko et al., 2023). Contains modified Copernicus Sentinel-2 data.',
   retrieved: new Date().toISOString(),
-  file: rel(outFile),
-  sha256: sha256(outBuf),
+  file: 'data/geo/raw/heights-window.bin',
+  sha256: sha256(bin),
   window: { crs: 'EPSG:32632', minE, minN, maxE, maxN, resolution: '0.5 m pixels, ~4 m effective' },
   confidence: 'approximate: model-derived heights from 10 m Sentinel-2 imagery; unreliable for small buildings; not verified on site',
 });

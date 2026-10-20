@@ -98,6 +98,17 @@
         "height": 61
       },
       "confidence": "high for positions of major roads and open spaces at 10 m; cannot resolve lane markings, kerbs or small buildings"
+    },
+    "microsoft-global-ml-footprints": {
+      "id": "microsoft-global-ml-footprints",
+      "name": "Microsoft Global ML Building Footprints (Nigeria, quadkey 122221032, release 2026-02-03)",
+      "source": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Nigeria/quadkey=122221032/part-00132-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+      "licence": "ODbL 1.0",
+      "attribution": "Microsoft Global ML Building Footprints, © Microsoft, ODbL 1.0",
+      "retrieved": "2026-10-20T00:56:55.241Z",
+      "file": "data/geo/raw/ms-footprints.json",
+      "sha256": "d32d0ca03a283e59e5c33f1e4ddf8d1b723c495280126f515d471a257f678cc8",
+      "confidence": "evidence only (not used for geometry): machine-extracted from high-resolution Bing imagery; positional accuracy not published; partly the origin of OSM imports"
     }
   }
 }

@@ -17,7 +17,7 @@ import imageryUrl from './geo/s2-benchmark.png';
  */
 type XZ = [number, number];
 interface Road { osmId: number; name: string | null; highway: string; lanes: number | null; oneway: boolean; points: XZ[]; nameStatus: string }
-interface Building { osmId: number; footprint: XZ[]; height: number | null; heightSource: string; heightStatus: string; footprintStatus: string; base: number }
+interface Building { osmId: number; footprint: XZ[]; height: number | null; heightSource: string; heightStatus: string; footprintStatus: string; confirmedBy?: string[]; base: number }
 interface Junction { osmNode: number; with: string; world: XZ }
 const D = data as unknown as {
   benchmark: { name: string; centre: { lat: number; lon: number }; halfSize: number };
@@ -28,7 +28,38 @@ const D = data as unknown as {
   buildings: Building[];
   datasets: { id: string; name: string; licence: string; attribution: string; retrieved: string }[];
   imagery: { scene: string; datetime: string };
+  evidence?: { microsoftFootprints: XZ[][] };
 };
+
+// ---- street camera: on an Aminu Kano Crescent centreline, looking along it with the traffic
+const EYE_HEIGHT = 1.7;
+/** Point and unit direction at arc length `s` along a polyline. */
+function along(points: XZ[], s: number): { p: XZ; d: XZ } {
+  let acc = 0;
+  for (let k = 1; k < points.length; k++) {
+    const [ax, az] = points[k - 1], [bx, bz] = points[k];
+    const L = Math.hypot(bx - ax, bz - az);
+    if (acc + L >= s || k === points.length - 1) {
+      const t = L ? Math.min(1, Math.max(0, (s - acc) / L)) : 0;
+      return { p: [ax + (bx - ax) * t, az + (bz - az) * t], d: [(bx - ax) / (L || 1), (bz - az) / (L || 1)] };
+    }
+    acc += L;
+  }
+  return { p: points[0], d: [1, 0] };
+}
+const polyLength = (pts: XZ[]) => pts.slice(1).reduce((a, p, k) => a + Math.hypot(p[0] - pts[k][0], p[1] - pts[k][1]), 0);
+/** Distance from a point to the nearest Aminu Kano Crescent centreline (metres). */
+export function distanceToAkc(x: number, z: number) {
+  let best = Infinity;
+  for (const r of D.roads.filter((r) => r.name === 'Aminu Kano Crescent'))
+    for (let k = 1; k < r.points.length; k++) {
+      const [ax, az] = r.points[k - 1], [bx, bz] = r.points[k];
+      const dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+    }
+  return best;
+}
 
 const T = D.terrain;
 /** Terrain height (world y) at a world x/z, bilinear on the 30 m grid. */
@@ -91,6 +122,13 @@ function ribbon(points: XZ[], width: number, lift: number) {
   return g;
 }
 
+/** Flat arrow on the ground pointing along +z (rotated about y to the travel direction). */
+const ARROW = (() => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 1.4, -0.75, 0, -1.2, 0.75, 0, -1.2], 3));
+  return g;
+})();
+
 const ROAD_COLOUR = (r: Road) => (r.name === 'Aminu Kano Crescent' ? '#e8590c' : r.name ? '#2b6cb0' : r.highway === 'service' ? '#8a8f98' : '#5c6470');
 
 const Roads: React.FC = () => {
@@ -106,7 +144,7 @@ const Roads: React.FC = () => {
           const seg = Math.hypot(bx - ax, bz - az);
           for (let s = (25 - acc) % 25; s < seg; s += 25) {
             const t = s / seg, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-            arrows.push({ p: new THREE.Vector3(x, groundY(x, z) + 0.6, z), yaw: Math.atan2(bx - ax, bz - az) });
+            arrows.push({ p: new THREE.Vector3(x, groundY(x, z) + 0.3, z), yaw: Math.atan2(bx - ax, bz - az) });
           }
           acc = (acc + seg) % 25;
         }
@@ -122,10 +160,10 @@ const Roads: React.FC = () => {
           <mesh geometry={p.geo}>
             <meshBasicMaterial color={p.colour} side={THREE.DoubleSide} />
           </mesh>
+          {/* One-way direction: flat arrows painted on the road (they no longer block street views). */}
           {p.arrows.map((a, k) => (
-            <mesh key={k} position={a.p} rotation={[Math.PI / 2, 0, -a.yaw + Math.PI]} >
-              <coneGeometry args={[1.1, 3, 3]} />
-              <meshBasicMaterial color="#111827" />
+            <mesh key={k} position={a.p} rotation={[0, a.yaw, 0]} geometry={ARROW}>
+              <meshBasicMaterial color="#111827" side={THREE.DoubleSide} />
             </mesh>
           ))}
         </group>
@@ -145,7 +183,10 @@ const Buildings: React.FC<{ show: boolean }> = ({ show }) => {
         geo.rotateX(-Math.PI / 2);
         const cx = b.footprint.reduce((a, p) => a + p[0], 0) / b.footprint.length, cz = b.footprint.reduce((a, p) => a + p[1], 0) / b.footprint.length;
         const colour = unknown ? '#dc2626' : b.heightSource.startsWith('osm') ? '#7fb3e6' : '#d9d6cc';
-        return { geo, y: groundY(cx, cz), colour, unknown, edges: new THREE.EdgesGeometry(geo) };
+        // Edge colour shows the footprint's status: dark = confirmed by independent evidence,
+        // orange = OSM only (approximate).
+        const edge = unknown ? '#7f1d1d' : b.footprintStatus === 'verified' ? '#4b5563' : '#c2410c';
+        return { geo, y: groundY(cx, cz), colour, unknown, edge, edges: new THREE.EdgesGeometry(geo) };
       }),
     []
   );
@@ -158,7 +199,7 @@ const Buildings: React.FC<{ show: boolean }> = ({ show }) => {
             <meshStandardMaterial color={b.colour} transparent={b.unknown} opacity={b.unknown ? 0.55 : 1} roughness={0.9} />
           </mesh>
           <lineSegments geometry={b.edges}>
-            <lineBasicMaterial color={b.unknown ? '#7f1d1d' : '#4b5563'} />
+            <lineBasicMaterial color={b.edge} />
           </lineSegments>
         </group>
       ))}
@@ -166,8 +207,36 @@ const Buildings: React.FC<{ show: boolean }> = ({ show }) => {
   );
 };
 
-/** Text sprite (canvas texture), sized in metres. */
-const Label: React.FC<{ text: string; position: [number, number, number]; size?: number; colour?: string }> = ({ text, position, size = 6, colour = '#111827' }) => {
+/**
+ * Independent high-resolution evidence (Microsoft ML footprints, release 2026-02-03) as cyan
+ * outlines on the ground. Evidence only: never used for, and never moves, the grey-box geometry.
+ */
+const Evidence: React.FC<{ show: boolean }> = ({ show }) => {
+  const geo = useMemo(() => {
+    const pos: number[] = [];
+    for (const ring of D.evidence?.microsoftFootprints ?? [])
+      for (let k = 0; k < ring.length; k++) {
+        const [ax, az] = ring[k], [bx, bz] = ring[(k + 1) % ring.length];
+        pos.push(ax, groundY(ax, az) + 0.45, az, bx, groundY(bx, bz) + 0.45, bz);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return g;
+  }, []);
+  if (!show) return null;
+  return (
+    <lineSegments geometry={geo} renderOrder={5}>
+      <lineBasicMaterial color="#0891b2" depthTest={false} />
+    </lineSegments>
+  );
+};
+
+/**
+ * Text sprite (canvas texture) with a constant on-screen size: `size` is the label height as a
+ * fraction of the viewport, so labels stay readable from the top view and do not fill the
+ * screen at street level.
+ */
+const Label: React.FC<{ text: string; position: [number, number, number]; size?: number; colour?: string }> = ({ text, position, size = 0.032, colour = '#111827' }) => {
   const sprite = useMemo(() => {
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d')!;
@@ -183,7 +252,7 @@ const Label: React.FC<{ text: string; position: [number, number, number]; size?:
     ctx.fillText(text, 14, 34);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false }));
     s.scale.set((size * w) / 64, size, 1);
     s.renderOrder = 10;
     return s;
@@ -202,19 +271,26 @@ const Labels: React.FC = () => {
     for (const j of D.junctions) if (j.with === 'Alexandria Crescent' || j.with === 'Monrovia Street') m.set(j.osmNode, j);
     return [...m.values()];
   }, []);
+  // A divided road meets a side street at one node per carriageway: one label per junction,
+  // placed at the mean of its nodes. Every node still gets its own marker.
+  const junctionLabels = useMemo(() => {
+    const by = new Map<string, XZ[]>();
+    for (const j of junctions) by.set(j.with, [...(by.get(j.with) ?? []), j.world]);
+    return [...by.entries()].map(([name, pts]) => [name, [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length]] as [string, XZ]);
+  }, [junctions]);
   return (
     <>
       {roadLabels.map(([name, [x, z]]) => (
-        <Label key={name} text={name} position={[x, groundY(x, z) + 14, z]} size={name === 'Aminu Kano Crescent' ? 8 : 5} colour={name === 'Aminu Kano Crescent' ? '#9a3412' : '#1e3a8a'} />
+        <Label key={name} text={name} position={[x, groundY(x, z) + 6, z]} size={name === 'Aminu Kano Crescent' ? 0.04 : 0.028} colour={name === 'Aminu Kano Crescent' ? '#9a3412' : '#1e3a8a'} />
       ))}
       {junctions.map((j) => (
-        <group key={j.osmNode}>
-          <mesh position={[j.world[0], groundY(j.world[0], j.world[1]) + 2, j.world[1]]}>
-            <cylinderGeometry args={[2.2, 2.2, 4, 20]} />
-            <meshBasicMaterial color="#facc15" />
-          </mesh>
-          <Label text={`Junction · ${j.with}`} position={[j.world[0], groundY(j.world[0], j.world[1]) + 24, j.world[1]]} size={4.5} />
-        </group>
+        <mesh key={j.osmNode} position={[j.world[0], groundY(j.world[0], j.world[1]) + 0.6, j.world[1]]}>
+          <cylinderGeometry args={[1.6, 1.6, 1.2, 20]} />
+          <meshBasicMaterial color="#facc15" />
+        </mesh>
+      ))}
+      {junctionLabels.map(([name, [x, z]]) => (
+        <Label key={name} text={`Junction · ${name}`} position={[x, groundY(x, z) + 10, z]} size={0.03} />
       ))}
     </>
   );
@@ -227,17 +303,51 @@ const Views: React.FC = () => {
     const set = (view: string) => {
       const [cx, cz] = CENTRE;
       const gy = groundY(cx, cz);
-      if (view === 'top') camera.position.set(cx, gy + 720, cz + 0.01);
-      else if (view === 'street') camera.position.set(cx - 40, gy + 1.7, cz + 70);
-      else camera.position.set(cx - 260, gy + 230, cz + 300);
-      const target = new THREE.Vector3(cx, gy + (view === 'street' ? 4 : 0), cz);
+      let target: THREE.Vector3;
+      if (view === 'street') {
+        // Eye 1.7 m above the local ground, on the Aminu Kano Crescent centreline nearest the
+        // benchmark centre (50 m before it), looking 60 m ahead along the road in the direction
+        // of traffic (OSM way direction of this one-way carriageway).
+        const akc = D.roads.filter((r) => r.name === 'Aminu Kano Crescent').sort((a, b) => polyLength(b.points) - polyLength(a.points))[0];
+        let sNear = 0, dNear = Infinity;
+        const total = polyLength(akc.points);
+        for (let s = 0; s <= total; s += 2) {
+          const { p } = along(akc.points, s);
+          const d = Math.hypot(p[0] - cx, p[1] - cz);
+          if (d < dNear) { dNear = d; sNear = s; }
+        }
+        const s0 = Math.max(0, sNear - 50);
+        const { p } = along(akc.points, s0);
+        const ahead = along(akc.points, Math.min(total, s0 + 60)).p;
+        camera.position.set(p[0], groundY(p[0], p[1]) + EYE_HEIGHT, p[1]);
+        target = new THREE.Vector3(ahead[0], groundY(ahead[0], ahead[1]) + EYE_HEIGHT, ahead[1]);
+        (window as unknown as { __geoStreetPath: { s0: number; points: XZ[] } }).__geoStreetPath = { s0, points: akc.points };
+      } else {
+        if (view === 'top') camera.position.set(cx, gy + 720, cz + 0.01);
+        else camera.position.set(cx - 260, gy + 230, cz + 300);
+        target = new THREE.Vector3(cx, gy, cz);
+      }
       camera.lookAt(target);
       if (controls) {
         controls.target.copy(target);
         controls.update();
       }
     };
-    (window as unknown as { __geoView: (v: string) => void }).__geoView = set;
+    const w = window as unknown as { __geoView: (v: string) => void; __geoCamera: () => unknown; __geoStreetPath?: { s0: number; points: XZ[] } };
+    w.__geoView = set;
+    // Test hook: where the camera is relative to the ground and Aminu Kano Crescent.
+    w.__geoCamera = () => {
+      const c = camera.position;
+      const f = new THREE.Vector3();
+      camera.getWorldDirection(f);
+      let headingErrorDeg: number | null = null;
+      if (w.__geoStreetPath) {
+        const { d } = along(w.__geoStreetPath.points, w.__geoStreetPath.s0);
+        const fl = Math.hypot(f.x, f.z) || 1;
+        headingErrorDeg = (Math.acos(Math.max(-1, Math.min(1, (f.x * d[0] + f.z * d[1]) / fl))) * 180) / Math.PI;
+      }
+      return { x: c.x, y: c.y, z: c.z, ground: groundY(c.x, c.z), heightAboveGround: c.y - groundY(c.x, c.z), distanceToAkcCentreline: distanceToAkc(c.x, c.z), headingErrorDeg, pitchDeg: (Math.asin(f.y) * 180) / Math.PI };
+    };
     set('oblique');
   }, [camera, controls]);
   return null;
@@ -246,11 +356,18 @@ const Views: React.FC = () => {
 export const GeoGreyboxScreen: React.FC = () => {
   const [imagery, setImagery] = useState(false);
   const [showBuildings, setShowBuildings] = useState(true);
+  const [evidence, setEvidence] = useState(false);
+  // Legend starts collapsed on narrow screens so the map stays visible.
+  const [legendOpen, setLegendOpen] = useState(() => window.innerWidth >= 700);
+  // Full data credits open by default on wide screens; on phones the OSM notice stays visible.
+  const [creditsOpen, setCreditsOpen] = useState(() => window.innerWidth >= 700);
   useEffect(() => {
-    const w = window as unknown as { __geoSet: (o: { imagery?: boolean; buildings?: boolean }) => void; __geoReady: boolean };
+    const w = window as unknown as { __geoSet: (o: { imagery?: boolean; buildings?: boolean; evidence?: boolean; legend?: boolean }) => void; __geoReady: boolean };
     w.__geoSet = (o) => {
       if (o.imagery !== undefined) setImagery(o.imagery);
       if (o.buildings !== undefined) setShowBuildings(o.buildings);
+      if (o.evidence !== undefined) setEvidence(o.evidence);
+      if (o.legend !== undefined) setLegendOpen(o.legend);
     };
     w.__geoReady = true;
   }, []);
@@ -268,27 +385,49 @@ export const GeoGreyboxScreen: React.FC = () => {
   const sw = (c: string, extra: React.CSSProperties = {}) => <span style={{ display: 'inline-block', width: 12, height: 12, background: c, borderRadius: 2, marginRight: 6, verticalAlign: -2, ...extra }} />;
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#cfd8e3' }}>
-      <div style={{ ...panel, top: 12, left: 12 }} data-testid="geo-legend">
-        <div style={{ fontWeight: 700, fontSize: 13 }}>Geographic grey-box · Wuse II benchmark</div>
-        <div>{D.benchmark.name}</div>
-        <div style={{ color: '#4b5563' }}>Grid {D.grid.name} · 1 unit = 1 m · north = −z · separate from the playable street</div>
-        <div style={{ marginTop: 6 }}>{sw('#e8590c')}Aminu Kano Crescent (name verified; centreline from OSM)</div>
-        <div>{sw('#2b6cb0')}Other named roads (OSM) · {sw('#5c6470')}unnamed · ▲ one-way direction</div>
-        <div>{sw('#facc15')}Junctions with Alexandria Cres. and Monrovia St.</div>
-        <div style={{ marginTop: 6 }}>{sw('#d9d6cc')}Height ESTIMATED: Open Buildings 2023 model ({counts.model})</div>
-        <div>{sw('#7fb3e6')}Height from OSM storeys × 3.2 m, approximate ({counts.levels})</div>
-        <div>{sw('#dc2626', { opacity: 0.6 })}Height UNKNOWN: 3 m placeholder ({counts.unknown})</div>
-        <div style={{ color: '#4b5563' }}>{counts.verifiedFootprints} of {counts.total} footprints confirmed by the independent height model. Road widths: unknown (not drawn). Terrain: 30 m surface model, approximate.</div>
+      <div style={{ ...panel, top: 12, left: 12, maxHeight: 'calc(100vh - 110px)', overflowY: 'auto' }} data-testid="geo-legend">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontWeight: 700, fontSize: 13, flex: 1 }}>Geographic grey-box · Wuse II benchmark</div>
+          <button type="button" onClick={() => setLegendOpen((v) => !v)} aria-expanded={legendOpen} style={{ minHeight: 32 }}>{legendOpen ? 'Hide legend' : 'Legend'}</button>
+        </div>
+        {legendOpen && (
+          <>
+            <div>{D.benchmark.name}</div>
+            <div style={{ color: '#4b5563' }}>Grid {D.grid.name} · 1 unit = 1 m · north = −z · separate from the playable street</div>
+            <div style={{ marginTop: 6 }}>{sw('#e8590c')}Aminu Kano Crescent (name verified; centreline from OSM, approximate)</div>
+            <div>{sw('#2b6cb0')}Other named roads (OSM) · {sw('#5c6470')}unnamed · ▲ one-way direction</div>
+            <div>{sw('#facc15')}Junctions with Alexandria Cres. and Monrovia St.</div>
+            <div style={{ marginTop: 6 }}>{sw('#d9d6cc')}Height ESTIMATED: Open Buildings 2023 model ({counts.model})</div>
+            <div>{sw('#7fb3e6')}Height from OSM storeys × 3.2 m, approximate ({counts.levels})</div>
+            <div>{sw('#dc2626', { opacity: 0.6 })}Height UNKNOWN: 3 m placeholder ({counts.unknown})</div>
+            <div>{sw('transparent', { border: '2px solid #4b5563' })}Footprint confirmed by independent evidence ({counts.verifiedFootprints}) · {sw('transparent', { border: '2px solid #c2410c' })}OSM only ({counts.total - counts.verifiedFootprints})</div>
+            {evidence && <div>{sw('transparent', { border: '2px solid #0891b2' })}Microsoft ML footprints 2026 (evidence only, high-resolution imagery)</div>}
+            <div style={{ color: '#4b5563', marginTop: 4 }}>
+              Alignment: OSM and Microsoft footprints agree within ~1 m; the Sentinel-2-derived height raster sits ~3.5–4 m west of both and is shift-corrected when sampling heights. OSM geometry is not moved. Road widths unknown (not drawn). Terrain: 30 m surface model, approximate. {imagery && 'Satellite overlay is 10 m Sentinel-2: context only, not metre-level evidence.'}
+            </div>
+          </>
+        )}
         <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => setImagery((v) => !v)} style={{ minHeight: 32 }}>{imagery ? 'Hide' : 'Show'} satellite overlay</button>
+          <button type="button" onClick={() => setImagery((v) => !v)} style={{ minHeight: 32 }}>{imagery ? 'Hide' : 'Show'} satellite</button>
+          <button type="button" onClick={() => setEvidence((v) => !v)} style={{ minHeight: 32 }}>{evidence ? 'Hide' : 'Show'} evidence</button>
           <button type="button" onClick={() => setShowBuildings((v) => !v)} style={{ minHeight: 32 }}>{showBuildings ? 'Hide' : 'Show'} buildings</button>
           {(['top', 'oblique', 'street'] as const).map((v) => (
             <button key={v} type="button" onClick={() => (window as unknown as { __geoView: (x: string) => void }).__geoView(v)} style={{ minHeight: 32 }}>{v}</button>
           ))}
         </div>
       </div>
-      <div style={{ ...panel, bottom: 12, right: 12, fontSize: 11, color: '#374151' }}>
-        © OpenStreetMap contributors (ODbL) · Building heights: Google Open Buildings 2.5D Temporal 2023 · Terrain: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA · {imagery ? `Contains modified Copernicus Sentinel data ${D.imagery.datetime.slice(0, 4)}` : 'Satellite overlay off'}
+      <div style={{ ...panel, bottom: 12, right: 12, fontSize: 11, color: '#374151', padding: creditsOpen ? panel.padding : '6px 10px' }} data-testid="geo-credits">
+        © OpenStreetMap contributors (ODbL)
+        {creditsOpen ? (
+          <>
+            {' '}· Building heights: Google Open Buildings 2.5D Temporal 2023 · {evidence && 'Evidence: Microsoft Global ML Building Footprints (ODbL) · '}Terrain: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA · {imagery ? `Contains modified Copernicus Sentinel data ${D.imagery.datetime.slice(0, 4)}` : 'Satellite overlay off'}{' '}
+            <button type="button" onClick={() => setCreditsOpen(false)} style={{ minHeight: 28 }}>Less</button>
+          </>
+        ) : (
+          <>
+            {' '}· <button type="button" onClick={() => setCreditsOpen(true)} style={{ minHeight: 28 }}>Credits</button>
+          </>
+        )}
       </div>
       <Canvas shadows camera={{ fov: 45, near: 0.5, far: 5000 }} gl={{ antialias: true }}>
         <color attach="background" args={['#cfd8e3']} />
@@ -297,6 +436,7 @@ export const GeoGreyboxScreen: React.FC = () => {
         <Terrain imagery={imagery} />
         <Roads />
         <Buildings show={showBuildings} />
+        <Evidence show={evidence} />
         <Labels />
         <OrbitControls makeDefault target={[CENTRE[0], 0, CENTRE[1]]} maxPolarAngle={Math.PI / 2 - 0.02} />
         <Views />

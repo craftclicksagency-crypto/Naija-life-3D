@@ -157,58 +157,49 @@ for (const w of ways.filter((x) => x.tags?.building)) {
     base: Math.round((demAt(pts[0].lat, pts[0].lon) - refElevation) * 100) / 100,
   });
 }
-// Footprints confirmed by the independent height model (≥ 50% of the footprint detected).
-for (const b of buildings) if ((b.heightModelDetected ?? 0) >= 0.5) b.footprintStatus = 'verified';
+// ---------------------------------------------------------------- independent verification (GEO-2)
+// Microsoft Global ML footprints (high-resolution imagery) are evidence only: they confirm OSM
+// footprints but never replace or move them. OSM footprints imported from an earlier Microsoft
+// release are not independent of it, so for those only the height raster (sampled with the
+// measured raster shift, see estimate-heights.mjs) counts as confirmation.
+const msRaw = fs.existsSync(path.join(RAW, 'ms-footprints.json')) ? read('ms-footprints.json').footprints : [];
+const msWorld = msRaw.map((f) => f.ring.map(([lon, lat]) => W(lat, lon)));
+const ringArea = (r) => { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return Math.abs(s) / 2; };
+const ringCentre = (r) => [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+const msInfo = msWorld.map((r) => ({ c: ringCentre(r), a: ringArea(r) }));
+for (const b of buildings) {
+  const [cx, cz] = ringCentre(b.footprint), a = ringArea(b.footprint);
+  const msMatch = msInfo.some((m) => Math.hypot(m.c[0] - cx, m.c[1] - cz) <= 3 && m.a > a * 0.5 && m.a < a * 2);
+  const msIndependent = !/microsoft/i.test(b.footprintSource);
+  const rasterOk = (b.heightModelDetected ?? 0) >= 0.5;
+  b.confirmedBy = [...(msMatch && msIndependent ? ['microsoft-ml-2026'] : []), ...(rasterOk ? ['open-buildings-2.5d-2023 (shift-corrected)'] : [])];
+  b.footprintStatus = b.confirmedBy.length ? 'verified' : 'approximate';
+}
 
-// Building pixels the height model sees that no OSM footprint covers (possible unmapped buildings).
-let unmappedPx = 0, modelPx = 0;
-for (let i = 0; i < presence.length; i++) if (presence[i] >= 0.5) { modelPx++; if (!covered[i]) unmappedPx++; }
-
-// Alignment of OSM footprints against the independent satellite-derived building map: shift the
-// OSM mask by up to ±12 m (1 m steps, on a 1 m grid) and find where the two overlap best (IoU).
-// A best shift near (0, 0) means the OSM geometry is registered to the imagery-derived data.
-const G = 2; // 0.5 m pixels → 1 m cells
-const gw = Math.floor(hWin.width / G), gh = Math.floor(hWin.height / G);
-const osmM = new Uint8Array(gw * gh), modM = new Uint8Array(gw * gh);
-for (let y = 0; y < gh; y++)
-  for (let x = 0; x < gw; x++) {
-    let o = 0, m = 0;
-    for (let dy = 0; dy < G; dy++) for (let dx = 0; dx < G; dx++) { const i = (y * G + dy) * hWin.width + x * G + dx; o += covered[i]; m += presence[i] >= 0.5 ? 1 : 0; }
-    osmM[y * gw + x] = o >= 2 ? 1 : 0;
-    modM[y * gw + x] = m >= 2 ? 1 : 0;
-  }
-const iou = (sx, sy) => {
-  let inter = 0, uni = 0;
-  for (let y = 12; y < gh - 12; y++)
-    for (let x = 12; x < gw - 12; x++) {
-      const a = osmM[(y - sy) * gw + (x - sx)], b = modM[y * gw + x];
-      if (a & b) inter++;
-      if (a | b) uni++;
-    }
-  return uni ? inter / uni : 0;
-};
-let best = { sx: 0, sy: 0, v: -1 };
-for (let sy = -12; sy <= 12; sy++) for (let sx = -12; sx <= 12; sx++) { const v = iou(sx, sy); if (v > best.v) best = { sx, sy, v }; }
-const alignment = { iouAtZeroShift: Math.round(iou(0, 0) * 1000) / 1000, bestShiftEastM: best.sx, bestShiftNorthM: -best.sy, iouAtBestShift: Math.round(best.v * 1000) / 1000, searchRangeM: 12, gridM: 1 };
-console.log('footprint alignment vs height model:', JSON.stringify(alignment));
-
-// Road corridor check: Aminu Kano Crescent centrelines should run over building-free ground.
-let roadSamples = 0, roadOnBuilding = 0;
+// Road corridor: Aminu Kano Crescent centrelines should cross no building in the high-resolution
+// evidence. (No open, independent high-resolution road dataset was found: road geometry stays
+// "approximate".)
+const inRing = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+let roadSamples = 0, onMs = 0, minClear = Infinity;
 for (const r of akc)
   for (let k = 1; k < r.points.length; k++) {
     const [ax, az] = r.points[k - 1], [bx, bz] = r.points[k];
     const L = Math.hypot(bx - ax, bz - az);
     for (let s = 0; s < L; s += 1) {
       const x = ax + ((bx - ax) * s) / L, z = az + ((bz - az) * s) / L;
-      const [lon, lat] = proj4(NL_WUSE2_TM.proj4, 'WGS84', [x, -z]);
-      const [c, rr] = toUtmPx(lat, lon).map(Math.floor);
-      if (c < 0 || rr < 0 || c >= hWin.width || rr >= hWin.height) continue;
+      if (!near([x, z])) continue;
       roadSamples++;
-      if (presence[rr * hWin.width + c] >= 0.5) roadOnBuilding++;
+      if (msWorld.some((ring) => inRing(x, z, ring))) onMs++;
+      for (const ring of msWorld) for (const p of ring) minClear = Math.min(minClear, Math.hypot(p[0] - x, p[1] - z));
     }
   }
-const roadCorridor = { samples: roadSamples, onDetectedBuildingPct: Math.round((roadOnBuilding / Math.max(1, roadSamples)) * 1000) / 10 };
-console.log('Aminu Kano Crescent centreline over detected buildings:', JSON.stringify(roadCorridor));
+const roadCorridor = { samples: roadSamples, onMicrosoftBuildingPct: Math.round((onMs / Math.max(1, roadSamples)) * 1000) / 10, minDistanceToMicrosoftBuildingVertexM: Math.round(minClear * 10) / 10 };
+console.log('Aminu Kano Crescent centreline vs high-resolution building evidence:', JSON.stringify(roadCorridor));
+
+// Alignment summary from tools/geo/align.mjs (run before this script).
+const alignFile = path.join(ROOT, 'data/geo/alignment.json');
+const alignment = fs.existsSync(alignFile) ? JSON.parse(fs.readFileSync(alignFile, 'utf8')) : null;
+const heightsMeta = read('building-heights.json');
 
 // ---------------------------------------------------------------- outputs
 const datasets = Object.values(manifest).map((d) => ({ id: d.id, name: d.name, licence: d.licence, attribution: d.attribution, retrieved: d.retrieved }));
@@ -222,6 +213,8 @@ const grey = {
   roads: roads.map(({ nodeIds, ...r }) => r),
   junctions,
   buildings,
+  // Evidence only (never used for geometry): Microsoft ML footprints, drawn as outlines.
+  evidence: { microsoftFootprints: msWorld.filter((r) => r.some(near)) },
 };
 const outDir = path.join(ROOT, 'apps/client/src/dev/geo');
 fs.mkdirSync(outDir, { recursive: true });
@@ -238,15 +231,21 @@ const validation = {
   junctions: junctions.map(({ osmNode, with: w, withHighway, lat, lon }) => ({ osmNode, with: w, withHighway, lat, lon })),
   expectedJunctionsFound: { 'Alexandria Crescent': junctions.some((j) => j.with === 'Alexandria Crescent'), 'Monrovia Street': junctions.some((j) => j.with === 'Monrovia Street') },
   directionChecks,
-  alignment,
+  alignment: alignment && {
+    source: 'data/geo/alignment.json (tools/geo/align.mjs)',
+    rasterShiftSearch: alignment.rasterShiftSearch.map(({ from, to, shiftEastM, shiftNorthM, iouAtZero, iouAtBest }) => ({ from, to, shiftEastM, shiftNorthM, iouAtZero, iouAtBest })),
+    buildingMatches: alignment.buildingMatches,
+    heightRasterShiftApplied: heightsMeta.rasterShift,
+  },
   roadCorridor,
   buildings: {
     inWindow: buildings.length,
-    footprintVerifiedByHeightModel: count(buildings, 'footprintStatus', 'verified'),
+    footprintVerified: count(buildings, 'footprintStatus', 'verified'),
+    confirmedByMicrosoftHandTracedOnly: buildings.filter((b) => b.confirmedBy.includes('microsoft-ml-2026')).length,
+    confirmedByHeightRaster: buildings.filter((b) => b.confirmedBy.some((c) => c.startsWith('open-buildings'))).length,
     heightFrom: { osmHeight: buildings.filter((b) => b.heightSource === 'osm:height').length, osmLevels: buildings.filter((b) => b.heightSource.startsWith('osm:building:levels')).length, openBuildings: buildings.filter((b) => b.heightSource.startsWith('open-buildings')).length, unknown: count(buildings, 'heightSource', 'unknown') },
     levelsVsModel: levelPairs,
-    modelBuildingAreaM2: Math.round(modelPx * hWin.res * hWin.res),
-    modelAreaOutsideOsmFootprintsM2: Math.round(unmappedPx * hWin.res * hWin.res),
+    coverage: alignment?.coverage ?? null,
   },
   terrain: { gridStepM: STEP, rangeM: [Math.min(...terrain.heights), Math.max(...terrain.heights)] },
 };

@@ -19,8 +19,8 @@
     "test:mobile:webkit": "playwright test --project=webkit-*",
     "test:mobile:report": "playwright show-report test-results/mobile-report",
     "test:geo": "node --test \"tests/geo/*.test.ts\"",
-    "geo:fetch": "node tools/geo/fetch-osm.mjs && node tools/geo/fetch-dem.mjs && node tools/geo/fetch-heights.mjs && node tools/geo/fetch-imagery.mjs",
-    "geo:build": "node tools/geo/build-benchmark.mjs"
+    "geo:fetch": "node tools/geo/fetch-osm.mjs && node tools/geo/fetch-dem.mjs && node tools/geo/fetch-heights.mjs && node tools/geo/fetch-imagery.mjs && node tools/geo/fetch-ms-footprints.mjs",
+    "geo:build": "node tools/geo/align.mjs && node tools/geo/estimate-heights.mjs && node tools/geo/build-benchmark.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
