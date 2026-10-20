@@ -1,0 +1,203 @@
+{
+  "generated": "2026-10-17T08:24:51.900Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 88,
+    "named": 21,
+    "withLanes": 5,
+    "withWidth": 0,
+    "aminuKanoWays": 2
+  },
+  "junctions": [
+    {
+      "osmNode": 1803341275,
+      "with": "Ajesa Street",
+      "withHighway": "residential",
+      "lat": 9.0820879,
+      "lon": 7.466952
+    },
+    {
+      "osmNode": 1803341273,
+      "with": "Ajesa Street",
+      "withHighway": "residential",
+      "lat": 9.0819907,
+      "lon": 7.4670182
+    },
+    {
+      "osmNode": 1803341289,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0831767,
+      "lon": 7.4688706
+    },
+    {
+      "osmNode": 1831001382,
+      "with": "Kade Street",
+      "withHighway": "residential",
+      "lat": 9.0824524,
+      "lon": 7.4675287
+    },
+    {
+      "osmNode": 1831001433,
+      "with": "Buchanan Crescent",
+      "withHighway": "residential",
+      "lat": 9.0851946,
+      "lon": 7.4715917
+    },
+    {
+      "osmNode": 317752039,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0814089,
+      "lon": 7.4660671
+    },
+    {
+      "osmNode": 1803307240,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0814675,
+      "lon": 7.4659746
+    },
+    {
+      "osmNode": 317752049,
+      "with": "Buchanan Crescent",
+      "withHighway": "residential",
+      "lat": 9.085096,
+      "lon": 7.471654
+    },
+    {
+      "osmNode": 1831001433,
+      "with": "Buchanan Crescent",
+      "withHighway": "residential",
+      "lat": 9.0851946,
+      "lon": 7.4715917
+    },
+    {
+      "osmNode": 1803307274,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0832691,
+      "lon": 7.4688064
+    },
+    {
+      "osmNode": 1803341289,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0831767,
+      "lon": 7.4688706
+    },
+    {
+      "osmNode": 1853981441,
+      "with": "Kade Street",
+      "withHighway": "residential",
+      "lat": 9.082382,
+      "lon": 7.4675916
+    },
+    {
+      "osmNode": 1831001382,
+      "with": "Kade Street",
+      "withHighway": "residential",
+      "lat": 9.0824524,
+      "lon": 7.4675287
+    },
+    {
+      "osmNode": 1831001394,
+      "with": "Alexandria Crescent",
+      "withHighway": "residential",
+      "lat": 9.0837951,
+      "lon": 7.4696236
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": true,
+    "Monrovia Street": true
+  },
+  "directionChecks": [
+    {
+      "osmId": 28907717,
+      "segmentsChecked": 22,
+      "oppositeOnLeft": 22,
+      "oppositeOnRight": 0
+    },
+    {
+      "osmId": 672509622,
+      "segmentsChecked": 30,
+      "oppositeOnLeft": 30,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": {
+    "iouAtZeroShift": 0.466,
+    "bestShiftEastM": -4,
+    "bestShiftNorthM": -1,
+    "iouAtBestShift": 0.551,
+    "searchRangeM": 12,
+    "gridM": 1
+  },
+  "roadCorridor": {
+    "samples": 1466,
+    "onDetectedBuildingPct": 0
+  },
+  "buildings": {
+    "inWindow": 193,
+    "footprintVerifiedByHeightModel": 159,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 8,
+      "openBuildings": 162,
+      "unknown": 23
+    },
+    "levelsVsModel": [
+      {
+        "osmId": 248402627,
+        "levels": 2,
+        "estimate": 9.5
+      },
+      {
+        "osmId": 248402647,
+        "levels": 2,
+        "estimate": 10.5
+      },
+      {
+        "osmId": 891293834,
+        "levels": 4,
+        "estimate": 7
+      },
+      {
+        "osmId": 891293846,
+        "levels": 2,
+        "estimate": 8.5
+      },
+      {
+        "osmId": 891293857,
+        "levels": 2,
+        "estimate": 5
+      },
+      {
+        "osmId": 1199776974,
+        "levels": 2,
+        "estimate": 11
+      },
+      {
+        "osmId": 1280251504,
+        "levels": 2,
+        "estimate": 5
+      },
+      {
+        "osmId": 1563415383,
+        "levels": 2,
+        "estimate": 7.5
+      }
+    ],
+    "modelBuildingAreaM2": 90013,
+    "modelAreaOutsideOsmFootprintsM2": 37991
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -13.96,
+      14.41
+    ]
+  }
+}

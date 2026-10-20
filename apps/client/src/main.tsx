@@ -15,6 +15,10 @@ const showReferenceView = new URLSearchParams(window.location.search).has('refVi
 // Dev tool: ?vehiclePreview checks every vehicle model's scale, facing and ground contact.
 const VehiclePreviewScreen = lazy(() => import('./dev/VehiclePreviewScreen').then((m) => ({ default: m.VehiclePreviewScreen })));
 const showVehiclePreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('vehiclePreview');
+// Dev tool: ?geoGreybox shows the geographic grey-box of the Wuse II benchmark (real map data).
+// The DEV guard keeps it, and its map data, out of production builds entirely.
+const GeoGreyboxScreen = import.meta.env.DEV ? lazy(() => import('./dev/GeoGreyboxScreen').then((m) => ({ default: m.GeoGreyboxScreen }))) : null;
+const showGeoGreybox = import.meta.env.DEV && new URLSearchParams(window.location.search).has('geoGreybox');
 
 if (import.meta.env.DEV) {
   void import('./dev/canvasRecorder');
@@ -24,7 +28,11 @@ if (import.meta.env.DEV) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {showVehiclePreview ? (
+    {showGeoGreybox && GeoGreyboxScreen ? (
+      <Suspense fallback={null}>
+        <GeoGreyboxScreen />
+      </Suspense>
+    ) : showVehiclePreview ? (
       <Suspense fallback={null}>
         <VehiclePreviewScreen />
       </Suspense>

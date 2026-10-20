@@ -38,3 +38,6 @@ docs/recordings/
 # Playwright mobile suite output (screenshots, traces, reports)
 test-results/
 playwright-report/
+
+# Geographic pipeline raw downloads (large; reproducible with tools/geo, see data/geo/manifest.json)
+data/geo/raw/
