@@ -1,5 +1,6 @@
 import { physicsWorld } from '../../engine/physics/collision';
 import { HEIGHTS, PLAYABLE, SECTION, leftKerbBounds, streetPoint, worldToStreet } from './layout';
+import { registerLinkEstate } from '../link/linkPhysics';
 import type { StreetColliders } from './StreetContent';
 import * as THREE from 'three';
 
@@ -91,6 +92,8 @@ export function registerStreetPhysics(colliders: StreetColliders) {
     maxZ: -PLAYABLE.sMin,
   };
   physicsWorld.groundSampler = streetGroundHeight;
+  // the Estate Link road behind the street (fictional link to Wuse II)
+  registerLinkEstate((x, z) => worldToStreet(x, z, _st).s);
 
   // Interior ceilings for the camera (local frame x = u, z = -s).
   for (const r of colliders.rooms ?? []) {

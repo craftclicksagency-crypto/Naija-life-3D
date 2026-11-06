@@ -1,0 +1,787 @@
+{
+  "m3_e36": {
+    "id": "m3_e36",
+    "name": "BMW E36 M3",
+    "source": "bmw_e36_m3.glb",
+    "suppliedFrom": "E:\\NAIJA LIFE\\3D CARS\\bmw_e36_m3.glb",
+    "sha256": "39347b4b1cff7df44670fe154d5cbe05758ed2d3ef798492b68559882f82f344",
+    "sourceMB": 5.14,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+    "sourceUrl": "https://sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac",
+    "title": "BMW E36 M3",
+    "near": {
+      "file": "/models/fleet/m3_e36.glb",
+      "MB": 0.805,
+      "triangles": 35166,
+      "sourceTriangles": 67390,
+      "afterSimplify": 35166,
+      "bodyTarget": 6502,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 14,
+      "partTriangles": {
+        "body": 11668,
+        "wheel_FL": 5073,
+        "wheel_FR": 5064,
+        "wheel_RL": 6488,
+        "wheel_RR": 6505,
+        "steering_wheel": 368
+      },
+      "primitives": 26,
+      "materials": 11,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.426,
+      "width": 1.805,
+      "height": 1.295
+    },
+    "scaleApplied": 0.19243,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.705,
+          0.322,
+          1.437
+        ],
+        "radius": 0.321,
+        "width": 0.347
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.705,
+          0.322,
+          1.437
+        ],
+        "radius": 0.321,
+        "width": 0.347
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.721,
+          0.321,
+          -1.242
+        ],
+        "radius": 0.321,
+        "width": 0.357
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.721,
+          0.321,
+          -1.242
+        ],
+        "radius": 0.321,
+        "width": 0.357
+      }
+    ],
+    "wheelBase": 2.68,
+    "track": 1.426,
+    "steering": {
+      "centre": [
+        0.327,
+        0.824,
+        0.545
+      ],
+      "axis": [
+        0,
+        -0.249,
+        0.969
+      ],
+      "radius": 0.156
+    },
+    "drive": "left-hand",
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): Windows"
+    ],
+    "mid": {
+      "file": "/models/fleet/m3_e36_mid.glb",
+      "MB": 0.38,
+      "triangles": 18413,
+      "sourceTriangles": 67390,
+      "afterSimplify": 18413,
+      "bodyTarget": 4265,
+      "texturesAveraged": 1,
+      "primitivesRecoloured": 13,
+      "partTriangles": {
+        "body": 6678,
+        "wheel_FL": 2677,
+        "wheel_FR": 2752,
+        "wheel_RL": 3145,
+        "wheel_RR": 3161
+      },
+      "primitives": 24,
+      "materials": 11,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/fleet/m3_e36_far.glb",
+      "MB": 0.029,
+      "triangles": 3837,
+      "sourceTriangles": 66788,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "w201_1982": {
+    "id": "w201_1982",
+    "name": "1982 Mercedes-Benz W201",
+    "source": "1982_mercedes_w201.glb",
+    "suppliedFrom": "E:\\NAIJA LIFE\\3D CARS\\1982_mercedes_w201.glb",
+    "sha256": "8cab37678ab04a1ee5e1d37a84d645bd631f5855cd5b3ee69ab373dfdf67c1f2",
+    "sourceMB": 26.26,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287",
+    "title": "1982 Mercedes W201",
+    "near": {
+      "file": "/models/fleet/w201_1982.glb",
+      "MB": 1.953,
+      "triangles": 95405,
+      "sourceTriangles": 185750,
+      "afterSimplify": 95405,
+      "bodyTarget": 16394,
+      "texturesAveraged": 33,
+      "primitivesRecoloured": 64,
+      "partTriangles": {
+        "body": 73799,
+        "wheel_FL": 4455,
+        "wheel_FR": 5019,
+        "wheel_RL": 5279,
+        "wheel_RR": 4589,
+        "steering_wheel": 2264
+      },
+      "primitives": 54,
+      "materials": 24,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.418,
+      "width": 1.802,
+      "height": 1.316
+    },
+    "scaleApplied": 0.99822,
+    "centredOnWheelsBy": 0.011,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.721,
+          0.304,
+          1.457
+        ],
+        "radius": 0.283,
+        "width": 0.227
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.721,
+          0.304,
+          1.457
+        ],
+        "radius": 0.283,
+        "width": 0.227
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.713,
+          0.282,
+          -1.174
+        ],
+        "radius": 0.282,
+        "width": 0.222
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.713,
+          0.282,
+          -1.173
+        ],
+        "radius": 0.282,
+        "width": 0.222
+      }
+    ],
+    "wheelBase": 2.63,
+    "track": 1.434,
+    "steering": {
+      "centre": [
+        0.333,
+        0.757,
+        0.473
+      ],
+      "axis": [
+        -0.01,
+        -0.528,
+        0.849
+      ],
+      "radius": 0.186
+    },
+    "drive": "left-hand",
+    "materialNotes": [],
+    "mid": {
+      "file": "/models/fleet/w201_1982_mid.glb",
+      "MB": 0.966,
+      "triangles": 42961,
+      "sourceTriangles": 185750,
+      "afterSimplify": 42961,
+      "bodyTarget": -311,
+      "texturesAveraged": 8,
+      "primitivesRecoloured": 18,
+      "partTriangles": {
+        "body": 26650,
+        "wheel_FL": 3528,
+        "wheel_FR": 4464,
+        "wheel_RL": 4510,
+        "wheel_RR": 3809
+      },
+      "primitives": 45,
+      "materials": 21,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/fleet/w201_1982_far.glb",
+      "MB": 0.04,
+      "triangles": 4044,
+      "sourceTriangles": 128810,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "century_1997": {
+    "id": "century_1997",
+    "name": "1997 Toyota Century",
+    "source": "1997_toyota_century.glb",
+    "suppliedFrom": "E:\\NAIJA LIFE\\3D CARS\\1997_toyota_century.glb",
+    "sha256": "5c72f755a486bfff6a8054f9c70f5c43b3e115129a6d90c5a11eb6a0c4ffe889",
+    "sourceMB": 10.13,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "Randomness (https://sketchfab.com/jvfrhrbf9435793)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520",
+    "title": "1997 Toyota Century",
+    "near": {
+      "file": "/models/fleet/century_1997.glb",
+      "MB": 1.237,
+      "triangles": 100815,
+      "sourceTriangles": 204388,
+      "afterSimplify": 100815,
+      "bodyTarget": 17873,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 54,
+      "partTriangles": {
+        "body": 82688,
+        "wheel_FL": 4403,
+        "wheel_FR": 3745,
+        "wheel_RL": 4374,
+        "wheel_RR": 4263,
+        "steering_wheel": 1342
+      },
+      "primitives": 20,
+      "materials": 11,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.27,
+      "width": 2.168,
+      "height": 1.436
+    },
+    "scaleApplied": 0.80828,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.898,
+          0.312,
+          1.7
+        ],
+        "radius": 0.313,
+        "width": 0.232
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.898,
+          0.312,
+          1.7
+        ],
+        "radius": 0.313,
+        "width": 0.232
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.898,
+          0.312,
+          -1.322
+        ],
+        "radius": 0.313,
+        "width": 0.232
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.898,
+          0.312,
+          -1.322
+        ],
+        "radius": 0.313,
+        "width": 0.232
+      }
+    ],
+    "wheelBase": 3.022,
+    "track": 1.796,
+    "steering": {
+      "centre": [
+        0.41,
+        0.859,
+        0.626
+      ],
+      "axis": [
+        0,
+        -0.358,
+        0.934
+      ],
+      "radius": 0.209
+    },
+    "drive": "left-hand",
+    "materialNotes": [
+      "dropped 11 line/point primitives (edge outlines)"
+    ],
+    "mid": {
+      "file": "/models/fleet/century_1997_mid.glb",
+      "MB": 0.939,
+      "triangles": 83117,
+      "sourceTriangles": 204388,
+      "afterSimplify": 83117,
+      "bodyTarget": -73,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 53,
+      "partTriangles": {
+        "body": 67044,
+        "wheel_FL": 3731,
+        "wheel_FR": 3725,
+        "wheel_RL": 4364,
+        "wheel_RR": 4253
+      },
+      "primitives": 15,
+      "materials": 8,
+      "textures": 5,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/fleet/century_1997_far.glb",
+      "MB": 0.04,
+      "triangles": 3965,
+      "sourceTriangles": 198646,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "gr_corolla_2023": {
+    "id": "gr_corolla_2023",
+    "name": "2023 Toyota GR Corolla",
+    "source": "2023_toyota_gr_corolla (1).glb",
+    "suppliedFrom": "E:\\NAIJA LIFE\\3D CARS\\2023_toyota_gr_corolla (1).glb",
+    "sha256": "47feb3fddd7d6253a7e251a28784e1b58487d6e6d6e55ae0503d46823f8476fc",
+    "sourceMB": 20.14,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "XENVOR creations (https://sketchfab.com/srineshchethiya)",
+    "sourceUrl": "https://sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e",
+    "title": "2023 Toyota GR Corolla",
+    "near": {
+      "file": "/models/fleet/gr_corolla_2023.glb",
+      "MB": 1.078,
+      "triangles": 63666,
+      "sourceTriangles": 482036,
+      "afterSimplify": 63666,
+      "bodyTarget": 11056,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 26,
+      "partTriangles": {
+        "body": 38722,
+        "wheel_FL": 5906,
+        "wheel_FR": 5600,
+        "wheel_RL": 7247,
+        "wheel_RR": 5373,
+        "steering_wheel": 818
+      },
+      "primitives": 28,
+      "materials": 13,
+      "textures": 3,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.409,
+      "width": 2.07,
+      "height": 1.495
+    },
+    "scaleApplied": 0.23283,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.786,
+          0.331,
+          1.277
+        ],
+        "radius": 0.319,
+        "width": 0.212
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.786,
+          0.331,
+          1.277
+        ],
+        "radius": 0.319,
+        "width": 0.212
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.785,
+          0.324,
+          -1.388
+        ],
+        "radius": 0.319,
+        "width": 0.215
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.785,
+          0.324,
+          -1.388
+        ],
+        "radius": 0.319,
+        "width": 0.215
+      }
+    ],
+    "wheelBase": 2.665,
+    "track": 1.571,
+    "steering": {
+      "centre": [
+        0.405,
+        0.942,
+        0.47
+      ],
+      "axis": [
+        -0.009,
+        -0.272,
+        0.962
+      ],
+      "radius": 0.15
+    },
+    "drive": "left-hand",
+    "materialNotes": [
+      "transmission→blend: red_glass",
+      "transmission→blend: glass",
+      "transmission→blend: glass_amber",
+      "transmission→blend: glass_2"
+    ],
+    "mid": {
+      "file": "/models/fleet/gr_corolla_2023_mid.glb",
+      "MB": 0.376,
+      "triangles": 27629,
+      "sourceTriangles": 482036,
+      "afterSimplify": 27629,
+      "bodyTarget": 2838,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 20,
+      "partTriangles": {
+        "body": 14467,
+        "wheel_FL": 3773,
+        "wheel_FR": 2125,
+        "wheel_RL": 4124,
+        "wheel_RR": 3140
+      },
+      "primitives": 23,
+      "materials": 12,
+      "textures": 2,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/fleet/gr_corolla_2023_far.glb",
+      "MB": 0.039,
+      "triangles": 3950,
+      "sourceTriangles": 395399,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "supra_1987": {
+    "id": "supra_1987",
+    "name": "1987 Toyota Supra Turbo",
+    "source": "1987_toyota_supra_turbo.glb",
+    "suppliedFrom": "E:\\NAIJA LIFE\\3D CARS\\1987_toyota_supra_turbo.glb",
+    "sha256": "2a423eed943d1a9b4ef35a83558734964a0944c02255be36c4e93e1b7bc03f71",
+    "sourceMB": 5.22,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "tonielpro520 (https://sketchfab.com/tonielpro520)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08",
+    "title": "1987 Toyota Supra Turbo",
+    "near": {
+      "file": "/models/fleet/supra_1987.glb",
+      "MB": 1.509,
+      "triangles": 61651,
+      "sourceTriangles": 78879,
+      "afterSimplify": 61651,
+      "bodyTarget": 14418,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 10,
+      "partTriangles": {
+        "body": 46069,
+        "wheel_FL": 2814,
+        "wheel_FR": 2818,
+        "wheel_RL": 2810,
+        "wheel_RR": 2806,
+        "steering_wheel": 4334
+      },
+      "primitives": 26,
+      "materials": 9,
+      "textures": 7,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.62,
+      "width": 1.806,
+      "height": 1.322
+    },
+    "scaleApplied": 0.0238,
+    "centredOnWheelsBy": 0.018,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.698,
+          0.328,
+          1.354
+        ],
+        "radius": 0.328,
+        "width": 0.269
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.698,
+          0.328,
+          1.354
+        ],
+        "radius": 0.328,
+        "width": 0.269
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.698,
+          0.328,
+          -1.204
+        ],
+        "radius": 0.328,
+        "width": 0.269
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.698,
+          0.328,
+          -1.204
+        ],
+        "radius": 0.328,
+        "width": 0.269
+      }
+    ],
+    "wheelBase": 2.558,
+    "track": 1.396,
+    "steering": {
+      "centre": [
+        0.358,
+        0.813,
+        0.203
+      ],
+      "axis": [
+        -0.019,
+        -0.315,
+        0.949
+      ],
+      "radius": 0.2
+    },
+    "drive": "left-hand",
+    "materialNotes": [],
+    "mid": {
+      "file": "/models/fleet/supra_1987_mid.glb",
+      "MB": 1.209,
+      "triangles": 42853,
+      "sourceTriangles": 78879,
+      "afterSimplify": 42853,
+      "bodyTarget": 11454,
+      "texturesAveraged": 1,
+      "primitivesRecoloured": 14,
+      "partTriangles": {
+        "body": 38307,
+        "wheel_FL": 1183,
+        "wheel_FR": 1192,
+        "wheel_RL": 1065,
+        "wheel_RR": 1106
+      },
+      "primitives": 21,
+      "materials": 8,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/fleet/supra_1987_far.glb",
+      "MB": 0.033,
+      "triangles": 3481,
+      "sourceTriangles": 78701,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "firebird_1970": {
+    "id": "firebird_1970",
+    "name": "1970 Pontiac Firebird Trans Am",
+    "source": "1970_pontiac_firebird_trans_am.glb",
+    "suppliedFrom": "E:\\NAIJA LIFE\\3D CARS\\1970_pontiac_firebird_trans_am.glb",
+    "sha256": "1204a1d0725a066f379ba416b4e07fe72edb3d98485886e5879c6ab6a2c64172",
+    "sourceMB": 19.97,
+    "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "everhard (https://sketchfab.com/everhard)",
+    "sourceUrl": "https://sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff",
+    "title": "1970 Pontiac Firebird Trans Am",
+    "near": {
+      "file": "/models/fleet/firebird_1970.glb",
+      "MB": 1.174,
+      "triangles": 124394,
+      "sourceTriangles": 518337,
+      "afterSimplify": 124394,
+      "bodyTarget": -9271,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 24,
+      "partTriangles": {
+        "body": 77123,
+        "wheel_FL": 11356,
+        "wheel_FR": 11333,
+        "wheel_RL": 11084,
+        "wheel_RR": 11073,
+        "steering_wheel": 2425
+      },
+      "primitives": 33,
+      "materials": 15,
+      "textures": 4,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.868,
+      "width": 1.852,
+      "height": 1.282
+    },
+    "scaleApplied": 0.03075,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.744,
+          0.337,
+          1.397
+        ],
+        "radius": 0.331,
+        "width": 0.209
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.744,
+          0.337,
+          1.398
+        ],
+        "radius": 0.331,
+        "width": 0.209
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.743,
+          0.337,
+          -1.355
+        ],
+        "radius": 0.332,
+        "width": 0.222
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.743,
+          0.337,
+          -1.355
+        ],
+        "radius": 0.332,
+        "width": 0.222
+      }
+    ],
+    "wheelBase": 2.752,
+    "track": 1.487,
+    "steering": {
+      "centre": [
+        0.402,
+        0.785,
+        0.184
+      ],
+      "axis": [
+        -0.045,
+        -0.658,
+        0.751
+      ],
+      "radius": 0.2
+    },
+    "drive": "left-hand",
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): d_glass"
+    ],
+    "mid": {
+      "file": "/models/fleet/firebird_1970_mid.glb",
+      "MB": 0.813,
+      "triangles": 81932,
+      "sourceTriangles": 518337,
+      "afterSimplify": 81932,
+      "bodyTarget": -28811,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 20,
+      "partTriangles": {
+        "body": 37121,
+        "wheel_FL": 11353,
+        "wheel_FR": 11317,
+        "wheel_RL": 11079,
+        "wheel_RR": 11062
+      },
+      "primitives": 28,
+      "materials": 14,
+      "textures": 3,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/fleet/firebird_1970_far.glb",
+      "MB": 0.053,
+      "triangles": 4000,
+      "sourceTriangles": 468920,
+      "primitives": 1,
+      "materials": 1
+    }
+  }
+}

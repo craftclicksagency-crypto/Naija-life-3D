@@ -96,7 +96,7 @@ export const FacePhotoStep: React.FC<FacePhotoStepProps> = ({ bodyTypeId, onLike
       <label className="creator-consent">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
-          I agree to use a photo of my own face to try to build an in-game likeness. In this demo the photo
+          I agree to use a photo of my own face to try to build an in-game likeness. The photo
           stays on this device and is never uploaded. I can remove it at any time.{' '}
           <strong>This is not identity or age verification.</strong>
         </span>

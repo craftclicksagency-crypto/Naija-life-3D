@@ -1,6 +1,6 @@
 /**
  * GEO-3A: realistic road surfaces for the Wuse II benchmark, built from the OSM centrelines in
- * the grey-box data (apps/client/src/dev/geo/wuse2-benchmark.json). Nothing is moved: every
+ * the grey-box data (apps/client/src/world/wuse2/geo/wuse2-benchmark.json). Nothing is moved: every
  * surface is derived from the verified centreline coordinates.
  *
  * Widths are NOT surveyed. They are estimates from the OSM road class and lane count, recorded
@@ -17,16 +17,16 @@
  *  - polygons are densified (≤ 3 m edges) and triangulated (earcut via three.js) so the viewer
  *    can drape them on the terrain. Raised layers get vertical faces.
  *
- * Usage: node tools/geo/build-roads.mjs  → apps/client/src/dev/geo/wuse2-roads.json
+ * Usage: node tools/geo/build-roads.mjs  → apps/client/src/world/wuse2/geo/wuse2-roads.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import ClipperLib from 'clipper-lib';
 import * as THREE from 'three';
-import { ROOT } from './lib.mjs';
+import { OUT as OUT_FILES, ROOT, TILE } from './lib.mjs';
 
-const GREY = path.join(ROOT, 'apps/client/src/dev/geo/wuse2-benchmark.json');
-const OUT = path.join(ROOT, 'apps/client/src/dev/geo/wuse2-roads.json');
+const GREY = path.join(OUT_FILES.dir, OUT_FILES.grey);
+const OUT = path.join(OUT_FILES.dir, OUT_FILES.roads);
 const grey = JSON.parse(fs.readFileSync(GREY, 'utf8'));
 const S = 100; // Clipper integer scale: 1 unit = 1 cm
 
@@ -91,9 +91,14 @@ function exPolys(paths) {
 const roads = grey.roads.map((r) => ({ ...r, est: widthEstimate(r), path: toPath(r.points) }));
 const [ox, oz] = grey.terrain.origin;
 const sizeM = (grey.terrain.size - 1) * grey.terrain.step;
-const WIN = [[ox + 5, oz + 5], [ox + sizeM - 5, oz + 5], [ox + sizeM - 5, oz + sizeM - 5], [ox + 5, oz + sizeM - 5]];
+// The surface stops 5 m inside the data window. An expansion tile's side that faces the Wuse II window
+// reaches 5 m into it instead, so its surfaces meet Wuse II's exactly (same centrelines, same estimates).
+const seam = (dx, dz) => (TILE && TILE.offset[0] === dx && TILE.offset[1] === dz ? -5 : 5);
+const WIN = [[ox + seam(1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + sizeM - seam(0, -1)], [ox + seam(1, 0), oz + sizeM - seam(0, -1)]];
 const windowPath = [toPath(WIN)];
-const buildings = union(grey.buildings.map((b) => toPath(b.footprint)));
+// next to Wuse II, its buildings by the seam also stop the sidewalks
+const wuse2Buildings = TILE ? JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/client/src/world/wuse2/geo/wuse2-benchmark.json'), 'utf8')).buildings : [];
+const buildings = union([...grey.buildings, ...wuse2Buildings].map((b) => toPath(b.footprint)));
 
 const byWidth = (extra, filter = () => true) => union(roads.filter(filter).flatMap((r) => buffer([r.path], r.est.w / 2 + extra(r))));
 const kerbed = (r) => KERBED.has(r.highway.replace('_link', ''));

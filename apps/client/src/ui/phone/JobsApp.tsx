@@ -42,7 +42,7 @@ export const JobsApp: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: '#fff', fontSize: '0.8rem' }}>
       <div style={{ marginBottom: '8px' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Wuse 2 Job Board</h3>
-        <p style={{ fontSize: '0.68rem', color: '#f5a623' }}>Local demo jobs · fictional wages on this device only</p>
+        <p style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Wages are paid into your wallet</p>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1, overflowY: 'auto' }}>
@@ -118,7 +118,7 @@ export const JobsApp: React.FC = () => {
 
         <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--color-border)', borderRadius: 12, padding: 12, opacity: 0.55 }}>
           <div style={{ fontWeight: 700 }}>Boutique inventory assistant</div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)' }}>Not available in this demo</div>
+          <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)' }}>Not available yet</div>
         </div>
       </div>
     </div>

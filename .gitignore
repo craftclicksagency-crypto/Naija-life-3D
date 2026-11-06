@@ -41,3 +41,10 @@ playwright-report/
 
 # Geographic pipeline raw downloads (large; reproducible with tools/geo, see data/geo/manifest.json)
 data/geo/raw/
+data/geo/tiles/*/raw/
+
+# Source models and map extracts anywhere in the tree (large; never committed)
+**/human character.glb
+*.osm.pbf
+*.blend
+*.fbx

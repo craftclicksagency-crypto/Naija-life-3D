@@ -29,6 +29,8 @@ export interface GltfCharacterProps extends CharacterViewProps {
    * character never needs a React re-render to move.
    */
   motion?: CharacterMotion;
+  /** Opacity 0..1 read every frame (getting into or out of a car); this character's materials are its own then. */
+  fade?: () => number;
 }
 
 /** Places its children from a motion object every frame (no React state involved). */
@@ -309,6 +311,15 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const gltf = useGLTF(glbUrl) as unknown as GLTF;
   const prepared = useMemo(() => getPreparedClips(gltf, assetConfig), [gltf, assetConfig]);
   const rig = useMemo(() => cloneCharacterRig(gltf, assetConfig), [gltf, assetConfig]);
+  // a fading character gets its own copies of the materials (the shared ones serve every other figure)
+  const fade = props.fade;
+  const fadeMats = useMemo(() => {
+    if (!fade) return [];
+    const out: THREE.Material[] = [];
+    rig.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => out.push(x)); });
+    return out;
+  }, [rig, fade]);
+  useEffect(() => () => fadeMats.forEach((m) => m.dispose()), [fadeMats]);
   const animator = useMemo(
     () => new CharacterAnimator(rig.model, prepared.clips, assetConfig),
     [rig, prepared, assetConfig]
@@ -328,6 +339,10 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const motion = props.motion;
 
   useFrame((_, delta) => {
+    if (fade && fadeMats.length) {
+      const a = Math.max(0, Math.min(1, fade()));
+      for (const m of fadeMats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
+    }
     if (motion) {
       animator.update(motion.animation, Math.hypot(motion.velocity.x, motion.velocity.z), Math.min(delta, 0.1), motion.playbackRate);
       return;

@@ -7,6 +7,9 @@ import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 import { RESTAURANT } from '../world/buildings/restaurant';
 import { HOME_GATE, STARTER_HOME } from '../world/buildings/starterHome';
+import { useGuidance } from '../world/navigation';
+import { useWaypoint } from '../world/waypoint';
+import { abujaToEstate } from '../world/link/abujaLink';
 
 interface MinimapProps {
   playerX: number;
@@ -76,6 +79,11 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
     );
   };
   const targetEl = [marker(target, '#00d67d', 'route'), marker(jobObjective(econ)?.target, '#f5a623', 'job')];
+  // route guidance and the destination marker (Abuja frame → estate street frame)
+  const guide = useGuidance(), wp = useWaypoint();
+  const toStreetScreen = (X: number, Z: number) => { const [x, z] = abujaToEstate(X, Z); const st = worldToStreet(x, z); return toScreen(st.s, st.u); };
+  const routeEl = guide ? <path key="route" d={guide.points.map(([X, Z], i) => { const [px, py] = toStreetScreen(X, Z); return `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`; }).join('')} fill="none" stroke="#3b82f6" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={0.9} data-testid="route-line" /> : null;
+  const wpEl = wp ? marker((() => { const [x, z] = abujaToEstate(wp.x, wp.z); return worldToStreet(x, z); })(), '#ef4444', 'wp') : null;
   // Home marker at the gate (edge arrow when off-map, like other markers).
   const [hx, hy] = toScreen(HOME_MARK.s, HOME_MARK.u);
   const homeEl =
@@ -114,8 +122,10 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
           if (x1 < 0 || x0 > size || y1 < 0 || y0 > size) return null;
           return <rect key={i} x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={FILL[b.label]} rx={0.5} />;
         })}
+        {routeEl}
         {homeEl}
         {targetEl}
+        {wpEl}
         <g transform={`translate(${size / 2},${size / 2}) rotate(${(heading * 180) / Math.PI})`}>
           <path d="M0,-7 L5,5 L0,2.5 L-5,5 Z" fill="#ffffff" stroke="#0b1118" strokeWidth={1.2} />
         </g>
@@ -130,6 +140,7 @@ export const Minimap: React.FC<MinimapProps> = ({ playerX, playerZ, rotationY, s
 /** Human-readable place name for the player's position (HUD location line). */
 export function locationName(x: number, z: number): string {
   const { s, u } = worldToStreet(x, z);
+  if (s < -36.5) return 'Estate Link Road';
   if (isInside(MAMA_CHIDI, s, u)) return "Inside Mama Chidi's shop";
   if (isInside(RESTAURANT, s, u)) return "Inside Iya Bisi's Kitchen";
   if (isInside(STARTER_HOME, s, u)) return 'Inside your home';

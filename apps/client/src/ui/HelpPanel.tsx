@@ -1,5 +1,6 @@
 import React from 'react';
 import type { SupportedActions } from '../character/config/characterAssets';
+import { FLEET_MANIFEST } from '../world/vehicles/fleet';
 
 interface HelpPanelProps {
   isOpen: boolean;
@@ -71,8 +72,32 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
           </ul>
         </div>
 
+        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '8px' }}>
+          <div style={{ fontWeight: 600, color: 'var(--color-naija-green-bright)', marginBottom: '4px' }}>
+            Driving
+          </div>
+          <ul style={{ listStyle: 'none', paddingLeft: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <li><b>E at the driver&apos;s door:</b> get in · <b>E when stopped:</b> get out</li>
+            <li><b>W / S or the stick:</b> drive and brake (hold to reverse) · <b>A / D:</b> steer</li>
+            <li><b>C:</b> first person (from the seat) or third person</li>
+            <li><b>Auto drive:</b> choose a place on the map, then My Car → Auto drive; steer or brake to take over</li>
+            <li><b>Cars:</b> buy one in the phone&apos;s Car Dealer app; find it in My Cars</li>
+          </ul>
+        </div>
+
         <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '8px', fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>
-          <b>Exploration test:</b> walk anywhere on the sidewalks, road, parking apron and shop arcades. Buildings are not enterable. Start the optional 🧭 test route from the HUD. Wallet, chat, phone and jobs are simulated demo features.
+          <b>Getting around:</b> walk the sidewalks, roads, parking apron and shop arcades. Some buildings can be entered (shop, restaurant, home). Follow the optional 🧭 guided walk from the HUD, and open the map from the minimap or your phone. Naira in Naija Life is in-game money with no real-world value.
+        </div>
+
+        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '8px', fontSize: '0.7rem', color: 'var(--color-text-muted)' }} data-testid="model-credits">
+          <div style={{ fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '4px' }}>3D car models (CC BY 4.0)</div>
+          {Object.values(FLEET_MANIFEST).map((m) => (
+            <div key={m.id} style={{ marginBottom: 4 }}>
+              “{m.title ?? m.name}” by {(m.author ?? '').replace(/\s*\(.*\)$/, '')}, {(m.licence ?? '').split(/\s+/)[0]}, {m.sourceUrl}
+            </div>
+          ))}
+          <div style={{ marginBottom: 4 }}>All car models were modified for the game: rescaled, split into body and wheels, simplified into levels of detail, with textures resized and materials merged.</div>
+          <div>Map data © OpenStreetMap contributors (ODbL).</div>
         </div>
       </div>
     </div>

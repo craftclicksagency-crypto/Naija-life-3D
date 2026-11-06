@@ -134,12 +134,12 @@ const initialState = (): EconomyState => ({
     {
       id: 'tx_init_01',
       senderId: 'fct_grant',
-      senderName: 'Starter allowance (demo)',
+      senderName: 'Starter allowance',
       recipientId: SELF_ID,
       recipientName: 'You',
       amount: 25000,
       timestamp: Date.now() - 3600000,
-      description: 'Starter allowance (fictional demo money)',
+      description: 'Starter allowance',
       status: 'completed',
     },
   ],
@@ -156,6 +156,16 @@ const initialState = (): EconomyState => ({
 });
 
 let state: EconomyState = initialState();
+
+/** Shape check of a saved economy (versioned saves are migrated before this). */
+export function isEconomyState(x: unknown): x is EconomyState {
+  const s = x as EconomyState;
+  const isObj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const counts = (v: unknown) => isObj(v) && Object.values(v as object).every((n) => Number.isInteger(n) && (n as number) >= 0);
+  return isObj(s) && Number.isFinite(s.balance) && s.balance >= 0 && Array.isArray(s.transactions) && counts(s.inventory) && counts(s.basket)
+    && Array.isArray(s.receipts) && isObj(s.wardrobe) && Array.isArray(s.wardrobe.owned) && Array.isArray(s.outfitReceipts) && Array.isArray(s.dineIn)
+    && isObj(s.paidOrderKeys) && Number.isInteger(s.nextTable) && isObj(s.home) && counts(s.home.storage) && (s.job === null || isObj(s.job));
+}
 /** DEV ONLY switch (see setCatalogueTesting). Always false in production. */
 let catalogueTesting = false;
 const listeners = new Set<() => void>();
@@ -358,6 +368,75 @@ export const economy = {
       receipts: [receipt, ...state.receipts],
     });
     return { ok: true, value: receipt };
+  },
+
+  /**
+   * Purchase at a place's service counter (places framework, gameplay/services.ts). Items come from
+   * the existing catalogue; the caller has already checked the player is at the counter. Same
+   * validation and records as checkout(): one transaction and one receipt.
+   */
+  servicePurchase(vendorId: string, vendorName: string, lines: Record<string, number>, allowed: string[]): ActionResult<OrderReceipt> {
+    const entries = Object.entries(lines).filter(([, q]) => q > 0);
+    if (entries.length === 0) return fail('empty_basket', 'Choose something first.');
+    const priced: OrderReceipt['lines'] = [];
+    for (const [itemId, quantity] of entries) {
+      const item = findItem(itemId);
+      if (!item || !allowed.includes(itemId)) return fail('unknown_item', 'That is not sold here.');
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return fail('invalid_quantity', `Quantities must be 1 to ${MAX_QUANTITY}.`);
+      priced.push({ itemId, itemName: item.name, quantity, unitPrice: item.price, lineTotal: item.price * quantity });
+    }
+    const total = priced.reduce((sum, l) => sum + l.lineTotal, 0);
+    if (total > state.balance) return fail('insufficient_funds', `Not enough demo money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    const txId = newId('tx_svc');
+    const receipt: OrderReceipt = { receiptId: newId('rcpt'), shopId: vendorId, lines: priced, total, balanceAfter: state.balance - total, timestamp: Date.now(), transactionId: txId };
+    const tx: WalletTransaction = { id: txId, senderId: SELF_ID, senderName: 'You', recipientId: vendorId, recipientName: vendorName, amount: total, timestamp: receipt.timestamp, description: `Purchase: ${priced.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')}`, status: 'completed' };
+    const inventory = { ...state.inventory };
+    for (const l of priced) inventory[l.itemId] = (inventory[l.itemId] ?? 0) + l.quantity;
+    commit({ ...state, balance: receipt.balanceAfter, transactions: [tx, ...state.transactions], inventory, receipts: [receipt, ...state.receipts] });
+    return { ok: true, value: receipt };
+  },
+
+  /** A paid service without goods (e.g. a ride); one wallet transaction. */
+  payForService(vendorId: string, vendorName: string, description: string, amount: number): ActionResult<WalletTransaction> {
+    if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');
+    if (amount > state.balance) return fail('insufficient_funds', `Not enough demo money: ₦${amount.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    const tx: WalletTransaction = { id: newId('tx_svc'), senderId: SELF_ID, senderName: 'You', recipientId: vendorId, recipientName: vendorName, amount, timestamp: Date.now(), description, status: 'completed' };
+    if (amount > 0) commit({ ...state, balance: state.balance - amount, transactions: [tx, ...state.transactions] });
+    return { ok: true, value: tx };
+  },
+
+  /**
+   * A charge that happens at most once per key (e.g. one taxi trip): the transaction id is the key,
+   * so repeating the call — a double tap, a retried request — never charges twice.
+   */
+  chargeOnce(key: string, vendorId: string, vendorName: string, description: string, amount: number): ActionResult<WalletTransaction> {
+    const done = state.transactions.find((t) => t.id === key);
+    if (done) return { ok: true, value: done };
+    if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');
+    if (amount > state.balance) return fail('insufficient_funds', `You need ₦${amount.toLocaleString()}. Your balance is ₦${state.balance.toLocaleString()}.`);
+    const tx: WalletTransaction = { id: key, senderId: SELF_ID, senderName: 'You', recipientId: vendorId, recipientName: vendorName, amount, timestamp: Date.now(), description, status: 'completed' };
+    commit({ ...state, balance: state.balance - amount, transactions: [tx, ...state.transactions] });
+    return { ok: true, value: tx };
+  },
+  /** Refund at most once per key (credited back to the wallet as its own transaction). */
+  refundOnce(key: string, vendorId: string, vendorName: string, description: string, amount: number): ActionResult<WalletTransaction> {
+    const done = state.transactions.find((t) => t.id === key);
+    if (done) return { ok: true, value: done };
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');
+    const tx: WalletTransaction = { id: key, senderId: vendorId, senderName: vendorName, recipientId: SELF_ID, recipientName: 'You', amount, timestamp: Date.now(), description, status: 'completed' };
+    commit({ ...state, balance: state.balance + amount, transactions: [tx, ...state.transactions] });
+    return { ok: true, value: tx };
+  },
+
+  /** Copy of the whole state, for saving (gameplay/saveGame.ts). */
+  snapshot(): EconomyState {
+    return JSON.parse(JSON.stringify(state)) as EconomyState;
+  },
+  /** Restore a saved state after validating its shape; an invalid save leaves the state unchanged. */
+  hydrate(saved: unknown): ActionResult<EconomyState> {
+    if (!isEconomyState(saved)) return fail('invalid_state', 'The saved game could not be read.');
+    commit(JSON.parse(JSON.stringify(saved)) as EconomyState);
+    return { ok: true, value: state };
   },
 
   /**

@@ -145,6 +145,8 @@ const _t = new THREE.Vector3();
 
 /** World position of street-frame point (s, u) at height y, plus the heading (yaw) there. */
 export function streetPoint(s: number, u: number, y = 0, out = new THREE.Vector3()): THREE.Vector3 {
+  // behind the street's first point the line continues straight (the Estate Link stretch)
+  if (s < CURVE_POINTS[0][0]) return out.set(u, y, -s);
   const t = tForS(s);
   curve.getPointAt(t, _p);
   curve.getTangentAt(t, _t); // points toward -Z (ahead)
@@ -156,6 +158,7 @@ export function streetPoint(s: number, u: number, y = 0, out = new THREE.Vector3
 
 /** Heading of the street at s as a Y rotation for objects authored facing -Z. */
 export function streetYaw(s: number): number {
+  if (s < CURVE_POINTS[0][0]) return 0;
   const t = tForS(s);
   curve.getTangentAt(t, _t);
   return Math.atan2(-_t.x, -_t.z);
@@ -187,6 +190,8 @@ function ensureSamples() {
  * onto the local tangent. Accurate to millimetres for the street's gentle curvature.
  */
 export function worldToStreet(x: number, z: number, out = { s: 0, u: 0 }): { s: number; u: number } {
+  // straight stretch behind the street's first point: exact
+  if (-z < CURVE_POINTS[0][0]) { out.s = -z; out.u = x; return out; }
   const S = ensureSamples();
   const guess = Math.round((-z - SAMPLE_START) / SAMPLE_STEP);
   const window = Math.round(25 / SAMPLE_STEP);

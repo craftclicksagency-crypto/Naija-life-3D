@@ -1,0 +1,21 @@
+{
+ "area": "wuse-2",
+ "source": "OpenStreetMap nodes in data/geo/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "bus_stop",
+   "osmNode": 14024364122,
+   "world": [
+    -1792.96,
+    -1212.79
+   ],
+   "road": null,
+   "tags": {
+    "name": "The School Bus Stop"
+   }
+  }
+ ]
+}

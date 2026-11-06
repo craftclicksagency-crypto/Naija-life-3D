@@ -22,7 +22,7 @@ import type { EnterableBuildingDef, Fixture } from './enterable';
 export const HOME_PLOT = { s0: 4.0, s1: 18.0, uBack: -23.0 };
 /** Gate: one fence bay left open between pillars on the existing grid. */
 export const HOME_GATE = { s0: 8.0, s1: 11.2 };
-export const HOME_ADDRESS = 'No. 12, Wuse 2 Close (demo address)';
+export const HOME_ADDRESS = 'No. 12, Estate Close';
 
 const PARTITION_H = 2.9;
 const partition = (id: string, x0: number, x1: number, z0: number, z1: number): Fixture => ({

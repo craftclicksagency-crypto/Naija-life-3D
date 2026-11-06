@@ -1,0 +1,93 @@
+/**
+ * Expansion tiles next to the Wuse II data window (tools/geo/tiles.mjs, built by the same pipeline into
+ * public/geo/tiles/<id>/): the index, and everything the game derives from a tile's files, the same way
+ * wuse2Data.ts does for the window itself (pure apart from fetch; tests/geo/tiles.test.ts).
+ *
+ * A tile is a 600 m square on the same grid, so its terrain meets Wuse II's at the shared edge (same
+ * DEM, same vertical reference). Its road surfaces reach 5 m into Wuse II on that side, where Wuse II's
+ * own surfaces stop, so the two meet without a gap or an overlap; a building on the seam is in Wuse II's
+ * data only (tools/geo/build-benchmark.mjs).
+ */
+import { planDistrict, type KitBuilding, type XZ } from '../geo/buildingKit.ts';
+import { makeGroundY, makeRoadDistance, makeRoadSurfaceTest, type TerrainGrid } from '../geo/siteFns.ts';
+import { distToRing, makeLayerTest } from '../geo/streetFurniture.ts';
+import type { Wuse2Road } from '../wuse2Data.ts';
+
+export interface TileIndexEntry {
+  id: string; name: string; districtId: string; offset: [number, number];
+  bounds: { min: XZ; max: XZ };
+  base: string;
+  files: { grey: string; roads: string; plan: string; imagery: string };
+}
+export interface TileGrey {
+  terrain: TerrainGrid & { imageryUV?: number[] };
+  roads: Wuse2Road[];
+  buildings: (KitBuilding & { footprintStatus: string })[];
+  datasets: { id: string; name: string; licence: string; attribution: string }[];
+}
+export interface TileRoads { roads: { osmId: number; widthM: number; kerbed: boolean }[]; layers: Record<string, { pos: number[]; idx: number[]; height: number }> }
+
+/** Layers walked on, highest first (as wuse2Data's SURFACE_ORDER), and the ones a car may use. */
+const SURFACE_ORDER = ['stoneKerb', 'sidewalk', 'edgeKerb', 'drain', 'gutter', 'markings', 'asphalt'];
+const DRIVE_LAYERS = ['asphalt', 'markings', 'edgeKerb', 'gutter', 'drain', 'stoneKerb', 'sidewalk'];
+
+/**
+ * What the game needs from a loaded tile. `neighbourGroundY`: the terrain next to it (Wuse II's), used in
+ * the seam strip outside the tile's own grid, where its road surfaces continue Wuse II's.
+ */
+export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: TileRoads, neighbourGroundY?: (x: number, z: number) => number) {
+  const T = grey.terrain;
+  const ownGroundY = makeGroundY(T);
+  const layers = roadData.layers;
+  const onLayer = makeLayerTest(layers);
+  const onAnyLayer = (x: number, z: number) => SURFACE_ORDER.some((l) => onLayer(l, x, z));
+  const b = entry.bounds;
+  const inside = (x: number, z: number) => x >= b.min[0] && x <= b.max[0] && z >= b.min[1] && z <= b.max[1];
+  const groundY = (x: number, z: number) => (inside(x, z) || !neighbourGroundY ? ownGroundY(x, z) : neighbourGroundY(x, z));
+  /** Walking surface: the layer surface where there is one, else the terrain (as wuse2Ground). */
+  const ground = (x: number, z: number) => {
+    const g = groundY(x, z);
+    for (const name of SURFACE_ORDER) if (onLayer(name, x, z)) return g + (layers[name]?.height ?? 0);
+    return g - 0.1;
+  };
+  /** The 5 m strip on the Wuse II side where the tile's surfaces continue Wuse II's. */
+  const [ox, oz] = entry.offset;
+  const seam = { min: [b.min[0] - (ox === 1 ? 5 : 0), b.min[1] - (oz === 1 ? 5 : 0)] as XZ, max: [b.max[0] + (ox === -1 ? 5 : 0), b.max[1] + (oz === -1 ? 5 : 0)] as XZ };
+  const inSeam = (x: number, z: number) => !inside(x, z) && x >= seam.min[0] && x <= seam.max[0] && z >= seam.min[1] && z <= seam.max[1];
+  /** This tile decides the ground here: inside it, or on its surfaces in the seam strip. */
+  const claims = (x: number, z: number) => inside(x, z) || (inSeam(x, z) && onAnyLayer(x, z));
+  /** Paved forecourts and compound aprons, from the district plan once it arrives (drivable, as in Wuse II). */
+  const paved: XZ[][] = [];
+  const drivable = (x: number, z: number) => ((inside(x, z) || inSeam(x, z)) && DRIVE_LAYERS.some((l) => onLayer(l, x, z))) || paved.some((f) => distToRing([x, z], f) < 0);
+  const plan = planDistrict(grey.buildings);
+  const styled = grey.buildings.map((bd) => (bd.height == null ? bd : { ...bd, vary: true, look: plan.get(bd.osmId) }));
+  return {
+    entry, grey, roadData, T, groundY, layers, onLayer, ground, inside, claims, drivable, paved,
+    roadDistance: makeRoadDistance(grey.roads),
+    onRoadSurface: makeRoadSurfaceTest(layers),
+    styled,
+    ids: grey.buildings.map((bd) => bd.osmId),
+    detailIds: grey.buildings.filter((bd) => bd.height != null).map((bd) => bd.osmId),
+    obstacles: grey.buildings.map((bd) => bd.footprint),
+  };
+}
+export type LoadedTile = ReturnType<typeof deriveTile>;
+
+/** Distance (m) from a point to a tile's square (0 inside). */
+export function distanceToTile(e: TileIndexEntry, x: number, z: number) {
+  const dx = Math.max(e.bounds.min[0] - x, 0, x - e.bounds.max[0]), dz = Math.max(e.bounds.min[1] - z, 0, z - e.bounds.max[1]);
+  return Math.hypot(dx, dz);
+}
+
+/** Load a tile's data (the district plan is loaded by its worker). */
+export async function fetchTile(e: TileIndexEntry, neighbourGroundY?: (x: number, z: number) => number): Promise<LoadedTile> {
+  const [grey, roads] = await Promise.all([
+    fetch(e.base + e.files.grey).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileGrey>; }),
+    fetch(e.base + e.files.roads).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileRoads>; }),
+  ]);
+  return deriveTile(e, grey, roads, neighbourGroundY);
+}
+
+let index: Promise<TileIndexEntry[]> | null = null;
+/** The built tiles (none if the index is missing). */
+export const tileIndex = () => (index ??= fetch('/geo/tiles/index.json').then((r) => (r.ok ? r.json() : { tiles: [] })).then((j: { tiles: TileIndexEntry[] }) => j.tiles).catch(() => []));

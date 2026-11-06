@@ -131,7 +131,7 @@ export const JobTracker: React.FC<{ playerX: number; playerZ: number; onOpenJobs
   const d = objective.target ? dist(playerX, playerZ, objective.target) : null;
   return (
     <button type="button" className="glass-panel hud-job" onClick={onOpenJobs} aria-live="polite">
-      <span className="hud-job-head">📦 DELIVERY · ₦{DELIVERY_JOB.wage.toLocaleString()} (demo)</span>
+      <span className="hud-job-head">📦 DELIVERY · ₦{DELIVERY_JOB.wage.toLocaleString()}</span>
       <span>{objective.text}</span>
       {d !== null && <span className="hud-job-dist">{d <= DELIVERY_JOB.interactRadius ? 'Here — press E / tap the button' : `${d.toFixed(0)} m away`}</span>}
     </button>

@@ -16,11 +16,21 @@ import { VEHICLE_TYPES, type VehicleTypeId } from './vehicleRegistry';
 export interface VehiclePlacement {
   /** Stable instance id (deterministic placement order), e.g. "p11" = 12th parked car. */
   key: string;
-  type: VehicleTypeId;
+  type: string;
   s: number;
   u: number;
   yaw: number;
   kind: 'parked' | 'road';
+  /**
+   * Dynamic placements only (geographic worlds such as Wuse II): world pose (x, y, z, yaw),
+   * updated in place while the vehicle is driven. Static Abuja Estate placements leave it unset.
+   */
+  /** World pose; pitch and roll (radians) from the ground under the tyres (carPose.ts), 0 if not set. */
+  world?: { x: number; y: number; z: number; yaw: number; pitch?: number; roll?: number };
+  /** Can be entered and driven (dynamic placements). */
+  drivable?: boolean;
+  /** Location id the placement belongs to. */
+  location?: string;
 }
 
 /** Parking row on the apron in front of the commercial arcade. */
@@ -84,7 +94,7 @@ export const VEHICLE_PLACEMENTS: VehiclePlacement[] = buildPlacements();
 
 /** Street-frame collision box from a vehicle's measured footprint. */
 export function vehicleCollider(p: VehiclePlacement): Box {
-  const { length, width, height } = VEHICLE_TYPES[p.type].size;
+  const { length, width, height } = VEHICLE_TYPES[p.type as VehicleTypeId].size;
   // Cars sit square to the street: across the street when parked, along it on the road.
   const alongS = p.kind === 'road' ? length : width;
   const alongU = p.kind === 'road' ? width : length;
@@ -100,11 +110,22 @@ export function vehicleCollider(p: VehiclePlacement): Box {
 
 /** World transform of a placed vehicle (shared by rendering and interaction). */
 export function vehicleTransform(p: VehiclePlacement) {
-  const position = streetPoint(p.s, p.u, groundAt(p.s, p.u), new THREE.Vector3());
-  const yaw = streetYaw(p.s) + p.yaw;
-  const quaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const position = p.world ? new THREE.Vector3(p.world.x, p.world.y, p.world.z) : streetPoint(p.s, p.u, groundAt(p.s, p.u), new THREE.Vector3());
+  const yaw = p.world ? p.world.yaw : streetYaw(p.s) + p.yaw;
+  // heading, then pitch (nose up/down) and roll in the car's own frame
+  const quaternion = p.world && (p.world.pitch || p.world.roll) ? new THREE.Quaternion().setFromEuler(new THREE.Euler(p.world.pitch ?? 0, yaw, p.world.roll ?? 0, 'YXZ')) : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
   const matrix = new THREE.Matrix4().compose(position, quaternion, new THREE.Vector3(1, 1, 1));
   return { position, yaw, quaternion, matrix };
 }
 
-export const placementById = (id: string) => VEHICLE_PLACEMENTS.find((p) => p.key === id);
+/** Dynamic placements registered by the active world (none in Abuja Estate). */
+const dynamicPlacements = new Map<string, VehiclePlacement>();
+export function registerDynamicPlacement(p: VehiclePlacement) {
+  dynamicPlacements.set(p.key, p);
+  return () => {
+    if (dynamicPlacements.get(p.key) === p) dynamicPlacements.delete(p.key);
+  };
+}
+export const dynamicPlacementList = () => [...dynamicPlacements.values()];
+
+export const placementById = (id: string) => dynamicPlacements.get(id) ?? VEHICLE_PLACEMENTS.find((p) => p.key === id);

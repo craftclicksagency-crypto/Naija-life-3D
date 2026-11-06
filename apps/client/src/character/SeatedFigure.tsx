@@ -1,0 +1,121 @@
+import React, { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { CHARACTER_ASSETS } from './config/characterAssets';
+import { cloneCharacterRig } from './GltfCharacter';
+import { seatedRig, type SeatRole, type SeatTargets } from './animation/seatedPose';
+
+/**
+ * A character sitting in a car seat: the citizen rig (the game's only character model) in a seated pose
+ * (animation/seatedPose.ts), in the car's local frame (a child of the drawn car, so it moves with it exactly).
+ * The hips sit on the seat; the feet rest on the floor in front of it; a driver's hands hold the measured
+ * steering-wheel rim at ten to two and follow it as it turns; the body is lowered if the head would touch the
+ * roof. Used for the ride-hailing driver, traffic drivers, and the player while seated (third-person view).
+ */
+export interface SeatGeometry {
+  /** Seat position (car-local metres: nose +Z, left +X, tyres on y = 0). */
+  seat: [number, number, number];
+  /** Inside height under the roof (the car's height). */
+  roof: number;
+  /** Floor height in the footwell. */
+  floor: number;
+  /** The measured steering wheel (driver), if the model has one. */
+  wheel?: { centre: [number, number, number]; axis: [number, number, number]; radius: number } | null;
+}
+export interface SeatedFigureProps extends SeatGeometry {
+  role: SeatRole;
+  /** Steering-wheel angle (radians, positive turning right), read every frame (driver). */
+  wheelAngle?: () => number;
+  /** 0..1, read every frame (boarding fades); omitted: always 1. */
+  opacity?: () => number;
+  name: string;
+}
+
+const url = CHARACTER_ASSETS.citizen_male.glbUrl!;
+const config = CHARACTER_ASSETS.citizen_male;
+const HIP_ABOVE_SEAT = 0.06;
+const HEAD_CLEAR = 0.1; // metres kept between the top of the head and the outside of the roof
+const MAX_WHEEL = 1.0; // radians: past this a driver shuffles their hands; the pose holds there
+
+/** The hands' grip points on the rim for a wheel angle (car-local). */
+export function gripPoints(w: NonNullable<SeatGeometry['wheel']>, angle: number, out: { leftHand: THREE.Vector3; rightHand: THREE.Vector3 }) {
+  const C = new THREE.Vector3(...w.centre);
+  let A = new THREE.Vector3(...w.axis).normalize();
+  if (A.z > 0) A = A.negate(); // toward the driver
+  const up = new THREE.Vector3(0, 1, 0).addScaledVector(A, -A.y).normalize();
+  const left = new THREE.Vector3(1, 0, 0).addScaledVector(A, -A.x).addScaledVector(up, -up.x).normalize();
+  const k = Math.max(-MAX_WHEEL, Math.min(MAX_WHEEL, angle));
+  const at = (theta: number, o: THREE.Vector3) => o.copy(C).addScaledVector(up, Math.cos(theta) * w.radius).addScaledVector(left, Math.sin(theta) * w.radius).addScaledVector(A, 0.03);
+  // ten to two; turning right (clockwise as the driver sees it) carries both hands round to the right
+  at(Math.PI / 3 - k, out.leftHand);
+  at(-Math.PI / 3 - k, out.rightHand);
+  return out;
+}
+
+export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, role, wheelAngle, opacity, name }) => {
+  const gltf = useGLTF(url) as unknown as GLTF;
+  const built = useMemo(() => {
+    const { root, model } = cloneCharacterRig(gltf, config);
+    // the character's frame (+Z forward): the asset's own rotation offset and scale, as GltfCharacter applies them
+    const frame = new THREE.Group();
+    frame.rotation.set(config.rotationOffset[0], config.rotationOffset[1], config.rotationOffset[2]);
+    frame.scale.setScalar(typeof config.scale === 'number' ? config.scale : 1);
+    frame.add(root);
+    // the holder is the car's local frame (it becomes a child of the drawn car)
+    const holder = new THREE.Group();
+    holder.name = name;
+    holder.add(frame);
+    const rig = seatedRig(model, frame);
+    const hipsBone = rig.bones.get('Hips') ?? model;
+    const hips = new THREE.Vector3(seat[0], seat[1] + HIP_ABOVE_SEAT, seat[2] + (role === 'driver' ? 0.2 : 0.15));
+    const place = () => { holder.updateMatrixWorld(true); const h = hipsBone.getWorldPosition(new THREE.Vector3()); frame.position.add(hips.clone().sub(h)); holder.updateMatrixWorld(true); };
+    const targets: SeatTargets = {
+      leftHand: new THREE.Vector3(), rightHand: new THREE.Vector3(),
+      // feet on the floor ahead of the seat (a driver's at the pedals, under the wheel)
+      leftFoot: new THREE.Vector3(seat[0] + 0.13, floor + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
+      rightFoot: new THREE.Vector3(seat[0] - 0.13, floor + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
+    };
+    const setHands = (angle: number) => {
+      if (role === 'driver' && wheel) gripPoints(wheel, angle, targets);
+      else { targets.leftHand.set(seat[0] + 0.17, seat[1] + 0.2, seat[2] + 0.38); targets.rightHand.set(seat[0] - 0.17, seat[1] + 0.2, seat[2] + 0.38); } // on the thighs
+    };
+    setHands(0);
+    place();
+    rig.pose(role, targets, holder);
+    // under the roof: lower the body (and seat it again) if the head would touch it
+    const top = rig.bones.get('HeadTop_End') ?? rig.bones.get('Head');
+    if (top) {
+      const y = top.getWorldPosition(new THREE.Vector3()).y + 0.03;
+      const over = y - (roof - HEAD_CLEAR);
+      if (over > 0) { hips.y -= over; place(); rig.pose(role, targets, holder); }
+    }
+    const mats: THREE.Material[] = [];
+    holder.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (!m.isMesh) return;
+      m.castShadow = false;
+      m.frustumCulled = false; // the bounds are the bind pose's, not the seated pose's
+      if (opacity) { m.material = (Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone()) as THREE.Material; (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.push(x)); }
+    });
+    return { holder, rig, mats, targets, setHands };
+  }, [gltf, seat, roof, floor, wheel, role, name, opacity]);
+  useEffect(() => {
+    if (import.meta.env.DEV) { const reg = ((window as unknown as { __seated?: Map<string, unknown> }).__seated ??= new Map()); reg.set(name, built); }
+    return () => { built.mats.forEach((m) => m.dispose()); if (import.meta.env.DEV) (window as unknown as { __seated?: Map<string, unknown> }).__seated?.delete(name); };
+  }, [built, name]);
+  const last = useRef(0);
+  useFrame(() => {
+    if (wheelAngle && role === 'driver' && wheel) {
+      const w = Math.max(-MAX_WHEEL, Math.min(MAX_WHEEL, wheelAngle()));
+      if (Math.abs(w - last.current) > 0.01) { last.current = w; built.setHands(w); built.rig.arms(built.targets, built.holder); }
+    }
+    if (opacity) {
+      const a = Math.max(0, Math.min(1, opacity()));
+      built.holder.visible = a > 0.01;
+      for (const m of built.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
+    }
+  });
+  return <primitive object={built.holder} />;
+};

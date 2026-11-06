@@ -1,0 +1,98 @@
+import type { VehicleModelSpec, VehicleRole, WheelId } from './vehicleAdapter';
+
+/**
+ * Specs for the approved vehicle collection (pure; tests/geo/fleet.test.ts): the measured part of each
+ * spec comes from the build manifest (tools/asset-pipeline/build-fleet.mjs: size, wheel hubs and radii,
+ * steering wheel, licence), the rest is game configuration below (class, seats, handling, roles).
+ *
+ * Every car is model-local: metres, nose +Z, left side +X, tyres on y = 0, centred on the wheels.
+ * All six are left-hand drive (steering wheel on +X, measured).
+ */
+export interface FleetManifestEntry {
+  id: string;
+  name: string;
+  source: string;
+  suppliedFrom: string;
+  sha256: string;
+  licence: string | null;
+  author: string | null;
+  sourceUrl: string | null;
+  title?: string | null;
+  near: { file: string; MB: number; triangles: number; sourceTriangles: number; primitives: number; materials: number; textures: number; partTriangles: Record<string, number> };
+  mid: { file: string; MB: number; triangles: number; sourceTriangles: number; textures: number };
+  far: { file: string; MB: number; triangles: number; sourceTriangles: number };
+  size: { length: number; width: number; height: number };
+  wheels: { id: WheelId; hub: [number, number, number]; radius: number; width: number }[];
+  wheelBase: number;
+  track: number;
+  steering: { centre: [number, number, number]; axis: [number, number, number]; radius: number } | null;
+  drive: 'left-hand' | 'right-hand' | 'unknown';
+}
+
+/** Game configuration per car. Handling is tuned for city streets, not taken from real specifications. */
+const GAME: Record<string, { vehicleClass: VehicleModelSpec['vehicleClass']; doors: 2 | 4; capacity: number; roles: VehicleRole[]; driving: VehicleModelSpec['driving'] }> = {
+  w201_1982: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned', 'taxi'], driving: { maxSpeed: 16, maxReverse: 4, accel: 3.8, brake: 9.5, maxSteer: 0.6 } },
+  century_1997: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 17, maxReverse: 4, accel: 4.0, brake: 9.5, maxSteer: 0.56 } },
+  gr_corolla_2023: { vehicleClass: 'hatchback', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 19, maxReverse: 4.5, accel: 5.4, brake: 11, maxSteer: 0.62 } },
+  supra_1987: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 19, maxReverse: 4.5, accel: 4.8, brake: 10.5, maxSteer: 0.6 } },
+  m3_e36: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 19, maxReverse: 4.5, accel: 5.1, brake: 11, maxSteer: 0.62 } },
+  firebird_1970: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 18, maxReverse: 4, accel: 4.6, brake: 9.5, maxSteer: 0.56 } },
+};
+
+/** "CC-BY-4.0 (http://…)" → "CC-BY-4.0". */
+const licenceId = (s: string | null) => (s ?? '').split(/\s+/)[0] ?? '';
+
+/** Seat height above the floor pan and the eye above the seat (first person in the driver's seat). */
+const SEAT_Y = 0.45, EYE_ABOVE_SEAT = 0.7;
+
+export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleModelSpec | null {
+  if (!game) return null;
+  const { length, width, height } = m.size;
+  // the driver sits behind the measured steering wheel; without one, at a typical left-hand-drive spot
+  const sw = m.steering?.centre ?? [0.36, 0.8, length * 0.08];
+  const side = Math.sign(sw[0]) || 1; // +1: left-hand drive (driver on +X)
+  const seatZ = sw[2] - 0.62, rearZ = seatZ - 0.9;
+  const sx = Math.abs(sw[0]);
+  const seats: VehicleModelSpec['seats'] = [
+    { id: 'driver', local: [side * sx, SEAT_Y, seatZ] },
+    { id: 'front_passenger', local: [-side * sx, SEAT_Y, seatZ] },
+  ];
+  if (game.capacity > 2) seats.push({ id: 'rear_left', local: [0.36, SEAT_Y, rearZ] }, { id: 'rear_right', local: [-0.36, SEAT_Y, rearZ] });
+  const out = width / 2 + 0.45;
+  const access: VehicleModelSpec['access'] = [
+    { id: 'driver_door', local: [side * out, 0, seatZ + 0.15], reach: 1.2, seat: 'driver' },
+    { id: 'passenger_door', local: [-side * out, 0, seatZ + 0.15], reach: 1.2, seat: 'front_passenger' },
+  ];
+  if (game.doors === 4) access.push({ id: 'rear_left_door', local: [out, 0, rearZ + 0.1], reach: 1.2, seat: 'rear_left' }, { id: 'rear_right_door', local: [-out, 0, rearZ + 0.1], reach: 1.2, seat: 'rear_right' });
+  const exitSide = width / 2 + 0.6, end = length / 2 + 0.7;
+  return {
+    typeId: m.id,
+    name: m.name,
+    vehicleClass: game.vehicleClass,
+    files: { near: m.near.file, mid: m.mid?.file ?? null, far: m.far.file },
+    licence: { id: licenceId(m.licence), author: m.author ?? '', source: m.sourceUrl ?? '' },
+    size: { length, width, height },
+    wheelBase: m.wheelBase,
+    seats,
+    access,
+    camera: { height: 1.0, distance: Math.max(6, length * 1.45) },
+    roles: game.roles,
+    wheels: m.wheels.map((w) => ({ id: w.id, hub: w.hub, radius: w.radius })),
+    steeringWheel: m.steering ? { centre: m.steering.centre, axis: m.steering.axis } : null,
+    driving: game.driving,
+    collision: { length, width: Math.min(width, m.track + 0.45), height },
+    capacity: game.capacity,
+    exits: [
+      { id: 'driver_door', label: "driver's side", local: [side * exitSide, seatZ + 0.15] },
+      { id: 'driver_rear', label: "driver's side (rear)", local: [side * exitSide, rearZ] },
+      { id: 'passenger_door', label: 'passenger side', local: [-side * exitSide, seatZ + 0.15] },
+      { id: 'passenger_rear', label: 'passenger side (rear)', local: [-side * exitSide, rearZ] },
+      { id: 'behind', label: 'behind the car', local: [0, -end] },
+      { id: 'front', label: 'in front of the car', local: [0, end] },
+    ],
+    eye: [side * sx, Math.min(height - 0.12, SEAT_Y + EYE_ABOVE_SEAT), seatZ + 0.05],
+  };
+}
+
+/** Game info shown by the dealership (configuration, not a real-world claim). */
+export const fleetGameInfo = (id: string) => GAME[id] ?? null;

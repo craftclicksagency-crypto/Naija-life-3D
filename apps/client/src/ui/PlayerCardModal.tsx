@@ -146,7 +146,7 @@ export const PlayerCardModal: React.FC<PlayerCardModalProps> = ({
           </div>
           {reportSuccess ? (
             <div style={{ color: '#00d67d', fontSize: '0.78rem', padding: '10px', textAlign: 'center' }}>
-              ✓ Case submitted to Developer 2 prototype audit queue.
+              ✓ Report received. Reports are reviewed when online play opens.
             </div>
           ) : (
             <>

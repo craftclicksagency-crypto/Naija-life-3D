@@ -1,0 +1,31 @@
+{
+ "note": "Expansion tiles (tools/geo/tiles.mjs), built by the geo pipeline with GEO_TILE=<id>. © OpenStreetMap contributors (ODbL); see each tile.json datasets.",
+ "tiles": [
+  {
+   "id": "wuse2-e1",
+   "name": "Wuse II east of the benchmark (Aminu Kano Crescent, Banjul Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    1,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1348.9882374501651,
+     -1605.1367577792844
+    ],
+    "max": [
+     -748.9882374501651,
+     -1005.1367577792844
+    ]
+   },
+   "base": "/geo/tiles/wuse2-e1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "plan": "plan.json",
+    "imagery": "imagery.png"
+   }
+  }
+ ]
+}

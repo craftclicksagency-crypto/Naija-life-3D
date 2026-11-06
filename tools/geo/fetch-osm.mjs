@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { BENCHMARK, RAW, bboxAround, download, record, rel, sha256 } from './lib.mjs';
+import { BENCHMARK, RAW, TILE, bboxAround, download, record, rel, sha256 } from './lib.mjs';
 
 const b = bboxAround(BENCHMARK.centre, BENCHMARK.halfSize);
 const retrieved = new Date().toISOString();
@@ -33,6 +33,8 @@ record({
   confidence: { roads: 'high (names, topology); medium (geometry, pending imagery check)', buildings: 'medium (footprints); heights mostly absent' },
 });
 
+// the Wuse II boundary relation belongs to the benchmark only (tiles use the FCT district boundaries)
+if (TILE) process.exit(0);
 const relUrl = 'https://api.openstreetmap.org/api/0.6/relation/12200353/full.json';
 const relBuf = await download(relUrl);
 const relFile = path.join(RAW, 'osm-wuse2-boundary.json');

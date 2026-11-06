@@ -1,0 +1,96 @@
+/**
+ * Arcade car model (apps/client/src/gameplay/carPhysics.ts): accelerates to a city speed limit,
+ * brakes without flipping direction, reverses slowly, steers right with positive input, stops at
+ * the road boundary and is pushed out of obstacles. Run: npm run test:geo
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SALOON, stepCar, type CarState } from '../../apps/client/src/gameplay/carPhysics.ts';
+
+const open = { drivable: () => true, resolve: () => false };
+const run = (c: CarState, throttle: number, steer: number, seconds: number, env = open) => { for (let t = 0; t < seconds; t += 1 / 60) stepCar(c, { throttle, steer }, 1 / 60, SALOON, env); };
+
+test('throttle, speed limit, braking and reverse', () => {
+  const c: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+  run(c, 1, 0, 10);
+  assert.ok(c.speed <= SALOON.maxSpeed + 1e-9 && c.speed > SALOON.maxSpeed * 0.9, `${c.speed}`);
+  assert.ok(c.z > 50 && Math.abs(c.x) < 1e-6, 'drives along +z (yaw 0)');
+  run(c, -1, 0, 0.5);
+  assert.ok(c.speed >= 0, 'braking does not flip direction');
+  run(c, -1, 0, 3);
+  assert.ok(c.speed < 0 && c.speed >= -SALOON.maxReverse - 1e-9, `reverse ${c.speed}`);
+  run(c, 0, 0, 5);
+  assert.ok(Math.abs(c.speed) < 0.05, 'rolls to a stop');
+});
+
+test('positive steer turns right (clockwise from above: +z heading turns toward -x)', () => {
+  const c: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+  run(c, 1, 1, 2);
+  assert.ok(c.x < -0.5, `x ${c.x}`);
+});
+
+test('road boundary stops the car; obstacles push it back and slow it', () => {
+  const c: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+  run(c, 1, 0, 5, { drivable: (_x, z) => z < 20, resolve: () => false });
+  assert.ok(c.z < 20 && c.speed === 0, `${c.z} ${c.speed}`);
+  const d: CarState = { x: 0, z: 0, yaw: 0, speed: 10, steer: 0 };
+  const wall = { drivable: () => true, resolve: (p: { x: number; z: number }, r: number) => { if (p.z + r > 5) { p.z = 5 - r; return true; } return false; } };
+  run(d, 1, 0, 3, wall);
+  assert.ok(d.z < 5, `stays before the wall ${d.z}`);
+});
+
+test('frame-rate stable: the same drive at 15 fps and 60 fps covers the same ground', () => {
+  const drive = (fps: number) => {
+    const c: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+    for (let i = 0; i < 4 * fps; i++) stepCar(c, { throttle: 1, steer: i >= 2 * fps ? 0.4 : 0 }, 1 / fps, SALOON, open); // the input changes at the same moment
+    return c;
+  };
+  const a = drive(60), b = drive(15);
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.6, `${a.x.toFixed(2)},${a.z.toFixed(2)} vs ${b.x.toFixed(2)},${b.z.toFixed(2)}`);
+  assert.ok(Math.abs(a.speed - b.speed) < 0.2);
+  // a long frame (a hitch) is simulated in steps: a fast car does not pass through a thin wall
+  const c: CarState = { x: 0, z: 0, yaw: 0, speed: 15, steer: 0 };
+  const thin = { drivable: () => true, resolve: (p: { x: number; z: number }, r: number) => { if (p.z + r > 10 && p.z - r < 10.3) { p.z = 10 - r; return true; } return false; } };
+  stepCar(c, { throttle: 1, steer: 0 }, 0.25, SALOON, thin);
+  stepCar(c, { throttle: 1, steer: 0 }, 0.25, SALOON, thin);
+  assert.ok(c.z < 10, `stopped at the wall, z ${c.z}`);
+});
+
+test('pedals ease in: a tap creeps (parking), holding pulls; acceleration is strongest from rest', () => {
+  const c: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+  stepCar(c, { throttle: 1, steer: 0 }, 0.1, SALOON, open);
+  assert.ok(c.speed > 0 && c.speed < 0.35, `tap ${c.speed}`);
+  run(c, 1, 0, 1.5);
+  const early = c.speed;
+  run(c, 1, 0, 1.5);
+  const gainLow = early, gainHigh = c.speed - early;
+  assert.ok(gainLow > gainHigh, `first 1.6 s +${gainLow.toFixed(2)}, next 1.5 s +${gainHigh.toFixed(2)}`);
+});
+
+test('collisions: a glancing scrape keeps most of the speed, a head-on hit stops the car', () => {
+  const wallX = { drivable: () => true, resolve: (p: { x: number; z: number }, r: number) => { if (p.x + r > 3) { p.x = 3 - r; return true; } return false; } };
+  const glance: CarState = { x: 1.9, z: 0, yaw: 0.12, speed: 10, steer: 0 }; // nearly parallel to the wall at x = 3
+  run(glance, 1, 0, 0.5, wallX);
+  assert.ok(glance.speed > 6, `glancing ${glance.speed}`);
+  const head: CarState = { x: 0, z: 0, yaw: Math.PI / 2, speed: 10, steer: 0 }; // straight at it
+  run(head, 0, 0, 0.5, wallX);
+  assert.ok(Math.abs(head.speed) < 2 && head.x < 3, `head-on ${head.speed}`);
+});
+
+test('road edge: the car slides along a kerb it meets at a shallow angle, and is never stuck off the road', () => {
+  const road = { drivable: (x: number) => Math.abs(x) < 4, resolve: () => false };
+  const c: CarState = { x: 1.5, z: 0, yaw: -0.2, speed: 8, steer: 0 }; // drifting toward the kerb at x = −4
+  run(c, 1, 0, 3, road);
+  assert.ok(c.z > 15, `kept going along the road (z ${c.z.toFixed(1)})`);
+  assert.ok(Math.abs(c.x) < 4);
+  // a car placed off the road may crawl back on
+  const off: CarState = { x: 5, z: 0, yaw: -Math.PI / 2, speed: 0, steer: 0 };
+  run(off, 1, 0, 4, road);
+  assert.ok(Math.abs(off.x) < 4, `back on the road (x ${off.x.toFixed(2)})`);
+  // stopped head-on at the edge: reversing gets it away
+  const stuck: CarState = { x: 0, z: 0, yaw: Math.PI / 2, speed: 0, steer: 0 };
+  run(stuck, 1, 0, 3, road);
+  const xAtEdge = stuck.x;
+  run(stuck, -1, 0, 2, road);
+  assert.ok(stuck.x < xAtEdge - 0.5, 'reverses away');
+});

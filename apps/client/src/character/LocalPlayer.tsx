@@ -9,9 +9,12 @@ import { GltfCharacter } from './GltfCharacter';
 import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
 import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
-import { useVehicleOccupancy, vehicleOccupancy } from '../gameplay/vehicleOccupancy';
+import { vehicleOccupancy } from '../gameplay/vehicleOccupancy';
+import { boarding } from '../gameplay/boarding';
 import { playerPlacement } from '../engine/playerPlacement';
 import { CharacterMotion, localPlayerMotion } from '../engine/playerMotion';
+import { vehicleDriving } from '../gameplay/vehicleDriving';
+import { useCameraMode } from '../engine/camera/cameraMode';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
@@ -26,7 +29,7 @@ interface LocalPlayerProps {
   skinTone?: string;
   assetId?: 'citizen_female' | 'citizen_male';
   /** Spawn / reset point provided by the active scene. */
-  spawn?: { x: number; y: number; z: number };
+  spawn?: { x: number; y: number; z: number; yaw?: number };
 }
 
 const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
@@ -116,7 +119,12 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   const PLAYER_RADIUS = 0.35;
   const PLAYER_HEIGHT = 1.8;
 
-  const inVehicle = !!useVehicleOccupancy();
+  // First-person camera: the character is not drawn (no head or hair in front of the eye).
+  const firstPerson = useCameraMode() === 'first';
+  const firstPersonRef = useRef(firstPerson);
+  firstPersonRef.current = firstPerson;
+  // shown or hidden every frame (in a car: hidden, except while getting in at the door)
+  const groupRef = useRef<THREE.Group>(null);
 
   const step = (_: unknown, rawDelta: number) => {
     // Clamp long frames (tab restored from background, hitches) so movement never takes a
@@ -130,7 +138,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       if (stuckNotifiedRef.current) playerEvents.emit({ type: 'unstuck' });
       stuckNotifiedRef.current = false;
       velRef.current.set(0, 0, 0);
-      rotationYRef.current = Math.PI;
+      rotationYRef.current = (spawn as { yaw?: number }).yaw ?? Math.PI; // a road arrival keeps the heading
       isGroundedRef.current = true;
       stateMachineRef.current.forceState('idle');
       inputManager.resetRequested = false;
@@ -151,11 +159,27 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       stuckOriginRef.current.copy(posRef.current);
       stateMachineRef.current.forceState('idle');
     }
-    // Seated: no walking, no physics (the car's collider would push the player out); the
-    // hidden player is parked at the seat so the camera, minimap and LOD follow the car.
+    // Seated: no walking, no physics (the car's collider would push the player out). The
+    // standing character is parked at the seat (the seated one is drawn in the car:
+    // world/vehicles/FleetCar.tsx), so the camera, minimap and LOD follow the car.
     const occupied = vehicleOccupancy.get().occupied;
+    const now = performance.now();
+    const entering = !!occupied && boarding.entering(now);
+    if (groupRef.current) groupRef.current.visible = !firstPersonRef.current && (!occupied || entering);
     if (occupied) {
-      inputManager.sampleInput(); // consume and ignore walking input
+      // Walking input is consumed; a drivable vehicle (geographic worlds) uses it to drive
+      // (not while getting in: the car waits).
+      const carInput = inputManager.sampleInput();
+      vehicleDriving.step(entering ? { moveX: 0, moveZ: 0 } : carInput, delta, isPaused);
+      if (entering) {
+        // getting in: standing at the door, turning to face it, fading out (gameplay/boarding.ts)
+        const want = Math.atan2(occupied.seatWorld.x - posRef.current.x, occupied.seatWorld.z - posRef.current.z);
+        const d = Math.atan2(Math.sin(want - rotationYRef.current), Math.cos(want - rotationYRef.current));
+        rotationYRef.current += d * (1 - Math.exp(-10 * delta));
+        velRef.current.set(0, 0, 0);
+        publish('idle', false);
+        return;
+      }
       posRef.current.set(occupied.seatWorld.x, occupied.seatWorld.y, occupied.seatWorld.z);
       velRef.current.set(0, 0, 0);
       rotationYRef.current = occupied.heading;
@@ -348,8 +372,8 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   };
 
   return (
-    // No sitting clip and no separate car doors: the character is hidden while in a vehicle.
-    <group visible={!inVehicle}>
+    // In a car the seated character is drawn there instead (world/vehicles/FleetCar.tsx).
+    <group ref={groupRef}>
     {/* First child, so the step runs before the character and camera read the motion. */}
     <FrameDriver step={step} />
     <GltfCharacter
@@ -365,12 +389,14 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       skinTone={skinTone}
       assetId={assetId}
       isSeated={animView.isSeated}
+      fade={standingFade}
     />
     </group>
   );
 };
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
+const standingFade = () => boarding.standingOpacity();
 
 /**
  * Runs the player step in the frame loop. R3F calls frame callbacks in subscription order and

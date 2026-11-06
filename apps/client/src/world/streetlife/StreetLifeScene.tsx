@@ -8,8 +8,16 @@ import { MamaChidiShop } from '../buildings/MamaChidiShop';
 import { RestaurantBuilding } from '../buildings/RestaurantBuilding';
 import { StarterHome } from '../buildings/StarterHomeBuilding';
 import { VehicleFleet } from '../vehicles/VehicleFleet';
+import { LinkRoad } from '../link/LinkRoad';
+import { LinkWatcher } from '../link/LinkWatcher';
+import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { registerStreetPhysics } from './physics';
 import { physicsWorld } from '../../engine/physics/collision';
+import { FleetVehicles } from '../vehicles/FleetVehicles';
+import { setDrivableArea } from '../../gameplay/vehicleDriving';
+import { estateDrivable } from '../link/estateDriving';
+
+const estateGround = (x: number, z: number) => physicsWorld.getGroundHeight(x, z);
 import type { GraphicsQuality } from '../../types';
 
 export interface StreetLifeSceneProps {
@@ -41,6 +49,12 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
     useEffect(() => () => {
       if (registerPhysics) physicsWorld.clear();
     }, [registerPhysics]);
+    // cars of the approved collection drive on the street and the Estate Link
+    useEffect(() => {
+      if (!registerPhysics) return;
+      setDrivableArea(estateDrivable);
+      return () => setDrivableArea(null);
+    }, [registerPhysics]);
 
     return (
       <group>
@@ -48,11 +62,15 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <RoadCorridor quality={quality} />
         <StreetContent quality={quality} onColliders={onColliders} />
         <Backdrop />
+        {/* the Estate Link road behind the street, to Wuse II */}
+        <LinkRoad world="estate" shadows={shadows} />
+        <LinkWatcher world="estate" />
         {/* Enterable buildings (interior detail loads only nearby) */}
         <MamaChidiShop playerRef={focus} />
         <RestaurantBuilding playerRef={focus} />
         <StarterHome playerRef={focus} />
-        <VehicleFleet playerRef={focus} quality={quality} />
+        {VEHICLE_MODELS_ACTIVE && <VehicleFleet playerRef={focus} quality={quality} />}
+        {registerPhysics && <FleetVehicles area="abuja-estate" groundY={estateGround} />}
       </group>
     );
   }

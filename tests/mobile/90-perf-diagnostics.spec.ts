@@ -14,6 +14,7 @@ test('perf diagnostics near detailed cars', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-390x844', 'diagnostic runs on one project');
   testInfo.annotations.push({ type: 'setup', description: 'SETUP ONLY: player placed with setup.placePlayerAt; objects hidden / shadows paused with perf.* diagnostics' });
   await enterWorld(page);
+  test.skip(!(await hooks<boolean>(page, 'vehiclesAvailable')), 'no car models to measure: the old vehicle models are withdrawn by product decision');
   const sample = async (label: string) => {
     await page.waitForTimeout(1500);
     const fps = await hooks<number>(page, 'fps', 4000);

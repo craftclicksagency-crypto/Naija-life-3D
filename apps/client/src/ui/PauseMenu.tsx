@@ -11,6 +11,9 @@ interface PauseMenuProps {
   onLeaveWorld: () => void;
   /** Dev builds only. */
   devTools?: { devMode: boolean; onToggleDevMode: () => void; onOpenModeration: () => void } | null;
+  /** Location system: current location name, travel, and whether the estate test route applies. */
+  locationLabel?: string;
+  estateTools?: boolean;
 }
 
 /** Pause menu: settings, controls help, reset spawn, test route and Leave World. */
@@ -23,6 +26,8 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
   onResetSpawn,
   onLeaveWorld,
   devTools,
+  locationLabel = 'Abuja Estate',
+  estateTools = true,
 }) => {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const route = useTestRoute();
@@ -43,7 +48,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
         {confirmLeave ? (
           <>
             <h2 className="pause-title">Leave World?</h2>
-            <p className="pause-note">You will return to the main menu. Demo wallet and route progress are kept for this session only.</p>
+            <p className="pause-note">You will return to the main menu. Your progress is saved.</p>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" className="btn-secondary pause-item" onClick={() => setConfirmLeave(false)}>
                 Stay
@@ -56,11 +61,11 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
         ) : (
           <>
             <h2 className="pause-title">Paused</h2>
-            <p className="pause-note">Exploration test · Wuse 2 street · offline demo (no server)</p>
+            <p className="pause-note">Paused · {locationLabel}</p>
             <button ref={firstButton} type="button" className="btn-primary pause-item" onClick={onResume}>
               ▶ Resume
             </button>
-            <button
+            {estateTools && <button
               type="button"
               className="btn-secondary pause-item"
               onClick={() => {
@@ -69,8 +74,8 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
                 onResume();
               }}
             >
-              🧭 {route.active ? 'Hide test route' : 'Start test route'}
-            </button>
+              🧭 {route.active ? 'Hide guided walk' : 'Start guided walk'}
+            </button>}
             <button type="button" className="btn-secondary pause-item" onClick={onResetSpawn}>
               ↺ Reset spawn
             </button>
@@ -81,7 +86,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
               ❓ Controls
             </button>
             <button type="button" className="btn-secondary pause-item" onClick={onOpenCitizenCard}>
-              👤 Citizen card (demo)
+              👤 Citizen card
             </button>
             {devTools && (
               <>

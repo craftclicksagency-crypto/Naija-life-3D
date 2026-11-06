@@ -1,5 +1,6 @@
 import React from 'react';
 import { GRAPHICS_PRESETS, GraphicsQuality, GraphicsSettings } from '../types';
+import { soundSettings, useSoundSettings } from '../engine/audio/audio';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onUpdateSettings,
 }) => {
+  const sound = useSoundSettings();
   if (!isOpen) return null;
 
   const setPreset = (preset: GraphicsQuality) => onUpdateSettings(GRAPHICS_PRESETS[preset]);
@@ -31,7 +33,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>⚙️ Visual Settings</h3>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>⚙️ Settings</h3>
         <button
           onClick={onClose}
           style={{
@@ -72,6 +74,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {q}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div data-testid="sound-settings">
+          <label htmlFor="sound-volume" style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '8px' }}>
+            Sound effects (car horns) · {sound.muted ? 'muted' : `${Math.round(sound.volume * 100)} %`}
+          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <input id="sound-volume" type="range" min={0} max={100} step={5} value={Math.round(sound.volume * 100)} onChange={(e) => soundSettings.set({ volume: Number(e.target.value) / 100 })} style={{ flex: 1, minHeight: 32 }} data-testid="sound-volume" aria-label="Sound effects volume" />
+            <button type="button" onClick={() => soundSettings.set({ muted: !sound.muted })} data-testid="sound-mute" aria-pressed={sound.muted}
+              style={{ minHeight: 36, padding: '0 12px', borderRadius: 6, border: '1px solid var(--color-border)', background: sound.muted ? 'rgba(229,169,60,0.2)' : 'rgba(255,255,255,0.05)', color: '#fff', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
+              {sound.muted ? 'Unmute' : 'Mute'}
+            </button>
           </div>
         </div>
 

@@ -1,0 +1,283 @@
+import * as THREE from 'three';
+import { physicsWorld } from '../engine/physics/collision';
+import { localPlayerMotion } from '../engine/playerMotion';
+import { activeLocationId } from '../world/activeLocation';
+import { abujaNet, areaAt, fromAbuja, isConnectedArea, playerAbuja, toAbuja, type AreaId } from '../world/link/networkStore';
+import { estateYawToAbuja } from '../world/link/abujaLink';
+import { vehicleModels } from '../world/vehicles/vehicleAdapter';
+import { placementById, type VehiclePlacement } from '../world/vehicles/vehiclePlacements';
+import { kerbsideSpot } from './carDelivery';
+import { accessPointsWorld, vehicleOccupancy } from './vehicleOccupancy';
+import { aiDrive, carMotion, settleOnGround, vehicleDriving } from './vehicleDriving';
+import { TAXI_KEY, taxiCar } from './taxiCar';
+import { vehicleCarry } from './vehicleCarry';
+import { activeLocation } from '../world/activeLocation';
+import { boarding, BOARD_MS } from './boarding';
+
+/** A road hand-over between the Abuja areas is under way: progress checks wait for it. */
+const inTransit = () => !!vehicleCarry.peek() || activeLocation.get().phase !== 'ready';
+
+type XZ = [number, number];
+
+/**
+ * The visible taxi (the approved collection's taxi model, the 1982 Mercedes-Benz W201): dispatched to a
+ * kerbside pickup near the player along the road network, waits there, takes the player as a passenger
+ * along the planned route (across the Estate Link if needed) and stops at the destination. The trip,
+ * fare and refund rules stay in gameplay/taxiTrip.ts (localTransport.ts); this only drives the car.
+ * If no taxi can reach the player (no clear spot, no road route), dispatch says so and returns false.
+ *
+ * The taxi is never seen to appear or vanish: it starts from a spot the player cannot see when there is
+ * one, and once it is done it drives off along the road and is only removed out of sight (or far away).
+ * Held up on the way (blocked, or pushed off its route), it tries a fresh route once before giving up.
+ */
+export type TaxiDriverState = 'none' | 'approaching' | 'waiting' | 'riding' | 'arrived' | 'failed';
+let st: TaxiDriverState = 'none';
+let pickup: { x: number; z: number } | null = null;
+let timer: ReturnType<typeof setInterval> | undefined;
+let onRideEnd: ((ok: boolean) => void) | null = null;
+const clearTimer = () => { if (timer) clearInterval(timer); timer = undefined; };
+
+/** Lane path (loaded area's world coordinates) of a drive route between two Abuja-frame points (leaving the way `heading` faces, if given). */
+function lane(from: XZ, to: XZ, heading?: number): XZ[] | null {
+  const net = abujaNet.get();
+  const here = activeLocationId();
+  if (!net || !isConnectedArea(here)) return null;
+  const r = net.route(from[0], from[1], to[0], to[1], 'drive', heading);
+  if (!r || r.points.length < 2) return null;
+  return net.lanePath(r).map(([X, Z]) => fromAbuja(here, X, Z));
+}
+/** How far (radians) a heading is from the direction a path starts in. */
+function headingErr(pth: XZ[], yaw: number) {
+  const k = Math.min(3, pth.length - 1), dx = pth[k][0] - pth[0][0], dz = pth[k][1] - pth[0][1];
+  return Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw)));
+}
+const taxiAbuja = (p: VehiclePlacement): XZ => toAbuja(p.location as AreaId, p.world!.x, p.world!.z);
+const taxiYaw = (p: VehiclePlacement) => (p.location === 'abuja-estate' ? estateYawToAbuja(p.world!.yaw) : p.world!.yaw);
+
+const _eye = new THREE.Vector3(), _dir = new THREE.Vector3();
+/** Could the player see a car here (within 90 m, no building in between)? */
+function inView(x: number, z: number) {
+  const me = localPlayerMotion.position;
+  const d = Math.hypot(x - me.x, z - me.z);
+  if (d > 90) return false;
+  _eye.set(me.x, me.y + 1.6, me.z);
+  _dir.set(x - me.x, physicsWorld.getGroundHeight(x, z) + 1 - (me.y + 1.6), z - me.z);
+  const L = _dir.length();
+  return physicsWorld.raycast(_eye, _dir.normalize(), L) >= L - 0.5;
+}
+/** A fresh route for the taxi from where it is now (leaving the way it faces). */
+function rerouteTo(to: XZ): boolean {
+  const p = taxiCar.get();
+  if (!p?.world) return false;
+  const path = lane(taxiAbuja(p), to, taxiYaw(p));
+  return !!path && aiDrive.start(TAXI_KEY, path);
+}
+let retried = false;
+let departTimer: ReturnType<typeof setTimeout> | undefined;
+/** Watch the ride to its end: arrived, let out near the destination when held up there, or failed. */
+function watchRide(to: XZ) {
+  clearTimer();
+  timer = setInterval(() => {
+    if (st !== 'riding' || inTransit()) return;
+    const a = aiDrive.status(TAXI_KEY), m = carMotion(TAXI_KEY);
+    if (!a) return;
+    const atEnd = a.length - a.s < 3 && Math.abs(m?.speed ?? 0) < 0.4;
+    if (a.status === 'arrived' || atEnd) { st = 'arrived'; aiDrive.stop(TAXI_KEY); taxiCar.setExitAllowed(true); clearTimer(); onRideEnd?.(true); onRideEnd = null; }
+    // held up close to the destination (a parked car at the kerb there): the passenger gets out here
+    else if ((a.status === 'blocked' || a.status === 'off-route') && Math.abs(m?.speed ?? 0) < 0.3 && nearTo(to, 40)) { st = 'arrived'; aiDrive.stop(TAXI_KEY); taxiCar.setExitAllowed(true); clearTimer(); onRideEnd?.(true); onRideEnd = null; }
+    else if ((a.status === 'blocked' || a.status === 'off-route') && Math.abs(m?.speed ?? 0) < 0.3 && !retried) { retried = true; rerouteTo(to); }
+    else if ((a.status === 'blocked' || a.status === 'off-route') && Math.abs(m?.speed ?? 0) < 0.3) { st = 'failed'; taxiCar.setExitAllowed(true); clearTimer(); onRideEnd?.(false); onRideEnd = null; }
+  }, 200);
+}
+/** Is the taxi within d metres of an Abuja-frame point? */
+const nearTo = (to: XZ, d: number) => { const p = taxiCar.get(); if (!p?.world) return false; const [X, Z] = taxiAbuja(p); return Math.hypot(X - to[0], Z - to[1]) < d; };
+
+function despawn() {
+  clearTimer();
+  clearTimeout(departTimer);
+  if (vehicleOccupancy.get().occupied?.instanceId === TAXI_KEY) return; // never pull the car from under a passenger
+  vehicleDriving.forget(TAXI_KEY);
+  physicsWorld.removeDynamic(`fleet_${TAXI_KEY}`);
+  taxiCar.set(null);
+  st = 'none';
+  pickup = null;
+}
+
+/**
+ * The taxi is done: out of sight it is removed at once; in view it drives off along the road the way it
+ * faces and is removed once out of sight, far away, or after a minute.
+ */
+function leave() {
+  clearTimer();
+  const p = taxiCar.get();
+  if (vehicleOccupancy.get().occupied?.instanceId === TAXI_KEY) return;
+  if (!p?.world || !inView(p.world.x, p.world.z)) { despawn(); return; }
+  st = 'none';
+  pickup = null;
+  // somewhere ahead along the roads, out of the player's way
+  const spot = kerbsideSpot(p.type, { near: taxiAbuja(p), minDist: 120, maxDist: 260, ignore: [TAXI_KEY] });
+  const path = spot ? lane(taxiAbuja(p), toAbuja(spot.districtId as AreaId, spot.x, spot.z), taxiYaw(p)) : null;
+  if (path) aiDrive.start(TAXI_KEY, path);
+  const t0 = performance.now();
+  timer = setInterval(() => {
+    const q = taxiCar.get();
+    if (!q?.world) { clearTimer(); return; }
+    if (vehicleOccupancy.get().occupied?.instanceId === TAXI_KEY) return;
+    const me = localPlayerMotion.position;
+    if (!inView(q.world.x, q.world.z) || Math.hypot(q.world.x - me.x, q.world.z - me.z) > 120 || performance.now() - t0 > 60_000) despawn();
+  }, 500);
+}
+
+export const taxiDriver = {
+  state: () => st,
+  /** Distance (m) from the taxi to its pickup while it approaches; null otherwise. */
+  distanceToPickup(): number | null {
+    const p = taxiCar.get();
+    if (!p?.world || !pickup || st !== 'approaching') return null;
+    return Math.round(Math.hypot(p.world.x - pickup.x, p.world.z - pickup.z));
+  },
+  /** Send a taxi to the player. False if none can come (no taxi model, no clear spot, no road route). */
+  dispatch(dest?: XZ): boolean {
+    despawn();
+    const model = vehicleModels.taxiModel();
+    const here = activeLocationId();
+    const me = playerAbuja();
+    if (!model || !isConnectedArea(here) || !me) return false;
+    const yawA = (y: number) => (here === 'abuja-estate' ? estateYawToAbuja(y) : y);
+    // where it comes from, for a given stop: a kerbside spot further along the roads, out of the player's
+    // sight if possible (it is never seen to appear); its route leaves the way it faces (turning round
+    // legally if need be) and arrives facing the stop's heading (the ride leaves from there)
+    const findFrom = (stop: { x: number; z: number; yaw: number }) => {
+      const stopAbuja = toAbuja(here, stop.x, stop.z);
+      type Found = { from: { x: number; z: number; yaw: number }; path: XZ[] };
+      let hidden: Found | null = null, seen: Found | null = null, tries = 0;
+      // one pass, nearest first: the first spot out of sight wins; the first in sight (within 130 m) is kept as a fallback
+      kerbsideSpot(model.typeId, {
+        minDist: 35, maxDist: 170,
+        accept: (sp) => {
+          if (++tries > 40) return true; // enough tried: stop the search
+          const pth = lane(toAbuja(here, sp.x, sp.z), stopAbuja, yawA(sp.yaw));
+          if (!pth || pth.length < 2 || headingErr(pth, sp.yaw) > 0.6) return false;
+          const L = pth.reduce((d, q, i) => (i ? d + Math.hypot(q[0] - pth[i - 1][0], q[1] - pth[i - 1][1]) : 0), 0);
+          if (L < 25 || L > 500) return false;
+          // its way to the stop must not run through where the player stands (it would wait for them, blocked)
+          const me = localPlayerMotion.position;
+          // (the same reach as its sensor: half its width and 0.6 m; the stop itself is 6 m or more from them)
+          if (pth.some(([x, z]) => Math.hypot(x - me.x, z - me.z) < model.size.width / 2 + 0.65)) return false;
+          const n = pth.length - 1, m = Math.max(0, n - 3);
+          const endYaw = Math.atan2(pth[n][0] - pth[m][0], pth[n][1] - pth[m][1]);
+          if (Math.abs(Math.atan2(Math.sin(endYaw - stop.yaw), Math.cos(endYaw - stop.yaw))) > 0.8) return false;
+          if (!inView(sp.x, sp.z)) { hidden = { from: sp, path: pth }; return true; }
+          if (!seen && Math.hypot(sp.x - me.x, sp.z - me.z) <= 130) seen = { from: sp, path: pth };
+          return false;
+        },
+      });
+      return (hidden ?? seen) as Found | null;
+    };
+    // where it stops: a clear kerbside spot close to the player from which the ride can leave the way the
+    // taxi faces; the nearest such stop a taxi can reach wins (a few are tried)
+    let found: { from: { x: number; z: number; yaw: number }; path: XZ[] } | null = null, rideTries = 0, stopTries = 0;
+    // (on a through road up to 90 m away, the way a taxi waits in front of a car park, else a lane within 40 m)
+    const stop = kerbsideSpot(model.typeId, {
+      // never on top of the player: the car stops a few metres from where they stand
+      minDist: 6, maxDist: 40, throughMaxDist: 90,
+      accept: (sp) => {
+        // in this area, clear of the hand-over to the other one: walking to its door must never take the player
+        // across the Estate Link's gate (that changes area, which ends the booking)
+        const fx = Math.sin(sp.yaw), fz = Math.cos(sp.yaw), L = model.size.length / 2 + 4, W = model.size.width / 2 + 1.5;
+        if (![[0, 0], [L, 0], [-L, 0], [0, W], [0, -W]].every(([a, b]) => { const [X, Z] = toAbuja(here, sp.x + fx * a + fz * b, sp.z + fz * a - fx * b); const ar = areaAt(X, Z); return ar === null || ar === here; })) return false; // (null: an expansion tile, not the other area)
+        // the ride must leave the way the taxi faces (a stop facing a dead end is no use); cheap, so many are tried
+        if (dest) { if (++rideTries > 30) return false; const pth = lane(toAbuja(here, sp.x, sp.z), dest, yawA(sp.yaw)); if (!pth || pth.length < 2) return false; }
+        if (++stopTries > 6) return false;
+        found = findFrom(sp);
+        return !!found;
+      },
+    });
+    if (!stop || !found) return false;
+    const { from, path } = found as { from: { x: number; z: number; yaw: number }; path: XZ[] };
+    const stopAbuja = toAbuja(here, stop.x, stop.z);
+    retried = false;
+    const p: VehiclePlacement = { key: TAXI_KEY, type: model.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: from.x, y: physicsWorld.getGroundHeight(from.x, from.z), z: from.z, yaw: from.yaw }, drivable: true, location: here };
+    settleOnGround(p, model, 0);
+    taxiCar.set(p);
+    taxiCar.setExitAllowed(false);
+    pickup = { x: stop.x, z: stop.z };
+    st = 'approaching';
+    // the area registers the placement this frame; then the car drives itself
+    const go = path as XZ[];
+    requestAnimationFrame(() => { if (placementById(TAXI_KEY)) aiDrive.start(TAXI_KEY, go); });
+    clearTimer();
+    timer = setInterval(() => {
+      if (st !== 'approaching' || inTransit()) return;
+      const a = aiDrive.status(TAXI_KEY), m = carMotion(TAXI_KEY);
+      if (!a) return;
+      const atEnd = a.length - a.s < 3 && Math.abs(m?.speed ?? 0) < 0.4;
+      if (a.status === 'arrived' || atEnd) { st = 'waiting'; aiDrive.stop(TAXI_KEY); }
+      else if ((a.status === 'blocked' || a.status === 'off-route') && !retried && Math.abs(m?.speed ?? 0) < 0.3) {
+        retried = true;
+        rerouteTo(stopAbuja); // one fresh route from where it stands
+      } else if (a.status === 'blocked' || a.status === 'off-route') {
+        // stopped short: close enough to walk to, it waits there; otherwise it gives up
+        const t = taxiCar.get()?.world, me2 = localPlayerMotion.position;
+        if (t && Math.hypot(t.x - me2.x, t.z - me2.z) < 40) { st = 'waiting'; pickup = { x: t.x, z: t.z }; }
+        else { st = 'failed'; leave(); st = 'failed'; }
+      }
+    }, 200);
+    return true;
+  },
+  /** The taxi is stopped at the pickup, waiting for the player. */
+  atPickup: () => st === 'waiting',
+  /** The player stands by one of its passenger doors. */
+  nearDoor(): boolean {
+    const me = localPlayerMotion.position;
+    return accessPointsWorld(TAXI_KEY).some((a) => a.seat !== 'driver' && Math.hypot(a.world.x - me.x, a.world.z - me.z) <= 3);
+  },
+  /** Seat the player in the back (the kerb side when it is free to reach). */
+  board(): boolean {
+    if (st !== 'waiting') return false;
+    const me = localPlayerMotion.position;
+    const doors = accessPointsWorld(TAXI_KEY).filter((a) => a.seat !== 'driver').sort((a, b) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z));
+    const seat = doors[0]?.seat.startsWith('rear') ? doors[0].seat : doors.find((d) => d.seat.startsWith('rear'))?.seat ?? doors[0]?.seat;
+    if (!seat) return false;
+    return vehicleOccupancy.board(TAXI_KEY, seat).ok;
+  },
+  /** Drive the passenger to an Abuja-frame point; done(true) on arrival, done(false) if it can't finish. */
+  ride(to: XZ, done: (ok: boolean) => void): boolean {
+    const p = taxiCar.get();
+    if (!p?.world) return false;
+    const path = lane(taxiAbuja(p), to, taxiYaw(p));
+    if (!path) return false;
+    st = 'riding';
+    onRideEnd = done;
+    retried = false;
+    clearTimer();
+    // the car moves off only once the passenger is seated (the boarding transition is over)
+    const go = () => {
+      if (st !== 'riding') return;
+      if (boarding.entering()) { departTimer = setTimeout(go, 100); return; }
+      aiDrive.start(TAXI_KEY, path);
+      watchRide(to);
+    };
+    clearTimeout(departTimer);
+    departTimer = setTimeout(go, BOARD_MS);
+    return true;
+  },
+  /** The trip is over or cancelled: once nobody is inside, the taxi leaves. */
+  release() {
+    taxiCar.setExitAllowed(true);
+    clearTimer();
+    timer = setInterval(() => {
+      if (vehicleOccupancy.get().occupied?.instanceId === TAXI_KEY) return;
+      leave();
+    }, 1500);
+  },
+  /** Cancelled before boarding: it drives off (removed out of sight). */
+  dismiss: () => leave(),
+  /** Gone at once (leaving the area: nobody is there to see it). */
+  remove: () => despawn(),
+};
+
+/** Heading of the taxi in the Abuja frame (tests). */
+export const taxiYawAbuja = () => { const p = taxiCar.get(); return p?.world ? (p.location === 'abuja-estate' ? estateYawToAbuja(p.world.yaw) : p.world.yaw) : null; };
+
+if (import.meta.env?.DEV) (window as unknown as { __taxiDriver: unknown }).__taxiDriver = { ...taxiDriver, pickup: () => pickup, taxiYawAbuja };

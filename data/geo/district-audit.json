@@ -1,0 +1,860 @@
+{
+ "generated": "2026-10-27T00:13:07.294Z",
+ "source": {
+  "extract": "data/geo/raw/extract/nigeria-latest.osm.pbf",
+  "replicationTimestamp": "2026-10-25T21:21:21.000Z",
+  "licence": "ODbL 1.0",
+  "attribution": "© OpenStreetMap contributors"
+ },
+ "note": "Coverage of OSM data only (what the extract holds), not of the real world. Districts are OSM admin_level 7 boundaries. Continuity is driving distance over OSM drivable ways from any road node inside the playable Wuse II window, limited to 3000 m.",
+ "districts": [
+  {
+   "district": "Wuse II",
+   "osmRelation": 12200353,
+   "roadKm": {
+    "primary": 8.36,
+    "tertiary": 7.84,
+    "secondary": 20.12,
+    "residential": 40.29,
+    "motorway": 9.22,
+    "service": 37.99,
+    "trunk": 3.38,
+    "unclassified": 3.16
+   },
+   "namedRoadKm": 68.35,
+   "roadKmTotal": 130.36,
+   "onewayKm": 50.85,
+   "lanesTaggedKm": 33.24,
+   "buildings": 3724,
+   "buildingAreaM2": 1069245.96,
+   "heightTagged": 24,
+   "levelsTagged": 29,
+   "namedBuildings": 49,
+   "signals": 18,
+   "crossings": 0,
+   "busStops": 4,
+   "parkingAreas": 5,
+   "trees": 3,
+   "greenAreas": 2,
+   "continuity": {
+    "nearestDriveM": 0,
+    "reachableRoadNodes": 3146,
+    "via": []
+   }
+  },
+  {
+   "district": "Mabushi",
+   "osmRelation": 12207342,
+   "roadKm": {
+    "motorway": 5.01,
+    "primary": 5.72,
+    "trunk": 2.01,
+    "tertiary": 8.59,
+    "residential": 29.75,
+    "unclassified": 0.97,
+    "service": 17.61,
+    "secondary": 0.34
+   },
+   "namedRoadKm": 15.99,
+   "roadKmTotal": 69.99,
+   "onewayKm": 21.96,
+   "lanesTaggedKm": 6.88,
+   "buildings": 2024,
+   "buildingAreaM2": 594226.25,
+   "heightTagged": 0,
+   "levelsTagged": 1,
+   "namedBuildings": 4,
+   "signals": 4,
+   "crossings": 8,
+   "busStops": 4,
+   "parkingAreas": 1,
+   "trees": 24,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": 0,
+    "reachableRoadNodes": 1703,
+    "via": []
+   }
+  },
+  {
+   "district": "Katampe",
+   "osmRelation": 12210561,
+   "roadKm": {
+    "trunk": 8.02,
+    "motorway": 3.82,
+    "residential": 79.16,
+    "tertiary": 6.41,
+    "service": 15,
+    "secondary": 9.69
+   },
+   "namedRoadKm": 23.63,
+   "roadKmTotal": 122.1,
+   "onewayKm": 28.64,
+   "lanesTaggedKm": 0,
+   "buildings": 1164,
+   "buildingAreaM2": 320493.05,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 3,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 0,
+   "parkingAreas": 1,
+   "trees": 22,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": 66,
+    "reachableRoadNodes": 1418,
+    "via": []
+   }
+  },
+  {
+   "district": "Maitama",
+   "osmRelation": 12200352,
+   "roadKm": {
+    "secondary": 19.66,
+    "tertiary": 12.36,
+    "residential": 79.23,
+    "service": 39.92,
+    "trunk": 9.18,
+    "unclassified": 2.43,
+    "motorway": 3.98,
+    "primary": 1.34
+   },
+   "namedRoadKm": 90.1,
+   "roadKmTotal": 168.11,
+   "onewayKm": 52.97,
+   "lanesTaggedKm": 24.07,
+   "buildings": 7301,
+   "buildingAreaM2": 1599158.33,
+   "heightTagged": 175,
+   "levelsTagged": 6,
+   "namedBuildings": 50,
+   "signals": 2,
+   "crossings": 8,
+   "busStops": 4,
+   "parkingAreas": 8,
+   "trees": 19,
+   "greenAreas": 35,
+   "continuity": {
+    "nearestDriveM": 367,
+    "reachableRoadNodes": 1641,
+    "via": [
+     "Aminu Kano Crescent",
+     "Aguiyi Ironsi Street"
+    ]
+   }
+  },
+  {
+   "district": "Utako",
+   "osmRelation": 12207339,
+   "roadKm": {
+    "trunk": 2.81,
+    "tertiary": 11.18,
+    "motorway": 6.08,
+    "residential": 30.27,
+    "service": 30.44,
+    "secondary": 6.76
+   },
+   "namedRoadKm": 33.84,
+   "roadKmTotal": 87.54,
+   "onewayKm": 30.56,
+   "lanesTaggedKm": 15.59,
+   "buildings": 1351,
+   "buildingAreaM2": 511247.01,
+   "heightTagged": 0,
+   "levelsTagged": 3,
+   "namedBuildings": 9,
+   "signals": 0,
+   "crossings": 2,
+   "busStops": 32,
+   "parkingAreas": 0,
+   "trees": 68,
+   "greenAreas": 1,
+   "continuity": {
+    "nearestDriveM": 1484,
+    "reachableRoadNodes": 132,
+    "via": [
+     "Nnamdi Azikiwe Expressway"
+    ]
+   }
+  },
+  {
+   "district": "Wuse",
+   "osmRelation": 12193652,
+   "roadKm": {
+    "trunk": 4.42,
+    "secondary": 18.55,
+    "residential": 59.47,
+    "motorway": 9.23,
+    "service": 33.69,
+    "unclassified": 7.3
+   },
+   "namedRoadKm": 64.39,
+   "roadKmTotal": 132.66,
+   "onewayKm": 36.62,
+   "lanesTaggedKm": 24.63,
+   "buildings": 2518,
+   "buildingAreaM2": 705985.16,
+   "heightTagged": 10,
+   "levelsTagged": 11,
+   "namedBuildings": 33,
+   "signals": 17,
+   "crossings": 1,
+   "busStops": 28,
+   "parkingAreas": 13,
+   "trees": 0,
+   "greenAreas": 8,
+   "continuity": {
+    "nearestDriveM": 1564,
+    "reachableRoadNodes": 841,
+    "via": [
+     "Moundou Street",
+     "Misratah Street",
+     "Parakou Crescent",
+     "Kashim Ibrahim Way"
+    ]
+   }
+  },
+  {
+   "district": "Garki II",
+   "osmRelation": 12192889,
+   "roadKm": {
+    "motorway": 12.26,
+    "residential": 38.93,
+    "unclassified": 0.8,
+    "secondary": 2.57,
+    "tertiary": 7.29,
+    "primary": 11.68,
+    "trunk": 8.89,
+    "service": 34.35
+   },
+   "namedRoadKm": 50.25,
+   "roadKmTotal": 116.77,
+   "onewayKm": 49.02,
+   "lanesTaggedKm": 27,
+   "buildings": 578,
+   "buildingAreaM2": 321175.64,
+   "heightTagged": 0,
+   "levelsTagged": 48,
+   "namedBuildings": 62,
+   "signals": 9,
+   "crossings": 7,
+   "busStops": 12,
+   "parkingAreas": 9,
+   "trees": 28,
+   "greenAreas": 3,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Garki I",
+   "osmRelation": 12192918,
+   "roadKm": {
+    "motorway": 5.81,
+    "secondary": 17.69,
+    "residential": 39.19,
+    "service": 27.58,
+    "trunk": 3.87,
+    "tertiary": 2.23,
+    "primary": 1.6,
+    "living_street": 0.15
+   },
+   "namedRoadKm": 41.8,
+   "roadKmTotal": 98.13,
+   "onewayKm": 34.14,
+   "lanesTaggedKm": 13.03,
+   "buildings": 601,
+   "buildingAreaM2": 305509.35,
+   "heightTagged": 0,
+   "levelsTagged": 14,
+   "namedBuildings": 18,
+   "signals": 2,
+   "crossings": 4,
+   "busStops": 5,
+   "parkingAreas": 3,
+   "trees": 5,
+   "greenAreas": 5,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Central Business District",
+   "osmRelation": 12193653,
+   "roadKm": {
+    "unclassified": 7.86,
+    "service": 73.54,
+    "primary": 42.36,
+    "trunk": 12.41,
+    "secondary": 35,
+    "motorway": 6.81,
+    "residential": 21.61,
+    "tertiary": 11.35
+   },
+   "namedRoadKm": 99.66,
+   "roadKmTotal": 210.94,
+   "onewayKm": 115.3,
+   "lanesTaggedKm": 32.12,
+   "buildings": 1101,
+   "buildingAreaM2": 723514.97,
+   "heightTagged": 258,
+   "levelsTagged": 14,
+   "namedBuildings": 53,
+   "signals": 8,
+   "crossings": 0,
+   "busStops": 13,
+   "parkingAreas": 35,
+   "trees": 8,
+   "greenAreas": 102,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Asokoro",
+   "osmRelation": 12200354,
+   "roadKm": {
+    "secondary": 12.31,
+    "motorway": 16.32,
+    "residential": 76.78,
+    "trunk": 14.41,
+    "tertiary": 7.07,
+    "unclassified": 4.35,
+    "service": 34.07,
+    "primary": 3.92
+   },
+   "namedRoadKm": 69.84,
+   "roadKmTotal": 169.23,
+   "onewayKm": 56.99,
+   "lanesTaggedKm": 24.68,
+   "buildings": 2071,
+   "buildingAreaM2": 579203.17,
+   "heightTagged": 14,
+   "levelsTagged": 13,
+   "namedBuildings": 9,
+   "signals": 2,
+   "crossings": 0,
+   "busStops": 6,
+   "parkingAreas": 5,
+   "trees": 10,
+   "greenAreas": 9,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Guzape",
+   "osmRelation": 12206404,
+   "roadKm": {
+    "residential": 25.08,
+    "tertiary": 14.51,
+    "service": 7.21,
+    "secondary": 0.42,
+    "motorway": 3.52,
+    "trunk": 2.68
+   },
+   "namedRoadKm": 13.84,
+   "roadKmTotal": 53.42,
+   "onewayKm": 19.48,
+   "lanesTaggedKm": 5.18,
+   "buildings": 14,
+   "buildingAreaM2": 1952.53,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 0,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 0,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 23,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Jabi",
+   "osmRelation": 12207340,
+   "roadKm": {
+    "tertiary": 5.16,
+    "residential": 22.12,
+    "motorway": 1.33,
+    "secondary": 0.87,
+    "service": 11.97
+   },
+   "namedRoadKm": 13.74,
+   "roadKmTotal": 41.44,
+   "onewayKm": 9.67,
+   "lanesTaggedKm": 5,
+   "buildings": 1038,
+   "buildingAreaM2": 358097.81,
+   "heightTagged": 1,
+   "levelsTagged": 0,
+   "namedBuildings": 4,
+   "signals": 0,
+   "crossings": 1,
+   "busStops": 4,
+   "parkingAreas": 2,
+   "trees": 0,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Kado",
+   "osmRelation": 12207341,
+   "roadKm": {
+    "primary": 2.96,
+    "residential": 40.76,
+    "tertiary": 4.59,
+    "service": 9.75,
+    "motorway": 1.38,
+    "unclassified": 1.58,
+    "secondary": 1.39
+   },
+   "namedRoadKm": 8.08,
+   "roadKmTotal": 62.42,
+   "onewayKm": 13.66,
+   "lanesTaggedKm": 4.16,
+   "buildings": 3378,
+   "buildingAreaM2": 662815.26,
+   "heightTagged": 0,
+   "levelsTagged": 1,
+   "namedBuildings": 8,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 0,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Wuye",
+   "osmRelation": 12207343,
+   "roadKm": {
+    "motorway": 1.51,
+    "trunk": 2.35,
+    "residential": 44.74,
+    "secondary": 5.4,
+    "service": 20.74,
+    "unclassified": 4.07,
+    "tertiary": 4.28
+   },
+   "namedRoadKm": 16.08,
+   "roadKmTotal": 83.09,
+   "onewayKm": 17.08,
+   "lanesTaggedKm": 0.64,
+   "buildings": 1948,
+   "buildingAreaM2": 671153.13,
+   "heightTagged": 3,
+   "levelsTagged": 112,
+   "namedBuildings": 6,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 2,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Kukwaba",
+   "osmRelation": 12207344,
+   "roadKm": {
+    "motorway": 15.15,
+    "trunk": 3.48,
+    "service": 20.57,
+    "tertiary": 1.02,
+    "unclassified": 1.58,
+    "residential": 6.2,
+    "primary": 2.41
+   },
+   "namedRoadKm": 16.27,
+   "roadKmTotal": 50.42,
+   "onewayKm": 22.53,
+   "lanesTaggedKm": 13.14,
+   "buildings": 189,
+   "buildingAreaM2": 80392.83,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 3,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 0,
+   "parkingAreas": 1,
+   "trees": 29,
+   "greenAreas": 1,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Durumi",
+   "osmRelation": 12207345,
+   "roadKm": {
+    "residential": 40.22,
+    "motorway": 2,
+    "trunk": 1.84,
+    "service": 16.76,
+    "tertiary": 1.62,
+    "unclassified": 2.79,
+    "secondary": 0.13,
+    "primary": 2.45
+   },
+   "namedRoadKm": 11.32,
+   "roadKmTotal": 67.82,
+   "onewayKm": 9.52,
+   "lanesTaggedKm": 2.56,
+   "buildings": 533,
+   "buildingAreaM2": 139653.4,
+   "heightTagged": 0,
+   "levelsTagged": 3,
+   "namedBuildings": 13,
+   "signals": 1,
+   "crossings": 1,
+   "busStops": 1,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 3,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Gudu",
+   "osmRelation": 12207368,
+   "roadKm": {
+    "primary": 2.76,
+    "motorway": 3.02,
+    "trunk": 3.11,
+    "residential": 11.05,
+    "service": 6.51,
+    "unclassified": 1,
+    "tertiary": 0.25
+   },
+   "namedRoadKm": 10.27,
+   "roadKmTotal": 27.7,
+   "onewayKm": 9.53,
+   "lanesTaggedKm": 4.47,
+   "buildings": 39,
+   "buildingAreaM2": 14701.46,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 14,
+   "signals": 9,
+   "crossings": 8,
+   "busStops": 1,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 2,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Jahi",
+   "osmRelation": 12208724,
+   "roadKm": {
+    "trunk": 3.73,
+    "motorway": 0.22,
+    "primary": 1.27,
+    "secondary": 2.4,
+    "residential": 36.88,
+    "service": 9.5,
+    "unclassified": 2.57,
+    "tertiary": 5.4
+   },
+   "namedRoadKm": 10.35,
+   "roadKmTotal": 61.97,
+   "onewayKm": 14.93,
+   "lanesTaggedKm": 0.46,
+   "buildings": 1894,
+   "buildingAreaM2": 368055.61,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 1,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 1,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 1,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Gwarinpa",
+   "osmRelation": 12208725,
+   "roadKm": {
+    "trunk": 0.71,
+    "primary": 0.78,
+    "residential": 0.41
+   },
+   "namedRoadKm": 0.11,
+   "roadKmTotal": 1.9,
+   "onewayKm": 1.33,
+   "lanesTaggedKm": 0.11,
+   "buildings": 141,
+   "buildingAreaM2": 30088.84,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 0,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 0,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Dakibiyu",
+   "osmRelation": 12208781,
+   "roadKm": {
+    "unclassified": 0.08,
+    "residential": 8.16
+   },
+   "namedRoadKm": 0,
+   "roadKmTotal": 8.25,
+   "onewayKm": 0,
+   "lanesTaggedKm": 0,
+   "buildings": 77,
+   "buildingAreaM2": 22485.17,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 0,
+   "signals": 0,
+   "crossings": 0,
+   "busStops": 0,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  },
+  {
+   "district": "Kaura",
+   "osmRelation": 12208782,
+   "roadKm": {
+    "residential": 23.31,
+    "secondary": 1.76,
+    "trunk": 0.65,
+    "service": 5.55,
+    "unclassified": 0.04,
+    "primary": 0.08
+   },
+   "namedRoadKm": 3.21,
+   "roadKmTotal": 31.38,
+   "onewayKm": 3.08,
+   "lanesTaggedKm": 1.76,
+   "buildings": 3,
+   "buildingAreaM2": 1677.22,
+   "heightTagged": 0,
+   "levelsTagged": 0,
+   "namedBuildings": 3,
+   "signals": 1,
+   "crossings": 1,
+   "busStops": 0,
+   "parkingAreas": 0,
+   "trees": 0,
+   "greenAreas": 0,
+   "continuity": {
+    "nearestDriveM": null,
+    "reachableRoadNodes": 0,
+    "via": null
+   }
+  }
+ ],
+ "window": {
+  "centre": {
+   "lat": 9.0838,
+   "lon": 7.469
+  },
+  "halfSizeM": 300,
+  "buildingsByDistrict": {
+   "Wuse II": 174
+  }
+ },
+ "tiles": [
+  {
+   "offset": [
+    -1,
+    1
+   ],
+   "buildings": 146,
+   "heightOrLevelsTagged": 3,
+   "roadKm": 7.03,
+   "crossingRoads": [],
+   "districts": {
+    "Wuse II": 146
+   }
+  },
+  {
+   "offset": [
+    -1,
+    0
+   ],
+   "buildings": 85,
+   "heightOrLevelsTagged": 0,
+   "roadKm": 9.88,
+   "crossingRoads": [
+    "Ahmadu Bello Way",
+    "Alexandria Crescent",
+    "Aminu Kano Crescent",
+    "Kade Street",
+    "Nnamdi Azikiwe Expressway",
+    "way 1081322775",
+    "way 1230531107",
+    "way 585442990",
+    "way 740529182"
+   ],
+   "districts": {
+    "Wuse II": 51,
+    "Mabushi": 34
+   }
+  },
+  {
+   "offset": [
+    -1,
+    -1
+   ],
+   "buildings": 111,
+   "heightOrLevelsTagged": 0,
+   "roadKm": 4.11,
+   "crossingRoads": [],
+   "districts": {
+    "Katampe": 69,
+    "Mabushi": 42
+   }
+  },
+  {
+   "offset": [
+    0,
+    1
+   ],
+   "buildings": 122,
+   "heightOrLevelsTagged": 2,
+   "roadKm": 7.79,
+   "crossingRoads": [
+    "Ahmadu Bello Way",
+    "Dokolo Close",
+    "Monrovia Street",
+    "way 1014546864",
+    "way 1539049948",
+    "way 176919894",
+    "way 995454717",
+    "way 995454720"
+   ],
+   "districts": {
+    "Wuse II": 122
+   }
+  },
+  {
+   "offset": [
+    0,
+    -1
+   ],
+   "buildings": 106,
+   "heightOrLevelsTagged": 0,
+   "roadKm": 5.74,
+   "crossingRoads": [
+    "Buchanan Crescent",
+    "Nnamdi Azikiwe Expressway",
+    "way 174519292"
+   ],
+   "districts": {
+    "Katampe": 76,
+    "Wuse II": 30
+   }
+  },
+  {
+   "offset": [
+    1,
+    1
+   ],
+   "buildings": 202,
+   "heightOrLevelsTagged": 0,
+   "roadKm": 7.7,
+   "crossingRoads": [],
+   "districts": {
+    "Wuse II": 202
+   }
+  },
+  {
+   "offset": [
+    1,
+    0
+   ],
+   "buildings": 248,
+   "heightOrLevelsTagged": 15,
+   "roadKm": 9.35,
+   "crossingRoads": [
+    "Aminu Kano Crescent",
+    "Banjul Street",
+    "way 1314526924",
+    "way 586305230",
+    "way 995456028",
+    "way 995456029"
+   ],
+   "districts": {
+    "Wuse II": 239,
+    "Maitama": 9
+   }
+  },
+  {
+   "offset": [
+    1,
+    -1
+   ],
+   "buildings": 233,
+   "heightOrLevelsTagged": 0,
+   "roadKm": 6.32,
+   "crossingRoads": [],
+   "districts": {
+    "Maitama": 215,
+    "Wuse II": 13,
+    "Katampe": 5
+   }
+  }
+ ]
+}

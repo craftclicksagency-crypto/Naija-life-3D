@@ -1,0 +1,400 @@
+{
+  "generated": "2026-10-27T00:15:40.169Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 97,
+    "named": 14,
+    "withLanes": 6,
+    "withWidth": 0,
+    "aminuKanoWays": 4
+  },
+  "junctions": [
+    {
+      "osmNode": 1802135539,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0834804,
+      "lon": 7.4753313
+    },
+    {
+      "osmNode": 1854269564,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833963,
+      "lon": 7.4752568
+    },
+    {
+      "osmNode": 1873251185,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739954,
+      "lon": 7.4663548
+    },
+    {
+      "osmNode": 317919949,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739131,
+      "lon": 7.4663016
+    },
+    {
+      "osmNode": 1803307190,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0738436,
+      "lon": 7.4664015
+    },
+    {
+      "osmNode": 1854269487,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739261,
+      "lon": 7.4664578
+    },
+    {
+      "osmNode": 1854269563,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833202,
+      "lon": 7.4753682
+    },
+    {
+      "osmNode": 1803307275,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833872,
+      "lon": 7.4754403
+    },
+    {
+      "osmNode": 1854269538,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0798544,
+      "lon": 7.4767066
+    },
+    {
+      "osmNode": 956510963,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0797943,
+      "lon": 7.4767746
+    },
+    {
+      "osmNode": 1803318774,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822974,
+      "lon": 7.4769756
+    },
+    {
+      "osmNode": 1854302238,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822306,
+      "lon": 7.4769051
+    },
+    {
+      "osmNode": 1803341289,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0831767,
+      "lon": 7.4688706
+    },
+    {
+      "osmNode": 1803341302,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0844207,
+      "lon": 7.4736522
+    },
+    {
+      "osmNode": 1831001464,
+      "with": "Buchanan Crescent",
+      "withHighway": "residential",
+      "lat": 9.0864641,
+      "lon": 7.4730431
+    },
+    {
+      "osmNode": 1854269543,
+      "with": "Eldoret Close",
+      "withHighway": "residential",
+      "lat": 9.0808588,
+      "lon": 7.4772501
+    },
+    {
+      "osmNode": 1803318784,
+      "with": "Pakali Close",
+      "withHighway": "residential",
+      "lat": 9.082974,
+      "lon": 7.476102
+    },
+    {
+      "osmNode": 1803341302,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0844207,
+      "lon": 7.4736522
+    },
+    {
+      "osmNode": 1803341303,
+      "with": "Monrovia Street",
+      "withHighway": "residential",
+      "lat": 9.0845182,
+      "lon": 7.4737085
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": true
+  },
+  "directionChecks": [
+    {
+      "osmId": 28907717,
+      "segmentsChecked": 22,
+      "oppositeOnLeft": 21,
+      "oppositeOnRight": 1
+    },
+    {
+      "osmId": 28921142,
+      "segmentsChecked": 79,
+      "oppositeOnLeft": 78,
+      "oppositeOnRight": 1
+    },
+    {
+      "osmId": 174760689,
+      "segmentsChecked": 78,
+      "oppositeOnLeft": 76,
+      "oppositeOnRight": 2
+    },
+    {
+      "osmId": 672509622,
+      "segmentsChecked": 30,
+      "oppositeOnLeft": 30,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": {
+    "source": "data/geo/alignment.json (tools/geo/align.mjs)",
+    "rasterShiftSearch": [
+      {
+        "from": "OSM (all)",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -3,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.548,
+        "iouAtBest": 0.619
+      },
+      {
+        "from": "OSM (all)",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.862,
+        "iouAtBest": 0.862
+      },
+      {
+        "from": "OSM hand-traced",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": -0.5,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.215,
+        "iouAtBest": 0.217
+      },
+      {
+        "from": "OSM Microsoft-imported",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.679,
+        "iouAtBest": 0.679
+      },
+      {
+        "from": "Microsoft ML 2026",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -2.5,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.584,
+        "iouAtBest": 0.654
+      },
+      {
+        "from": "OSM hand-traced",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -2.5,
+        "shiftNorthM": -1,
+        "iouAtZero": 0.203,
+        "iouAtBest": 0.221
+      }
+    ],
+    "buildingMatches": [
+      {
+        "group": "all OSM ↔ MS",
+        "pairs": 219,
+        "medianEastM": 0,
+        "medianNorthM": 0,
+        "ci95EastM": [
+          0,
+          0.01
+        ],
+        "ci95NorthM": [
+          -0.01,
+          0.01
+        ],
+        "medianAbsDeviationM": 0.06
+      },
+      {
+        "group": "hand-traced OSM ↔ MS",
+        "pairs": 44,
+        "medianEastM": 0.09,
+        "medianNorthM": -0.35,
+        "ci95EastM": [
+          -0.16,
+          0.37
+        ],
+        "ci95NorthM": [
+          -2.41,
+          0.02
+        ],
+        "medianAbsDeviationM": 2.09
+      },
+      {
+        "group": "MS-imported OSM ↔ MS",
+        "pairs": 175,
+        "medianEastM": 0,
+        "medianNorthM": 0.01,
+        "ci95EastM": [
+          0,
+          0
+        ],
+        "ci95NorthM": [
+          0,
+          0.01
+        ],
+        "medianAbsDeviationM": 0.04
+      }
+    ],
+    "heightRasterShiftApplied": {
+      "shiftEastM": -3,
+      "shiftNorthM": -0.5,
+      "applied": true
+    }
+  },
+  "roadCorridor": {
+    "samples": 1867,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": 10.4
+  },
+  "buildings": {
+    "inWindow": 247,
+    "footprintVerified": 195,
+    "confirmedByMicrosoftHandTracedOnly": 13,
+    "confirmedByHeightRaster": 192,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 15,
+      "openBuildings": 189,
+      "unknown": 43
+    },
+    "levelsVsModel": [
+      {
+        "osmId": 802922549,
+        "levels": 2,
+        "estimate": 10.5
+      },
+      {
+        "osmId": 802922550,
+        "levels": 2,
+        "estimate": 11
+      },
+      {
+        "osmId": 802922551,
+        "levels": 2,
+        "estimate": 12.5
+      },
+      {
+        "osmId": 802922552,
+        "levels": 2,
+        "estimate": 13
+      },
+      {
+        "osmId": 802922553,
+        "levels": 2,
+        "estimate": 13.5
+      },
+      {
+        "osmId": 802922554,
+        "levels": 2,
+        "estimate": 14
+      },
+      {
+        "osmId": 802922555,
+        "levels": 2,
+        "estimate": 13.5
+      },
+      {
+        "osmId": 802923735,
+        "levels": 2,
+        "estimate": 10
+      },
+      {
+        "osmId": 802923736,
+        "levels": 2,
+        "estimate": 10.5
+      },
+      {
+        "osmId": 802923737,
+        "levels": 2,
+        "estimate": 11
+      },
+      {
+        "osmId": 802923738,
+        "levels": 2,
+        "estimate": 11.5
+      },
+      {
+        "osmId": 802923739,
+        "levels": 2,
+        "estimate": 11.5
+      },
+      {
+        "osmId": 802923740,
+        "levels": 2,
+        "estimate": 11.5
+      },
+      {
+        "osmId": 802923741,
+        "levels": 2,
+        "estimate": 10.5
+      },
+      {
+        "osmId": 802947813,
+        "levels": 4,
+        "estimate": 11
+      }
+    ],
+    "coverage": {
+      "areaM2": {
+        "OSM (all)": 75294,
+        "OSM hand-traced": 21070,
+        "OSM Microsoft-imported": 54224,
+        "Microsoft ML 2026": 78542,
+        "Open Buildings 2.5D 2023": 68679
+      },
+      "msAreaNotInOsmM2": 7194,
+      "osmAreaNotInMsM2": 3947,
+      "footprintCounts": {
+        "osm": 262,
+        "osmHandTraced": 78,
+        "osmMicrosoftImport": 184,
+        "microsoft2026": 341
+      }
+    }
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -22.38,
+      5.6
+    ]
+  }
+}

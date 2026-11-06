@@ -87,7 +87,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
   };
 
   return (
-    <Sheet wide title={`${RESTAURANT_NAME} · Menu`} subtitle="Local demo · fictional ₦ · not server-secured" onClose={onClose}>
+    <Sheet wide title={`${RESTAURANT_NAME} · Menu`} subtitle="Order at the counter" onClose={onClose}>
       {step === 'menu' && (
         <div className="rest-layout">
           <div className="rest-top">
@@ -242,7 +242,7 @@ export const RestaurantTablePanel: React.FC<{ playerX: number; playerZ: number; 
 
   const rows = order ? Object.entries(order.remaining).filter(([, n]) => n > 0) : [];
   return (
-    <Sheet title={order ? `${tableName(order.tableId)} · Your meal` : 'Your table'} subtitle="Local demo · eating removes one portion per tap" onClose={onClose}>
+    <Sheet title={order ? `${tableName(order.tableId)} · Your meal` : 'Your table'} subtitle="Each tap eats one portion" onClose={onClose}>
       <p className="sheet-note">{SEATED_DINING_NOTE}</p>
       {rows.length === 0 && <div className="sheet-note">Nothing left on the table.</div>}
       <div className="menu-list">

@@ -109,6 +109,269 @@
       "file": "data/geo/raw/ms-footprints.json",
       "sha256": "d32d0ca03a283e59e5c33f1e4ddf8d1b723c495280126f515d471a257f678cc8",
       "confidence": "evidence only (not used for geometry): machine-extracted from high-resolution Bing imagery; positional accuracy not published; partly the origin of OSM imports"
+    },
+    "osm-ng-country": {
+      "id": "osm-ng-country",
+      "name": "OpenStreetMap: Nigeria country boundary",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:600];rel[\"ISO3166-1\"=\"NG\"][admin_level=2][boundary=administrative];out geom;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-25T23:05:16.346Z",
+      "file": "data/geo/raw/osm-ng-country.json",
+      "sha256": "89cd698744d02ba9c6816c0ab8b9863441636c07f7543723e2cb50dbd396eee4",
+      "counts": {
+        "nodes": 0,
+        "ways": 0,
+        "relations": 1
+      }
+    },
+    "osm-ng-states": {
+      "id": "osm-ng-states",
+      "name": "OpenStreetMap: Nigeria states and FCT (admin_level 4)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:600];area[\"ISO3166-1\"=\"NG\"][admin_level=2]->.ng;rel(area.ng)[boundary=administrative][admin_level=4];out geom;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-25T23:06:01.236Z",
+      "file": "data/geo/raw/osm-ng-states.json",
+      "sha256": "5760f8eacb5d4ccf455e1ac6fd733800ae4bc67d57a3a1b2e3267469b419dfab",
+      "counts": {
+        "nodes": 0,
+        "ways": 0,
+        "relations": 37
+      }
+    },
+    "osm-ng-fct-districts": {
+      "id": "osm-ng-fct-districts",
+      "name": "OpenStreetMap: FCT area councils and districts (admin_level 6–8)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:600];rel[\"ISO3166-2\"=\"NG-FC\"][admin_level=4];map_to_area->.fct;rel(area.fct)[boundary=administrative][admin_level~\"^(6|7|8)$\"];out geom;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-25T23:06:36.471Z",
+      "file": "data/geo/raw/osm-ng-fct-districts.json",
+      "sha256": "703b4311916a0ab81b443b0e3dc66b7ea6f80c40a76f9b29724e0a4b5a943952",
+      "counts": {
+        "nodes": 0,
+        "ways": 0,
+        "relations": 27
+      }
+    },
+    "osm-ng-places": {
+      "id": "osm-ng-places",
+      "name": "OpenStreetMap: Nigeria cities and towns (place nodes)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:600];area[\"ISO3166-1\"=\"NG\"][admin_level=2]->.ng;node(area.ng)[place~\"^(city|town)$\"][name];out;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-25T23:08:04.039Z",
+      "file": "data/geo/raw/osm-ng-places.json",
+      "sha256": "0427c6c19b3c672b2eec77effa95fb1e3bbfd8f20960f8cdabf5a20f0a47b613",
+      "counts": {
+        "nodes": 949,
+        "ways": 0,
+        "relations": 0
+      }
+    },
+    "osm-ng-fct-places": {
+      "id": "osm-ng-fct-places",
+      "name": "OpenStreetMap: FCT suburbs, neighbourhoods and villages (place nodes)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:600];rel[\"ISO3166-2\"=\"NG-FC\"][admin_level=4];map_to_area->.fct;node(area.fct)[place~\"^(suburb|neighbourhood|quarter|village)$\"][name];out;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-25T23:08:45.275Z",
+      "file": "data/geo/raw/osm-ng-fct-places.json",
+      "sha256": "f8d90449d588f738080c2e7f917fee71ee5631eac51aef1cf4629f52a41ba927",
+      "counts": {
+        "nodes": 85,
+        "ways": 0,
+        "relations": 0
+      }
+    },
+    "osm-places-finance": {
+      "id": "osm-places-finance",
+      "name": "OpenStreetMap: Nigeria named places (finance)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[amenity~\"^(bank|atm|bureau_de_change|money_transfer)$\"] nwr[office=financial]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:03:12.259Z",
+      "file": "data/geo/raw/osm-places-finance.json",
+      "sha256": "ab61c2a751d0e6314152f37538e5fe2682210ed4d35b1e8e3e80bb5bb0805db1",
+      "counts": {
+        "features": 945
+      },
+      "method": "national"
+    },
+    "osm-places-health": {
+      "id": "osm-places-health",
+      "name": "OpenStreetMap: Nigeria named places (health)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[amenity~\"^(hospital|clinic|doctors|pharmacy|dentist)$\"] nwr[healthcare][!amenity]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:06:07.871Z",
+      "file": "data/geo/raw/osm-places-health.json",
+      "sha256": "89d6a50d266889594985ae93ad54ec36f4a3b56f7a8fd7c8c14ba992b5780b41",
+      "counts": {
+        "features": 5651
+      },
+      "method": "national"
+    },
+    "osm-places-hospitality": {
+      "id": "osm-places-hospitality",
+      "name": "OpenStreetMap: Nigeria named places (hospitality)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[tourism~\"^(hotel|guest_house|motel|hostel|resort|apartment)$\"] nwr[leisure~\"^(resort|swimming_pool)$\"]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:09:27.253Z",
+      "file": "data/geo/raw/osm-places-hospitality.json",
+      "sha256": "bb857eca8f2dfb3b6349cf3cb67a809d4af8868ef0b05a10fa49fd2ba7e8c76a",
+      "counts": {
+        "features": 2250
+      },
+      "method": "national"
+    },
+    "osm-places-food": {
+      "id": "osm-places-food",
+      "name": "OpenStreetMap: Nigeria named places (food)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[amenity~\"^(restaurant|cafe|fast_food|bar|pub|nightclub|food_court|ice_cream)$\"]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:11:30.487Z",
+      "file": "data/geo/raw/osm-places-food.json",
+      "sha256": "973c96594a216e838525093e3c1103861100d798e69a0bd8b41fd24309ab4291",
+      "counts": {
+        "features": 1201
+      },
+      "method": "national"
+    },
+    "osm-places-leisure": {
+      "id": "osm-places-leisure",
+      "name": "OpenStreetMap: Nigeria named places (leisure)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[leisure~\"^(sports_centre|fitness_centre|stadium|park|garden|water_park|golf_course)$\"] nwr[amenity~\"^(cinema|theatre|arts_centre|community_centre|events_venue)$\"]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:14:10.858Z",
+      "file": "data/geo/raw/osm-places-leisure.json",
+      "sha256": "867bc40ac80389e9ae86c5d58f27f5a6b7d927bdf28497b347818fdb8e3a1e96",
+      "counts": {
+        "features": 834
+      },
+      "method": "national"
+    },
+    "osm-places-shopping": {
+      "id": "osm-places-shopping",
+      "name": "OpenStreetMap: Nigeria named places (shopping)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[shop~\"^(mall|supermarket|department_store|wholesale)$\"] nwr[amenity=marketplace]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:16:52.830Z",
+      "file": "data/geo/raw/osm-places-shopping.json",
+      "sha256": "1c045ad687147f5490d9bbe84354a57a5c8ec6a52868b6dd24d25243d15f0734",
+      "counts": {
+        "features": 940
+      },
+      "method": "national"
+    },
+    "osm-places-fuel": {
+      "id": "osm-places-fuel",
+      "name": "OpenStreetMap: Nigeria named places (fuel)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[amenity=fuel]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:18:31.650Z",
+      "file": "data/geo/raw/osm-places-fuel.json",
+      "sha256": "0157aae287a57b559fb40dc81ad6f64ab7a2285e6511cfae54ec116db20b8096",
+      "counts": {
+        "features": 907
+      },
+      "method": "national"
+    },
+    "osm-places-education": {
+      "id": "osm-places-education",
+      "name": "OpenStreetMap: Nigeria named places (education)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[amenity~\"^(school|college|university|kindergarten)$\"]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:20:15.825Z",
+      "file": "data/geo/raw/osm-places-education.json",
+      "sha256": "a3ad4f9ed110319d33a2a28c186a4d2e22e91c7f57f5f21f447dc2f61fe7e4f8",
+      "counts": {
+        "features": 2922
+      },
+      "method": "national"
+    },
+    "osm-places-public": {
+      "id": "osm-places-public",
+      "name": "OpenStreetMap: Nigeria named places (public)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[amenity~\"^(police|post_office|townhall|courthouse|library|fire_station|bus_station|ferry_terminal)$\"] nwr[office=government]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:23:03.775Z",
+      "file": "data/geo/raw/osm-places-public.json",
+      "sha256": "d2d20214bf42f622688d92d58c44367ec352f6a8bb3d07719d1735a679295cdc",
+      "counts": {
+        "features": 1174
+      },
+      "method": "national"
+    },
+    "osm-places-transport": {
+      "id": "osm-places-transport",
+      "name": "OpenStreetMap: Nigeria named places (transport)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: nwr[aeroway=aerodrome] node[railway=station] nwr[public_transport=station]; [name]; out center tags)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T02:25:19.622Z",
+      "file": "data/geo/raw/osm-places-transport.json",
+      "sha256": "72f69a41f5f727f635b50cb17867c61d6e3a8581f49996c0cc0cdf190b9e6bd2",
+      "counts": {
+        "features": 301
+      },
+      "method": "national"
+    },
+    "osm-places-landmarks": {
+      "id": "osm-places-landmarks",
+      "name": "OpenStreetMap: Nigeria named places (landmarks)",
+      "source": "https://download.geofabrik.de/africa/nigeria-latest.osm.pbf (md5 365dca8798788bd90a8c1d8b0d3aac04; OSM data to 2026-10-25T21:21:21.000Z); local filter tools/geo/extract-places-pbf.mjs: nwr (t) => re('^(attraction|museum|gallery|viewpoint|zoo|theme_park|artwork)$').test(t.tourism ?? '') | nwr (t) => has(t, 'historic') | nwr (t) => t.amenity === 'place_of_worship' && (has(t, 'wikidata') || re('^(cathedral|mosque|church)$').test(t.building ?? '')) | w (t) => t.junction === 'roundabout' | w (t) => t.bridge === 'yes' && re('^(motorway|trunk|primary|secondary)$').test(t.highway ?? ''); [name]",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T10:02:07.810Z",
+      "file": "data/geo/raw/osm-places-landmarks.json",
+      "sha256": "91802db4403359aab8f1f6c745f3a7506db6372494ceacb4e28af2d3f1234a34",
+      "counts": {
+        "features": 2349,
+        "withoutPosition": 0
+      },
+      "method": "local extract (Geofabrik); the public Overpass server was at capacity",
+      "gaps": []
+    },
+    "osm-places-industry": {
+      "id": "osm-places-industry",
+      "name": "OpenStreetMap: Nigeria named places (industry)",
+      "source": "https://download.geofabrik.de/africa/nigeria-latest.osm.pbf (md5 365dca8798788bd90a8c1d8b0d3aac04; OSM data to 2026-10-25T21:21:21.000Z); local filter tools/geo/extract-places-pbf.mjs: nwr (t) => t.man_made === 'works' || has(t, 'industrial') | w (t) => t.landuse === 'industrial' | nwr (t) => re('^(warehouse|industrial)$').test(t.building ?? '') | nwr (t) => has(t, 'craft') | nwr (t) => re('^(company|industrial|logistics)$').test(t.office ?? ''); [name]",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T10:02:07.810Z",
+      "file": "data/geo/raw/osm-places-industry.json",
+      "sha256": "3abb8be7cd294bd9ed6ed862ff67edb39a1d3365699aa381251a8ccb132f7a99",
+      "counts": {
+        "features": 618,
+        "withoutPosition": 0
+      },
+      "method": "local extract (Geofabrik); the public Overpass server was at capacity",
+      "gaps": []
+    },
+    "osm-places-abuja": {
+      "id": "osm-places-abuja",
+      "name": "OpenStreetMap: Nigeria named places (abuja)",
+      "source": "https://download.geofabrik.de/africa/nigeria-latest.osm.pbf (md5 365dca8798788bd90a8c1d8b0d3aac04; OSM data to 2026-10-25T21:21:21.000Z); local filter tools/geo/extract-places-pbf.mjs: nwr (t) => ['amenity', 'shop', 'tourism', 'leisure', 'historic', 'office', 'craft', 'healthcare'].some((k) => has(t, k)); [name]",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-10-26T10:02:07.810Z",
+      "file": "data/geo/raw/osm-places-abuja.json",
+      "sha256": "47311af4b235f63d32d62248a723e82130732fc4597c8816c52cd654df1dc11f",
+      "counts": {
+        "features": 1294,
+        "withoutPosition": 1
+      },
+      "method": "local extract (Geofabrik); the public Overpass server was at capacity",
+      "gaps": []
     }
   }
 }

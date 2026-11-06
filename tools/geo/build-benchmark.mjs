@@ -4,7 +4,7 @@
  *
  * Usage: node tools/geo/build-benchmark.mjs
  * Outputs:
- *  - apps/client/src/dev/geo/wuse2-benchmark.json   grey-box data in NL-WUSE2-TM world metres
+ *  - apps/client/src/world/wuse2/geo/wuse2-benchmark.json   grey-box data in NL-WUSE2-TM world metres
  *  - data/geo/validation.json                        machine-readable validation results
  *
  * Nothing is invented: road widths are not in the data, so roads are centrelines only;
@@ -14,12 +14,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import proj4 from 'proj4';
-import { BENCHMARK, RAW, ROOT, rel } from './lib.mjs';
+import { BENCHMARK, DATA, MANIFEST, OUT, RAW, ROOT, TILE, rel } from './lib.mjs';
 import { NL_WUSE2_TM, geoToGrid } from '../../packages/shared/src/geo.ts';
 
 const UTM32N = '+proj=utm +zone=32 +datum=WGS84 +units=m +no_defs';
 const read = (f) => JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8'));
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/geo/manifest.json'), 'utf8')).datasets;
+const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')).datasets;
 const osm = read('osm-benchmark.json').elements;
 const dem = read('dem-benchmark.json');
 const heights = new Map(read('building-heights.json').results.map((r) => [r.osmId, r]));
@@ -51,7 +51,10 @@ const demAt = (lat, lon) => {
   const e = (x, y) => dem.elevations[y * dem.width + x];
   return (e(x0, y0) * (1 - tx) + e(x0 + 1, y0) * tx) * (1 - ty) + (e(x0, y0 + 1) * (1 - tx) + e(x0 + 1, y0 + 1) * tx) * ty;
 };
-const refElevation = Math.round(demAt(BENCHMARK.centre.lat, BENCHMARK.centre.lon) * 100) / 100;
+// a tile shares the Wuse II vertical reference (heights are relative to it), so terrain meets at the seams
+const wuse2Grey = path.join(ROOT, 'apps/client/src/world/wuse2/geo/wuse2-benchmark.json');
+const wuse2Ids = new Set(TILE ? JSON.parse(fs.readFileSync(wuse2Grey, 'utf8')).buildings.map((b) => b.osmId) : []);
+const refElevation = TILE ? JSON.parse(fs.readFileSync(wuse2Grey, 'utf8')).grid.referenceElevation : Math.round(demAt(BENCHMARK.centre.lat, BENCHMARK.centre.lon) * 100) / 100;
 const STEP = 30;
 const s2 = read('s2-benchmark.json');
 const terrain = { step: STEP, origin: [centre.e - HALF, -(centre.n + HALF)], size: Math.round((2 * HALF) / STEP) + 1, heights: [], status: 'approximate (30 m surface model, 3×3 minimum filter)', imageryUV: [] };
@@ -132,6 +135,8 @@ for (const w of ways.filter((x) => x.tags?.building)) {
   if (pts.length < 4) continue;
   const footprint = pts.slice(0, -1).map((p) => W(p.lat, p.lon));
   if (!footprint.some(near)) continue;
+  // a building on the seam with Wuse II is already in its data (one copy only)
+  if (wuse2Ids.has(w.id)) continue;
   // Mark covered raster pixels (for the "seen by the height model but not mapped" check).
   const px = pts.map((p) => toUtmPx(p.lat, p.lon));
   const xs = px.map((p) => p[0]), ys = px.map((p) => p[1]);
@@ -197,7 +202,7 @@ const roadCorridor = { samples: roadSamples, onMicrosoftBuildingPct: Math.round(
 console.log('Aminu Kano Crescent centreline vs high-resolution building evidence:', JSON.stringify(roadCorridor));
 
 // Alignment summary from tools/geo/align.mjs (run before this script).
-const alignFile = path.join(ROOT, 'data/geo/alignment.json');
+const alignFile = path.join(DATA, 'alignment.json');
 const alignment = fs.existsSync(alignFile) ? JSON.parse(fs.readFileSync(alignFile, 'utf8')) : null;
 const heightsMeta = read('building-heights.json');
 
@@ -216,12 +221,12 @@ const grey = {
   // Evidence only (never used for geometry): Microsoft ML footprints, drawn as outlines.
   evidence: { microsoftFootprints: msWorld.filter((r) => r.some(near)) },
 };
-const outDir = path.join(ROOT, 'apps/client/src/dev/geo');
+const outDir = OUT.dir;
 fs.mkdirSync(outDir, { recursive: true });
 // Imagery for the alignment overlay (Copernicus Sentinel data; attribution in datasets).
-fs.copyFileSync(path.join(RAW, 's2-benchmark.png'), path.join(outDir, 's2-benchmark.png'));
-grey.imagery = { file: 's2-benchmark.png', scene: s2.scene, datetime: s2.datetime, resolutionM: s2.res };
-fs.writeFileSync(path.join(outDir, 'wuse2-benchmark.json'), JSON.stringify(grey));
+fs.copyFileSync(path.join(RAW, 's2-benchmark.png'), path.join(outDir, OUT.imagery));
+grey.imagery = { file: OUT.imagery, scene: s2.scene, datetime: s2.datetime, resolutionM: s2.res };
+fs.writeFileSync(path.join(outDir, OUT.grey), JSON.stringify(grey));
 const count = (arr, k, v) => arr.filter((x) => x[k] === v).length;
 const validation = {
   generated: grey.generated,
@@ -249,6 +254,6 @@ const validation = {
   },
   terrain: { gridStepM: STEP, rangeM: [Math.min(...terrain.heights), Math.max(...terrain.heights)] },
 };
-fs.writeFileSync(path.join(ROOT, 'data/geo/validation.json'), JSON.stringify(validation, null, 2) + '\n');
+fs.writeFileSync(path.join(DATA, 'validation.json'), JSON.stringify(validation, null, 2) + '\n');
 console.log(JSON.stringify(validation, null, 1).slice(0, 3000));
-console.log(`grey-box data → ${rel(path.join(outDir, 'wuse2-benchmark.json'))} (${Math.round(fs.statSync(path.join(outDir, 'wuse2-benchmark.json')).size / 1024)} KB)`);
+console.log(`grey-box data → ${rel(path.join(outDir, OUT.grey))} (${Math.round(fs.statSync(path.join(outDir, OUT.grey)).size / 1024)} KB)`);

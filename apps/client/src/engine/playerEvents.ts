@@ -5,7 +5,9 @@
 export type PlayerEvent =
   | { type: 'recovered'; reason: 'fell' | 'out-of-bounds' | 'invalid' }
   | { type: 'stuck' }
-  | { type: 'unstuck' };
+  | { type: 'unstuck' }
+  /** Navigation and map notices (marker reached, edge of the mapped area). */
+  | { type: 'notice'; text: string };
 
 type Listener = (e: PlayerEvent) => void;
 const listeners = new Set<Listener>();

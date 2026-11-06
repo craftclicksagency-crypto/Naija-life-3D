@@ -1,0 +1,92 @@
+{
+  "note": "Licence verification of every vehicle model shipped in apps/client/public/models/fleet. Checked against the source page (Sketchfab API v3, https://api.sketchfab.com/v3/models/<uid>), not only the metadata inside the file. status 'verified' = the source page states a licence that allows commercial use with attribution, the creator matches, and nothing in the file contradicts it; 'unresolved' = a provenance question remains, so tools/release/check-licences.mjs blocks release packaging until it is resolved (the dev build is unaffected). Trademarks (car makers' names and badges) are not covered by any of these copyright licences; see docs/abuja/vehicle-collection.md.",
+  "checkedOn": "2026-10-26",
+  "modifications": "Converted for real-time use by tools/asset-pipeline/build-fleet.mjs: rescaled to real length, re-oriented, split into body, wheels and steering wheel; polygon reduction into near, mid and far levels of detail; textures resized and averaged; materials merged; glass made see-through. Not otherwise altered.",
+  "vehicles": [
+    {
+      "id": "w201_1982",
+      "title": "1982 Mercedes W201",
+      "creator": "Dave Love SketchFab",
+      "creatorProfile": "https://sketchfab.com/Tyler_Dave",
+      "sourceUrl": "https://sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287",
+      "licence": "CC-BY-4.0",
+      "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": { "licence": "CC Attribution", "downloadable": true, "published": "2026-07-08" },
+      "fileMetadataMatches": true,
+      "status": "verified",
+      "concerns": []
+    },
+    {
+      "id": "century_1997",
+      "title": "1997 Toyota Century",
+      "creator": "Randomness",
+      "creatorProfile": "https://sketchfab.com/throwbackthursdaymodels",
+      "sourceUrl": "https://sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520",
+      "licence": "CC-BY-4.0",
+      "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": { "licence": "CC Attribution", "downloadable": true, "published": "2024-03-19" },
+      "fileMetadataMatches": false,
+      "status": "unresolved",
+      "concerns": [
+        "The source page says the model is from 3D Warehouse by another user (panyawat-B). The uploader's CC BY licence only holds if that original author's terms allowed it; the original licence has not been checked.",
+        "A material named 'vehiclelights128' matches a texture name used in Grand Theft Auto vehicle files, which suggests part of the model may come from a game asset.",
+        "The profile in the file (sketchfab.com/jvfrhrbf9435793) differs from the uploader's current username (throwbackthursdaymodels); the display name matches (a renamed account)."
+      ]
+    },
+    {
+      "id": "gr_corolla_2023",
+      "title": "2023 Toyota GR Corolla",
+      "creator": "XENVOR creations",
+      "creatorProfile": "https://sketchfab.com/srineshchethiya",
+      "sourceUrl": "https://sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e",
+      "licence": "CC-BY-4.0",
+      "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": { "licence": "CC Attribution", "downloadable": true, "published": "2026-08-07" },
+      "fileMetadataMatches": true,
+      "status": "verified",
+      "concerns": []
+    },
+    {
+      "id": "supra_1987",
+      "title": "1987 Toyota Supra Turbo",
+      "creator": "tonielpro520",
+      "creatorProfile": "https://sketchfab.com/tonielpro520",
+      "sourceUrl": "https://sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08",
+      "licence": "CC-BY-4.0",
+      "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": { "licence": "CC Attribution", "downloadable": true, "published": "2026-05-13" },
+      "fileMetadataMatches": true,
+      "status": "unresolved",
+      "concerns": [
+        "Every material is named after 'jester' (Mat_jester_0 … Mat_jesterbr), the name of a Grand Theft Auto vehicle, and the mesh was exported from a cleaned OBJ. This suggests a converted game asset, which the uploader would have no right to license.",
+        "The source page gives no origin; its description is a title, an image link and the word 'Free'."
+      ]
+    },
+    {
+      "id": "m3_e36",
+      "title": "BMW E36 M3",
+      "creator": "Martin Trafas",
+      "creatorProfile": "https://sketchfab.com/TinoD2",
+      "sourceUrl": "https://sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac",
+      "licence": "CC-BY-4.0",
+      "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": { "licence": "CC Attribution", "downloadable": true, "published": "2019-10-11" },
+      "fileMetadataMatches": false,
+      "status": "verified",
+      "concerns": ["The profile in the file (sketchfab.com/Bexxie) differs from the uploader's current username (TinoD2); the display name, title and licence match (a renamed account). Credit uses the source page."]
+    },
+    {
+      "id": "firebird_1970",
+      "title": "1970 Pontiac Firebird Trans Am",
+      "creator": "everhard",
+      "creatorProfile": "https://sketchfab.com/everhard",
+      "sourceUrl": "https://sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff",
+      "licence": "CC-BY-4.0",
+      "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "sourcePage": { "licence": "CC Attribution", "downloadable": true, "published": "2018-09-30" },
+      "fileMetadataMatches": true,
+      "status": "verified",
+      "concerns": []
+    }
+  ]
+}

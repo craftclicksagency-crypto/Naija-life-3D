@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { tapProps } from './touchTap';
 import { PlayerTransform } from '@naija-life/shared';
 import { Minimap, locationName } from './Minimap';
+import { GeoMinimap } from './GeoMinimap';
+import { NavigationWatcher } from '../world/link/NavigationWatcher';
 import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world/streetlife/testRoute';
 import { playerEvents } from '../engine/playerEvents';
 import { BasketChip, JobTracker } from './GameplayHUD';
@@ -16,6 +18,11 @@ interface InGameHUDProps {
   onOpenJobs: () => void;
   isPhoneOpen: boolean;
   isChatOpen: boolean;
+  /** Location system: name shown, and whether the Abuja Estate street tools (minimap, job and route trackers) apply. */
+  locationLabel?: string;
+  estateTools?: boolean;
+  /** Open the full-screen map (tap on the geographic minimap). */
+  onOpenLocations?: () => void;
 }
 
 /**
@@ -32,9 +39,12 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   onOpenJobs,
   isPhoneOpen,
   isChatOpen,
+  locationLabel = 'Abuja Estate',
+  estateTools = true,
+  onOpenLocations,
 }) => {
   const { x, z } = playerTransform.position;
-  const place = locationName(x, z);
+  const place = estateTools ? locationName(x, z) : null;
 
   return (
     <>
@@ -43,8 +53,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           <span className="hud-brand-title">
             NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
           </span>
-          <span className="hud-location" title={`${citizenName} · Wuse 2, Abuja`}>
-            📍 Wuse 2 · {place}
+          <span className="hud-location" title={`${citizenName} · ${locationLabel}`}>
+            📍 {locationLabel}{place ? ` · ${place}` : ''}
           </span>
         </div>
 
@@ -52,10 +62,10 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           type="button"
           className="hud-wallet"
           onClick={onTogglePhone}
-          title="Open local demo wallet (fictional money, this device only)"
-          aria-label={`Demo wallet, ${walletBalance.toLocaleString()} fictional naira`}
+          title="Open your wallet"
+          aria-label={`Wallet, ${walletBalance.toLocaleString()} naira`}
         >
-          <span className="hud-wallet-label">DEMO</span>
+          <span className="hud-wallet-label">WALLET</span>
           <span className="hud-wallet-amount">₦{walletBalance.toLocaleString()}</span>
         </button>
 
@@ -63,7 +73,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           <button type="button" className="btn-icon hud-btn" {...tapProps(onTogglePhone)} aria-pressed={isPhoneOpen} title="Phone" aria-label="Phone">
             📱
           </button>
-          <button type="button" className="btn-icon hud-btn" {...tapProps(onToggleChat)} aria-pressed={isChatOpen} title="Nearby chat (demo)" aria-label="Chat">
+          <button type="button" className="btn-icon hud-btn" {...tapProps(onToggleChat)} aria-pressed={isChatOpen} title="Nearby chat" aria-label="Chat">
             💬
           </button>
           <button type="button" className="btn-icon hud-btn" {...tapProps(onOpenPause)} title="Pause menu (Esc)" aria-label="Pause menu">
@@ -73,13 +83,20 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
       </header>
 
       <div className="hud-right-stack ui-interactive">
-        <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} />
-        <BasketChip />
-        <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />
-        <RouteTracker />
+        {estateTools && (
+          <button type="button" aria-label="Minimap — open the map" title="Open the map" data-testid="estate-minimap" {...tapProps(() => onOpenLocations?.())}
+            style={{ padding: 0, border: 'none', background: 'none', borderRadius: '50%', cursor: 'pointer' }}>
+            <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} />
+          </button>
+        )}
+        {!estateTools && <GeoMinimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} onOpenMap={onOpenLocations} />}
+        {estateTools && <BasketChip />}
+        {estateTools && <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />}
+        {estateTools && <RouteTracker />}
       </div>
 
       <HudNotices />
+      <NavigationWatcher />
     </>
   );
 };
@@ -94,7 +111,7 @@ const RouteTracker: React.FC = () => {
   if (!route.active) {
     return (
       <button type="button" className="glass-panel hud-route hud-route-start" onClick={() => testRoute.start()}>
-        🧭 Start test route
+        🧭 Start guided walk
       </button>
     );
   }
@@ -102,7 +119,7 @@ const RouteTracker: React.FC = () => {
   return (
     <div className="glass-panel hud-route" aria-live="polite">
       <button type="button" className="hud-route-head" onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed}>
-        <span>🧭 TEST ROUTE {done ? '✓' : `${route.step + 1}/${ROUTE_STEPS.length}`}</span>
+        <span>🧭 GUIDED WALK {done ? '✓' : `${route.step + 1}/${ROUTE_STEPS.length}`}</span>
         <span aria-hidden>{collapsed ? '▸' : '▾'}</span>
       </button>
       {!collapsed && (
@@ -143,6 +160,7 @@ const HudNotices: React.FC = () => {
       if (e.type === 'recovered') setNotice('Returned to your last safe position.');
       else if (e.type === 'stuck') setNotice('Stuck? Open ⏸ Pause → Reset spawn.');
       else if (e.type === 'unstuck') setNotice(null);
+      else if (e.type === 'notice') setNotice(e.text);
       if (e.type !== 'unstuck') timer = setTimeout(() => setNotice(null), 5000);
     });
     return () => {

@@ -68,7 +68,7 @@ export const WardrobeApp: React.FC = () => {
     <div className="wardrobe-app">
       <div>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Wardrobe</h3>
-        <p className="wardrobe-note">Local demo · ₦ is fictional · {body.label} body.</p>
+        <p className="wardrobe-note">{body.label} body.</p>
       </div>
 
       <div className="wardrobe-wearing">

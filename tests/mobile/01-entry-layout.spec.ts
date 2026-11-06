@@ -8,7 +8,7 @@ import { auditLayout, enterWorld, hooks, snap } from './helpers';
  */
 test('entry flow and screen layouts', async ({ page }, testInfo) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /Play Demo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
   expect(await auditLayout(page), 'welcome').toEqual([]);
 
   // The collapsed demo-account panel opens: its controls must be touch-sized too.
@@ -18,7 +18,7 @@ test('entry flow and screen layouts', async ({ page }, testInfo) => {
 
   await page.getByText('I confirm I am 18 or older').tap();
   await expect(page.getByRole('checkbox').first()).toBeChecked();
-  await page.getByRole('button', { name: /Play Demo/ }).tap();
+  await page.getByRole('button', { name: /^▶ Play$/ }).tap();
   await expect(page.getByRole('button', { name: /Continue to Enter World/ })).toBeVisible();
   await snap(page, testInfo, 'character-creation');
   expect(await auditLayout(page), 'character creation').toEqual([]);

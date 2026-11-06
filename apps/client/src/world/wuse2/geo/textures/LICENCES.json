@@ -1,0 +1,622 @@
+{
+ "note": "GEO-3B dev-viewer textures. All from Poly Haven, licence CC0 1.0 (https://polyhaven.com/license, checked 2026-10-20). Downloaded at 1K JPG (MD5 checked against the Poly Haven files API), then resized to 512 px (diffuse, OpenGL normal) and 256 px (roughness, greyscale) WebP for Intel HD 530. Originals kept outside git in data/geo/raw/textures/polyhaven/.",
+ "textures": [
+  {
+   "id": "painted_plaster_wall",
+   "name": "Painted Plaster Wall",
+   "source": "https://polyhaven.com/a/painted_plaster_wall",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2000,
+    2000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg",
+     "bytes": 686726,
+     "md5": "15ba8c1f63a5ab412b1eabe31728540a",
+     "sha256": "440310f05af089f2c93353167573403cbc3f805948203237b5d26431eeb9e19c"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.jpg",
+     "bytes": 900461,
+     "md5": "43fff290583dbdfc9bfa088a2750e840",
+     "sha256": "8eb01647d126eb5341e2c325821ad48c8ca11349dbef53447c95422c5d91cc9d"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_rough_1k.jpg",
+     "bytes": 354762,
+     "md5": "e076a6360329a2bc18c7397dc50c074a",
+     "sha256": "e0564c297b22ab1cf4ef02a82157b84ce3b92eb4fd49d9c64b7256a8b300af82"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "painted_plaster_wall_diff.webp",
+     "px": 512,
+     "bytes": 11510
+    },
+    "nor": {
+     "file": "painted_plaster_wall_nor.webp",
+     "px": 512,
+     "bytes": 36152
+    },
+    "rough": {
+     "file": "painted_plaster_wall_rough.webp",
+     "px": 256,
+     "bytes": 306
+    }
+   }
+  },
+  {
+   "id": "white_stucco_02",
+   "name": "White Stucco 02",
+   "source": "https://polyhaven.com/a/white_stucco_02",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    1800,
+    1800
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_diff_1k.jpg",
+     "bytes": 704132,
+     "md5": "388388828a5999a17da48921494a4039",
+     "sha256": "1bd4c13b65d5a56615ef14d077f39b8907a71ea7cea6c2414cf55f900d03adbc"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_nor_gl_1k.jpg",
+     "bytes": 1223733,
+     "md5": "07670dfc9f6198642f621ad1aa5e3e08",
+     "sha256": "539f968b2e74f111e5c4624151c1313725f9e2234b87462f8c0793513bdee669"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_rough_1k.jpg",
+     "bytes": 453400,
+     "md5": "e1959e8627e36625a61e4c618e36c1e5",
+     "sha256": "2c147915ad5afaa1f43109c05a3a2bb1dfb685813829662706578d33f3b17a43"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "white_stucco_02_diff.webp",
+     "px": 512,
+     "bytes": 24642
+    },
+    "nor": {
+     "file": "white_stucco_02_nor.webp",
+     "px": 512,
+     "bytes": 121736
+    },
+    "rough": {
+     "file": "white_stucco_02_rough.webp",
+     "px": 256,
+     "bytes": 1220
+    }
+   },
+   "sizeNote": "Poly Haven API reports [0.00008, 1800]; 1.8 m square assumed"
+  },
+  {
+   "id": "grey_plaster",
+   "name": "Grey Plaster",
+   "source": "https://polyhaven.com/a/grey_plaster",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    1000,
+    1000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_diff_1k.jpg",
+     "bytes": 704079,
+     "md5": "42d2ffe5338fcc0065e28076cbe15eba",
+     "sha256": "dcf34c5f3801cc43189f0edae3c430b602c827956e9d6ce4b89a85e53e952da9"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_nor_gl_1k.jpg",
+     "bytes": 355288,
+     "md5": "add2064b193d083c892aead5eaf461d2",
+     "sha256": "85fe18209cb354b582003892898ee0cd6fe6b853644e01983718fc011140c0c2"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_rough_1k.jpg",
+     "bytes": 635335,
+     "md5": "b97159bbbb4817965892ec7ab6efe46f",
+     "sha256": "67566b1b5ee25502596916303c246b08d47725b8a697283cfdc1494e6f659aa2"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "grey_plaster_diff.webp",
+     "px": 512,
+     "bytes": 66922
+    },
+    "nor": {
+     "file": "grey_plaster_nor.webp",
+     "px": 512,
+     "bytes": 14204
+    },
+    "rough": {
+     "file": "grey_plaster_rough.webp",
+     "px": 256,
+     "bytes": 16504
+    }
+   }
+  },
+  {
+   "id": "corrugated_iron",
+   "name": "Corrugated Iron",
+   "source": "https://polyhaven.com/a/corrugated_iron",
+   "authors": [
+    "Jenelle van Heerden",
+    "Dimitrios Savva"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    1120,
+    1120
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_diff_1k.jpg",
+     "bytes": 719557,
+     "md5": "fabb629c5ad6f427e6862bb4043564bd",
+     "sha256": "7f3649dd0d056a55a910146f09b1d5298370696a90f511a255fb4c5715bb4b58"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_nor_gl_1k.jpg",
+     "bytes": 755185,
+     "md5": "02249d61a2b1839552938f35a20d075a",
+     "sha256": "e98b839ae681ba929eb80f07348c70d0731b48239abe69268effab18420cd271"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron/corrugated_iron_rough_1k.jpg",
+     "bytes": 455677,
+     "md5": "7c14b728587586e74be45a67cfe44160",
+     "sha256": "1addcfc0210fc101f9f12c8e4dbd7a7d2642a5ef76699a8a485f00b5476af357"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "corrugated_iron_diff.webp",
+     "px": 512,
+     "bytes": 41342
+    },
+    "nor": {
+     "file": "corrugated_iron_nor.webp",
+     "px": 512,
+     "bytes": 16548
+    },
+    "rough": {
+     "file": "corrugated_iron_rough.webp",
+     "px": 256,
+     "bytes": 1176
+    }
+   }
+  },
+  {
+   "id": "painted_metal_shutter",
+   "name": "Painted Metal Shutter",
+   "source": "https://polyhaven.com/a/painted_metal_shutter",
+   "authors": [
+    "Dario Barresi",
+    "Rico Cilliers",
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2000,
+    2000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_metal_shutter/painted_metal_shutter_diff_1k.jpg",
+     "bytes": 627333,
+     "md5": "b2b648a56ca737d51999525e857f499a",
+     "sha256": "278394aabcb5a5bd560d9904358682acc5af23666b22bd1f12558789da4aa4d2"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_metal_shutter/painted_metal_shutter_nor_gl_1k.jpg",
+     "bytes": 730726,
+     "md5": "a18c51114f00627f9e48254e870ceb91",
+     "sha256": "7545d778669c55e3e9bdc89355ce7190077c3ffdfb324e988ff9803a5bae5a46"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_metal_shutter/painted_metal_shutter_rough_1k.jpg",
+     "bytes": 547880,
+     "md5": "b593747ca3057c79815e485be57e5ff7",
+     "sha256": "bb32b8783a96b33e5807ecfdc242b69a08f0aeec4e0609f5dc9be62890ed88f2"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "painted_metal_shutter_diff.webp",
+     "px": 512,
+     "bytes": 16018
+    },
+    "nor": {
+     "file": "painted_metal_shutter_nor.webp",
+     "px": 512,
+     "bytes": 17602
+    },
+    "rough": {
+     "file": "painted_metal_shutter_rough.webp",
+     "px": 256,
+     "bytes": 2356
+    }
+   }
+  },
+  {
+   "id": "metal_plate_02",
+   "name": "Metal Plate 02",
+   "source": "https://polyhaven.com/a/metal_plate_02",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2000,
+    2000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+     "bytes": 625917,
+     "md5": "531b7e067dc537e0b3c7962175e04ffd",
+     "sha256": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_nor_gl_1k.jpg",
+     "bytes": 183264,
+     "md5": "ce8198004fd9409f592a7f024be0c01e",
+     "sha256": "58736fbb8aa4fc6690cf8152b174db65caf22a766375b625fb0087e1bc955bc7"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_rough_1k.jpg",
+     "bytes": 911772,
+     "md5": "1fa97d5031aa575656a316bfd404ca4d",
+     "sha256": "73a6bd6393f6de7be42058584c2d382f2a3e9148ceabc2d02e748e2c860e74d1"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "metal_plate_02_diff.webp",
+     "px": 512,
+     "bytes": 21256
+    },
+    "nor": {
+     "file": "metal_plate_02_nor.webp",
+     "px": 512,
+     "bytes": 6430
+    },
+    "rough": {
+     "file": "metal_plate_02_rough.webp",
+     "px": 256,
+     "bytes": 18144
+    }
+   }
+  },
+  {
+   "id": "concrete_block_wall",
+   "name": "Concrete Block Wall",
+   "source": "https://polyhaven.com/a/concrete_block_wall",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2000,
+    2000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_block_wall/concrete_block_wall_diff_1k.jpg",
+     "bytes": 848947,
+     "md5": "887af6e633fd0fb241eb5924623e510c",
+     "sha256": "cf80ccec877fc8d18e81b03479a8cd60763a51975de1735fb429af52d8e82421"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_block_wall/concrete_block_wall_nor_gl_1k.jpg",
+     "bytes": 1099782,
+     "md5": "82c95256c62d1ec5a87bfec5a788fa9a",
+     "sha256": "9a890d5ff2d8ccf8bf692d43ac5f643b2d63876fb05eed7229bdda5e3015f656"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_block_wall/concrete_block_wall_rough_1k.jpg",
+     "bytes": 192534,
+     "md5": "77537d2451eec22a687f1c7192506b88",
+     "sha256": "2aa209b29fe2522a6a03570639d31aaddacd008348238b79c2242ed1ff221664"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "concrete_block_wall_diff.webp",
+     "px": 512,
+     "bytes": 51086
+    },
+    "nor": {
+     "file": "concrete_block_wall_nor.webp",
+     "px": 512,
+     "bytes": 103298
+    },
+    "rough": {
+     "file": "concrete_block_wall_rough.webp",
+     "px": 256,
+     "bytes": 300
+    }
+   }
+  },
+  {
+   "id": "granite_tile_03",
+   "name": "Granite Tile 03",
+   "source": "https://polyhaven.com/a/granite_tile_03",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    1802,
+    1802
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_diff_1k.jpg",
+     "bytes": 1056664,
+     "md5": "00d37a8ed649c60d5d9f3f6d740e3bfb",
+     "sha256": "bdb28bea17413f1a05b0498b43e9f61f253bb72d753d3bf6b555cbf5f3c9b1b4"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_nor_gl_1k.jpg",
+     "bytes": 778769,
+     "md5": "446391b39eec599447a4ab8b9ca35eaf",
+     "sha256": "016a678038f885f58fdb2ab642835dddd5a4d1302dbec8cb656e37ddd17dbbff"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_rough_1k.jpg",
+     "bytes": 375664,
+     "md5": "7c5fc2113bea1833f2432138f620332e",
+     "sha256": "2ba3725af246e0f4a07ca7c23500fbc05f2f7961bdb055dfb95442f2d99a4a84"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "granite_tile_03_diff.webp",
+     "px": 512,
+     "bytes": 74386
+    },
+    "nor": {
+     "file": "granite_tile_03_nor.webp",
+     "px": 512,
+     "bytes": 41816
+    },
+    "rough": {
+     "file": "granite_tile_03_rough.webp",
+     "px": 256,
+     "bytes": 248
+    }
+   }
+  },
+  {
+   "id": "rectangular_facade_tiles",
+   "name": "Rectangular Facade Tiles",
+   "source": "https://polyhaven.com/a/rectangular_facade_tiles",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2000,
+    2000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_diff_1k.jpg",
+     "bytes": 528739,
+     "md5": "9a4d89351d69057e43ccbed08db9ec01",
+     "sha256": "583eafdfc03da4a74509ba545c5ea808c8bdc6e883763a804fcbe859c120afb9"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_nor_gl_1k.jpg",
+     "bytes": 819898,
+     "md5": "623a0d084940750c1e48ddee95ad54b8",
+     "sha256": "8a7d8db468fe5bd37a2fc14ff6012855b14bec03dd413e034a376902a723b44c"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_rough_1k.jpg",
+     "bytes": 248134,
+     "md5": "c7498f7900353fbdb65468e0ea270499",
+     "sha256": "9ae8bcd63f78799abc5c2f182bb6c6804031bf8d47e0f2a9c9c2c3d2d4cec5cc"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "rectangular_facade_tiles_diff.webp",
+     "px": 512,
+     "bytes": 8936
+    },
+    "nor": {
+     "file": "rectangular_facade_tiles_nor.webp",
+     "px": 512,
+     "bytes": 32760
+    },
+    "rough": {
+     "file": "rectangular_facade_tiles_rough.webp",
+     "px": 256,
+     "bytes": 358
+    }
+   }
+  },
+  {
+   "id": "patterned_concrete_pavers",
+   "name": "Patterned Concrete Pavers",
+   "source": "https://polyhaven.com/a/patterned_concrete_pavers",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    1800,
+    1800
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/patterned_concrete_pavers/patterned_concrete_pavers_diff_1k.jpg",
+     "bytes": 770709,
+     "md5": "4f3481c82dd3502fc1079b335de0a5a8",
+     "sha256": "0738df63d1f4825ee718dd4cc1ee443dd6d7a0015ea8fb9e89304f5447b94027"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/patterned_concrete_pavers/patterned_concrete_pavers_nor_gl_1k.jpg",
+     "bytes": 777901,
+     "md5": "1c4b88be76f27434d180201fd09461d1",
+     "sha256": "c7380253a42a950dc22736e2f14b31782d2ebf0f610649e5dc810d2d64aa1431"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/patterned_concrete_pavers/patterned_concrete_pavers_rough_1k.jpg",
+     "bytes": 502037,
+     "md5": "427e951f78eb7f02aa6a6a3aeaa01986",
+     "sha256": "df1be3e4ae32ae47785a8e381ef8d3206623315c605dd9d893dd4ea71c04fee9"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "patterned_concrete_pavers_diff.webp",
+     "px": 512,
+     "bytes": 27900
+    },
+    "nor": {
+     "file": "patterned_concrete_pavers_nor.webp",
+     "px": 512,
+     "bytes": 53630
+    },
+    "rough": {
+     "file": "patterned_concrete_pavers_rough.webp",
+     "px": 256,
+     "bytes": 3830
+    }
+   }
+  },
+  {
+   "id": "brushed_concrete",
+   "name": "Brushed Concrete ",
+   "source": "https://polyhaven.com/a/brushed_concrete",
+   "authors": [
+    "Dario Barresi",
+    "Dimitrios Savva"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2500,
+    2500
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_diff_1k.jpg",
+     "bytes": 847278,
+     "md5": "731d450cd11906e926adeb2d5caa29f9",
+     "sha256": "4054ed6eb65cd063356ffb4a88706b7d7b78c5435051c48bf0ee64290f04bc8c"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_nor_gl_1k.jpg",
+     "bytes": 849228,
+     "md5": "fc8c03e505d0f2acb932dde6deae557a",
+     "sha256": "f4953a881f34627cefcc22f780d392314635e31bb41f75cf3888a5af55c21820"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_rough_1k.jpg",
+     "bytes": 701983,
+     "md5": "e72fc05f68ea0a997a215d9701b16b2e",
+     "sha256": "24da5e4c3d17b7db1b4764b3cd1fd5c5680c27ef2c86e0d6a312f74d2d0599bd"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "brushed_concrete_diff.webp",
+     "px": 512,
+     "bytes": 41370
+    },
+    "nor": {
+     "file": "brushed_concrete_nor.webp",
+     "px": 512,
+     "bytes": 45054
+    },
+    "rough": {
+     "file": "brushed_concrete_rough.webp",
+     "px": 256,
+     "bytes": 2560
+    }
+   }
+  },
+  {
+   "id": "stone_tile_wall",
+   "name": "Stone Tile Wall",
+   "source": "https://polyhaven.com/a/stone_tile_wall",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0 1.0",
+   "realWorldSizeMm": [
+    2000,
+    2000
+   ],
+   "retrieved": "2026-10-20",
+   "originals": {
+    "diff": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_tile_wall/stone_tile_wall_diff_1k.jpg",
+     "bytes": 640274,
+     "md5": "b93d8e02c9bce4fd0910d8ef99969ac8",
+     "sha256": "3e93afc3a1fe84acba1184d816474166c26e04a3e0cc7d7b6e1097be48b1b90c"
+    },
+    "nor": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_tile_wall/stone_tile_wall_nor_gl_1k.jpg",
+     "bytes": 681190,
+     "md5": "45e971f7f7de63f0d5bf50542a32b1a4",
+     "sha256": "a8c93f867e4b8428d7543c4c1146667619311983c60dd9fe524e53c1a365bc49"
+    },
+    "rough": {
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_tile_wall/stone_tile_wall_rough_1k.jpg",
+     "bytes": 135280,
+     "md5": "534a863e13c4330a4000e025fa1f2f1f",
+     "sha256": "416cb51752adbe662034197b6853a4d72c8d5d78e769f038dd32dc763bc87b0e"
+    }
+   },
+   "files": {
+    "diff": {
+     "file": "stone_tile_wall_diff.webp",
+     "px": 512,
+     "bytes": 19962
+    },
+    "nor": {
+     "file": "stone_tile_wall_nor.webp",
+     "px": 512,
+     "bytes": 37572
+    },
+    "rough": {
+     "file": "stone_tile_wall_rough.webp",
+     "px": 256,
+     "bytes": 196
+    }
+   }
+  }
+ ]
+}

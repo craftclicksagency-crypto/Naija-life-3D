@@ -82,7 +82,7 @@ export const ShelfPanel: React.FC<{ shelfId: string; onClose: () => void }> = ({
   };
 
   return (
-    <Sheet title={`🛍️ ${shelf?.name ?? 'Shelf'}`} subtitle={`${SHOP_NAME} · local demo prices · browsing is free`} onClose={onClose}>
+    <Sheet title={`🛍️ ${shelf?.name ?? 'Shelf'}`} subtitle={`${SHOP_NAME} · browsing is free`} onClose={onClose}>
       <div className="shop-grid">
         {items.map((i) => (
           <button
@@ -161,7 +161,7 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
   };
 
   return (
-    <Sheet title="🧾 Counter" subtitle={`${SHOP_NAME} · local demo payment · fictional money on this device only`} onClose={onClose}>
+    <Sheet title="🧾 Counter" subtitle={`${SHOP_NAME} · pay at the counter`} onClose={onClose}>
       {receipt ? (
         <div className="shop-receipt" role="status">
           <div style={{ fontWeight: 800, color: '#00d67d' }}>✓ Paid ₦{receipt.total.toLocaleString()}</div>
@@ -208,7 +208,7 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
             <b>₦{total.toLocaleString()}</b>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: total > econ.balance ? '#f87171' : '#94a3b8' }}>
-            <span>Demo wallet</span>
+            <span>Wallet</span>
             <span>₦{econ.balance.toLocaleString()}</span>
           </div>
           {error && (

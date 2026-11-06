@@ -92,6 +92,8 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
         </div>
 
         <form className="creator-form" onSubmit={handleFinish}>
+          {/* the choices scroll; the Back / Continue bar sits below them and never covers a control */}
+          <div className="creator-scroll">
           <div>
             <div style={{ display: 'flex', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
               <span className="adult-badge">18+ Citizen Registry</span>
@@ -226,6 +228,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
               No likeness provider is connected, so you&apos;ll play with the preset appearance. Your photo is discarded when you continue.
             </div>
           )}
+          </div>
 
           <div className="creator-actions">
             <button type="button" className="btn-secondary creator-btn" onClick={onCancel}>

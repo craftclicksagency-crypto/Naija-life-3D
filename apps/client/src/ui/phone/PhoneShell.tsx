@@ -9,12 +9,23 @@ import { ProfileApp } from './ProfileApp';
 import { BagApp } from './BagApp';
 import { WardrobeApp } from './WardrobeApp';
 import { jobState, useEconomy } from '../../gameplay/demoEconomy';
+import { LocationsApp, type PhoneLocation } from './LocationsApp';
+import { TravelApp } from './TravelApp';
+import { RidesApp } from './RidesApp';
+import { GarageApp } from './GarageApp';
+import { DealershipApp } from './DealershipApp';
 
 interface PhoneShellProps {
   isOpen: boolean;
   onClose: () => void;
   profile: CharacterProfile;
   initialApp?: string | null;
+  /** Where the player is (Locations app). */
+  here: PhoneLocation;
+  /** Move to another Abuja district (free; Locations app). */
+  onGoToDistrict: (districtId: string) => void;
+  /** Open the full-screen map (optionally with a search). */
+  onOpenMap: (query?: string) => void;
 }
 
 export const PhoneShell: React.FC<PhoneShellProps> = ({
@@ -22,6 +33,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   onClose,
   profile,
   initialApp = null,
+  here,
+  onGoToDistrict,
+  onOpenMap,
 }) => {
   const [activeApp, setActiveApp] = useState<string | null>(initialApp);
   const econ = useEconomy();
@@ -37,6 +51,11 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   const jobBadge = job === 'accepted' || job === 'collected' ? 'Active' : job === 'delivered' ? 'Paid' : '1 Job';
 
   const appIcons = [
+    { id: 'locations', name: 'Locations', icon: '📍', color: '#dc2626' },
+    { id: 'travel', name: 'Travel', icon: '✈️', color: '#0891b2' },
+    { id: 'rides', name: 'Rides', icon: '🚖', color: '#16a34a' },
+    { id: 'garage', name: 'My Cars', icon: '🚗', color: '#475569' },
+    { id: 'dealer', name: 'Car Dealer', icon: '🚘', color: '#0f766e' },
     { id: 'wallet', name: 'Wallet', icon: '💳', color: '#008751', badge: `₦${walletBalance >= 1000 ? (walletBalance / 1000).toFixed(0) + 'k' : walletBalance}` },
     { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
     { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
@@ -65,15 +84,11 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
         <span style={{ fontWeight: 700 }}>14:45</span>
         <div style={{ width: '80px', height: '14px', background: '#000', borderRadius: '10px' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span>DEMO · offline</span>
+          <span>Naija Mobile</span>
           <span>98% 🔋</span>
         </div>
       </div>
 
-      {/* Demo notice: every app on this phone is simulated */}
-      <div style={{ padding: '4px 12px', fontSize: '0.62rem', color: '#f5a623', background: 'rgba(245,166,35,0.08)', textAlign: 'center' }}>
-        Demo phone · apps, jobs, messages and ₦ are simulated (fictional money)
-      </div>
 
       {/* 2. Subheader / Navigation Bar */}
       <div
@@ -211,6 +226,11 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
             {activeApp === 'messages' && <MessagesApp />}
             {activeApp === 'home' && <HomeApp />}
             {activeApp === 'profile' && <ProfileApp profile={profile} />}
+            {activeApp === 'locations' && <LocationsApp here={here} onGoTo={onGoToDistrict} onOpenMap={onOpenMap} />}
+            {activeApp === 'garage' && <GarageApp districtId={here.districtId} onOpenMap={() => onOpenMap()} onOpenDealer={() => setActiveApp('dealer')} />}
+            {activeApp === 'dealer' && <DealershipApp onDone={() => setActiveApp('garage')} />}
+            {activeApp === 'travel' && <TravelApp onOpenLocations={() => setActiveApp('locations')} />}
+            {activeApp === 'rides' && <RidesApp onOpenMap={onOpenMap} />}
           </div>
         )}
       </div>

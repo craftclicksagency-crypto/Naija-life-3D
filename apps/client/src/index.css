@@ -430,10 +430,10 @@ html, body, #root {
 
 @media (max-height: 480px) {
   :root {
-    --hud-top-height: 42px;
+    --hud-top-height: 48px; /* room for 44 px touch targets */
   }
   .game-header {
-    height: 42px;
+    height: 48px;
     padding: 0 10px;
   }
   .mobile-actions-zone {
@@ -553,10 +553,10 @@ html, body, #root {
 .hud-route-start { padding: 10px 12px; min-height: 44px; color: #fff; font-weight: 700; cursor: pointer; text-align: left; }
 .hud-route-head {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
-  min-height: 40px; padding: 6px 10px; background: none; border: none; color: #00d67d; font-weight: 800; cursor: pointer;
+  min-height: 44px; padding: 6px 10px; background: none; border: none; color: #00d67d; font-weight: 800; cursor: pointer;
 }
 .hud-route-body { padding: 0 10px 10px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; }
-.hud-route-btn { flex: 1; min-height: 40px; padding: 4px 8px; font-size: 0.72rem; }
+.hud-route-btn { flex: 1; min-height: 44px; padding: 4px 8px; font-size: 0.72rem; }
 .hud-notice {
   position: absolute;
   top: calc(var(--safe-top) + var(--hud-top-height) + 12px);
@@ -608,8 +608,8 @@ html, body, #root {
 }
 @media (max-height: 480px) {
   .hud-right-stack { flex-direction: row; align-items: flex-start; max-width: min(360px, 55vw); }
-  .hud-btn { min-width: 40px; min-height: 40px; }
-  .hud-wallet { min-height: 38px; }
+  .hud-btn { min-width: 44px; min-height: 44px; }
+  .hud-wallet { min-height: 44px; }
 }
 @media (max-width: 400px) {
   .game-header { padding: 0 8px; gap: 6px; }
@@ -742,7 +742,7 @@ html, body, #root {
   color: #fff;
   font-size: 0.82rem;
 }
-.qty-btn { min-width: 44px; min-height: 44px; font-size: 1.2rem; justify-content: center; }
+.qty-btn { min-width: 44px; min-height: 44px; flex-shrink: 0; font-size: 1.2rem; justify-content: center; }
 .shop-receipt { background: rgba(0, 214, 125, 0.12); border: 1px solid #00d67d; border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; color: #e2e8f0; }
 .shop-error { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.6); border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; color: #fecaca; }
 
@@ -764,6 +764,9 @@ html, body, #root {
   color: #e2e8f0;
   border: 1px solid rgba(0, 214, 125, 0.6);
 }
+/* The taxi panel sits above the interaction dock (never under a prompt) */
+:root { --taxi-panel-bottom: calc(150px + var(--safe-bottom)); }
+@media (max-width: 600px) and (orientation: portrait) { :root { --taxi-panel-bottom: calc(232px + var(--safe-bottom)); } }
 /* Narrow portrait: lift interaction buttons above the joystick row (never overlap its touch zone) */
 @media (max-width: 600px) and (orientation: portrait) {
   .interact-dock { bottom: calc(var(--safe-bottom) + 160px); max-width: calc(100vw - 32px); }
@@ -788,12 +791,20 @@ html, body, #root {
   border-right: 1px solid var(--color-border);
 }
 .creator-form {
-  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.creator-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  padding: 20px 20px 12px;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  min-width: 0;
 }
 .creator-title { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: #fff; }
 .creator-section { font-size: 0.82rem; font-weight: 700; color: #fff; margin-bottom: 8px; letter-spacing: 0.02em; }
@@ -824,7 +835,7 @@ html, body, #root {
 .creator-photo { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .creator-photo img { width: 120px; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid var(--color-border); }
 .creator-outfits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.creator-actions { display: flex; gap: 10px; position: sticky; bottom: -20px; padding: 10px 0 4px; background: linear-gradient(transparent, rgba(8,13,20,0.95) 30%); }
+.creator-actions { display: flex; gap: 10px; flex-shrink: 0; padding: 10px 20px 14px; border-top: 1px solid var(--color-border); background: rgba(8,13,20,0.95); }
 
 @media (max-width: 820px), (orientation: portrait) and (max-width: 1024px) {
   .creator-layout { grid-template-columns: 1fr; grid-template-rows: 34% 1fr; height: calc(min(var(--vvh, 100dvh), 100dvh) - var(--safe-top) - var(--safe-bottom) - 32px); max-width: none; }
@@ -833,7 +844,8 @@ html, body, #root {
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .creator-layout { grid-template-columns: minmax(200px, 0.6fr) 1fr; grid-template-rows: none; height: calc(min(var(--vvh, 100dvh), 100dvh) - var(--safe-top) - var(--safe-bottom) - 32px); max-width: none; }
-  .creator-form { padding: 12px 14px; gap: 14px; }
+  .creator-scroll { padding: 12px 14px 8px; gap: 14px; }
+  .creator-actions { padding: 8px 14px 10px; }
   .creator-outfits { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 400px) {
@@ -862,7 +874,7 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
 .wardrobe-note { font-size: 0.66rem; color: #f5a623; }
 .wardrobe-wearing { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 0.74rem; }
 .wardrobe-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.wardrobe-tabs button { min-height: 40px; border-radius: 8px; border: 1px solid var(--color-border); background: rgba(255,255,255,0.04); color: #cbd5e1; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+.wardrobe-tabs button { min-height: 44px; border-radius: 8px; border: 1px solid var(--color-border); background: rgba(255,255,255,0.04); color: #cbd5e1; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
 .wardrobe-tabs button.active { background: rgba(0,135,81,0.3); color: #fff; border-color: #00d67d; }
 .wardrobe-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .wardrobe-detail { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; }

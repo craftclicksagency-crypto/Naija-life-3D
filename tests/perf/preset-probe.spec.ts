@@ -9,7 +9,7 @@ test('preset cost probe', async ({ page }, testInfo) => {
   test.setTimeout(600_000);
   await page.goto('/');
   await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /Play Demo/ }).click();
+  await page.getByRole('button', { name: /^▶ Play$/ }).click();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
   const enterBtn = page.getByRole('button', { name: /Enter World/ });
   await expect(enterBtn).toBeEnabled({ timeout: 120_000 });

@@ -11,7 +11,11 @@ import { groundAt } from '../world/streetlife/physics';
 import { playerPlacement } from '../engine/playerPlacement';
 import { RESTAURANT_COUNTER, economy } from '../gameplay/demoEconomy';
 import { vehicleOccupancy, accessPointsWorld } from '../gameplay/vehicleOccupancy';
+import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { localPlayerMotion } from '../engine/playerMotion';
+import { cameraMode } from '../engine/camera/cameraMode';
+import { vehicleDriving } from '../gameplay/vehicleDriving';
+import { refreshFleetColliders } from '../world/vehicles/FleetVehicles';
 
 type R3FState = { camera: THREE.Camera; gl: THREE.WebGLRenderer };
 const w = window as unknown as {
@@ -52,6 +56,13 @@ const hooks = {
     f.normalize();
     return { fx: f.x, fz: f.z, rx: -f.z, rz: f.x, yaw: Math.atan2(f.x, f.z) };
   },
+  /** Camera position, view direction and mode (first / third person). */
+  camera: () => {
+    const cam = w.__r3fGame!.camera;
+    const d = new THREE.Vector3();
+    cam.getWorldDirection(d);
+    return { x: cam.position.x, y: cam.position.y, z: cam.position.z, dx: d.x, dy: d.y, dz: d.z, mode: cameraMode.get() };
+  },
   /** World point for a street coordinate. */
   worldPoint: (s: number, u: number) => {
     const p = streetPoint(s, u, 0);
@@ -59,6 +70,8 @@ const hooks = {
   },
   vehicleAccess: (instanceId: string) => accessPointsWorld(instanceId).map((a) => ({ id: a.id, ...worldToStreet(a.world.x, a.world.z) })),
   occupancy: () => vehicleOccupancy.get(),
+  /** Whether vehicle models are in play (false while the old models are withdrawn; see vehicleAvailability.ts). */
+  vehiclesAvailable: () => VEHICLE_MODELS_ACTIVE,
   vehicleTransitions: () => ({ ...vehicleTransitions }),
   economy: () => economy.get(),
   /** Renderer counters for the last frame. */
@@ -122,11 +135,19 @@ const hooks = {
     pixelRatio: () => w.__r3fGame!.gl.getPixelRatio(),
   },
   setup: {
+    /** SETUP ONLY: credit test money (a labelled transaction), e.g. to buy a car in automated tests. */
+    grantMoney: (amount: number) => economy.refundOnce(`qa_money_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, 'qa_setup', 'Test setup', 'Test money (automated test setup)', amount).ok,
     /** SETUP ONLY: place the player at a street position (deterministic test start points). */
     placePlayerAt: (s: number, u: number, yaw = 0) => {
       const p = streetPoint(s, u, groundAt(s, u));
       playerPlacement.request({ x: p.x, y: p.y, z: p.z, yaw });
     },
+    /** SETUP ONLY: place the player at a world position (geographic districts, NL-WUSE2-TM). */
+    placePlayerWorld: (x: number, y: number, z: number, yaw = 0) => {
+      playerPlacement.request({ x, y, z, yaw });
+    },
+    /** SETUP ONLY: put a loaded car (placement key, e.g. an owned car's id) at a world pose, at rest (benchmarks). */
+    placeCar: (key: string, x: number, z: number, yaw: number) => { const ok = vehicleDriving.place(key, x, z, yaw); refreshFleetColliders(); return ok; },
     /** SETUP ONLY: deterministic demo economy (starting wallet, empty bag and storage). */
     resetEconomy: () => economy.reset(),
     /**

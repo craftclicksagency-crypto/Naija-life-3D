@@ -18,7 +18,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
     {
       id: 'c1',
       sender: 'System',
-      text: 'Demo chat: messages stay on this device and are not sent to other players.',
+      text: 'Online chat is coming soon. For now, messages stay on this device.',
       channel: 'system',
       time: '14:40',
     },
@@ -62,7 +62,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
     <div
       className="glass-panel ui-interactive"
       role="dialog"
-      aria-label="Nearby chat (demo)"
+      aria-label="Nearby chat"
       style={{
         position: 'absolute',
         top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)',
@@ -90,7 +90,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
         }}
       >
         <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#00d67d' }}>
-          💬 Nearby chat <span style={{ color: '#f5a623', fontWeight: 600 }}>(demo)</span>
+          💬 Nearby chat
         </span>
         <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
           {isOpen ? '▼' : '▲'}

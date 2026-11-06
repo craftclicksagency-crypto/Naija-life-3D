@@ -1,0 +1,93 @@
+{
+ "area": "wuse2-e1",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-e1/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "signals",
+   "osmNode": 10267921381,
+   "world": [
+    -918.93,
+    -1245.59
+   ],
+   "road": {
+    "osmId": 28921142,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     -0.8467,
+     -0.5321
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "signals",
+   "osmNode": 10267921383,
+   "world": [
+    -957.36,
+    -1243.51
+   ],
+   "road": {
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     0.703,
+     -0.7112
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11825153860,
+   "world": [
+    -968.34,
+    -1265.28
+   ],
+   "road": {
+    "osmId": 174760689,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     0.8307,
+     0.5567
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11825153861,
+   "world": [
+    -949.53,
+    -1273.21
+   ],
+   "road": {
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     -0.7074,
+     0.7068
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "bus_stop",
+   "osmNode": 14024364245,
+   "world": [
+    -792.41,
+    -1030.84
+   ],
+   "road": null,
+   "tags": {
+    "name": "The Bridge 360 Show"
+   }
+  }
+ ]
+}

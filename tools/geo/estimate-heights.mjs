@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import proj4 from 'proj4';
-import { RAW, ROOT } from './lib.mjs';
+import { DATA, RAW } from './lib.mjs';
 
 const UTM = '+proj=utm +zone=32 +datum=WGS84 +units=m +no_defs';
 const read = (f) => JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8'));
@@ -31,7 +31,7 @@ const nodes = new Map(osm.filter((e) => e.type === 'node').map((n) => [n.id, n])
 // Raster shift from the alignment analysis: moving OSM by (shiftEast, shiftNorth) best matches
 // the raster, so footprints are sampled at that offset.
 let shift = { shiftEastM: 0, shiftNorthM: 0, applied: false };
-const alignFile = path.join(ROOT, 'data/geo/alignment.json');
+const alignFile = path.join(DATA, 'alignment.json');
 if (!process.argv.includes('--no-shift') && fs.existsSync(alignFile)) {
   const a = JSON.parse(fs.readFileSync(alignFile, 'utf8'));
   const r = a.rasterShiftSearch.find((x) => x.from === 'OSM (all)' && x.to === 'Open Buildings 2.5D 2023');

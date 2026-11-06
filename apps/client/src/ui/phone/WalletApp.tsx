@@ -21,7 +21,7 @@ export const WalletApp: React.FC = () => {
       return;
     }
     if (num > balance) {
-      setError(`Not enough demo money. Balance is ₦${balance.toLocaleString()}.`);
+      setError(`Not enough money. Your balance is ₦${balance.toLocaleString()}.`);
       return;
     }
     setError(null);
@@ -53,13 +53,13 @@ export const WalletApp: React.FC = () => {
         }}
       >
         <div style={{ fontSize: '0.7rem', color: '#c2f0dc', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          Local demo wallet
+          Wallet
         </div>
         <div style={{ fontSize: '1.6rem', fontWeight: 800, marginTop: '2px', fontFamily: 'var(--font-display)' }}>
           ₦{balance.toLocaleString()}
         </div>
         <div style={{ fontSize: '0.66rem', color: '#a0dbbe', marginTop: '4px' }}>
-          Fictional money on this device only. Not a real, server-secured or persistent balance.
+          In-game money with no real-world value · saved with your game on this device.
         </div>
       </div>
 

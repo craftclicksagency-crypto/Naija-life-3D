@@ -25,30 +25,30 @@ Status values:
 
 ## Vehicles
 
-These nine models were supplied by the user, read from `E:\`. The originals are kept unchanged
-in `assets/source/vehicles/`, which is git-ignored and outside `public/`. The game copies are in
-`apps/client/public/models/vehicles/`; see `docs/vehicles.md` for processing and measurements.
+Nine car models were supplied by the user from `E:\NAIJA LIFE\3D CARS`. They are byte-identical (SHA-256) to the copies kept unchanged in `assets/source/vehicles/`, which is git-ignored and outside `public/`.
 
-The licence and author below are copied from each file's embedded metadata (Sketchfab
-export). They have **not** been verified against the source pages.
+**User decision (2026-10-26):** six are the approved collection; three were dropped for licence reasons.
+- **Approved cars:** built by `tools/asset-pipeline/build-fleet.mjs` into `apps/client/public/models/fleet/`. See [docs/abuja/vehicle-collection.md](abuja/vehicle-collection.md) for the readiness report.
+- **Earlier game copies:** the copies in `apps/client/public/models/vehicles/` came from the withdrawn integration and stay unused (`VEHICLE_MODELS_ACTIVE = false`).
 
-| Id | Source file | Author | Licence (as supplied) | Source page | Status |
+**Licence verification (2026-10-26):** each approved car was checked against its source page through the Sketchfab API (`api.sketchfab.com/v3/models/<uid>`: licence, uploader, title, downloadable), not only against the metadata inside the file. The file contents were also checked for signs of another origin. The machine-readable record is [assets/licences/vehicles.json](../assets/licences/vehicles.json); `npm run build:release` refuses to package while any shipped model is unresolved (`tools/release/check-licences.mjs`). The dev build and dev server are not affected.
+
+| Fleet id | Source file | Author | Licence (as supplied) | Source page | Status |
 |---|---|---|---|---|---|
-| `toyota_corolla_e100` | `corolla.glb` | unknown | **UNVERIFIED**: no licence or author metadata | — | IN USE |
-| `toyota_hiace` | `Hiace.glb` | unknown | **UNVERIFIED**: no licence or author metadata. Part names (`*.smd`) suggest a game-engine model; confirm the origin before release. | — | IN USE |
-| `bmw_e36_m3` | `bmw_e36_m3.glb` | Martin Trafas | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac | IN USE |
-| `toyota_supra_a70` | `1987_toyota_supra_turbo.glb` | tonielpro520 | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08 | IN USE |
-| `toyota_century_g50` | `1997_toyota_century.glb` | Randomness | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520 | IN USE |
-| `toyota_gr_corolla` | `2023_toyota_gr_corolla (1).glb` | XENVOR creations | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e | IN USE |
-| `pontiac_firebird_1970` | `1970_pontiac_firebird_trans_am.glb` | everhard | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff | IN USE |
-| `mercedes_w201` | `1982_mercedes_w201.glb` | Dave Love SketchFab (Tyler_Dave) | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287 | IN USE (enter/exit test vehicle) |
-| `buick_riviera_1963` | `buick_riviera_1963-1965__www.vecarz.com.glb` | vecarz | **CC-BY-NC-SA-4.0: no commercial use, share-alike** | sketchfab.com/3d-models/buick-riviera-1963-1965-wwwvecarzcom-cff9c088a0f746bb8cc8e96d405f2d5a | IN USE: **must be replaced or relicensed before any commercial release** |
+| `w201_1982` | `1982_mercedes_w201.glb` | Dave Love SketchFab (Tyler_Dave) | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287 | **APPROVED; LICENCE VERIFIED** (source page): dealership; the taxi |
+| `century_1997` | `1997_toyota_century.glb` | Randomness | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520 | **APPROVED (dev); LICENCE UNRESOLVED, blocks release**: the page says the model is from 3D Warehouse by another user (panyawat-B), whose terms are unchecked; a material named `vehiclelights128` matches a Grand Theft Auto texture name |
+| `gr_corolla_2023` | `2023_toyota_gr_corolla (1).glb` | XENVOR creations | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e | **APPROVED; LICENCE VERIFIED** (source page): dealership |
+| `supra_1987` | `1987_toyota_supra_turbo.glb` | tonielpro520 | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08 | **APPROVED (dev); LICENCE UNRESOLVED, blocks release**: every material is named after `jester` (a Grand Theft Auto vehicle), suggesting a converted game asset; the page gives no origin |
+| `m3_e36` | `bmw_e36_m3.glb` | Martin Trafas | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac | **APPROVED; LICENCE VERIFIED** (source page; the profile in the file, Bexxie, is the uploader's earlier username): dealership |
+| `firebird_1970` | `1970_pontiac_firebird_trans_am.glb` | everhard | CC-BY-4.0 (credit required) | sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff | **APPROVED; LICENCE VERIFIED** (source page): dealership |
+| — | `buick_riviera_1963-1965__www.vecarz.com.glb` | vecarz | **CC-BY-NC-SA-4.0: no commercial use** | sketchfab.com/3d-models/buick-riviera-1963-1965-wwwvecarzcom-cff9c088a0f746bb8cc8e96d405f2d5a | **DROPPED** (user decision; non-commercial licence). Not built |
+| — | `corolla.glb` | unknown | **UNVERIFIED**: no licence or author metadata | — | **DROPPED** (user decision; no licence recorded). Not built |
+| — | `Hiace.glb` | unknown | **UNVERIFIED**: no licence or author metadata | — | **DROPPED** (user decision; no licence recorded). Not built |
+| — | `mercedes-benz-silver-lightning/source/SILVRLIGHt.fbx` and `textures/*.png` | unknown (Blender 2.93.2 export; author, title and licence fields empty) | **UNKNOWN** | — | **AUDITED ONLY**, not added (user decision). See the readiness report |
 
-Release requirements:
-- **CC-BY models:** credit each author, with the title, source link and licence, on an
-  in-game or website credits page.
-- **Buick:** its NonCommercial licence forbids commercial use.
-- **Corolla and Hiace:** their origin and licence must be confirmed before public release.
+Attribution:
+- **In game:** the Help panel lists every approved model with its title, author, licence and source page, and the dealership credits the car on show.
+- **Licences:** four verified against the source pages; two unresolved (Century, Supra) and flagged above. CC BY 4.0 also requires saying the models were modified: the Help panel credits say so. Car makers' names and badges are trademarks, which no copyright licence covers; that needs its own legal review before release.
 
 Removed: the procedural placeholder cars (`buildVehicle`/`placeVehicle` and the `car*`
 materials) from the active street.
@@ -104,6 +104,11 @@ These are catalogue only; no garment assets exist yet.
 | Iya Bisi's Kitchen (shopfront and interior) | IN USE | Procedural geometry in `apps/client/src/world/buildings/RestaurantBuilding.tsx` | Project-made. Counter, kitchen hatch, menu board, cooler, 3 tables, food plates. Interior loads only nearby. |
 | City export | DEV | `apps/client/public/models/wuse_2_city.glb` | Output of the dev "export city" tool. Not loaded by the game. |
 | Reference photos | IN USE (reference only) | `apps/client/public/references/*.jpg` | Visual references supplied by the user. Not game assets. |
+| Wuse II style-kit references (18) | REFERENCE ONLY | Wikimedia Commons, CC BY-SA 4.0; previews outside git in `data/geo/raw/references/` | Authors and links in `docs/geo/wuse2-style-kit.md`. Never used as textures; business names and logos are not copied. |
+| "Niger Life building 001.glb" (modular facade kit) | DEV (boutique facade modules, dev viewer) | Supplied by the user; original at `Documents/Niger Life building 001.glb` (not modified). Dev copy `apps/client/src/dev/geo/models/niger-life-building-001.glb` (1.16 MB, SHA-256 `f8580136…c13d`, identical). **Author and licence not stated in the file: confirm before any release.** | Blender glTF I/O 5.1.20 export. 31 meshes, 6 flat proxy materials, no textures. Its modules are assembled into the boutique on OSM 248402647 (`apps/client/src/dev/geo/glbFacade.ts`, test `tests/geo/glb-boutique.test.ts`). Not loaded by the game. |
+| GEO-3B building textures (12 sets) | DEV (style kit approved; used by the GEO-3B.2 sample) | Poly Haven, CC0 1.0; `apps/client/src/dev/geo/textures/` | 512 px diffuse and normal, 256 px roughness WebP (956 KB). Source, authors and hashes in `LICENCES.json`. Dev viewer only. |
+| National map data (Nigeria states + FCT, FCT councils and districts, cities, towns, neighbourhoods) | IN USE (full-screen map) | OpenStreetMap via Overpass, **ODbL 1.0, © OpenStreetMap contributors** (attribution shown on the map). Raw: `data/geo/raw/osm-ng-*.json` (SHA-256 in `data/geo/manifest.json`); served: `apps/client/public/geo/*.json` | Downloaded 2026-10-26 with the user's approval (`tools/geo/fetch-nigeria.mjs`), simplified by `tools/geo/build-nigeria-map.mjs`. Share-alike applies to the derived map data. `docs/abuja/national-map-and-transport.md` |
+| Wuse II street map (roads, 23 named points of interest) | IN USE (full-screen map, destinations) | Derived from the existing Wuse II OSM data (ODbL 1.0); `apps/client/public/geo/streets/` | `tools/geo/build-street-map.ts` |
 
 ## History
 

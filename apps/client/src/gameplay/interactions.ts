@@ -5,7 +5,9 @@ import { RESTAURANT, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 import { HOME_STATIONS, STARTER_HOME } from '../world/buildings/starterHome';
 import { DELIVERY_JOB, EconomyState, SELF_ID, activeDineIn, basketCount, economy } from './demoEconomy';
 import { ENTERABLE_VEHICLES, accessPointsWorld, vehicleOccupancy } from './vehicleOccupancy';
+import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { placementById } from '../world/vehicles/vehiclePlacements';
+import { activeLocationId } from '../world/activeLocation';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -19,7 +21,11 @@ export type OpenPanel =
   | { kind: 'checkout' }
   | { kind: 'restaurant_order' }
   | { kind: 'restaurant_table' }
-  | { kind: 'home_storage' };
+  | { kind: 'home_storage' }
+  /** A place's service menu (places and interaction framework, gameplay/services.ts). */
+  | { kind: 'service'; placeId: string }
+  /** The full-screen map (e.g. the taxi rank: book a taxi there). */
+  | { kind: 'map'; query?: string };
 export interface InteractionOutcome {
   toast?: { ok: boolean; text: string };
   open?: OpenPanel;
@@ -36,6 +42,10 @@ export interface Interactable {
   priority?: number;
   available?: (econ: EconomyState) => boolean;
   run: (x: number, z: number) => InteractionOutcome;
+  /** Location the interactable belongs to (default: Abuja Estate, in its street frame s/u). */
+  location?: string;
+  /** World x/z position (geographic worlds); read on each query, so it may move (a driven car). */
+  at?: () => [number, number];
 }
 
 const registry = new Map<string, Interactable>();
@@ -48,9 +58,14 @@ export function registerInteractable(i: Interactable) {
 }
 
 export function nearbyInteractables(x: number, z: number, econ: EconomyState): Interactable[] {
+  const loc = activeLocationId();
   const { s, u } = worldToStreet(x, z);
   return [...registry.values()]
-    .map((i) => ({ i, d: Math.hypot(s - i.s, u - i.u) }))
+    .filter((i) => (i.location ?? 'abuja-estate') === loc)
+    .map((i) => {
+      if (i.at) { const [ix, iz] = i.at(); return { i, d: Math.hypot(x - ix, z - iz) }; }
+      return { i, d: Math.hypot(s - i.s, u - i.u) };
+    })
     .filter(({ i, d }) => d <= i.radius && (i.available ? i.available(econ) : true))
     .sort((a, b) => (b.i.priority ?? 0) - (a.i.priority ?? 0) || a.d - b.d)
     .map(({ i }) => i);
@@ -84,7 +99,7 @@ registerInteractable({
   available: (e) => e.job?.state === 'collected',
   run: (x, z) => {
     const r = economy.deliverParcel(x, z);
-    return { toast: { ok: r.ok, text: r.ok ? `✓ Delivered! ₦${r.value.amount.toLocaleString()} demo wage paid (receipt in Wallet).` : r.message } };
+    return { toast: { ok: r.ok, text: r.ok ? `✓ Delivered! ₦${r.value.amount.toLocaleString()} wage paid (receipt in Wallet).` : r.message } };
   },
 });
 
@@ -171,7 +186,7 @@ registerInteractable({
 // ---------------------------------------------------------------------------
 // Vehicles: enter at the driver's door, exit while seated (configured instances only)
 // ---------------------------------------------------------------------------
-for (const instanceId of ENTERABLE_VEHICLES) {
+for (const instanceId of VEHICLE_MODELS_ACTIVE ? ENTERABLE_VEHICLES : []) {
   const p = placementById(instanceId);
   if (!p) continue;
   for (const a of accessPointsWorld(instanceId)) {

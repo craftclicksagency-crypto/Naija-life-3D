@@ -1,5 +1,5 @@
 /**
- * GEO-3A road environment checks (apps/client/src/dev/geo/wuse2-roads.json, built by
+ * GEO-3A road environment checks (apps/client/src/world/wuse2/geo/wuse2-roads.json, built by
  * tools/geo/build-roads.mjs). Run: npm run test:geo
  */
 import { test } from 'node:test';
@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 type Layer = { pos: number[]; idx: number[]; height: number };
-const roads = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/dev/geo/wuse2-roads.json', import.meta.url), 'utf8'));
-const grey = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/dev/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
+const roads = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-roads.json', import.meta.url), 'utf8'));
+const grey = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
 const layers: Record<string, Layer> = roads.layers;
 
 /** Is (x, z) inside any triangle of a flat layer mesh? */

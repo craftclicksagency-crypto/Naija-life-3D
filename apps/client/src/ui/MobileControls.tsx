@@ -1,3 +1,4 @@
+import { cameraMode, useCameraMode } from '../engine/camera/cameraMode';
 import React, { useRef, useState, useEffect } from 'react';
 import { tapProps } from './touchTap';
 import { inputManager } from '../engine/input/InputManager';
@@ -11,6 +12,7 @@ interface MobileControlsProps {
 }
 
 export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions = { wave: false, sit: false }, walkingEnabled = true }) => {
+  const camMode = useCameraMode();
   const hasGestures = supportedActions.wave || supportedActions.sit;
   const joystickBaseRef = useRef<HTMLDivElement>(null);
   const joystickKnobRef = useRef<HTMLDivElement>(null);
@@ -39,8 +41,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
     setKnobOffset({ x: 0, y: 0 });
   }, [walkingEnabled]);
 
+  // No preventDefault in these handlers: React's touch listeners are passive (the call would only log an
+  // error); page scrolling and zooming are already stopped by touch-action: none on these zones.
   const handleJoystickTouchStart = (e: React.TouchEvent) => {
-    e.preventDefault();
     if (activeTouchIdRef.current !== null) return;
 
     const touch = e.changedTouches[0];
@@ -60,7 +63,6 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
   };
 
   const handleJoystickTouchMove = (e: React.TouchEvent) => {
-    e.preventDefault();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const touch = e.changedTouches[i];
       if (touch.identifier === activeTouchIdRef.current) {
@@ -110,7 +112,6 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
 
   // 2. Camera Touch Drag Handlers
   const handleCameraTouchStart = (e: React.TouchEvent) => {
-    e.preventDefault();
     if (cameraTouchIdRef.current !== null) return;
 
     const touch = e.changedTouches[0];
@@ -119,7 +120,6 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
   };
 
   const handleCameraTouchMove = (e: React.TouchEvent) => {
-    e.preventDefault();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const touch = e.changedTouches[i];
       if (touch.identifier === cameraTouchIdRef.current && cameraLastPosRef.current) {
@@ -336,6 +336,20 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           <span style={{ fontSize: '9px', marginTop: '2px' }}>EMOTE</span>
         </button>
         )}
+
+        {/* Camera view: first person (eye level) / third person */}
+        <button
+          className={`action-circle-btn ${camMode === 'first' ? 'active' : ''}`}
+          {...tapProps(() => cameraMode.toggle())}
+          data-testid="camera-toggle"
+          aria-label={camMode === 'first' ? 'Switch to third-person view' : 'Switch to first-person view'}
+          aria-pressed={camMode === 'first'}
+          title="Camera view (C): first person / third person"
+          style={{ width: '52px', height: '52px' }}
+        >
+          <span style={{ fontSize: '18px' }}>{camMode === 'first' ? '👁' : '🎥'}</span>
+          <span style={{ fontSize: '9px', marginTop: '2px' }}>{camMode === 'first' ? '1ST' : '3RD'}</span>
+        </button>
 
         {/* Sprint Toggle */}
         <button

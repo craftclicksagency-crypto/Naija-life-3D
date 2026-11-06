@@ -1,0 +1,200 @@
+/**
+ * The Estate Link: a FICTIONAL road joining Abuja Estate (a fictional neighbourhood) to Wuse II.
+ *
+ * Evidence: ARTISTIC (development metadata). Abuja Estate has no real-world position. Its placement
+ * here, and the link road, exist only so the game's two areas join by road. Neither is a real Abuja
+ * road or place, and the map draws both as fictional. Nothing real is moved or altered: the link
+ * starts at the OSM end of Dokolo Close (way 995454713), 6 m past the edge of the Wuse II data,
+ * turns away from the real house at the end of the close, and runs outside the data area, at least
+ * 13 m from every real building (tests/geo/estate-link.test.ts).
+ *
+ * Centreline (shared "Abuja frame" = NL-WUSE2-TM world metres, x east, z south):
+ *   E (data edge) ─ D0 (OSM end of Dokolo Close) ─ Wuse II side ─ T (gate) ─ estate side ─ G ─ Abuja Estate
+ * Each world renders its own side plus a short stub past the gate. Crossing the gate line swaps
+ * the loaded world (road-aligned transition), keeping the player's position and heading.
+ *
+ * Pure (no three.js, no React): used by both worlds, the map, routing and tests.
+ */
+export type XZ = [number, number];
+
+export const LINK_EVIDENCE = 'ARTISTIC' as const;
+export const LINK_NAME = 'Estate Link Road';
+
+/** Where Dokolo Close crosses the edge of the Wuse II data, and its OSM end point just beyond. */
+export const E: XZ = [-1836.069, -1005.137];
+export const D0: XZ = [-1840.67, -1001.18];
+/** Dokolo Close's heading as it leaves the data (unit, outward). */
+export const dW: XZ = ((x: number, z: number): XZ => { const L = Math.hypot(x, z); return [x / L, z / L]; })(-0.75821, 0.65201);
+const rot = ([x, z]: XZ, deg: number): XZ => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, -x * s + z * c]; };
+/** Turn at D0 (away from the house at the end of the close), and at the gate (hides each side from the other). */
+export const TURN_DEG = 50, BEND_DEG = -30;
+/** Lengths: Wuse II side (D0 → gate), estate side (gate → the estate street at s = −36). */
+export const LW = 85, LE = 110;
+/** Road surface height of the whole link (= the Wuse II ground at E; the estate street sits at y = 0). */
+export const LINK_Y = -8.44;
+
+/** Unit directions of the Wuse II side (after the turn) and the estate side. */
+export const dK: XZ = rot(dW, TURN_DEG);
+export const dE: XZ = rot(dK, BEND_DEG);
+/** The gate (transition line) and the stub length each world renders past it. */
+export const T: XZ = [D0[0] + dK[0] * LW, D0[1] + dK[1] * LW];
+export const STUB = 28;
+
+// ---------------------------------------------------------------------------------------------
+// Abuja Estate placement (fictional): estate world (x, z) ↔ Abuja frame. The estate street runs
+// along −z in its own world (straight for s < 30); the link enters it at s = −36, its far end (the
+// gate) is s = −36 − LE.
+// ---------------------------------------------------------------------------------------------
+/** Estate street-frame lateral offset of the link's centreline (the centre of the estate's asphalt). */
+export const ESTATE_LINK_U = -1.19;
+export const ESTATE_LINK_S0 = -36, ESTATE_GATE_S = -36 - LE;
+const F = dE;                       // travel into the estate (increasing s = estate −z)
+const RIGHT: XZ = [-F[1], F[0]];    // right of travel (x east, z south)
+/** Abuja-frame position of the estate world origin, chosen so the estate gate point lands on T. */
+const P: XZ = [T[0] - ESTATE_LINK_U * RIGHT[0] + -ESTATE_GATE_S * F[0], T[1] - ESTATE_LINK_U * RIGHT[1] + -ESTATE_GATE_S * F[1]];
+
+/** Estate world → Abuja frame (rigid: rotation + translation; the street's own s/u mapping is unchanged). */
+export function estateToAbuja(x: number, z: number): XZ {
+  return [P[0] + x * RIGHT[0] - z * F[0], P[1] + x * RIGHT[1] - z * F[1]];
+}
+/** Abuja frame → estate world. */
+export function abujaToEstate(X: number, Z: number): XZ {
+  const dx = X - P[0], dz = Z - P[1];
+  return [dx * RIGHT[0] + dz * RIGHT[1], -(dx * F[0] + dz * F[1])];
+}
+/** The estate frame (for building one mesh in the Abuja frame and placing it in the estate world). */
+export const ESTATE_FRAME = { origin: P, right: RIGHT, forward: F };
+/** Estate y + ESTATE_DY = Abuja-frame y. */
+export const ESTATE_DY = LINK_Y;
+/** A heading (yaw: forward = (sin, cos)) in the estate world → Abuja frame, and back. */
+export function estateYawToAbuja(yaw: number): number {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  return Math.atan2(fx * RIGHT[0] - fz * F[0], fx * RIGHT[1] - fz * F[1]);
+}
+export function abujaYawToEstate(yaw: number): number {
+  const gx = Math.sin(yaw), gz = Math.cos(yaw);
+  return Math.atan2(gx * RIGHT[0] + gz * RIGHT[1], -(gx * F[0] + gz * F[1]));
+}
+
+/** The link's centreline in the Abuja frame, from the OSM end of Dokolo Close to the estate street. */
+export const G: XZ = estateToAbuja(ESTATE_LINK_U, -ESTATE_LINK_S0);
+export const LINK_CENTRELINE: XZ[] = [D0, T, G];
+export const LINK_LENGTH = Math.hypot(T[0] - D0[0], T[1] - D0[1]) + Math.hypot(G[0] - T[0], G[1] - T[1]);
+
+// ---------------------------------------------------------------------------------------------
+// Cross-section (shared by both worlds' meshes, ground and road tests)
+// ---------------------------------------------------------------------------------------------
+export const PROFILE = {
+  road: 3.5,       // half-width of the asphalt (7 m carriageway)
+  kerb: 0.2,
+  sidewalk: 2.4,
+  verge: 5.5,      // grass verge with trees and lights
+  wall: 0.25,      // boundary wall at the verge edge
+  heights: { road: 0, kerb: 0.18, sidewalk: 0.18, verge: 0.12 },
+} as const;
+/** Half-width to the outer face of the boundary walls. */
+export const HALF_WIDTH = PROFILE.road + PROFILE.kerb + PROFILE.sidewalk + PROFILE.verge + PROFILE.wall;
+
+/**
+ * How far the link reaches inside the Wuse II data edge along Dokolo Close: drivable from INSIDE
+ * (overlapping the end of the existing road surface, which is narrow and irregular there), paved
+ * (drawn) from PAVE_INSIDE, where the existing surface stops.
+ */
+export const INSIDE = 14, PAVE_INSIDE = 8.5;
+/** Straight pieces of the corridor: start, direction, along-range, and which world draws them. */
+export interface LinkSegment { a0: XZ; d: XZ; from: number; to: number; side: 'wuse' | 'estate'; stub?: boolean }
+export const SEGMENTS: LinkSegment[] = [
+  // from 8.5 m inside the data edge: the Wuse II road surface of Dokolo Close stops 7 m short of
+  // the edge although the OSM way continues to D0, so the link paves that stretch (on the terrain)
+  { a0: E, d: dW, from: -INSIDE, to: Math.hypot(D0[0] - E[0], D0[1] - E[1]), side: 'wuse' },
+  { a0: D0, d: dK, from: 0, to: LW, side: 'wuse' },
+  { a0: T, d: dE, from: 0, to: LE + 4, side: 'estate' },
+];
+/** Each world's pieces: its own side plus a stub of the other side past the gate. */
+export function worldSegments(world: 'wuse' | 'estate'): LinkSegment[] {
+  return world === 'wuse'
+    ? [SEGMENTS[0], SEGMENTS[1], { a0: T, d: dE, from: 0, to: STUB, side: 'estate', stub: true }]
+    : [SEGMENTS[2], { a0: T, d: [-dK[0], -dK[1]], from: 0, to: STUB, side: 'wuse', stub: true }];
+}
+
+function local(p: XZ, a0: XZ, d: XZ): { a: number; v: number } {
+  const dx = p[0] - a0[0], dz = p[1] - a0[1];
+  return { a: dx * d[0] + dz * d[1], v: dx * -d[1] + dz * d[0] };
+}
+/** Where a point lies on the link (Abuja frame): side, along-distance on its piece, lateral offset; null if outside. */
+export function onLink(X: number, Z: number): { side: 'wuse' | 'estate'; seg: number; a: number; v: number } | null {
+  let best: { side: 'wuse' | 'estate'; seg: number; a: number; v: number } | null = null;
+  SEGMENTS.forEach((s, i) => {
+    const l = local([X, Z], s.a0, s.d);
+    const lo = s.from - (i === 0 ? 0.5 : HALF_WIDTH), hi = s.to + (i === SEGMENTS.length - 1 ? 0 : HALF_WIDTH);
+    if (l.a >= lo && l.a <= hi && Math.abs(l.v) <= HALF_WIDTH && (!best || Math.abs(l.v) < Math.abs(best.v))) best = { side: s.side, seg: i, a: l.a, v: l.v };
+  });
+  return best;
+}
+/** Surface height of the link at a lateral offset v (road, kerb, sidewalk, verge). */
+export function linkHeightAt(v: number): number {
+  const a = Math.abs(v), p = PROFILE;
+  if (a <= p.road) return LINK_Y + p.heights.road;
+  if (a <= p.road + p.kerb + p.sidewalk) return LINK_Y + p.heights.sidewalk;
+  return LINK_Y + p.heights.verge;
+}
+/** Is this Abuja-frame point on the link's carriageway (cars)? */
+export function onLinkRoad(X: number, Z: number): boolean {
+  const l = onLink(X, Z);
+  return !!l && Math.abs(l.v) <= PROFILE.road + PROFILE.kerb;
+}
+
+/** Convex walkable areas (Abuja frame) of one world's pieces, with the corners at the turns filled. */
+export function corridorPolygons(world: 'wuse' | 'estate'): XZ[][] {
+  const inner = HALF_WIDTH - PROFILE.wall;
+  const segs = worldSegments(world);
+  const quad = (s: LinkSegment): XZ[] => {
+    const n: XZ = [-s.d[1], s.d[0]];
+    const p = (a: number, v: number): XZ => [s.a0[0] + s.d[0] * a + n[0] * v, s.a0[1] + s.d[1] * a + n[1] * v];
+    return [p(s.from - 0.5, -inner), p(s.to + 0.5, -inner), p(s.to + 0.5, inner), p(s.from - 0.5, inner)];
+  };
+  const polys = segs.map(quad);
+  // corner pieces: convex hull of the meeting ends (end of one piece, start of the next at the same point)
+  const meet = (a: XZ[], b: XZ[]) => hull([a[1], a[2], b[0], b[3]]);
+  if (world === 'wuse') polys.push(meet(polys[0], polys[1]), meet(polys[1], polys[2]));
+  else polys.push(hull([polys[0][0], polys[0][3], polys[1][0], polys[1][3]]));
+  return polys;
+}
+function hull(pts: XZ[]): XZ[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: XZ, a: XZ, b: XZ) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: XZ[] = [], upper: XZ[] = [];
+  for (const q of p) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop(); lower.push(q); }
+  for (const q of [...p].reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop(); upper.push(q); }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+/** The gate: the line through T across the estate side. Past it (into the estate side) belongs to Abuja Estate. */
+export function pastGate(X: number, Z: number): boolean {
+  return local([X, Z], T, dE).a > 0 && local([X, Z], T, [-dK[0], -dK[1]]).a < 0;
+}
+/**
+ * Signed distance past the gate along the corridor: positive on the estate side, negative on the
+ * Wuse II side, null off the link. Crossings use a margin (GATE_MARGIN) so a swap never bounces back.
+ */
+export function gateCoord(X: number, Z: number): number | null {
+  const g = onLink(X, Z);
+  if (!g) return null;
+  if (g.seg === 2) return g.a;
+  if (g.seg === 1) return g.a - LW;
+  return g.a - Math.hypot(D0[0] - E[0], D0[1] - E[1]) - LW;
+}
+export const GATE_MARGIN = 0.6;
+/** Distance (m) to the gate (for preloading the other world before the player reaches it). */
+export function distanceToGate(X: number, Z: number): number {
+  return Math.hypot(X - T[0], Z - T[1]);
+}
+
+/** Development metadata (never shown to players). */
+export const LINK_METADATA = {
+  evidence: LINK_EVIDENCE,
+  name: LINK_NAME,
+  attachesTo: { osmWay: 995454713, name: 'Dokolo Close', point: D0, note: 'OSM end of the way, 6 m outside the data edge' },
+  placement: 'Abuja Estate is fictional; its placement and the link are artistic choices so the areas join by road.',
+  lengths: { wuseSide: LW, estateSide: LE, total: LINK_LENGTH },
+};

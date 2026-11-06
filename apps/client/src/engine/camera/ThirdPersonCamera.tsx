@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { inputManager } from '../input/InputManager';
 import { physicsWorld } from '../physics/collision';
+import { cameraMode } from './cameraMode';
+import { localPlayerMotion } from '../playerMotion';
 
 /** Exterior camera around an occupied vehicle (orbit and zoom still work). */
 export interface VehicleCameraView {
@@ -10,6 +12,11 @@ export interface VehicleCameraView {
   distance: number;
   /** Vehicle heading (world yaw, nose direction) — the camera starts behind it. */
   heading: number;
+  /**
+   * Live values updated in place every frame while driven (the occupancy record): the heading and, for
+   * cars with a measured cabin, the seated eye position used by the first-person view.
+   */
+  live?: { heading: number; speed?: number; eye?: { x: number; y: number; z: number } | null };
 }
 
 interface ThirdPersonCameraProps {
@@ -17,12 +24,18 @@ interface ThirdPersonCameraProps {
   targetPosition: THREE.Vector3;
   resetSignal?: number;
   vehicleView?: VehicleCameraView | null;
+  /** Player heading after a reset (default π, the spawn heading); the view faces it. */
+  resetYaw?: number;
+  /** Keep the current pitch on reset (road transitions between areas). */
+  keepPitchOnReset?: boolean;
 }
 
 const WALK_DISTANCE = { def: 4.8, min: 2.2, max: 8.0 };
+/** First person: eye height above the feet (1.8 m character), seated eye height, look limits. */
+const EYE_HEIGHT = 1.62, EYE_SEATED = 1.15, FP_PITCH = { min: -1.2, max: 1.3 };
 const VEHICLE_DISTANCE = { min: 4.5, max: 10 };
 
-const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal, vehicleView = null }) => {
+const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal, vehicleView = null, resetYaw = Math.PI, keepPitchOnReset = false }) => {
   const { camera } = useThree();
 
   // Spherical camera coordinates
@@ -40,12 +53,18 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
   // Switching between walking and vehicle views: remember the walking distance.
   const lastVehicle = useRef<VehicleCameraView | null>(null);
   const walkDistance = useRef(WALK_DISTANCE.def);
+  const eyeY = useRef<number | null>(null);
+  /** First person in a car: where you look relative to the car (yaw, pitch). */
+  const carLook = useRef<{ yaw: number; pitch: number } | null>(null);
+  const fpDir = useRef(new THREE.Vector3()).current;
+  /** When the player last looked around (the chase view waits a moment after). */
+  const lastLook = useRef(0);
 
   useFrame((_, delta) => {
     // 0. Reset camera orientation if reset triggered
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetRef.current)) {
-      sphericalRef.current.yaw = 0;
-      sphericalRef.current.pitch = 0.28;
+      sphericalRef.current.yaw = resetYaw - Math.PI; // yaw 0 faces a player heading of π
+      if (!keepPitchOnReset) sphericalRef.current.pitch = cameraMode.get() === 'first' ? 0.05 : 0.28; // first person: eyes level
       sphericalRef.current.distance = 4.8;
       lastResetRef.current = resetSignal;
     }
@@ -71,11 +90,61 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
     const { yawDelta, pitchDelta, zoomDelta } = inputManager.consumeCameraDelta();
 
     spherical.yaw -= yawDelta;
-    spherical.pitch = THREE.MathUtils.clamp(
-      spherical.pitch + pitchDelta,
-      -0.1, // Minimum pitch (slight low angle)
-      1.25 // Maximum pitch (~72 degrees high angle)
-    );
+    // Chase view while driving: the camera eases round behind the car (ahead of it when reversing, to
+    // see where it goes), more firmly the faster it goes; looking around pauses this for a moment.
+    const now = performance.now();
+    if (yawDelta !== 0 || pitchDelta !== 0) lastLook.current = now;
+    const live = vehicleView?.live;
+    if (live && cameraMode.get() !== 'first' && now - lastLook.current > 1500 && Math.abs(live.speed ?? 0) > 1) {
+      const behind = live.heading + ((live.speed ?? 0) < -1 ? 0 : Math.PI);
+      const err = Math.atan2(Math.sin(behind - spherical.yaw), Math.cos(behind - spherical.yaw));
+      spherical.yaw += err * (1 - Math.exp(-Math.min(3, 0.35 * Math.abs(live.speed ?? 0)) * delta));
+    }
+    // First person in a car with a measured cabin: the seated eye, looking along the car (look around
+    // with drag / mouse, relative to the car, limited to what you can see from a seat)
+    const carEye = cameraMode.get() === 'first' ? vehicleView?.live?.eye : null;
+    if (carEye && vehicleView?.live) {
+      const look = (carLook.current ??= { yaw: 0, pitch: -0.06 });
+      look.yaw = THREE.MathUtils.clamp(look.yaw - yawDelta, -2.2, 2.2);
+      look.pitch = THREE.MathUtils.clamp(look.pitch + pitchDelta, -0.7, 0.6);
+      const Y = vehicleView.live.heading + look.yaw, cp = Math.cos(look.pitch);
+      camera.position.set(carEye.x, carEye.y, carEye.z);
+      fpDir.set(Math.sin(Y) * cp, -Math.sin(look.pitch), Math.cos(Y) * cp);
+      camera.lookAt(carEye.x + fpDir.x, carEye.y + fpDir.y, carEye.z + fpDir.z);
+      smoothedLookTarget.current.set(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z);
+      return;
+    }
+    carLook.current = null;
+    // First person (walking only; a vehicle without a cabin view uses the exterior view): eye level, same yaw/pitch.
+    const firstPerson = cameraMode.get() === 'first' && !vehicleView;
+    spherical.pitch = firstPerson
+      ? THREE.MathUtils.clamp(spherical.pitch + pitchDelta, FP_PITCH.min, FP_PITCH.max)
+      : THREE.MathUtils.clamp(
+          spherical.pitch + pitchDelta,
+          -0.1, // Minimum pitch (slight low angle)
+          1.25 // Maximum pitch (~72 degrees high angle)
+        );
+
+    if (firstPerson) {
+      // Eye at head height (kerbs and steps are smoothed), looking along the reverse of the orbit
+      // offset, so switching views keeps the direction. The character is hidden in this mode
+      // (LocalPlayer), so no head or hair blocks the view; the body keeps walls ≥ 0.35 m away
+      // (beyond the 0.2 m near plane), and indoors the eye stays under the ceiling.
+      const eyeTarget = targetPosition.y + (localPlayerMotion.isSeated ? EYE_SEATED : EYE_HEIGHT);
+      eyeY.current = eyeY.current === null || Math.abs(eyeY.current - eyeTarget) > 1.5 ? eyeTarget : THREE.MathUtils.lerp(eyeY.current, eyeTarget, 1 - Math.exp(-14 * delta));
+      let y = eyeY.current;
+      const ceil = physicsWorld.ceilingAt(targetPosition.x, targetPosition.z);
+      if (Number.isFinite(ceil)) y = Math.min(y, ceil - 0.15);
+      camera.position.set(targetPosition.x, y, targetPosition.z);
+      const cp = Math.cos(spherical.pitch);
+      fpDir.set(-Math.sin(spherical.yaw) * cp, -Math.sin(spherical.pitch), -Math.cos(spherical.yaw) * cp);
+      camera.lookAt(camera.position.x + fpDir.x, camera.position.y + fpDir.y, camera.position.z + fpDir.z);
+      // keep the third-person follow point current, so switching back is smooth
+      smoothedLookTarget.current.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
+      return;
+    }
+    eyeY.current = null;
+    if (spherical.pitch < -0.1) spherical.pitch = -0.1;
 
     spherical.distance = THREE.MathUtils.clamp(spherical.distance + zoomDelta, zoomLimits.min, zoomLimits.max);
 
@@ -99,7 +168,8 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
 
     desiredCamPos.current.set(
       smoothedLookTarget.current.x + offsetX,
-      Math.max(0.4, smoothedLookTarget.current.y + offsetY), // Prevent camera going below ground
+      // Prevent camera going below ground (terrain worlds provide a floor; otherwise the original 0.4 m)
+      Math.max(physicsWorld.cameraFloor ? physicsWorld.cameraFloor(smoothedLookTarget.current.x + offsetX, smoothedLookTarget.current.z + offsetZ) : 0.4, smoothedLookTarget.current.y + offsetY),
       smoothedLookTarget.current.z + offsetZ
     );
 

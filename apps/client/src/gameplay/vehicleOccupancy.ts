@@ -3,7 +3,10 @@ import { useSyncExternalStore } from 'react';
 import { physicsWorld } from '../engine/physics/collision';
 import { inputManager } from '../engine/input/InputManager';
 import { VEHICLE_TYPES, type VehicleTypeId } from '../world/vehicles/vehicleRegistry';
+import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { placementById, vehicleTransform, type VehiclePlacement } from '../world/vehicles/vehiclePlacements';
+import { fleetSpecOf } from '../world/vehicles/fleet';
+import { boarding } from './boarding';
 
 /**
  * Vehicle entry and exit (no driving yet).
@@ -13,13 +16,14 @@ import { placementById, vehicleTransform, type VehiclePlacement } from '../world
  * left side = +X, tyres on y = 0). Entry is enabled per vehicle *instance* (stable
  * placement id), so only configured cars advertise "Enter car".
  *
- * Visual limitation (documented): the character has no sitting animation and the
- * models have no separate doors, so the character is hidden while inside and no door
- * animation is shown.
+ * The character has no sitting clip and the models have no separate doors: seated, the
+ * character is drawn in a seated pose set on its skeleton (character/SeatedFigure.tsx), and
+ * getting in or out is a short aligned cross-fade at the door (gameplay/boarding.ts); no door opens.
  */
 
 export interface VehicleSeatConfig {
-  id: 'driver' | 'front_passenger';
+  /** 'driver', 'front_passenger', 'rear_left', 'rear_right'. */
+  id: string;
   /** Seat position (local). The hidden player is parked here while seated. */
   local: [number, number, number];
 }
@@ -73,6 +77,25 @@ export const VEHICLE_INTERACTION: Partial<Record<VehicleTypeId, VehicleInteracti
 /** Vehicle instances that can be entered (stable placement ids). The first Mercedes W201 by the restaurant aisle. */
 export const ENTERABLE_VEHICLES = ['p11'];
 
+/**
+ * Seats, doors, exits and camera for a vehicle type: the approved collection's measured specs
+ * (world/vehicles/fleet.ts), otherwise the withdrawn models' table above (still gated off).
+ */
+export function interactionOf(type: string): VehicleInteractionConfig | null {
+  const f = fleetSpecOf(type);
+  if (f) return {
+    seats: f.seats.map((s) => ({ id: s.id, local: s.local })),
+    access: f.access.map((a) => ({ id: a.id, local: [a.local[0], a.local[2]], reach: a.reach, seat: a.seat })),
+    exits: f.exits,
+    camera: f.camera,
+  };
+  return VEHICLE_INTERACTION[type as VehicleTypeId] ?? null;
+}
+/** Display name of a vehicle type. */
+export const vehicleName = (type: string) => fleetSpecOf(type)?.name ?? VEHICLE_TYPES[type as VehicleTypeId]?.name ?? 'car';
+/** Can this placement be used at all: an approved fleet car, or (withdrawn) an old model with the switch on. */
+const usable = (p: VehiclePlacement) => (fleetSpecOf(p.type) ? !!p.drivable : VEHICLE_MODELS_ACTIVE && (ENTERABLE_VEHICLES.includes(p.key) || !!p.drivable));
+
 const PLAYER_RADIUS = 0.35;
 const PLAYER_HEIGHT = 1.8;
 /** Ignore further enter/exit requests for this long after one succeeds. */
@@ -80,15 +103,32 @@ const TRANSITION_LOCK_MS = 600;
 
 export interface VehicleOccupancy {
   instanceId: string;
-  type: VehicleTypeId;
+  type: string;
   seat: VehicleSeatConfig['id'];
+  /** In the driver's seat (drives) or a passenger (a taxi drives itself). */
+  driver: boolean;
   /** Seat position in the world (the hidden player's position while seated). */
   seatWorld: { x: number; y: number; z: number };
   /** Point the exterior camera looks at, and the car's heading (world yaw). */
   cameraTarget: { x: number; y: number; z: number };
   cameraDistance: number;
   heading: number;
+  /** The car's speed (m/s, negative reversing); kept current while driven (the chase camera). */
+  speed: number;
   enteredAt: number;
+  /** The vehicle can be driven (dynamic placement); Abuja Estate cars are entry/exit only. */
+  drivable: boolean;
+  /** Seated eye in the world (first-person view), for cars with a measured cabin; updated as the car moves. */
+  eye: { x: number; y: number; z: number } | null;
+}
+
+/** Seated eye (model-local) for a seat: the measured driver's eye, or above any other seat. */
+export function eyeLocal(type: string, seat: string): [number, number, number] | null {
+  const f = fleetSpecOf(type);
+  if (!f) return null;
+  if (seat === 'driver') return f.eye;
+  const s = f.seats.find((x) => x.id === seat);
+  return s ? [s.local[0], Math.min(f.size.height - 0.12, s.local[1] + 0.7), s.local[2] + 0.05] : f.eye;
 }
 
 interface State {
@@ -114,9 +154,30 @@ function toWorld(p: VehiclePlacement, local: [number, number, number]) {
 
 export function accessPointsWorld(instanceId: string) {
   const p = placementById(instanceId);
-  const cfg = p && VEHICLE_INTERACTION[p.type];
+  const cfg = p && interactionOf(p.type);
   if (!p || !cfg) return [];
   return cfg.access.map((a) => ({ ...a, world: toWorld(p, [a.local[0], 0, a.local[1]]) }));
+}
+
+/** Occupancy record for sitting in `seatId` of placement `p`. */
+function seated(p: VehiclePlacement, cfg: VehicleInteractionConfig, seatId: string, now: number): VehicleOccupancy {
+  const seat = cfg.seats.find((s) => s.id === seatId) ?? cfg.seats[0];
+  const t = vehicleTransform(p);
+  const seatW = toWorld(p, seat.local);
+  return {
+    instanceId: p.key,
+    type: p.type,
+    seat: seat.id,
+    driver: seat.id === 'driver',
+    seatWorld: { x: seatW.x, y: t.position.y, z: seatW.z },
+    cameraTarget: { x: t.position.x, y: t.position.y + cfg.camera.height, z: t.position.z },
+    cameraDistance: cfg.camera.distance,
+    heading: t.yaw,
+    speed: 0,
+    enteredAt: now,
+    drivable: !!p.drivable,
+    eye: (() => { const e = eyeLocal(p.type, seat.id); if (!e) return null; const w = toWorld(p, e); return { x: w.x, y: w.y, z: w.z }; })(),
+  };
 }
 
 export const vehicleOccupancy = {
@@ -129,38 +190,41 @@ export const vehicleOccupancy = {
   },
   isEnterable: (instanceId: string) => {
     const p = placementById(instanceId);
-    return !!p && ENTERABLE_VEHICLES.includes(instanceId) && !!VEHICLE_INTERACTION[p.type];
+    return !!p && usable(p) && !!interactionOf(p.type);
   },
 
-  /** Enter at the driver's door: validates the instance, reach, occupancy and the transition lock. */
-  enter(instanceId: string, playerX: number, playerZ: number, now = performance.now()): VehicleActionResult {
+  /**
+   * Enter at a door: validates the instance, reach, occupancy and the transition lock. The driver's
+   * door seats the driver; `seats` limits which seats this entry may use (e.g. your own car: driver).
+   */
+  enter(instanceId: string, playerX: number, playerZ: number, now = performance.now(), seats: string[] = ['driver']): VehicleActionResult {
     if (now < state.lockedUntil) return { ok: false, reason: 'busy', message: 'One moment…' };
     if (state.occupied) return { ok: false, reason: 'occupied', message: 'You are already in a vehicle.' };
     const p = placementById(instanceId);
-    const cfg = p && VEHICLE_INTERACTION[p.type];
-    if (!p || !cfg || !ENTERABLE_VEHICLES.includes(instanceId)) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
-    const access = accessPointsWorld(instanceId).find((a) => Math.hypot(a.world.x - playerX, a.world.z - playerZ) <= a.reach);
-    if (!access) return { ok: false, reason: 'too_far', message: "Stand by the driver's door to get in." };
-    const seat = cfg.seats.find((s) => s.id === access.seat) ?? cfg.seats[0];
-    const t = vehicleTransform(p);
-    const seatW = toWorld(p, seat.local);
+    const cfg = p && interactionOf(p.type);
+    if (!p || !cfg || !usable(p)) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
+    const access = accessPointsWorld(instanceId).filter((a) => seats.includes(a.seat)).find((a) => Math.hypot(a.world.x - playerX, a.world.z - playerZ) <= a.reach);
+    if (!access) return { ok: false, reason: 'too_far', message: seats.includes('driver') ? "Stand by the driver's door to get in." : 'Stand by a passenger door to get in.' };
     inputManager.clearAllInputs(); // no held walking input carries into (or out of) the car
-    set({
-      ...state,
-      occupied: {
-        instanceId,
-        type: p.type,
-        seat: seat.id,
-        seatWorld: { x: seatW.x, y: t.position.y, z: seatW.z },
-        cameraTarget: { x: t.position.x, y: t.position.y + cfg.camera.height, z: t.position.z },
-        cameraDistance: cfg.camera.distance,
-        heading: t.yaw,
-        enteredAt: now,
-      },
-      pendingPlacement: null,
-      lockedUntil: now + TRANSITION_LOCK_MS,
-    });
-    return { ok: true, message: `You got into the ${VEHICLE_TYPES[p.type].name}.` };
+    set({ ...state, occupied: seated(p, cfg, access.seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
+    boarding.start('enter', instanceId, access.seat);
+    const name = vehicleName(p.type);
+    return { ok: true, message: access.seat !== 'driver' ? `You got into the ${name}.` : p.drivable ? `You got into the ${name}. W/S or the stick to drive, A/D to steer.` : `You got into the ${name}.` };
+  },
+
+  /**
+   * Sit straight in a seat, without a door (a taxi you are boarding at its door; keeping your seat when
+   * your car crosses into another area by road). Refused if someone is already seated.
+   */
+  board(instanceId: string, seat: string, now = performance.now(), transition = true): VehicleActionResult {
+    if (state.occupied && state.occupied.instanceId !== instanceId) return { ok: false, reason: 'occupied', message: 'You are already in a vehicle.' };
+    const p = placementById(instanceId);
+    const cfg = p && interactionOf(p.type);
+    if (!p || !cfg || !usable(p)) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
+    inputManager.clearAllInputs();
+    set({ ...state, occupied: seated(p, cfg, seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
+    if (transition) boarding.start('enter', instanceId, seat); else boarding.clear();
+    return { ok: true, message: `You got into the ${vehicleName(p.type)}.` };
   },
 
   /**
@@ -173,13 +237,14 @@ export const vehicleOccupancy = {
     const occ = state.occupied;
     if (!occ) return { ok: false, reason: 'not_inside', message: 'You are not in a vehicle.' };
     const p = placementById(occ.instanceId)!;
-    const cfg = VEHICLE_INTERACTION[p.type]!;
+    const cfg = interactionOf(p.type)!;
     const spot = findSafeExit(p, cfg);
     if (!spot) {
       set({ ...state, lockedUntil: now + TRANSITION_LOCK_MS });
       return { ok: false, reason: 'no_safe_exit', message: "There's no safe space to get out here. You stay in the car." };
     }
     inputManager.clearAllInputs();
+    boarding.start('exit', occ.instanceId, occ.seat);
     set({
       occupied: null,
       pendingPlacement: { x: spot.pos.x, y: spot.pos.y, z: spot.pos.z, yaw: spot.yaw },
@@ -197,6 +262,7 @@ export const vehicleOccupancy = {
 
   /** Spawn reset / Leave World: nobody is in a vehicle any more. */
   reset() {
+    boarding.clear();
     if (state.occupied || state.pendingPlacement || state.lockedUntil) set({ occupied: null, pendingPlacement: null, lockedUntil: 0 });
   },
 };
@@ -229,4 +295,4 @@ export function useVehicleOccupancy() {
   return useSyncExternalStore(vehicleOccupancy.subscribe, () => state.occupied, () => state.occupied);
 }
 
-if (import.meta.env.DEV) (window as unknown as { __vehicleOccupancy: unknown }).__vehicleOccupancy = { store: vehicleOccupancy, findSafeExit, accessPointsWorld, physicsWorld, config: VEHICLE_INTERACTION };
+if (import.meta.env.DEV) (window as unknown as { __vehicleOccupancy: unknown }).__vehicleOccupancy = { store: vehicleOccupancy, findSafeExit, accessPointsWorld, physicsWorld, config: VEHICLE_INTERACTION, interactionOf };

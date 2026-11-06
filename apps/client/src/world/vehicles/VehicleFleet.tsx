@@ -38,7 +38,7 @@ const placed: Placed[] = VEHICLE_PLACEMENTS.map((p) => {
   return { ...p, position, matrix };
 });
 const byType = new Map<VehicleTypeId, Placed[]>();
-for (const p of placed) byType.set(p.type, [...(byType.get(p.type) ?? []), p]);
+for (const p of placed) byType.set(p.type as VehicleTypeId, [...(byType.get(p.type as VehicleTypeId) ?? []), p]);
 
 /** Shared per-frame state: which cars show their near model, and which are in draw range. */
 const fleet = {
@@ -215,8 +215,8 @@ export const VehicleFleet: React.FC<{ playerRef: React.MutableRefObject<THREE.Ve
       const dist = Math.hypot(p.position.x - pl.x, p.position.z - pl.z);
       const wasNear = near.keys.includes(p.key);
       if (p.key === pinned || dist < d.near + (wasNear ? HYSTERESIS : 0)) keys.push(p.key);
-      if (p.key === pinned) types.add(p.type);
-      if (dist < d.near + PRELOAD_MARGIN) types.add(p.type);
+      if (p.key === pinned) types.add(p.type as VehicleTypeId);
+      if (dist < d.near + PRELOAD_MARGIN) types.add(p.type as VehicleTypeId);
       const inRange = dist < d.far;
       if (inRange !== fleet.inRange.has(p.key)) {
         rangeChanged = true;

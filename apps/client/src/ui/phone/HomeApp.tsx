@@ -17,7 +17,7 @@ export const HomeApp: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: '#fff', fontSize: '0.78rem', gap: 8, overflowY: 'auto' }}>
       <div>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>My Home</h3>
-        <p style={{ fontSize: '0.66rem', color: '#f5a623' }}>Local demo · ownership and storage live on this device and reset when the page reloads</p>
+        <p style={{ fontSize: '0.66rem', color: '#94a3b8' }}>Your home and its storage are saved with your game</p>
       </div>
 
       <div style={card}>
@@ -31,7 +31,7 @@ export const HomeApp: React.FC = () => {
 
       <div style={card}>
         <span style={label}>Ownership</span>
-        <span>{owned ? '✓ Yours: free starter home (demo grant, no rent or payment)' : 'Not owned'}</span>
+        <span>{owned ? '✓ Yours: starter home, no rent to pay' : 'Not owned'}</span>
         <span style={label}>Lights</span>
         <span>{home.lightsOn ? '💡 On' : 'Off'} · switch by the front door</span>
         <span style={label}>Rooms</span>

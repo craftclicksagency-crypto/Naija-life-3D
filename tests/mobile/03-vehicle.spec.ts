@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TouchDriver, auditLayout, centre, enterWorld, hooks, player, snap, walkRoute } from './helpers';
+import { VEHICLE_MODELS_ACTIVE } from '../../apps/client/src/world/vehicles/vehicleAvailability';
 
 /**
  * Checklist 4–7: walk to the Mercedes W201 (p11) with the touch joystick, tap Enter / Exit,
@@ -53,9 +54,36 @@ async function tapBurstChecked(page: Page, touch: TouchDriver, x: number, y: num
   return after;
 }
 
+/**
+ * The old vehicle models, the Mercedes p11 among them, are withdrawn by product decision until
+ * approved replacements are imported (docs/abuja/vehicle-import-pipeline.md). While they are, the
+ * enter / exit flow below cannot run, and the requirement is the opposite: no car to enter.
+ */
+const WITHDRAWN = 'old vehicle models withdrawn by product decision (VEHICLE_MODELS_ACTIVE = false); re-target these tests to an approved replacement vehicle';
+const vehiclesAvailable = (page: Page) => hooks<boolean>(page, 'vehiclesAvailable');
+
+test('withdrawn vehicles: walking to the old p11 parking place by touch, there is no car to enter', async ({ page, browserName }, testInfo) => {
+  test.skip(VEHICLE_MODELS_ACTIVE, 'vehicle models are active: the enter / exit tests apply');
+  await enterWorld(page);
+  expect(await vehiclesAvailable(page), 'the game agrees vehicles are withdrawn').toBe(false);
+  const touch = await TouchDriver.create(page, browserName);
+  await walkRoute(page, touch, ROUTE_TO_P11, 0.5);
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId(ENTER), 'no Enter car button at the old door').toHaveCount(0);
+  await expect(page.locator('[data-testid^="interact-vehicle_"]'), 'no vehicle interaction anywhere').toHaveCount(0);
+  expect((await player(page)).inVehicle, 'on foot').toBeNull();
+  expect((await hooks<{ occupied: unknown }>(page, 'occupancy')).occupied, 'nothing occupied').toBeNull();
+  await expectWalkingControls(page, true);
+  expect(await auditLayout(page), 'HUD at the old parking place').toEqual([]);
+  await snap(page, testInfo, 'old-p11-place');
+});
+
 test.describe('Mercedes p11 enter / exit', () => {
+  // decided before loading the game (the same flag the game reads), so a skipped test does no work
+  test.skip(!VEHICLE_MODELS_ACTIVE, WITHDRAWN);
   test('walk there by touch, burst taps enter and exit once, controls hide and return', async ({ page, browserName }, testInfo) => {
     await enterWorld(page);
+    expect(await vehiclesAvailable(page), 'the game agrees vehicles are active').toBe(true);
     const touch = await TouchDriver.create(page, browserName);
     testInfo.annotations.push({ type: 'touch', description: touch.mode });
     await walkRoute(page, touch, ROUTE_TO_P11, 0.5);
@@ -127,7 +155,7 @@ test.describe('Mercedes p11 enter / exit', () => {
     await page.getByRole('button', { name: 'Pause menu' }).tap();
     await page.getByRole('button', { name: /Leave World/ }).tap();
     await page.getByRole('button', { name: /^Leave World$/ }).tap();
-    await expect(page.getByRole('button', { name: /Play Demo/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
     expect((await hooks<{ occupied: unknown }>(page, 'occupancy')).occupied, 'occupancy cleared on Leave World').toBeNull();
     await enterWorld(page, { reload: false }); // same page session: no reload hides stale state
     expect((await player(page)).inVehicle).toBeNull();

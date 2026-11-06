@@ -5,6 +5,7 @@ import { Box, buildApartment, buildCommercial, buildFence, buildHouse, Commercia
 import { at, buildPalm, buildShadeTree, buildShrub, buildTopiary, buildUmbrellaTree } from './landscape';
 import { buildSolarLight } from './props';
 import { VEHICLE_PLACEMENTS, vehicleCollider } from '../vehicles/vehiclePlacements';
+import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { HEIGHTS, SECTION, leftKerbBounds, seededRandom } from './layout';
 import { MAMA_CHIDI, SHOP } from '../buildings/mamaChidi';
 import { buildingColliders, interiorBox } from '../buildings/enterable';
@@ -215,7 +216,7 @@ export function buildStreet(quality: GraphicsQuality) {
   // ---------------- Vehicles ----------------
   // Rendered by world/vehicles/VehicleFleet from the supplied models; colliders come from
   // the same placements and each model's measured footprint.
-  colliders.boxes.push(...VEHICLE_PLACEMENTS.map(vehicleCollider));
+  if (VEHICLE_MODELS_ACTIVE) colliders.boxes.push(...VEHICLE_PLACEMENTS.map(vehicleCollider));
 
   // ---------------- Far end: apartment blocks at the vanishing point ----------------
   buildApartment(b, 172, -20, 24, 4, 900, 'left');

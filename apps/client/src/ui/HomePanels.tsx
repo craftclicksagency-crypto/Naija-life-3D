@@ -88,7 +88,7 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
     });
 
   return (
-    <Sheet wide title="Home storage" subtitle="Local demo · stored on this device only · resets on reload" onClose={onClose}>
+    <Sheet wide title="Home storage" subtitle="Kept in your home · saved with your game" onClose={onClose}>
       <div className="sheet-note">
         Cupboard: {used} / {econ.home.storageCapacity} items. Food and drink only; the delivery parcel stays with you.
       </div>

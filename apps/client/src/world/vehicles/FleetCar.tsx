@@ -1,0 +1,163 @@
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
+import { fleetSpecOf, seatGeometry } from './fleet';
+import { vehicleTransform, type VehiclePlacement } from './vehiclePlacements';
+import { carMotion } from '../../gameplay/vehicleDriving';
+import { useVehicleOccupancy, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
+import { useCameraMode } from '../../engine/camera/cameraMode';
+import { boarding } from '../../gameplay/boarding';
+import { SeatedFigure } from '../../character/SeatedFigure';
+
+/**
+ * One car of the approved collection in the world, at three levels of detail: near (within 10 m, or the
+ * car in use: interior and steering wheel), mid (to 45 m: exterior, moving wheels) and far (one draw
+ * call). Wheels turn with the car's speed, and the front wheels and steering wheel follow the steering
+ * (the car's own simulation, gameplay/vehicleDriving.ts). A model is loaded only for cars that exist in the area, and dropped from memory a while
+ * after the last car using it is gone, so the six detailed models are never all held at once.
+ */
+/** Level-of-detail distances (metres, with hysteresis). */
+const NEAR_IN = 10, NEAR_OUT = 13, MID_IN = 45, MID_OUT = 52;
+/** Steering-wheel turns per radian of road-wheel angle (a typical steering ratio). */
+const STEERING_RATIO = 12;
+const UNLOAD_AFTER_MS = 30000;
+
+/** Put a car's drawn model at the placement's pose. */
+function placeAt(o: THREE.Object3D, p: VehiclePlacement) {
+  const t = vehicleTransform(p);
+  o.position.copy(t.position);
+  o.quaternion.copy(t.quaternion);
+}
+
+const users = new Map<string, number>();
+const unloadTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const warmed = new Set<string>();
+function useModelLifetime(url: string) {
+  useEffect(() => {
+    users.set(url, (users.get(url) ?? 0) + 1);
+    clearTimeout(unloadTimers.get(url));
+    return () => {
+      const n = (users.get(url) ?? 1) - 1;
+      users.set(url, n);
+      if (n > 0) return;
+      unloadTimers.set(url, setTimeout(() => { if (!users.get(url)) { warmed.delete(url); useGLTF.clear(url); } }, UNLOAD_AFTER_MS));
+    };
+  }, [url]);
+}
+
+const NearModel: React.FC<{ p: VehiclePlacement; url: string; shadows: boolean; fallback: React.ReactNode; children?: React.ReactNode }> = ({ p, url, shadows, fallback, children }) => {
+  const spec = fleetSpecOf(p.type)!;
+  const { scene } = useGLTF(url);
+  useModelLifetime(url);
+  const { gl, camera, scene: world } = useThree();
+  const obj = useMemo(() => {
+    const c = scene.clone(true);
+    c.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = shadows; o.receiveShadow = true; } });
+    c.name = `fleet_near_${p.key}`;
+    placeAt(c, p); // drawn where the car is from its first frame (not one frame at the world origin)
+    return c;
+  }, [scene, p.key, shadows]);
+  const parts = useMemo(() => {
+    const wheel = (id: string) => obj.getObjectByName(`wheel_${id}`) ?? null;
+    return { FL: wheel('FL'), FR: wheel('FR'), RL: wheel('RL'), RR: wheel('RR'), steering: obj.getObjectByName('steering_wheel') ?? null };
+  }, [obj]);
+  // compile shaders off the frame (a car's first draw otherwise stalls the page)
+  const [ready, setReady] = useState(() => warmed.has(url));
+  useEffect(() => {
+    if (warmed.has(url)) { setReady(true); return; }
+    let live = true;
+    gl.compileAsync(obj, camera, world).catch(() => undefined).then(() => { warmed.add(url); if (live) setReady(true); });
+    return () => { live = false; };
+  }, [url, obj, gl, camera, world]);
+  const spin = useRef(0);
+  const qx = useMemo(() => new THREE.Quaternion(), []), qy = useMemo(() => new THREE.Quaternion(), []);
+  const axisX = useMemo(() => new THREE.Vector3(1, 0, 0), []), axisY = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const swAxis = useMemo(() => (spec.steeringWheel ? new THREE.Vector3(...spec.steeringWheel.axis).normalize() : null), [spec]);
+  const radius = spec.wheels[0]?.radius ?? 0.32;
+  useFrame((_, dt) => {
+    const t = vehicleTransform(p);
+    obj.position.copy(t.position);
+    obj.quaternion.copy(t.quaternion);
+    const m = carMotion(p.key);
+    const speed = m?.speed ?? 0, steer = m?.steer ?? 0;
+    spin.current = (spin.current + (speed * Math.min(dt, 0.1)) / radius) % (Math.PI * 2);
+    qx.setFromAxisAngle(axisX, spin.current);
+    for (const id of ['FL', 'FR', 'RL', 'RR'] as const) {
+      const w = parts[id];
+      if (!w) continue;
+      // positive steer turns right (clockwise seen from above): front wheels yaw by -steer
+      if (id[0] === 'F') w.quaternion.copy(qy.setFromAxisAngle(axisY, -steer)).multiply(qx);
+      else w.quaternion.copy(qx);
+    }
+    // seen from the driver along the column (pointing forward), a right turn is clockwise: +angle
+    if (parts.steering && swAxis) parts.steering.quaternion.setFromAxisAngle(swAxis, Math.max(-2.6, Math.min(2.6, steer * STEERING_RATIO)));
+  });
+  if (!ready) return <>{fallback}</>;
+  return <primitive object={obj}>{children}</primitive>;
+};
+
+/**
+ * Who is seen sitting in the car: the NPC driver of a ride-hailing or traffic car (in the driver's seat, hands
+ * on the wheel), and the player in their seat (in the third-person view; in first person the camera is at
+ * their eye). Children of the drawn car, so they move with it exactly.
+ */
+const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, npcDriver }) => {
+  const spec = fleetSpecOf(p.type);
+  const occ = useVehicleOccupancy();
+  const mode = useCameraMode();
+  // the player getting out of this car: still drawn while they fade out
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useFrame(() => {
+    const t = boarding.get();
+    const s = t && t.kind === 'exit' && t.key === p.key && boarding.exiting() ? t.seat : null;
+    if (s !== leaving) setLeaving(s);
+  });
+  const wheel = useCallback(() => (carMotion(p.key)?.steer ?? 0) * STEERING_RATIO, [p.key]);
+  const fade = useCallback(() => boarding.seatedOpacity(p.key), [p.key]);
+  if (!spec) return null;
+  const playerSeat = occ?.instanceId === p.key ? occ.seat : leaving;
+  const driver = seatGeometry(p.type, 'driver');
+  const mine = playerSeat ? seatGeometry(p.type, playerSeat) : null;
+  return (
+    <Suspense fallback={null}>
+      {npcDriver && playerSeat !== 'driver' && driver && <SeatedFigure name={`driver-${p.key}`} {...driver} role="driver" wheelAngle={wheel} />}
+      {mine && mode !== 'first' && <SeatedFigure name={`player-in-${p.key}`} {...mine} role={playerSeat === 'driver' ? 'driver' : 'passenger'} wheelAngle={playerSeat === 'driver' ? wheel : undefined} opacity={fade} />}
+    </Suspense>
+  );
+};
+
+const FarModel: React.FC<{ p: VehiclePlacement; url: string }> = ({ p, url }) => {
+  const { scene } = useGLTF(url);
+  useModelLifetime(url);
+  const obj = useMemo(() => { const c = scene.clone(true); c.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } }); c.name = `fleet_far_${p.key}`; placeAt(c, p); return c; }, [scene, p]);
+  useFrame(() => { const t = vehicleTransform(p); obj.position.copy(t.position); obj.quaternion.copy(t.quaternion); });
+  return <primitive object={obj} />;
+};
+
+/** A placed car of the approved collection, with distance-based detail. */
+export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shadows?: boolean }> = ({ p, npcDriver = false, shadows = true }) => {
+  const spec = fleetSpecOf(p.type);
+  const { camera } = useThree();
+  const [level, setLevel] = useState<'near' | 'mid' | 'far'>('far');
+  const last = useRef(-1);
+  useFrame((state) => {
+    if (state.clock.elapsedTime - last.current < 0.25) return;
+    last.current = state.clock.elapsedTime;
+    const w = p.world;
+    if (!w) return;
+    const d = Math.hypot(camera.position.x - w.x, camera.position.z - w.z);
+    const inUse = vehicleOccupancy.get().occupied?.instanceId === p.key;
+    const want = inUse || d < (level === 'near' ? NEAR_OUT : NEAR_IN) ? 'near' : spec?.files.mid && d < (level === 'far' ? MID_IN : MID_OUT) ? 'mid' : 'far';
+    if (want !== level) setLevel(want);
+  });
+  if (!spec) return null;
+  return (
+    <group name={`fleet-car-${p.key}`}>
+      {/* the far model stays until the near one is ready, so the car never blinks out */}
+      <Suspense fallback={<Suspense fallback={null}><FarModel p={p} url={spec.files.far!} /></Suspense>}>
+        {level === 'far' ? <FarModel p={p} url={spec.files.far!} /> : <NearModel p={p} url={level === 'near' ? spec.files.near : spec.files.mid!} shadows={shadows} fallback={<FarModel p={p} url={spec.files.far!} />}><Occupants p={p} npcDriver={npcDriver} /></NearModel>}
+      </Suspense>
+    </group>
+  );
+};

@@ -1,0 +1,212 @@
+import React, { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import {
+  ESTATE_DY, ESTATE_FRAME, HALF_WIDTH, LINK_Y, PAVE_INSIDE, PROFILE, T, dE, dK, worldSegments,
+  type LinkSegment, type XZ,
+} from './abujaLink';
+
+/**
+ * The Estate Link road as seen in one world (Wuse II or Abuja Estate): its own side plus a stub
+ * past the gate. One geometry is built in the Abuja frame and placed in the world with a rigid
+ * transform, so both worlds draw the same road. Three draw calls: everything vertex-coloured,
+ * lamp heads (emissive), and the gate signs.
+ *
+ * Cross-section (PROFILE): 7 m carriageway with centre dashes and edge lines, kerbs, 2.4 m
+ * sidewalks, grass verges with trees and streetlights, rendered walls at the corridor edge, and
+ * open ground beyond. A gate arch stands over the road at the transition (T).
+ */
+const C = {
+  asphalt: '#474c52', line: '#e8e6df', kerb: '#d6d1c4', walk: '#b8b2a6', verge: '#5d7a3b', ground: '#6e7c4c',
+  wall: '#d9cdb4', coping: '#b9ab8f', pole: '#9aa0a4', trunk: '#6b4f35', crown: '#3f6b2e', crown2: '#4d7a35', arch: '#c8b78d',
+};
+const lin = (hex: string): [number, number, number] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+const hash = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+class Builder {
+  pos: number[] = []; nor: number[] = []; col: number[] = [];
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, rgb: [number, number, number]) {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
+    for (const p of [a, b, c]) { this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.col.push(...rgb); }
+  }
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, rgb: [number, number, number]) { this.tri(a, b, c, rgb); this.tri(a, c, d, rgb); }
+  /** Oriented box: centre, half sizes along (d, up, n). */
+  box(c: THREE.Vector3, d: XZ, hx: number, hy: number, hz: number, rgb: [number, number, number]) {
+    const ax = new THREE.Vector3(d[0], 0, d[1]).multiplyScalar(hx), ay = new THREE.Vector3(0, hy, 0), az = new THREE.Vector3(-d[1], 0, d[0]).multiplyScalar(hz);
+    const v = (sx: number, sy: number, sz: number) => c.clone().addScaledVector(ax, sx).addScaledVector(ay, sy).addScaledVector(az, sz);
+    const f = (a: THREE.Vector3, b: THREE.Vector3, cc: THREE.Vector3, dd: THREE.Vector3) => this.quad(a, b, cc, dd, rgb);
+    f(v(-1, 1, -1), v(-1, 1, 1), v(1, 1, 1), v(1, 1, -1)); // top
+    f(v(-1, -1, -1), v(1, -1, -1), v(1, 1, -1), v(-1, 1, -1));
+    f(v(1, -1, 1), v(-1, -1, 1), v(-1, 1, 1), v(1, 1, 1));
+    f(v(-1, -1, 1), v(-1, -1, -1), v(-1, 1, -1), v(-1, 1, 1));
+    f(v(1, -1, -1), v(1, -1, 1), v(1, 1, 1), v(1, 1, -1));
+  }
+  cyl(x: number, y: number, z: number, r: number, h: number, seg: number, rgb: [number, number, number], r2 = r) {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+      const p = (a: number, rr: number, yy: number) => new THREE.Vector3(x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr);
+      this.quad(p(a0, r, y), p(a0, r2, y + h), p(a1, r2, y + h), p(a1, r, y), rgb);
+    }
+  }
+  blob(x: number, y: number, z: number, r: number, rgb: [number, number, number], seed: number) {
+    const g = new THREE.IcosahedronGeometry(r, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const k = 0.85 + 0.3 * hash(seed + i); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.8, p.getZ(i) * k); }
+    const ng = g.toNonIndexed(); ng.computeVertexNormals();
+    const q = ng.attributes.position, n = ng.attributes.normal;
+    for (let i = 0; i < q.count; i++) { this.pos.push(q.getX(i) + x, q.getY(i) + y, q.getZ(i) + z); this.nor.push(n.getX(i), n.getY(i), n.getZ(i)); this.col.push(...rgb); }
+    g.dispose(); ng.dispose();
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+/** Sutherland–Hodgman clip of a polygon against a half-plane z ≥ zMin (Abuja frame). */
+function clipZ(poly: XZ[], zMin: number): XZ[] {
+  const out: XZ[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const ia = a[1] >= zMin, ib = b[1] >= zMin;
+    if (ia) out.push(a);
+    if (ia !== ib) { const t = (zMin - a[1]) / (b[1] - a[1]); out.push([a[0] + (b[0] - a[0]) * t, zMin]); }
+  }
+  return out;
+}
+
+function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrainAt: ((x: number, z: number) => number | null) | null) {
+  const B = new Builder(), heads = new Builder();
+  const y0 = LINK_Y, p = PROFILE, H = p.heights;
+  // estate: stop where the estate street starts (s = −40); Wuse II: pave from where Dokolo Close's surface stops
+  const segs: LinkSegment[] = worldSegments(world).map((s) => (world === 'estate' && !s.stub ? { ...s, to: s.to - 8 } : s.from < 0 ? { ...s, from: -PAVE_INSIDE } : s));
+  // inside the Wuse II data (Dokolo Close's last metres) the paving follows the terrain
+  const V = (s: LinkSegment, a: number, v: number, y: number) => {
+    const X = s.a0[0] + s.d[0] * a - s.d[1] * v, Z = s.a0[1] + s.d[1] * a + s.d[0] * v;
+    const t = terrainAt?.(X, Z);
+    return new THREE.Vector3(X, t != null ? y + Math.max(0, t - y0) + 0.02 : y, Z);
+  };
+  const band = (s: LinkSegment, v0: number, v1: number, y: number, rgb: [number, number, number], step = s.from < 0 ? 2 : 12) => {
+    for (let a = s.from; a < s.to; a += step) {
+      const a1 = Math.min(s.to, a + step);
+      B.quad(V(s, a, v0, y), V(s, a, v1, y), V(s, a1, v1, y), V(s, a1, v0, y), rgb);
+    }
+  };
+  const side = (s: LinkSegment, v: number, yb: number, yt: number, rgb: [number, number, number], flip: boolean) => {
+    const a0 = s.from, a1 = s.to;
+    if (flip) B.quad(V(s, a0, v, yb), V(s, a0, v, yt), V(s, a1, v, yt), V(s, a1, v, yb), rgb);
+    else B.quad(V(s, a1, v, yb), V(s, a1, v, yt), V(s, a0, v, yt), V(s, a0, v, yb), rgb);
+  };
+  const r = p.road, k = r + p.kerb, w = k + p.sidewalk, g = w + p.verge, wallV = HALF_WIDTH - p.wall / 2;
+  let seed = world === 'wuse' ? 11 : 37;
+  for (const s of segs) {
+    // surfaces (left and right of the centreline); inside the data only the carriageway and sidewalks
+    band(s, -r, r, y0 + H.road, lin(C.asphalt));
+    if (s.from < 0) band({ ...s, to: 0 }, -w, -k, y0 + H.sidewalk, lin(C.walk)), band({ ...s, to: 0 }, k, w, y0 + H.sidewalk, lin(C.walk)), band({ ...s, to: 0 }, -k, -r, y0 + H.kerb, lin(C.kerb)), band({ ...s, to: 0 }, r, k, y0 + H.kerb, lin(C.kerb));
+    const sv = s.from < 0 ? { ...s, from: 0 } : s;
+    for (const sg of [-1, 1]) {
+      band(sv, sg < 0 ? -k : r, sg < 0 ? -r : k, y0 + H.kerb, lin(C.kerb));
+      band(sv, sg < 0 ? -w : k, sg < 0 ? -k : w, y0 + H.sidewalk, lin(C.walk));
+      band(sv, sg < 0 ? -g : w, sg < 0 ? -w : g, y0 + H.verge, lin(C.verge));
+    }
+    side(s, -r, y0, y0 + H.kerb, lin(C.kerb), true);
+    side(s, r, y0, y0 + H.kerb, lin(C.kerb), false);
+    // markings: centre dashes, edge lines
+    for (let a = s.from + 1; a < s.to - 2; a += 9) { const c = V(s, a + 1.5, 0, y0 + 0.012); B.box(c, s.d, 1.5, 0.006, 0.07, lin(C.line)); }
+    for (const v of [-(r - 0.25), r - 0.25]) { const c = V(s, (s.from + s.to) / 2, v, y0 + 0.012); B.box(c, s.d, (s.to - s.from) / 2, 0.006, 0.06, lin(C.line)); }
+    // walls with pillars and coping (none inside the Wuse II data)
+    const wf = Math.max(s.from, 0);
+    for (const sg of [-1, 1]) {
+      const len = s.to - wf, c = V(s, wf + len / 2, sg * wallV, y0 + H.verge + 0.9);
+      B.box(c, s.d, len / 2, 0.9, p.wall / 2, lin(C.wall));
+      B.box(V(s, wf + len / 2, sg * wallV, y0 + H.verge + 1.85), s.d, len / 2, 0.05, p.wall / 2 + 0.05, lin(C.coping));
+      for (let a = wf; a <= s.to; a += 6) B.box(V(s, a, sg * wallV, y0 + H.verge + 1.0), s.d, 0.22, 1.0, 0.22, lin(C.coping));
+    }
+    // trees on both verges, lights alternating
+    for (let a = wf + 6; a < s.to - 3; a += 14) for (const sg of [-1, 1]) {
+      const jitter = (hash(seed++) - 0.5) * 3, q = V(s, a + jitter, sg * (w + p.verge / 2), y0 + H.verge);
+      const h = 2.6 + hash(seed++) * 1.6, rr = 1.8 + hash(seed++) * 1.1;
+      B.cyl(q.x, q.y, q.z, 0.17, h, 6, lin(C.trunk), 0.12);
+      B.blob(q.x, q.y + h + rr * 0.55, q.z, rr, lin(hash(seed) > 0.5 ? C.crown : C.crown2), seed++);
+    }
+    let alt = 0;
+    for (let a = wf + 12; a < s.to - 2; a += 30, alt++) {
+      const sg = alt % 2 ? 1 : -1, q = V(s, a, sg * (k + 0.5), y0 + H.sidewalk);
+      B.cyl(q.x, q.y, q.z, 0.08, 6.2, 6, lin(C.pole), 0.05);
+      const head = V(s, a, sg * (k + 0.5) - sg * 1.1, y0 + H.sidewalk + 6.1);
+      B.box(new THREE.Vector3((q.x + head.x) / 2, head.y + 0.05, (q.z + head.z) / 2), [-s.d[1], s.d[0]], 0.6, 0.04, 0.05, lin(C.pole));
+      heads.box(head, s.d, 0.35, 0.06, 0.16, [1, 0.95, 0.8]);
+    }
+  }
+  // open ground around the corridor (never inside the Wuse II data area)
+  for (const s of segs) {
+    const n: XZ = [-s.d[1], s.d[0]];
+    const span = 70;
+    let poly: XZ[] = [[s.a0[0] + s.d[0] * (s.from - 10) - n[0] * span, s.a0[1] + s.d[1] * (s.from - 10) - n[1] * span], [s.a0[0] + s.d[0] * (s.to + 10) - n[0] * span, s.a0[1] + s.d[1] * (s.to + 10) - n[1] * span], [s.a0[0] + s.d[0] * (s.to + 10) + n[0] * span, s.a0[1] + s.d[1] * (s.to + 10) + n[1] * span], [s.a0[0] + s.d[0] * (s.from - 10) + n[0] * span, s.a0[1] + s.d[1] * (s.from - 10) + n[1] * span]];
+    if (groundClipZ != null) poly = clipZ(poly, groundClipZ);
+    for (let i = 1; i + 1 < poly.length; i++) B.tri(new THREE.Vector3(poly[0][0], y0 - 0.25, poly[0][1]), new THREE.Vector3(poly[i + 1][0], y0 - 0.25, poly[i + 1][1]), new THREE.Vector3(poly[i][0], y0 - 0.25, poly[i][1]), lin(C.ground));
+  }
+  // gate arch over the road at T (perpendicular to the mean of the two directions)
+  const md: XZ = (() => { const x = dK[0] + dE[0], z = dK[1] + dE[1], L = Math.hypot(x, z); return [x / L, z / L]; })();
+  const nn: XZ = [-md[1], md[0]];
+  for (const sg of [-1, 1]) B.box(new THREE.Vector3(T[0] + nn[0] * sg * (k + 0.9), y0 + 2.9, T[1] + nn[1] * sg * (k + 0.9)), md, 0.45, 2.9, 0.45, lin(C.arch));
+  B.box(new THREE.Vector3(T[0], y0 + 6.2, T[1]), [nn[0], nn[1]], k + 1.4, 0.45, 0.5, lin(C.arch));
+  return { main: B.geometry(), heads: heads.geometry(), arch: { md, nn, y: y0 + 6.2, half: k + 1.4 } };
+}
+
+function signTexture(text: string, sub: string) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#1f3b2a'; x.fillRect(0, 0, 512, 128);
+  x.strokeStyle = '#e7dcc0'; x.lineWidth = 6; x.strokeRect(6, 6, 500, 116);
+  x.fillStyle = '#f3ead2'; x.textAlign = 'center'; x.font = '700 50px system-ui, sans-serif'; x.fillText(text, 256, 66);
+  x.font = '500 24px system-ui, sans-serif'; x.fillText(sub, 256, 104);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+/** The link in a world. Wuse II: Abuja frame as is. Abuja Estate: placed with the estate frame. */
+export const LinkRoad: React.FC<{ world: 'wuse' | 'estate'; groundClipZ?: number | null; shadows?: boolean; terrainAt?: (x: number, z: number) => number | null }> = ({ world, groundClipZ = null, shadows = true, terrainAt }) => {
+  const built = useMemo(() => {
+    const b = buildLink(world, groundClipZ, terrainAt ?? null);
+    const toWorld = new THREE.Matrix4();
+    if (world === 'estate') {
+      const { origin: P, right: R, forward: F } = ESTATE_FRAME;
+      // x = R·(X − P), z = −F·(X − P), y = Y − DY (a proper rotation: det = +1)
+      toWorld.set(R[0], 0, R[1], -(R[0] * P[0] + R[1] * P[1]), 0, 1, 0, -ESTATE_DY, -F[0], 0, -F[1], F[0] * P[0] + F[1] * P[1], 0, 0, 0, 1);
+    }
+    b.main.applyMatrix4(toWorld); b.heads.applyMatrix4(toWorld);
+    // signs: one plane per face of the arch beam
+    const sign = new THREE.PlaneGeometry(b.arch.half * 1.7, b.arch.half * 0.42);
+    const faces = [
+      { tex: signTexture('ABUJA ESTATE', 'Estate Link Road'), face: 1 }, // seen when driving from Wuse II
+      { tex: signTexture('WUSE II', 'Estate Link Road'), face: -1 },     // seen when leaving the estate
+    ].map(({ tex, face }) => {
+      const m = new THREE.Mesh(sign, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      const back = face > 0 ? [-b.arch.md[0], -b.arch.md[1]] : b.arch.md; // faces travellers coming toward the gate
+      m.position.set(T[0] + back[0] * 0.52, b.arch.y, T[1] + back[1] * 0.52);
+      m.lookAt(T[0] + back[0] * 5, b.arch.y, T[1] + back[1] * 5);
+      m.applyMatrix4(toWorld);
+      return m;
+    });
+    return { ...b, faces, sign };
+  }, [world, groundClipZ]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { built.main.dispose(); built.heads.dispose(); built.sign.dispose(); built.faces.forEach((f) => { (f.material as THREE.MeshBasicMaterial).map?.dispose(); (f.material as THREE.Material).dispose(); }); }, [built]);
+  return (
+    <group name="estate-link">
+      <mesh geometry={built.main} castShadow={shadows} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.92} metalness={0.02} />
+      </mesh>
+      <mesh geometry={built.heads}>
+        <meshStandardMaterial color="#fff6d8" emissive="#ffe9b0" emissiveIntensity={0.6} />
+      </mesh>
+      {built.faces.map((m, i) => <primitive key={i} object={m} />)}
+    </group>
+  );
+};
+
+/** Half-width of the link corridor (for scenery and tests). */
+export const LINK_HALF_WIDTH = HALF_WIDTH;

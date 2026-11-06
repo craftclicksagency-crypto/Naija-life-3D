@@ -55,7 +55,7 @@ test('axis conventions: origin at (0,0), east is +x, north is −z', () => {
 });
 
 test('benchmark junction control points land where the grey-box puts them', () => {
-  const grey = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/dev/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
+  const grey = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
   const wanted = ['Alexandria Crescent', 'Monrovia Street'];
   for (const name of wanted) {
     const js = grey.junctions.filter((j: { with: string }) => j.with === name);

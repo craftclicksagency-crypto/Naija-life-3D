@@ -14,7 +14,16 @@ test.describe('touch movement', () => {
     const joy = await centre(page.getByTestId('joystick'));
     const cam = page.getByTestId('camera-zone');
     const cb = await cam.boundingBox();
-    const camStart = { x: cb!.x + cb!.width * 0.6, y: cb!.y + cb!.height * 0.5 };
+    // A free spot of the drag area: in landscape the minimap and route card float over part of it,
+    // and a finger that lands on them operates them, not the camera. The 120 px drag path must be free too.
+    const camStart = await page.evaluate(({ x, y, w, h }) => {
+      const free = (px: number, py: number) => document.elementFromPoint(px, py)?.getAttribute('data-testid') === 'camera-zone';
+      for (const fy of [0.5, 0.65, 0.8, 0.35]) for (const fx of [0.6, 0.75, 0.9, 0.45]) {
+        const px = x + w * fx, py = y + h * fy;
+        if ([0, 40, 80, 120].every((d) => free(px - d, py))) return { x: px, y: py };
+      }
+      return { x: x + w * 0.6, y: y + h * 0.5 };
+    }, { x: cb!.x, y: cb!.y, w: cb!.width, h: cb!.height });
 
     // Two fingers: forward on the joystick, horizontal drag on the camera zone.
     const p0 = await player(page);

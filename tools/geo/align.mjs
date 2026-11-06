@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import proj4 from 'proj4';
-import { RAW, ROOT } from './lib.mjs';
+import { DATA, RAW, ROOT } from './lib.mjs';
 
 const UTM = '+proj=utm +zone=32 +datum=WGS84 +units=m +no_defs';
 const read = (f) => JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8'));
@@ -153,5 +153,5 @@ const coverage = {
 console.log('coverage', JSON.stringify(coverage));
 
 const out = { generated: new Date().toISOString(), crs: 'EPSG:32632 (native grid of the rasters)', window: { originE: E0, originN: N0, sizeM: W * RES }, shiftConvention: 'move "from" by (east, north) metres to best match "to"', rasterShiftSearch: rasterResults, buildingMatches: matchResults, coverage };
-fs.writeFileSync(path.join(ROOT, 'data/geo/alignment.json'), JSON.stringify(out, null, 2) + '\n');
-console.log('→ data/geo/alignment.json');
+fs.writeFileSync(path.join(DATA, 'alignment.json'), JSON.stringify(out, null, 2) + '\n');
+console.log(`→ ${path.relative(ROOT, path.join(DATA, 'alignment.json')).replaceAll('\\', '/')}`);

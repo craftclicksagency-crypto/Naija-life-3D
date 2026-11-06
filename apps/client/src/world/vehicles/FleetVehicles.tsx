@@ -1,0 +1,170 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { physicsWorld } from '../../engine/physics/collision';
+import { registerInteractable } from '../../gameplay/interactions';
+import { useOwnedVehicles, vehicleOwnership } from '../../gameplay/vehicleOwnership';
+import { accessPointsWorld, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
+import { drivingState, settleOnGround, vehicleDriving } from '../../gameplay/vehicleDriving';
+import { vehicleCarry, type CarriedCar } from '../../gameplay/vehicleCarry';
+import { activeLocation } from '../activeLocation';
+import { inputManager } from '../../engine/input/InputManager';
+import { localPlayerMotion } from '../../engine/playerMotion';
+import { taxiService } from '../../gameplay/localTransport';
+import { TAXI_KEY, taxiCar, useTaxiCar } from '../../gameplay/taxiCar';
+import { fromAbuja, type AreaId } from '../link/networkStore';
+import { abujaYawToEstate } from '../link/abujaLink';
+import { fleetSpecOf } from './fleet';
+import { footprint } from './vehicleFootprint';
+import { FleetCar } from './FleetCar';
+import { registerDynamicPlacement, type VehiclePlacement } from './vehiclePlacements';
+
+/**
+ * The approved collection's cars in one area (Abuja Estate or Wuse II): the player's owned cars parked
+ * here, and the taxi when it is here. Each car is a dynamic placement (moves when driven), a collider
+ * while it stands (not while you drive it), and an "Enter car" point at its driver's door. While a car
+ * is driven its pose is written back to ownership, so a save keeps it where it was left. A car carried
+ * across the Estate Link (gameplay/vehicleCarry.ts) is re-created here with the player in the same seat.
+ */
+
+/** Put the loaded cars' colliders where the cars are now (after a car is moved: recovery onto the road, test setup). */
+const refreshers = new Set<() => void>();
+export const refreshFleetColliders = () => refreshers.forEach((f) => f());
+
+/**
+ * A car's collider (a moving-car collider: it follows the car as it drives, gameplay/vehicleDriving.ts;
+ * the car itself is skipped while it is being stepped, so it never collides with itself).
+ */
+export function setCollider(p: VehiclePlacement) {
+  const s = fleetSpecOf(p.type);
+  if (!s || !p.world) { physicsWorld.removeDynamic(`fleet_${p.key}`); return; }
+  physicsWorld.setDynamicPolygon(`fleet_${p.key}`, footprint(p.world.x, p.world.z, p.world.yaw, s.collision.length, s.collision.width), p.world.y - 1, p.world.y + s.collision.height, 'Car');
+}
+
+/** Interactions for one car: enter at the driver's door (it moves with the car); exit while seated and slow. */
+function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'taxi') {
+  const offs: (() => void)[] = [];
+  if (kind === 'owned') offs.push(registerInteractable({
+    id: `fleet_enter_${p.key}`, label: () => 'Enter car', icon: '🚗', s: 0, u: 0, radius: 1.2, priority: 7, location: area,
+    at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'driver'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
+    available: () => !vehicleOccupancy.get().occupied,
+    run: (x, z) => { const r = vehicleOccupancy.enter(p.key, x, z); return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } }; },
+  }));
+  // the ride-hailing car: get in at a passenger door once it waits for you (the panel's button does the same);
+  // you never get the driver's seat of it
+  if (kind === 'taxi') offs.push(registerInteractable({
+    id: `fleet_board_${p.key}`, label: () => `Get in · pay ₦${(taxiService.get()?.trip.quote.fare ?? 0).toLocaleString()}`, icon: '🚗', s: 0, u: 0, radius: 1.4, priority: 8, location: area,
+    at: () => { const me = localPlayerMotion.position; const d = accessPointsWorld(p.key).filter((a) => a.seat !== 'driver').sort((a, b) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z))[0]; return d ? [d.world.x, d.world.z] : [p.world!.x, p.world!.z]; },
+    available: () => !vehicleOccupancy.get().occupied && taxiService.taxiHere() && taxiService.atTaxiDoor(),
+    run: () => { taxiService.board(); return {}; },
+  }));
+  offs.push(registerInteractable({
+    id: `fleet_exit_${p.key}`, label: () => (kind === 'taxi' ? 'Get out' : 'Exit car'), icon: '🚪', s: 0, u: 0, radius: 8, priority: 20, location: area,
+    at: () => [p.world!.x, p.world!.z],
+    // the taxi lets you out when it has stopped at the destination (gameplay/taxiDriver.ts)
+    available: () => vehicleOccupancy.get().occupied?.instanceId === p.key && Math.abs(drivingState.speed) < 1.5 && (kind !== 'taxi' || taxiCar.exitAllowed()),
+    run: () => { const r = vehicleOccupancy.exit(); return r.ok ? {} : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } }; },
+  }));
+  return () => offs.forEach((o) => o());
+}
+
+export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: number) => number }> = ({ area, groundY }) => {
+  const owned = useOwnedVehicles();
+  const taxi = useTaxiCar();
+  // placements are stable objects per car while this area is loaded (their pose is the live truth)
+  const live = useRef(new Map<string, { p: VehiclePlacement; off: () => void }>());
+  const [cars, setCars] = useState<VehiclePlacement[]>([]);
+  useEffect(() => {
+    const want = owned.vehicles.filter((v) => v.parked?.districtId === area && fleetSpecOf(v.typeId));
+    let changed = false;
+    for (const v of want) {
+      if (live.current.has(v.id)) continue;
+      const pk = v.parked!;
+      const p: VehiclePlacement = { key: v.id, type: v.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: pk.x, y: groundY(pk.x, pk.z), z: pk.z, yaw: pk.yaw }, drivable: true, location: area };
+      settleOnGround(p, fleetSpecOf(v.typeId), 0);
+      const offPlacement = registerDynamicPlacement(p);
+      setCollider(p);
+      const offI = carInteractions(p, area, 'owned');
+      live.current.set(v.id, { p, off: () => { offPlacement(); offI(); physicsWorld.removeDynamic(`fleet_${p.key}`); vehicleDriving.forget(p.key); } });
+      changed = true;
+    }
+    for (const [id, c] of live.current) {
+      if (want.some((v) => v.id === id)) continue;
+      // a car leaves this area only by road while you drive it: keep the one you sit in
+      if (vehicleOccupancy.get().occupied?.instanceId === id) continue;
+      c.off();
+      live.current.delete(id);
+      changed = true;
+    }
+    if (changed) setCars([...live.current.values()].map((c) => c.p));
+  }, [owned, area, groundY]);
+  useEffect(() => () => { for (const c of live.current.values()) c.off(); live.current.clear(); }, []);
+
+  // the taxi, when it is in this area
+  const taxiHere = taxi && taxi.location === area ? taxi : null;
+  useEffect(() => {
+    if (!taxiHere) return;
+    const offP = registerDynamicPlacement(taxiHere);
+    setCollider(taxiHere);
+    const offI = carInteractions(taxiHere, area, 'taxi');
+    return () => { offP(); offI(); physicsWorld.removeDynamic(`fleet_${taxiHere.key}`); };
+  }, [taxiHere, area]);
+
+  // a car carried across the Estate Link: re-created here at once; the player is put back in the seat
+  // once the area is ready and the arrival reset has been applied (it would otherwise clear the seat)
+  const carried = useRef<{ c: CarriedCar; world: { x: number; y: number; z: number; yaw: number }; frames: number } | null>(null);
+  useEffect(() => {
+    const c = vehicleCarry.take(area);
+    if (!c) return;
+    const [x, z] = fromAbuja(area, c.X, c.Z);
+    const yaw = area === 'abuja-estate' ? abujaYawToEstate(c.yaw) : c.yaw;
+    const world = { x, y: groundY(x, z), z, yaw };
+    if (c.kind === 'owned') vehicleOwnership.setPose(c.key, { districtId: area, x, z, yaw });
+    else { const t = taxiCar.get(); if (t?.key === c.key) { t.world = world; t.location = area; taxiCar.set({ ...t }); } }
+    carried.current = { c, world, frames: 0 };
+  }, [area, groundY]);
+  const seatCarried = () => {
+    const k = carried.current;
+    if (!k || activeLocation.get().phase !== 'ready' || inputManager.resetRequested) return;
+    if (++k.frames < 3) return;
+    carried.current = null;
+    const { c, world } = k;
+    const path = c.pathAbuja ? c.pathAbuja.map(([X, Z]) => fromAbuja(area, X, Z)) : null;
+    const entry = live.current.get(c.key)?.p ?? (taxiCar.get()?.key === c.key ? taxiCar.get() : null);
+    if (entry?.world) { Object.assign(entry.world, world); settleOnGround(entry, fleetSpecOf(entry.type), 0); }
+    vehicleOccupancy.board(c.key, c.seat, performance.now(), false); // keeps the seat across the link: no boarding
+    if (c.motion) vehicleDriving.restore(c.key, c.motion, path);
+  };
+
+  useEffect(() => { const f = () => { for (const c of live.current.values()) setCollider(c.p); }; refreshers.add(f); return () => { refreshers.delete(f); }; }, []);
+  // colliders follow occupancy (removed while you sit in a car, back where it stops)
+  useEffect(() => vehicleOccupancy.subscribe(() => {
+    const occ = vehicleOccupancy.get().occupied;
+    for (const c of live.current.values()) {
+      setCollider(c.p);
+      if (c.p.world) vehicleOwnership.setPose(c.p.key, { districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+    }
+    for (const v of vehicleOwnership.get().vehicles) vehicleOwnership.setStatus(v.id, occ?.instanceId === v.id ? 'in-use' : 'parked');
+  }), [area]);
+
+  // self-driving cars (the taxi) step here; the car you drive saves its pose about once a second
+  const saveT = useRef(0);
+  const gen = useRef(physicsWorld.generation);
+  useFrame((state, dt) => {
+    seatCarried();
+    vehicleDriving.stepAI(dt, false);
+    // the area (re)registered its physics after the cars were placed: put their colliders back
+    if (gen.current !== physicsWorld.generation) { gen.current = physicsWorld.generation; for (const c of live.current.values()) setCollider(c.p); const t = taxiCar.get(); if (t && t.location === area) setCollider(t); }
+    if (state.clock.elapsedTime - saveT.current < 1) return;
+    saveT.current = state.clock.elapsedTime;
+    const occ = vehicleOccupancy.get().occupied;
+    const c = occ && live.current.get(occ.instanceId);
+    if (c?.p.world) vehicleOwnership.setPose(c.p.key, { districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+  });
+
+  return (
+    <group name="fleet-vehicles">
+      {cars.map((p) => <FleetCar key={p.key} p={p} />)}
+      {taxiHere && <FleetCar key={TAXI_KEY} p={taxiHere} npcDriver />}
+    </group>
+  );
+};

@@ -29,7 +29,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     } else if (tab === 'signin') {
       onSignInSuccess(username || 'Chidi_Wuse2');
     } else {
-      alert('Password recovery link sent to ' + email + ' (Demo mock).');
+      alert('Online accounts are coming soon. Your game is saved on this device.');
       setTab('signin');
     }
   };
@@ -133,7 +133,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             onClick={handlePlayDemo}
             style={{ width: '100%', minHeight: '56px', fontSize: '1.15rem', fontWeight: 800 }}
           >
-            ▶ Play Demo
+            ▶ Play
           </button>
           {errorMsg && (
             <div role="alert" style={{ fontSize: '0.76rem', color: '#f87171' }}>
@@ -141,13 +141,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </div>
           )}
           <p style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textAlign: 'center' }}>
-            Exploration test of one Wuse 2 street. Offline demo: wallet, chat and jobs are simulated and nothing is sent anywhere.
+            Live your life in Abuja: walk the real streets of Wuse II, shop, work and make a home. Single-player for now — your progress is saved on this device.
           </p>
         </div>
 
         <details className="demo-account">
           <summary style={{ cursor: 'pointer', fontSize: '0.76rem', color: '#94a3b8', minHeight: '44px', display: 'flex', alignItems: 'center' }}>
-            Demo account options (simulated — no real sign-in)
+            Online account (coming soon)
           </summary>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
           {/* Auth Tabs */}
@@ -287,12 +287,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             )}
 
             {/* Age Gate Requirement */}
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--color-text-main)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--color-text-main)' }}>
               <input
                 type="checkbox"
                 checked={isAdultConfirmed}
                 onChange={(e) => setIsAdultConfirmed(e.target.checked)}
-                style={{ marginTop: '2px', accentColor: 'var(--color-naija-green-bright)' }}
+                style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--color-naija-green-bright)' }}
               />
               <span>
                 I certify that I am <b>18 years of age or older</b>, and agree to the Adults-Only Nigerian Society guidelines.

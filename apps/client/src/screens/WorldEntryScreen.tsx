@@ -2,6 +2,8 @@ import React, { useRef, useSyncExternalStore } from 'react';
 import { useProgress } from '@react-three/drei';
 import { streetLayout, subscribeStreetLayout } from '../world/streetlife/physics';
 import { CHARACTER_ASSETS } from '../character/config/characterAssets';
+import { districtById } from '@naija-life/shared';
+import { LocationPicker } from '../ui/TravelUI';
 
 interface WorldEntryScreenProps {
   citizenName: string;
@@ -10,6 +12,12 @@ interface WorldEntryScreenProps {
   /** Clears the failed asset and loads it again. */
   onRetry: () => void;
   retryCount: number;
+  /** Location system (world registry): chosen location, its readiness, and a saved game to continue. */
+  location?: string;
+  onSelectLocation?: (id: string) => void;
+  locationReady?: boolean;
+  saved?: { location: string; savedAt: number } | null;
+  onContinue?: () => void;
 }
 
 const CHARACTER_URL = CHARACTER_ASSETS.citizen_male.glbUrl ?? '';
@@ -19,9 +27,13 @@ const CHARACTER_URL = CHARACTER_ASSETS.citizen_male.glbUrl ?? '';
  * three.js loading manager, street geometry + collision readiness), error and retry.
  * There is no server in this build; the connection line says so.
  */
-export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName, onEnterWorld, onLeaveWorld, onRetry, retryCount }) => {
+export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName, onEnterWorld, onLeaveWorld, onRetry, retryCount, location = 'abuja-estate', onSelectLocation, locationReady = true, saved = null, onContinue }) => {
   const { active, progress, errors, item } = useProgress();
-  const streetReady = useSyncExternalStore(subscribeStreetLayout, () => streetLayout !== null, () => false);
+  const estateReady = useSyncExternalStore(subscribeStreetLayout, () => streetLayout !== null, () => false);
+  const isEstate = location === 'abuja-estate';
+  const streetReady = isEstate ? estateReady : locationReady;
+  const district = districtById(location);
+  const savedName = saved ? districtById(saved.location)?.displayName ?? saved.location : null;
 
   // Errors raised since the last Retry (failures before this screen opened still count).
   const baseline = useRef({ count: 0, retry: retryCount });
@@ -39,31 +51,32 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName,
       <div className="glass-panel" style={{ width: '100%', maxWidth: '560px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span className="naija-badge">Wuse 2 · Abuja</span>
-            <span style={{ fontSize: '0.72rem', color: '#f5a623' }}>● Offline demo — no server connection</span>
+            <span className="naija-badge">{district?.displayName ?? 'Abuja Estate'}</span>
+            <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>● Single-player · saved on this device</span>
           </div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 800, color: '#fff', marginTop: '6px' }}>
             Enter World
           </h2>
           <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            Citizen <b>{citizenName}</b>. Explore the Wuse 2 street on foot; an optional test route is available from the HUD.
+            Welcome, <b>{citizenName}</b>. {isEstate ? 'Explore Abuja Estate on foot, or follow the guided walk from the HUD.' : 'Explore the streets of Wuse II on foot or by taxi.'}
           </p>
         </div>
 
-        <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(0,214,125,0.4)' }}>
+        {onSelectLocation && <LocationPicker current={location} onPick={onSelectLocation} compact showPlanned={false} />}
+        {isEstate && <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(0,214,125,0.4)' }}>
           <div style={{ height: 110, position: 'relative' }}>
             <img src="/references/ref_wuse2_street.jpg" alt="Wuse 2 street" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(9,13,18,0.92), transparent 60%)' }} />
             <div style={{ position: 'absolute', left: 12, bottom: 8 }}>
-              <div style={{ fontWeight: 800, color: '#fff' }}>Wuse 2 Street</div>
+              <div style={{ fontWeight: 800, color: '#fff' }}>Abuja Estate</div>
               <div style={{ fontSize: '0.72rem', color: '#00d67d' }}>Sidewalks, road, parking apron and shop arcades</div>
             </div>
           </div>
-        </div>
+        </div>}
 
         <div style={{ background: 'rgba(0,0,0,0.35)', padding: '12px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 6 }} aria-live="polite">
           <LoadRow label="Character model" done={characterDone} failed={failed} detail={failed ? 'failed' : `${characterPct}%`} />
-          <LoadRow label="Street geometry & collision" done={streetReady} failed={false} detail={streetReady ? 'ready' : 'building…'} />
+          <LoadRow label={isEstate ? 'Street geometry & collision' : `${district?.displayName ?? 'World'} geometry & collision`} done={streetReady} failed={false} detail={streetReady ? 'ready' : 'building…'} />
           <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden', marginTop: 4 }}>
             <div style={{ width: `${failed ? 100 : overall}%`, height: '100%', background: failed ? '#ef4444' : 'linear-gradient(90deg, #008751, #00d67d)', transition: 'width 0.2s' }} />
           </div>
@@ -77,6 +90,11 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName,
           </div>
         )}
 
+        {saved && onContinue && (
+          <button type="button" className="btn-secondary" onClick={onContinue} style={{ minHeight: 40 }} data-testid="continue-saved">
+            ▶ Continue saved game ({savedName}, {new Date(saved.savedAt).toLocaleString()})
+          </button>
+        )}
         <div style={{ display: 'flex', gap: 10 }}>
           <button type="button" className="btn-secondary" onClick={onLeaveWorld} style={{ flex: 1, minHeight: 44 }}>
             ← Main menu

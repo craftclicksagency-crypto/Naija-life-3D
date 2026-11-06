@@ -24,7 +24,7 @@ export const BagApp: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: '#fff', fontSize: '0.8rem' }}>
       <div style={{ marginBottom: 8 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Bag</h3>
-        <p style={{ fontSize: '0.68rem', color: '#f5a623' }}>Local demo inventory · resets when the page reloads</p>
+        <p style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Saved with your game</p>
       </div>
       {msg && (
         <div style={{ fontSize: '0.72rem', color: msg.ok ? '#00d67d' : '#fca5a5', marginBottom: 6 }} role="status">

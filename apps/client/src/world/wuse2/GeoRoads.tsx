@@ -149,10 +149,11 @@ function walls(layer: Layer, groundY: (x: number, z: number) => number, uPerM: n
   return g;
 }
 
-export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; show: boolean }> = ({ groundY, show }) => {
+/** `layers`: another area's road surfaces (an expansion tile's roads.json); Wuse II's by default. */
+export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; show: boolean; layers?: typeof R.layers }> = ({ groundY, show, layers }) => {
   const parts = useMemo(() => {
     const t = makeTextures();
-    const L = R.layers;
+    const L = layers ?? R.layers;
     const std = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, ...extra });
     return [
       { geo: surface(L.asphalt, groundY, t.asphalt.userData.repeatM), mat: std(t.asphalt, 0.95) },
@@ -167,7 +168,7 @@ export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; sho
       { geo: surface(L.sidewalk, groundY, t.pavers.userData.repeatM), mat: std(t.pavers, 0.9) },
       { geo: walls(L.sidewalk, groundY, 0.5), mat: std(t.wall, 0.9, { side: THREE.DoubleSide }) },
     ];
-  }, [groundY]);
+  }, [groundY, layers]);
   if (!show) return null;
   return (
     <group name="geo-roads">

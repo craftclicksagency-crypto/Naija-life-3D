@@ -105,10 +105,10 @@ export const player = (page: Page) => hooks<{ s: number; u: number; x: number; z
 export async function enterWorld(page: Page, opts: { reload?: boolean } = {}) {
   if (opts.reload !== false) await page.goto('/');
   const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /Play Demo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
   if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').tap();
   await expect(age).toBeChecked();
-  await page.getByRole('button', { name: /Play Demo/ }).tap();
+  await page.getByRole('button', { name: /^▶ Play$/ }).tap();
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.tap();
@@ -234,12 +234,34 @@ export async function auditLayout(page: Page, scope = 'body'): Promise<LayoutIss
       return null;
     };
     const controls = [...root.querySelectorAll('button, [role=button], a[href], input:not([type=hidden]), select, [data-testid=joystick]')].filter(visible);
-    const rects = controls.map((el) => ({ el, r: el.getBoundingClientRect(), scroller: inScroller(el) }));
+    /**
+     * The part of a control the user can see: its box clipped by every scrolling ancestor. Content
+     * scrolled out of its own list is not on screen (it is reached by scrolling), so it cannot
+     * overlap anything; a sticky bar inside the list still overlaps what it covers.
+     */
+    const shown = (el: Element) => {
+      const b = el.getBoundingClientRect();
+      let l = b.left, t = b.top, rr = b.right, bb = b.bottom;
+      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (s.overflowY === 'auto' || s.overflowY === 'scroll' || s.overflowX === 'auto' || s.overflowX === 'scroll') {
+          const c = n.getBoundingClientRect();
+          l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom);
+        }
+      }
+      return { left: l, top: t, right: rr, bottom: bb };
+    };
+    const rects = controls.map((el) => ({ el, r: el.getBoundingClientRect(), v: shown(el), scroller: inScroller(el) }));
     for (const { el, r, scroller } of rects) {
       const isCheckbox = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio');
       // Checkboxes count by their label (the whole label is the touch target).
       const target = isCheckbox ? el.closest('label') ?? el : el;
-      const tr = target.getBoundingClientRect();
+      // Size of the touch target. A button just tapped may still be in its press animation
+      // (:active scale(0.96), 0.14 s): that is feedback, not its size, so a pressed or animating
+      // control is measured by its layout box; any lasting transform is measured as drawn.
+      const pressing = target.matches(':active') || (target as HTMLElement & { getAnimations?: () => unknown[] }).getAnimations?.().length;
+      const he = target as HTMLElement;
+      const tr = pressing ? { width: he.offsetWidth, height: he.offsetHeight } : target.getBoundingClientRect();
       if (!scroller && (r.left < -1 || r.top < -1 || r.right > window.innerWidth + 1 || r.bottom > window.innerHeight + 1)) issues.push({ kind: 'clipped', detail: `${name(el)} [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]` });
       if (tr.width < 43.5 || tr.height < 43.5) issues.push({ kind: 'small-target', detail: `${name(el)} ${Math.round(tr.width)}x${Math.round(tr.height)}` });
     }
@@ -247,8 +269,8 @@ export async function auditLayout(page: Page, scope = 'body'): Promise<LayoutIss
       for (let j = i + 1; j < rects.length; j++) {
         const a = rects[i], b = rects[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
-        const oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        const ox = Math.min(a.v.right, b.v.right) - Math.max(a.v.left, b.v.left);
+        const oy = Math.min(a.v.bottom, b.v.bottom) - Math.max(a.v.top, b.v.top);
         if (ox > 2 && oy > 2) issues.push({ kind: 'overlap', detail: `${name(a.el)} × ${name(b.el)}` });
       }
     return issues;
