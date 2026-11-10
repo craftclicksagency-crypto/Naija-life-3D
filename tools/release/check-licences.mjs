@@ -1,7 +1,8 @@
 /**
  * Release gate for third-party models: every vehicle the game ships (world/vehicles/fleetManifest.json)
- * must have a complete record in assets/licences/vehicles.json with status 'verified'. Exits 1 and
- * lists what blocks the release otherwise. The development build and dev server never run this.
+ * must have a complete record in assets/licences/vehicles.json with status 'verified', and no withdrawn
+ * model (no usable licence) may be anywhere in the game's public files or in a build. Exits 1 and lists
+ * what blocks the release otherwise. The development build and dev server never run this.
  *
  * Usage: node tools/release/check-licences.mjs   (npm run release:check-licences; part of build:release)
  */
@@ -12,6 +13,27 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const REQUIRED = ['title', 'creator', 'sourceUrl', 'licence', 'licenceUrl', 'status'];
 const ALLOWED = /^(CC0-1\.0|CC-BY-[0-9.]+|commercial:.+)$/;
+
+/**
+ * Withdrawn models, by file name: the Buick Riviera (non-commercial licence), the Toyota Corolla E100
+ * (`corolla.glb`, `toyota_corolla_e100*`), the Toyota Hiace and the Silver Lightning FBX (no usable licence).
+ * The Toyota GR Corolla (`gr_corolla*`) is a different, verified model.
+ */
+export const WITHDRAWN = /buick|hiace|silver.?lightning|silvrlight|corolla_e100|(^|\/)corolla\.(glb|gltf|fbx)$/i;
+
+/** Files under the given folders (recursively; missing folders are skipped) whose names match WITHDRAWN. */
+export function withdrawnFiles(dirs) {
+  const out = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (WITHDRAWN.test(p.replace(/\\/g, '/'))) out.push(p);
+    }
+  };
+  for (const d of dirs) if (fs.existsSync(d)) walk(d);
+  return out;
+}
 
 /** Problems that block a release (empty = release allowed). */
 export function licenceBlockers(manifest, register) {
@@ -33,6 +55,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/client/src/world/vehicles/fleetManifest.json'), 'utf8'));
   const register = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/licences/vehicles.json'), 'utf8'));
   const blockers = licenceBlockers(manifest, register);
+  // withdrawn models must not be in the game's public files or a previous build's output
+  for (const f of withdrawnFiles([path.join(ROOT, 'apps/client/public'), path.join(ROOT, 'apps/client/dist')])) blockers.push(`withdrawn model present: ${path.relative(ROOT, f)}`);
   if (blockers.length) {
     console.error(`Release blocked: ${blockers.length} licence issue(s) in the shipped vehicle models.\n`);
     for (const b of blockers) console.error(`  - ${b}\n`);

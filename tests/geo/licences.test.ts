@@ -1,13 +1,15 @@
 /**
  * Licence register for the shipped vehicle models (assets/licences/vehicles.json) and the release gate
  * (tools/release/check-licences.mjs): every shipped car has a complete, source-page-checked record; the
- * gate blocks exactly the cars whose status is not 'verified'; the excluded models are not shipped.
+ * gate blocks exactly the cars whose status is not 'verified'; the withdrawn models are nowhere in the game.
  * Run: npm run test:geo
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { licenceBlockers } from '../../tools/release/check-licences.mjs';
+import os from 'node:os';
+import path from 'node:path';
+import { licenceBlockers, withdrawnFiles, WITHDRAWN } from '../../tools/release/check-licences.mjs';
 
 const manifest = JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/fleetManifest.json', 'utf8'));
 const register = JSON.parse(fs.readFileSync('assets/licences/vehicles.json', 'utf8'));
@@ -37,10 +39,29 @@ test('the release gate blocks exactly the unresolved models', () => {
   assert.deepEqual(licenceBlockers({ [v0.id]: {} }, { ...register, vehicles: [v0] }), []);
 });
 
-test('excluded models are not shipped (Buick Riviera, corolla.glb, Hiace, Silver Lightning)', () => {
+test('withdrawn models are not shipped anywhere (Buick Riviera, Corolla E100, Hiace, Silver Lightning)', () => {
+  // no fleet car is built from a withdrawn source
   const sources = Object.values(manifest).map((m) => String((m as { source: string }).source).toLowerCase());
   for (const bad of ['buick', 'hiace', 'silvrlight', 'silver']) assert.ok(!sources.some((s) => s.includes(bad)), bad);
   assert.ok(!sources.includes('corolla.glb')); // the unlicensed corolla.glb (the GR Corolla is a different file)
-  const files = fs.readdirSync('apps/client/public/models/fleet').map((f) => f.toLowerCase());
-  for (const f of files) assert.ok(!/buick|hiace|silv|^corolla/.test(f), f);
+  // no withdrawn file anywhere in the game's public files (every folder, not only models/fleet: until
+  // 2026-11-10 the old models/vehicles folder still held the Buick, Corolla E100 and Hiace) or a build
+  assert.deepEqual(withdrawnFiles(['apps/client/public', 'apps/client/dist']), []);
+  // and the old model list (vehicleManifest.json) no longer names them
+  const old = JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/vehicleManifest.json', 'utf8'));
+  for (const [id, m] of Object.entries(old) as [string, { source: string; near: { file: string }; far: { file: string } }][]) {
+    for (const s of [id, m.source, m.near.file, m.far.file]) assert.ok(!WITHDRAWN.test(s), `${id}: ${s}`);
+  }
+});
+
+test('the withdrawn-file check finds a withdrawn model in any folder, and leaves the GR Corolla alone', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'withdrawn-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'models/vehicles'), { recursive: true });
+    for (const f of ['models/vehicles/toyota_hiace_far.glb', 'models/vehicles/toyota_gr_corolla.glb', 'models/corolla.glb', 'buick_riviera_1963.glb', 'Silver Lightning.fbx']) fs.writeFileSync(path.join(dir, f), '');
+    const found = withdrawnFiles([dir]).map((f) => path.relative(dir, f).replace(/\\/g, '/')).sort();
+    assert.deepEqual(found, ['Silver Lightning.fbx', 'buick_riviera_1963.glb', 'models/corolla.glb', 'models/vehicles/toyota_hiace_far.glb']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

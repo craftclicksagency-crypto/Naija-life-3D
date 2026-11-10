@@ -34,15 +34,12 @@ const MANIFEST = path.join(ROOT, 'apps/client/src/world/vehicles/vehicleManifest
  * (null = keep native scale). `remove` drops stray objects by node name.
  */
 export const VEHICLES = [
-  { id: 'toyota_corolla_e100', name: 'Toyota Corolla (E100 sedan)', src: 'corolla.glb', keepRoots: ['body_sedan'], front: '+z', length: 4.27, nearTris: 12000, farTris: 2500 },
-  { id: 'toyota_hiace', name: 'Toyota Hiace (H200)', src: 'Hiace.glb', front: '+x', length: 4.7, nearTris: 12000, farTris: 2500 },
   { id: 'bmw_e36_m3', name: 'BMW E36 M3', src: 'bmw_e36_m3.glb', remove: ['Object_18'], front: '+z', length: 4.43, nearTris: 30000, farTris: 11000 },
   { id: 'toyota_supra_a70', name: '1987 Toyota Supra Turbo', src: '1987_toyota_supra_turbo.glb', front: '-z', length: 4.62, nearTris: 30000, farTris: 3500 },
   { id: 'toyota_century_g50', name: '1997 Toyota Century', src: '1997_toyota_century.glb', front: '+z', length: 5.27, nearTris: 40000, farTris: 7000 },
   { id: 'toyota_gr_corolla', name: '2023 Toyota GR Corolla', src: '2023_toyota_gr_corolla (1).glb', front: '-x', length: 4.41, nearTris: 40000, farTris: 4000 },
   { id: 'pontiac_firebird_1970', name: '1970 Pontiac Firebird Trans Am', src: '1970_pontiac_firebird_trans_am.glb', front: '-x', length: 4.87, nearTris: 40000, farTris: 4000 },
   { id: 'mercedes_w201', name: '1982 Mercedes-Benz W201', src: '1982_mercedes_w201.glb', front: '+z', length: 4.42, nearTris: 45000, farTris: 4000 },
-  { id: 'buick_riviera_1963', name: 'Buick Riviera (1963-65)', src: 'buick_riviera_1963-1965__www.vecarz.com.glb', front: '+z', length: 5.3, nearTris: 40000, farTris: 4000 },
 ];
 
 /** Interior / hidden parts dropped from far models (material or node names). */
