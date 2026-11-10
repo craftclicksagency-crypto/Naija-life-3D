@@ -62,23 +62,41 @@ export class TouchDriver {
     for (const id of [...this.active.keys()]) await this.end(id);
   }
 
-  /** WebKit fallback: a TouchEvent on the element under the point (tracked per finger). */
+  /**
+   * WebKit fallback: a TouchEvent on the element under the point (tracked per finger, with its last
+   * position). Playwright's WebKit refuses `new Touch(...)` ("Illegal constructor") and its legacy
+   * `document.createTouch` objects are rejected by the TouchEvent constructor, so there the event's touch
+   * lists are set on the event itself as plain touch records (identifier, target, client/page/screen
+   * coordinates), which is what the game's touch handlers read.
+   */
   private async dom(type: string, id: number, x: number, y: number) {
     await this.page.evaluate(
       ({ type, id, x, y }) => {
-        const w = window as unknown as { __touchTargets?: Map<number, Element> };
+        const w = window as unknown as { __touchTargets?: Map<number, { target: Element; x: number; y: number }> };
         w.__touchTargets ??= new Map();
-        let target = w.__touchTargets.get(id);
-        if (type === 'touchstart' || !target) {
-          target = document.elementFromPoint(x, y) ?? document.body;
-          w.__touchTargets.set(id, target);
+        let f = w.__touchTargets.get(id);
+        if (type === 'touchstart' || !f) {
+          f = { target: document.elementFromPoint(x, y) ?? document.body, x, y };
+          w.__touchTargets.set(id, f);
         }
-        const touch = new Touch({ identifier: id, target, clientX: x, clientY: y, pageX: x, pageY: y, radiusX: 8, radiusY: 8, force: 1 });
-        const others = [...w.__touchTargets.entries()].filter(([k]) => k !== id).map(([k, t]) => new Touch({ identifier: k, target: t, clientX: 0, clientY: 0 }));
+        f.x = x; f.y = y;
+        const target = f.target;
+        const record = (k: number, t: Element, px: number, py: number) => ({ identifier: k, target: t, clientX: px, clientY: py, pageX: px, pageY: py, screenX: px, screenY: py, radiusX: 8, radiusY: 8, rotationAngle: 0, force: 1 });
+        let native = true;
+        try { new Touch({ identifier: 0, target }); } catch { native = false; }
+        const make = (k: number, t: Element, px: number, py: number) => (native ? new Touch(record(k, t, px, py)) : record(k, t, px, py));
+        const touch = make(id, target, x, y);
+        const others = [...w.__touchTargets.entries()].filter(([k]) => k !== id).map(([k, o]) => make(k, o.target, o.x, o.y));
         const ended = type === 'touchend';
-        target.dispatchEvent(
-          new TouchEvent(type, { bubbles: true, cancelable: true, touches: ended ? others : [touch, ...others], targetTouches: ended ? [] : [touch], changedTouches: [touch] })
-        );
+        const lists = { touches: ended ? others : [touch, ...others], targetTouches: ended ? [] : [touch], changedTouches: [touch] };
+        let ev: TouchEvent;
+        if (native) ev = new TouchEvent(type, { bubbles: true, cancelable: true, ...(lists as unknown as TouchEventInit) });
+        else {
+          ev = new TouchEvent(type, { bubbles: true, cancelable: true });
+          const asList = (a: unknown[]) => Object.assign([...a], { item: (i: number) => a[i] ?? null });
+          for (const [k, v] of Object.entries(lists)) Object.defineProperty(ev, k, { value: asList(v) });
+        }
+        target.dispatchEvent(ev);
         if (ended) w.__touchTargets.delete(id);
       },
       { type, id, x, y }
@@ -190,6 +208,12 @@ export async function walkRoute(page: Page, touch: TouchDriver, points: [number,
 /** Taps an interaction-dock button by interactable id (waits for it to appear). */
 export async function tapInteract(page: Page, id: string) {
   const btn = page.getByTestId(`interact-${id}`);
+  // evidence when the prompt does not appear: where the player is and what the dock shows instead
+  if (!(await btn.isVisible().catch(() => false)) && !(await btn.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true).catch(() => false))) {
+    const at = await player(page).catch(() => null);
+    const dock = await page.locator('[data-testid^="interact-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid'))).catch(() => []);
+    console.log(`PROMPT-MISSING interact-${id} player=${JSON.stringify(at)} dock=${JSON.stringify(dock)}`);
+  }
   await expect(btn).toBeVisible();
   await btn.tap();
 }
