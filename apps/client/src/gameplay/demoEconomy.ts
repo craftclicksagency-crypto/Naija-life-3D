@@ -36,6 +36,8 @@ import { HOME_ADDRESS, HOME_STATIONS, HOME_STORAGE_CAPACITY, STARTER_HOME } from
  */
 
 export const SELF_ID = 'self';
+/** Development builds: what one test top-up adds (economy.testTopUp). */
+export const TEST_TOP_UP = 100_000;
 
 export const DELIVERY_JOB: DeliveryJobDefinition = {
   id: 'job_parcel_01',
@@ -466,6 +468,18 @@ export const economy = {
     commit({ ...state });
   },
   isCatalogueTesting: () => catalogueTesting,
+
+  /**
+   * DEV ONLY: adds test money to the wallet, for trying purchases (Wallet app, development builds). Recorded
+   * as its own "Test top-up" transaction. Does nothing in production builds.
+   */
+  testTopUp(amount = TEST_TOP_UP): ActionResult<WalletTransaction> {
+    if (!import.meta.env.DEV) return fail('invalid_amount', 'Test top-ups are only available in development builds.');
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');
+    const tx: WalletTransaction = { id: newId('tx_test'), senderId: 'test-funds', senderName: 'Test funds (development build)', recipientId: SELF_ID, recipientName: 'You', amount, timestamp: Date.now(), description: 'Test top-up (development build only)', status: 'completed' };
+    commit({ ...state, balance: state.balance + amount, transactions: [tx, ...state.transactions] });
+    return { ok: true, value: tx };
+  },
 
   /** Buys an outfit once: validates catalogue, sale status, body fit, ownership and funds; one transaction. */
   buyOutfit(outfitId: string): ActionResult<OutfitReceipt> {

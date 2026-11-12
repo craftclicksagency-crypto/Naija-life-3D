@@ -12,11 +12,13 @@ import type { OwnedVehicle } from './vehicleOwnershipCore';
  * A clear kerbside spot near the player in the loaded area (world coordinates), for a car of `typeId`:
  * on the driving side of a nearby road, the whole footprint on the road surface, clear of colliders and
  * of other cars. Used for deliveries (dealership) and where a taxi stops. Null if none within range.
+ * `accept` may also return null: no spot, and stop searching (a time budget ran out).
  */
-export function kerbsideSpot(typeId: string, opts: { near?: [number, number]; minDist?: number; maxDist?: number; ignore?: string[]; accept?: (spot: NonNullable<OwnedVehicle['parked']>) => boolean; anyRoad?: boolean; through?: boolean; throughMaxDist?: number } = {}): NonNullable<OwnedVehicle['parked']> | null {
+export function kerbsideSpot(typeId: string, opts: { near?: [number, number]; minDist?: number; maxDist?: number; ignore?: string[]; accept?: (spot: NonNullable<OwnedVehicle['parked']>) => boolean | null; anyRoad?: boolean; through?: boolean; throughMaxDist?: number; ended?: { v: boolean } } = {}): NonNullable<OwnedVehicle['parked']> | null {
+  const ended = opts.ended ?? { v: false };
   // through roads first: a car stopped in a narrow service lane (a car park aisle) blocks it for everyone
   // (a through road may be further off than a lane would be: throughMaxDist)
-  if (!opts.anyRoad) { const s = kerbsideSpot(typeId, { ...opts, anyRoad: true, through: true, maxDist: opts.throughMaxDist ?? opts.maxDist }); if (s) return s; }
+  if (!opts.anyRoad) { const s = kerbsideSpot(typeId, { ...opts, ended, anyRoad: true, through: true, maxDist: opts.throughMaxDist ?? opts.maxDist }); if (s || ended.v) return s; }
   const here = activeLocationId();
   const net = abujaNet.get();
   const spec = fleetSpecOf(typeId);
@@ -39,7 +41,7 @@ export function kerbsideSpot(typeId: string, opts: { near?: [number, number]; mi
     if (!physicsWorld.withoutDynamic(opts.ignore?.[0] ? `fleet_${opts.ignore[0]}` : null, () => pts.every(([px, pz]) => physicsWorld.isSpaceFree(px, y, pz, width / 2 + 0.1, 1.4)))) continue;
     if (others.some((o) => Math.hypot(o.world!.x - x, o.world!.z - z) < length + 1)) continue;
     const spot = { districtId: here, x, z, yaw };
-    if (opts.accept && !opts.accept(spot)) continue;
+    if (opts.accept) { const a = opts.accept(spot); if (a === null) { ended.v = true; return null; } if (!a) continue; }
     return spot;
   }
   return null;

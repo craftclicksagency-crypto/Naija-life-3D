@@ -4,7 +4,7 @@
  * A new model is described once here — files, licence, size, seats, door access points, camera and
  * the roles it can play — and becomes usable by the systems that are already built and tested:
  * ownership ("My Car", the My Cars app), driving (carPhysics / vehicleDriving), auto drive
- * (autoDrive), and the taxi (gameplay/localTransport.ts `taxiVehicle`). Only models registered here
+ * (autoDrive), and the taxi (gameplay/taxiDriver.ts). Only models registered here
  * count as installed: the old models in vehicleRegistry.ts are never used again.
  *
  * Pure (tests/geo/vehicle-adapter.test.ts). The approved collection registers itself in fleet.ts; a model

@@ -100,15 +100,16 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
     await page.getByTestId('journey-taxi').getByRole('button').click();
     await page.getByTestId('taxi-panel').waitFor({ state: 'visible', timeout: 8000 });
     const bal0 = await ev(page, (w) => w.__naijaTest.economy().balance);
+    // a driver may take a few tries to find (the booking retries, then cancels free of charge)
+    await page.waitForFunction(() => { const s = (window as W).__taxi.get(); return !s || s.vehicle || s.trip.phase !== 'requested'; }, null, { timeout: 45_000 }).catch(() => undefined);
     await page.waitForFunction(() => (window as W).__taxiDriver.state() !== 'approaching', null, { timeout: 120_000 }).catch(() => undefined);
     const visible = await ev(page, (w) => ({ state: w.__taxiDriver.state(), vehicle: !!w.__taxi.get()?.vehicle }));
     if (visible.vehicle) {
       const door = await ev(page, () => { const w = window as W, me = w.__playerPos; const ds = w.__vehicleOccupancy.accessPointsWorld('taxi').filter((a: W) => a.seat !== 'driver').sort((a: W, b: W) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z)); return ds[0] ? { x: ds[0].world.x, z: ds[0].world.z } : null; });
       if (door) { await place(page, door); await page.waitForTimeout(1500); }
-    } else {
-      await page.waitForFunction(() => (window as W).__taxi.get()?.trip.message === 'Your taxi is here.', null, { timeout: 60_000 }).catch(() => undefined);
     }
-    await page.getByTestId('taxi-board').click({ timeout: 20_000 });
+    // no car came: there is nothing to get into (the booking was cancelled, free)
+    if (visible.vehicle) await page.getByTestId('taxi-board').click({ timeout: 20_000 });
     const fare = (await ev(page, (w) => w.__naijaTest.economy().balance)) - bal0;
     const t0 = Date.now();
     await page.waitForFunction(() => !['requested', 'boarded', 'riding'].includes((window as W).__taxi.get()?.trip.phase), null, { timeout: 600_000 }).catch(() => undefined);

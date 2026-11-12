@@ -11,6 +11,7 @@ import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
 import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
 import { vehicleOccupancy } from '../gameplay/vehicleOccupancy';
 import { boarding } from '../gameplay/boarding';
+import { autoWalk } from '../gameplay/autoWalk';
 import { playerPlacement } from '../engine/playerPlacement';
 import { CharacterMotion, localPlayerMotion } from '../engine/playerMotion';
 import { vehicleDriving } from '../gameplay/vehicleDriving';
@@ -252,7 +253,16 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       }
     }
 
-    const maxSpeed = input.isRunning ? sprintSpeed : walkSpeed;
+    // Walking somewhere on their own (gameplay/autoWalk.ts, e.g. to the taxi's door): any move input takes over
+    let autoRun = false;
+    if (hasMoveIntent) autoWalk.cancel();
+    else if (isPaused) autoWalk.hold(delta * 1000);
+    else if (!isSeatedCurrently) {
+      const step = autoWalk.step(pos.x, pos.z);
+      if (step) { wishDir.set(step.x, 0, step.z); autoRun = step.run; }
+    }
+
+    const maxSpeed = input.isRunning || autoRun ? sprintSpeed : walkSpeed;
     const targetVelX = wishDir.x * maxSpeed;
     const targetVelZ = wishDir.z * maxSpeed;
 

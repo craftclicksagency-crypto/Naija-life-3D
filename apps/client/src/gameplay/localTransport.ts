@@ -17,6 +17,7 @@ import { vehicleOwnership } from './vehicleOwnership';
 import { autoDrive, carSpecOf, isDrivable } from './vehicleDriving';
 import { vehicleOccupancy } from './vehicleOccupancy';
 import { taxiDriver } from './taxiDriver';
+import { autoWalk } from './autoWalk';
 import { vehicleModels } from '../world/vehicles/vehicleAdapter';
 import type { Availability } from './vehicleOwnershipCore';
 
@@ -30,8 +31,9 @@ type RouteLike = { points: XZ[]; length: number; streets: (string | null)[]; edg
  * and the player's own car. Routes and markers are in the shared Abuja frame. There is no fee for
  * moving between Abuja areas: a taxi fare pays for the ride.
  *
- * Without a taxi vehicle the ride is shown as a journey screen along the planned route; a taxi
- * vehicle plugs in through `taxiVehicle` (below) without changing the trip or payment logic. My Car
+ * A ride is always a visible taxi (taxiDriver: the W201 with its driver): nothing is charged until the
+ * player sits in it. If no taxi can come, the booking keeps looking for a while, then is cancelled for
+ * free; there is no ride without a car. My Car
  * (drive yourself / auto drive) needs an owned car whose model is installed: until then it is shown
  * as unavailable, never simulated.
  */
@@ -175,27 +177,13 @@ const wallet: TaxiWallet = {
   refund: (key, amount, description) => { economy.refundOnce(key, 'taxi', 'Taxi', description, amount); },
 };
 
-/**
- * A driven taxi: when a taxi vehicle model is installed, a provider registers here and the ride is
- * driven along the route (auto drive, player as passenger). Until then there is none, and the ride
- * is the journey screen; the trip, fare and payment logic are the same either way.
- */
-export interface TaxiVehicleProvider {
-  /** Can a taxi be driven for this route in the loaded area? */
-  available(route: RouteLike): boolean;
-  /** Drive the ride; call done(true) on arrival, done(false) if it cannot finish. */
-  ride(route: RouteLike, done: (arrived: boolean) => void): void;
-}
-export const taxiVehicle = { provider: null as TaxiVehicleProvider | null };
-
 export interface TaxiSession {
   trip: TaxiTripState;
   route: RouteLike;
   startedAt: number;
-  rideMs: number;
-  /** The ride is driven by a visible taxi (taxiDriver); otherwise it is the journey screen. */
+  /** The ride is under way in the taxi (taxiDriver drives it). */
   driven: boolean;
-  /** A visible taxi was dispatched to the pickup. */
+  /** A visible taxi was dispatched to the pickup (false while a driver is still being found). */
   vehicle: boolean;
   /** The assigned car and its driver (fictional in-game identity; rideIdentity). */
   ride: RideIdentity | null;
@@ -218,12 +206,30 @@ let session: TaxiSession | null = null;
 const listeners = new Set<() => void>();
 const set = (s: TaxiSession | null) => { session = s; listeners.forEach((l) => l()); };
 let seq = 0;
+let walking = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const clear = () => { if (timer) clearTimeout(timer); timer = undefined; };
 
-/** Without a visible taxi: seconds until it is "here", and the ride screen's length (shortened journey). */
-export const TAXI_PICKUP_MS = 3500;
-const rideMsFor = (m: number) => Math.round(Math.min(9000, Math.max(3500, m * 7)));
+/**
+ * Finding a driver: when no taxi can be sent at once (a car standing on the only reachable stop, the search's
+ * time budget), it is tried again every DISPATCH_RETRY_MS; after DISPATCH_GIVE_UP_MS the booking is cancelled,
+ * free of charge.
+ */
+export const DISPATCH_RETRY_MS = 2000, DISPATCH_GIVE_UP_MS = 30_000;
+export const NO_DRIVER_MESSAGE = 'No driver is free nearby right now. You were not charged. Try again in a moment.';
+const identity = () => rideIdentity(seq + Date.now() % 997, vehicleModels.taxiModel()?.name ?? 'car');
+/** Keep looking for a taxi for the current booking (see DISPATCH_RETRY_MS). */
+function findDriver(dest: { x: number; z: number }, area: string) {
+  timer = setTimeout(() => {
+    timer = undefined;
+    if (!session || session.trip.phase !== 'requested' || session.vehicle) return;
+    const giveUp = (message: string) => { set({ ...session!, trip: { ...taxi.cancel(session!.trip), message } }); playerEvents.emit({ type: 'notice', text: message }); };
+    if (activeLocationId() !== area) { giveUp('You left the area, so the ride was cancelled. You were not charged.'); return; }
+    if (taxiDriver.dispatch([dest.x, dest.z], true)) { set({ ...session, vehicle: true, ride: identity() }); return; }
+    if (Date.now() - session.startedAt >= DISPATCH_GIVE_UP_MS) { giveUp(NO_DRIVER_MESSAGE); return; }
+    findDriver(dest, area);
+  }, DISPATCH_RETRY_MS);
+}
 
 function finishRide(arrived: boolean) {
   if (!session || session.trip.phase !== 'riding') return;
@@ -245,7 +251,7 @@ function finishRide(arrived: boolean) {
 export const taxiService = {
   get: () => session,
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
-  /** Request a taxi for a quoted journey (no charge yet). A visible taxi is sent when one can reach you. */
+  /** Request a taxi for a quoted journey (no charge yet). A visible taxi is sent when one can reach you (findDriver). */
   request(o: JourneyOptions) {
     if (session && !['arrived', 'cancelled', 'failed', 'refunded'].includes(session.trip.phase)) return;
     if (!o.taxi.ok) return;
@@ -253,44 +259,60 @@ export const taxiService = {
     trip = taxi.request(trip, wallet);
     const dest = arrivalPoint(o.taxi.route, o.to);
     const vehicle = trip.phase === 'requested' && taxiDriver.dispatch([dest.x, dest.z]);
-    set({ trip, route: o.taxi.route, startedAt: Date.now(), rideMs: rideMsFor(o.taxi.route.length), driven: false, vehicle, ride: vehicle ? rideIdentity(seq + Date.now() % 997, vehicleModels.taxiModel()?.name ?? 'car') : null });
     clear();
-    if (trip.phase === 'requested' && !vehicle) timer = setTimeout(() => { if (session?.trip.phase === 'requested') set({ ...session, trip: { ...session.trip, message: 'Your taxi is here.' } }); }, TAXI_PICKUP_MS);
+    set({ trip, route: o.taxi.route, startedAt: Date.now(), driven: false, vehicle, ride: vehicle ? identity() : null });
+    if (trip.phase === 'requested' && !vehicle) findDriver(dest, activeLocationId());
   },
-  /** The taxi has reached the pickup (a visible taxi: stopped by you; otherwise after TAXI_PICKUP_MS). */
-  taxiHere: () => !!session && session.trip.phase === 'requested' && (session.vehicle ? taxiDriver.atPickup() : Date.now() - session.startedAt >= TAXI_PICKUP_MS),
+  /** The taxi has stopped by the player at the pickup. */
+  taxiHere: () => !!session && session.trip.phase === 'requested' && session.vehicle && taxiDriver.atPickup(),
   /** A visible taxi: the player stands at one of its passenger doors. */
   atTaxiDoor: () => !!session?.vehicle && taxiDriver.nearDoor(),
-  /** Get in: pays the fare (once) and starts the ride. A visible taxi needs you at its door. */
+  /** Get in: pays the fare (once) and starts the ride. Only at the door of the taxi that came (never without one). */
   board() {
-    if (!session || !taxiService.taxiHere()) return;
-    if (session.vehicle && !taxiDriver.nearDoor()) { playerEvents.emit({ type: 'notice', text: 'Walk to the taxi to get in.' }); return; }
+    if (!session || !session.vehicle || !taxiService.taxiHere()) return;
+    if (!taxiDriver.nearDoor()) { playerEvents.emit({ type: 'notice', text: 'Walk to the taxi to get in.' }); return; }
     const trip = taxi.board(session.trip, wallet);
     if (trip.phase !== 'boarded') { set({ ...session, trip }); return; }
     const riding = taxi.depart(trip);
     clear();
-    const startArea = activeLocationId();
-    if (session.vehicle) {
-      const dest = arrivalPoint(session.route, session.trip.destination);
-      const seated = taxiDriver.board();
-      const driven = seated && taxiDriver.ride([dest.x, dest.z], (ok) => finishRide(ok));
-      set({ ...session, trip: riding, startedAt: Date.now(), driven });
-      if (driven) return;
-      // it couldn't drive off (no route from where it stopped): the paid ride can't happen, refunded
-      if (seated) vehicleOccupancy.exit();
-      set({ ...session, trip: taxi.abort(riding, wallet, "The taxi couldn't find a route.") });
-      taxiDriver.release();
-      return;
-    }
-    const provider = taxiVehicle.provider;
-    const driven = !!provider?.available(session.route);
+    const dest = arrivalPoint(session.route, session.trip.destination);
+    const seated = taxiDriver.board();
+    const driven = seated && taxiDriver.ride([dest.x, dest.z], (ok) => finishRide(ok));
     set({ ...session, trip: riding, startedAt: Date.now(), driven });
-    if (driven) { provider!.ride(session.route, (ok) => finishRide(ok)); return; }
-    timer = setTimeout(() => finishRide(activeLocationId() === startArea), session.rideMs);
+    if (driven) return;
+    // it couldn't drive off (no route from where it stopped): the paid ride can't happen, refunded
+    if (seated) vehicleOccupancy.exit();
+    set({ ...session, trip: taxi.abort(riding, wallet, "The taxi couldn't find a route.") });
+    taxiDriver.release();
   },
+  /**
+   * One tap when the taxi is here: the character walks to its passenger door (really walking: autoWalk), then
+   * gets in, paying the fare once as they sit down (board). If something is in the way, or the player takes
+   * over the controls, it stops there: walk the rest and tap Get in.
+   */
+  walkAndBoard() {
+    if (!session || !session.vehicle || !taxiService.taxiHere()) return;
+    if (taxiDriver.nearDoor()) { taxiService.board(); return; }
+    const door = taxiDriver.passengerDoor();
+    if (!door) return;
+    const trip = session.trip.id;
+    walking = true; listeners.forEach((l) => l());
+    const done = () => { walking = false; listeners.forEach((l) => l()); };
+    // (the access point is beside the door; nearDoor accepts 3 m: stop a little inside that)
+    autoWalk.start(door, 1.2, () => {
+      done();
+      if (session?.trip.id === trip && taxiService.taxiHere() && taxiDriver.nearDoor()) taxiService.board();
+    }, () => {
+      done();
+      if (session?.trip.id === trip && session.trip.phase === 'requested') playerEvents.emit({ type: 'notice', text: 'Something is in the way. Walk the rest of the way to the car, then tap Get in.' });
+    });
+  },
+  /** Walking to the taxi's door (walkAndBoard) right now. */
+  walkingToTaxi: () => walking && autoWalk.active(),
   /** Cancel before getting in (free). */
   cancel() {
     if (!session) return;
+    if (walking) { autoWalk.cancel(); walking = false; }
     const trip = taxi.cancel(session.trip);
     if (trip !== session.trip) { clear(); set({ ...session, trip }); if (session.vehicle) taxiDriver.dismiss(); }
   },
@@ -309,4 +331,4 @@ export const useTaxi = () => useSyncExternalStore(taxiService.subscribe, taxiSer
 /** Driving minutes for display (own car). */
 export const carMinutes = driveMinutes;
 
-if (import.meta.env?.DEV) (window as unknown as { __taxi: unknown }).__taxi = taxiService;
+if (import.meta.env?.DEV) (window as unknown as { __taxi: unknown }).__taxi = { ...taxiService, journeyOptions };

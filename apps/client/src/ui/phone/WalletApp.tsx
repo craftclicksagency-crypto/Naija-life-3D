@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { WalletTransaction } from '@naija-life/shared';
-import { SELF_ID, economy, useEconomy } from '../../gameplay/demoEconomy';
+import { SELF_ID, TEST_TOP_UP, economy, useEconomy } from '../../gameplay/demoEconomy';
 
 /** Demo wallet backed by the local economy store (fictional money, this device only). */
 export const WalletApp: React.FC = () => {
@@ -61,6 +61,12 @@ export const WalletApp: React.FC = () => {
         <div style={{ fontSize: '0.66rem', color: '#a0dbbe', marginTop: '4px' }}>
           In-game money with no real-world value · saved with your game on this device.
         </div>
+        {import.meta.env.DEV && (
+          <button type="button" data-testid="wallet-test-topup" onClick={() => { const r = economy.testTopUp(); if (r.ok) { setLastReceipt(r.value); setError(null); } else setError(r.message); }}
+            style={{ marginTop: '10px', minHeight: 40, width: '100%', borderRadius: '10px', border: '1px dashed #c2f0dc', background: 'rgba(0,0,0,0.18)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+            + Add ₦{TEST_TOP_UP.toLocaleString()} test money (development build only)
+          </button>
+        )}
       </div>
 
       {/* Confirmation Modal */}
@@ -111,7 +117,7 @@ export const WalletApp: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: 700, color: '#00d67d', fontSize: '0.75rem' }}>✓ Payment Successful</span>
+            <span style={{ fontWeight: 700, color: '#00d67d', fontSize: '0.75rem' }}>{lastReceipt.recipientId === SELF_ID ? '✓ Money added' : '✓ Payment Successful'}</span>
             <button
               onClick={() => setLastReceipt(null)}
               style={{ background: 'none', border: 'none', color: '#8e9ea9', cursor: 'pointer', fontSize: '0.8rem' }}
@@ -120,7 +126,7 @@ export const WalletApp: React.FC = () => {
             </button>
           </div>
           <div style={{ fontSize: '0.72rem', marginTop: '4px' }}>
-            Receipt #{lastReceipt.id} • Sent <b>₦{lastReceipt.amount.toLocaleString()}</b> to {lastReceipt.recipientName}
+            Receipt #{lastReceipt.id} • {lastReceipt.recipientId === SELF_ID ? <>Received <b>₦{lastReceipt.amount.toLocaleString()}</b> from {lastReceipt.senderName}</> : <>Sent <b>₦{lastReceipt.amount.toLocaleString()}</b> to {lastReceipt.recipientName}</>}
           </div>
         </div>
       )}

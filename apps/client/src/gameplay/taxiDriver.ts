@@ -36,6 +36,21 @@ let pickup: { x: number; z: number } | null = null;
 let timer: ReturnType<typeof setInterval> | undefined;
 let onRideEnd: ((ok: boolean) => void) | null = null;
 const clearTimer = () => { if (timer) clearInterval(timer); timer = undefined; };
+/** Why the last dispatch found (or did not find) a taxi: counts of rejected stops and sources (diagnostics). */
+let lastDispatch: Record<string, number | string> = {};
+const why = (k: string) => { lastDispatch[k] = ((lastDispatch[k] as number) ?? 0) + 1; };
+/**
+ * The stop search: kerbside stops tried (nearest first) and its time budget. One stop is often the only one a
+ * taxi can reach facing the right way; when a car stands on it, the next ones must be tried too (a search of 6
+ * stops found none at the Wuse II spawn: tests/perf/taxi-dispatch.spec.ts). A failed search is retried later
+ * by the booking (localTransport), so the budget keeps a single search from stalling a frame for long. The first
+ * search of a booking always tries DISPATCH_FIRST_STOPS stops (as many as before the budget existed: a taxi that
+ * can come, comes at once); a resumed one at least one.
+ */
+export const DISPATCH_STOPS = 16, DISPATCH_BUDGET_MS = 120, DISPATCH_FIRST_STOPS = 6;
+/** Stops a resumed search skips: tried this booking, no taxi could reach them (rounded positions). */
+const triedStops = new Set<string>();
+const stopKey = (sp: { x: number; z: number }) => `${Math.round(sp.x)},${Math.round(sp.z)}`;
 
 /** Lane path (loaded area's world coordinates) of a drive route between two Abuja-frame points (leaving the way `heading` faces, if given). */
 function lane(from: XZ, to: XZ, heading?: number): XZ[] | null {
@@ -136,13 +151,22 @@ export const taxiDriver = {
     if (!p?.world || !pickup || st !== 'approaching') return null;
     return Math.round(Math.hypot(p.world.x - pickup.x, p.world.z - pickup.z));
   },
-  /** Send a taxi to the player. False if none can come (no taxi model, no clear spot, no road route). */
-  dispatch(dest?: XZ): boolean {
+  /**
+   * Send a taxi to the player. False if none can come now (no taxi model, no clear spot, no road route, or
+   * the search's time budget ran out). `resume`: carry on a booking's search, skipping the stops already
+   * found unreachable (the booking retries every few seconds; localTransport).
+   */
+  dispatch(dest?: XZ, resume = false): boolean {
+    if (!resume) triedStops.clear();
     despawn();
+    lastDispatch = {};
+    const t0 = performance.now();
+    const minStops = resume ? 1 : DISPATCH_FIRST_STOPS;
+    const overBudget = () => performance.now() - t0 > DISPATCH_BUDGET_MS && stopTries >= minStops;
     const model = vehicleModels.taxiModel();
     const here = activeLocationId();
     const me = playerAbuja();
-    if (!model || !isConnectedArea(here) || !me) return false;
+    if (!model || !isConnectedArea(here) || !me) { lastDispatch.result = !model ? 'no-model' : !me ? 'no-player' : 'area'; return false; }
     const yawA = (y: number) => (here === 'abuja-estate' ? estateYawToAbuja(y) : y);
     // where it comes from, for a given stop: a kerbside spot further along the roads, out of the player's
     // sight if possible (it is never seen to appear); its route leaves the way it faces (turning round
@@ -155,45 +179,54 @@ export const taxiDriver = {
       kerbsideSpot(model.typeId, {
         minDist: 35, maxDist: 170,
         accept: (sp) => {
-          if (++tries > 40) return true; // enough tried: stop the search
+          if (++tries > 40) { why('src:tries'); return true; } // enough tried: stop the search
           const pth = lane(toAbuja(here, sp.x, sp.z), stopAbuja, yawA(sp.yaw));
-          if (!pth || pth.length < 2 || headingErr(pth, sp.yaw) > 0.6) return false;
+          if (!pth || pth.length < 2 || headingErr(pth, sp.yaw) > 0.6) { why(pth ? 'src:heading' : 'src:no-route'); return false; }
           const L = pth.reduce((d, q, i) => (i ? d + Math.hypot(q[0] - pth[i - 1][0], q[1] - pth[i - 1][1]) : 0), 0);
-          if (L < 25 || L > 500) return false;
+          if (L < 25 || L > 500) { why('src:length'); return false; }
           // its way to the stop must not run through where the player stands (it would wait for them, blocked)
           const me = localPlayerMotion.position;
           // (the same reach as its sensor: half its width and 0.6 m; the stop itself is 6 m or more from them)
-          if (pth.some(([x, z]) => Math.hypot(x - me.x, z - me.z) < model.size.width / 2 + 0.65)) return false;
+          if (pth.some(([x, z]) => Math.hypot(x - me.x, z - me.z) < model.size.width / 2 + 0.65)) { why('src:through-player'); return false; }
           const n = pth.length - 1, m = Math.max(0, n - 3);
           const endYaw = Math.atan2(pth[n][0] - pth[m][0], pth[n][1] - pth[m][1]);
-          if (Math.abs(Math.atan2(Math.sin(endYaw - stop.yaw), Math.cos(endYaw - stop.yaw))) > 0.8) return false;
+          if (Math.abs(Math.atan2(Math.sin(endYaw - stop.yaw), Math.cos(endYaw - stop.yaw))) > 0.8) { why('src:end-heading'); return false; }
           if (!inView(sp.x, sp.z)) { hidden = { from: sp, path: pth }; return true; }
-          if (!seen && Math.hypot(sp.x - me.x, sp.z - me.z) <= 130) seen = { from: sp, path: pth };
+          if (!seen && Math.hypot(sp.x - me.x, sp.z - me.z) <= 130) seen = { from: sp, path: pth }; else why('src:in-view');
           return false;
         },
       });
       return (hidden ?? seen) as Found | null;
     };
     // where it stops: a clear kerbside spot close to the player from which the ride can leave the way the
-    // taxi faces; the nearest such stop a taxi can reach wins (a few are tried)
+    // taxi faces; the nearest such stop a taxi can reach wins (DISPATCH_STOPS at most, within DISPATCH_BUDGET_MS)
     let found: { from: { x: number; z: number; yaw: number }; path: XZ[] } | null = null, rideTries = 0, stopTries = 0;
     // (on a through road up to 90 m away, the way a taxi waits in front of a car park, else a lane within 40 m)
     const stop = kerbsideSpot(model.typeId, {
       // never on top of the player: the car stops a few metres from where they stand
       minDist: 6, maxDist: 40, throughMaxDist: 90,
       accept: (sp) => {
+        if (overBudget()) { lastDispatch.budget = 'out'; return null; }
         // in this area, clear of the hand-over to the other one: walking to its door must never take the player
         // across the Estate Link's gate (that changes area, which ends the booking)
         const fx = Math.sin(sp.yaw), fz = Math.cos(sp.yaw), L = model.size.length / 2 + 4, W = model.size.width / 2 + 1.5;
-        if (![[0, 0], [L, 0], [-L, 0], [0, W], [0, -W]].every(([a, b]) => { const [X, Z] = toAbuja(here, sp.x + fx * a + fz * b, sp.z + fz * a - fx * b); const ar = areaAt(X, Z); return ar === null || ar === here; })) return false; // (null: an expansion tile, not the other area)
+        if (![[0, 0], [L, 0], [-L, 0], [0, W], [0, -W]].every(([a, b]) => { const [X, Z] = toAbuja(here, sp.x + fx * a + fz * b, sp.z + fz * a - fx * b); const ar = areaAt(X, Z); return ar === null || ar === here; })) { why('stop:gate'); return false; } // (null: an expansion tile, not the other area)
         // the ride must leave the way the taxi faces (a stop facing a dead end is no use); cheap, so many are tried
-        if (dest) { if (++rideTries > 30) return false; const pth = lane(toAbuja(here, sp.x, sp.z), dest, yawA(sp.yaw)); if (!pth || pth.length < 2) return false; }
-        if (++stopTries > 6) return false;
+        if (triedStops.has(stopKey(sp))) { why('stop:tried-before'); return false; }
+        if (dest) { if (++rideTries > DISPATCH_STOPS * 4) { lastDispatch.budget = 'out'; return null; } const pth = lane(toAbuja(here, sp.x, sp.z), dest, yawA(sp.yaw)); if (!pth || pth.length < 2) { why('stop:no-ride-route'); triedStops.add(stopKey(sp)); return false; } }
+        if (stopTries >= DISPATCH_STOPS || overBudget()) { lastDispatch.budget = 'out'; return null; }
+        stopTries++;
         found = findFrom(sp);
+        if (!found) { why('stop:no-source'); triedStops.add(stopKey(sp)); }
         return !!found;
       },
     });
-    if (!stop || !found) return false;
+    lastDispatch.ms = Math.round(performance.now() - t0);
+    lastDispatch.stops = stopTries;
+    // every stop in range tried without the budget running out: start afresh next time (traffic and the player move)
+    if (!stop && lastDispatch.budget !== 'out') triedStops.clear();
+    if (!stop || !found) { lastDispatch.result = !stop ? 'no-stop' : 'no-source'; return false; }
+    lastDispatch.result = 'ok';
     const { from, path } = found as { from: { x: number; z: number; yaw: number }; path: XZ[] };
     const stopAbuja = toAbuja(here, stop.x, stop.z);
     retried = false;
@@ -232,12 +265,17 @@ export const taxiDriver = {
     const me = localPlayerMotion.position;
     return accessPointsWorld(TAXI_KEY).some((a) => a.seat !== 'driver' && Math.hypot(a.world.x - me.x, a.world.z - me.z) <= 3);
   },
+  /** The passenger door the player will use (nearest rear door, else the nearest passenger door): where to walk to. */
+  passengerDoor(): { seat: string; x: number; z: number } | null {
+    const me = localPlayerMotion.position;
+    const doors = accessPointsWorld(TAXI_KEY).filter((a) => a.seat !== 'driver').sort((a, b) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z));
+    const d = doors[0]?.seat.startsWith('rear') ? doors[0] : doors.find((x) => x.seat.startsWith('rear')) ?? doors[0];
+    return d ? { seat: d.seat, x: d.world.x, z: d.world.z } : null;
+  },
   /** Seat the player in the back (the kerb side when it is free to reach). */
   board(): boolean {
     if (st !== 'waiting') return false;
-    const me = localPlayerMotion.position;
-    const doors = accessPointsWorld(TAXI_KEY).filter((a) => a.seat !== 'driver').sort((a, b) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z));
-    const seat = doors[0]?.seat.startsWith('rear') ? doors[0].seat : doors.find((d) => d.seat.startsWith('rear'))?.seat ?? doors[0]?.seat;
+    const seat = taxiDriver.passengerDoor()?.seat;
     if (!seat) return false;
     return vehicleOccupancy.board(TAXI_KEY, seat).ok;
   },
@@ -280,4 +318,4 @@ export const taxiDriver = {
 /** Heading of the taxi in the Abuja frame (tests). */
 export const taxiYawAbuja = () => { const p = taxiCar.get(); return p?.world ? (p.location === 'abuja-estate' ? estateYawToAbuja(p.world.yaw) : p.world.yaw) : null; };
 
-if (import.meta.env?.DEV) (window as unknown as { __taxiDriver: unknown }).__taxiDriver = { ...taxiDriver, pickup: () => pickup, taxiYawAbuja };
+if (import.meta.env?.DEV) (window as unknown as { __taxiDriver: unknown }).__taxiDriver = { ...taxiDriver, pickup: () => pickup, taxiYawAbuja, lastDispatch: () => lastDispatch };

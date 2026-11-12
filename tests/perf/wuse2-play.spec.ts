@@ -67,12 +67,14 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   };
   const closePhone = () => phone.getByRole('button', { name: /Close phone/ }).click();
   /** The visible taxi: wait until it has stopped by the player, then stand at its nearest passenger door. */
-  const meetTaxi = async () => {
+  const meetTaxi = async (standAtDoor = true) => {
+    // a driver may take a few tries to find (the booking retries); never more than its give-up time
+    await page.waitForFunction(() => { const s = (window as W).__taxi.get(); return !s || s.vehicle || s.trip.phase !== 'requested'; }, null, { timeout: 45_000 }).catch(() => undefined);
     const dispatched = await ev(page, (w) => w.__taxiDriver.state());
     await page.waitForFunction(() => (window as W).__taxiDriver.state() !== 'approaching', null, { timeout: 90_000 }).catch(() => undefined);
     const st = await ev(page, (w) => ({ state: w.__taxiDriver.state(), taxi: w.__driving.sims.get('taxi')?.car ?? null, me: { x: w.__playerPos.x, z: w.__playerPos.z } }));
     const door = await ev(page, () => { const w = window as W, me = w.__playerPos; const ds = w.__vehicleOccupancy.accessPointsWorld('taxi').filter((a: W) => a.seat !== 'driver').sort((a: W, b: W) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z)); return ds[0] ? { x: ds[0].world.x, z: ds[0].world.z } : null; });
-    if (door) { await place(page, door); await page.waitForTimeout(1200); }
+    if (door && standAtDoor) { await place(page, door); await page.waitForTimeout(1200); }
     return { dispatched, ...st };
   };
   /** Ride until the trip ends; returns the final phase. */
@@ -346,14 +348,24 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.screenshot({ path: `${dir}/${proj}-taxi-booking.png` });
   check('taxi requested: nothing charged yet', (await ev(page, (w) => w.__naijaTest.economy().balance)) === bal0);
   // the visible taxi (the W201): dispatched along the roads, stops by the player at the kerb
+  // (a driver may take a few tries to find: the panel says "Finding a driver…" until one is on its way)
+  await page.waitForFunction(() => { const s = (window as W).__taxi.get(); return !s || s.vehicle || s.trip.phase !== 'requested'; }, null, { timeout: 45_000 }).catch(() => undefined);
   const onWay = await page.getByTestId('taxi-panel').innerText().catch(() => '');
-  const met = await meetTaxi();
+  const met = await meetTaxi(false);
   check('visible taxi: dispatched along the road, stops at the kerb near the player', met.dispatched === 'approaching' && /on its way/.test(onWay) && met.state === 'waiting' && !!met.taxi && Math.hypot(met.taxi.x - met.me.x, met.taxi.z - met.me.z) < 40 && (await ev(page, (w) => w.__driving.isDrivable(w.__driving.sims.get('taxi').car.x, w.__driving.sims.get('taxi').car.z))), met);
   await page.screenshot({ path: `${dir}/${proj}-taxi-at-kerb.png` });
   await expect(page.getByTestId('taxi-board')).toBeEnabled({ timeout: 10_000 });
+  // one tap from where the player stands (not at the door): the character walks to the car and gets in
+  const walk0 = await ev(page, (w) => { const me = w.__playerPos, d = w.__taxiDriver.passengerDoor(); return { me: { x: me.x, z: me.z }, door: d, dist: d ? Math.hypot(d.x - me.x, d.z - me.z) : null }; });
+  const tapText = await page.getByTestId('taxi-board').innerText();
+  const balTap = await ev(page, (w) => w.__naijaTest.economy().balance);
   await page.getByTestId('taxi-board').click();
+  await page.waitForTimeout(600);
+  const walking = await ev(page, (w) => ({ walking: w.__taxi.walkingToTaxi(), bal: w.__naijaTest.economy().balance, me: { x: w.__playerPos.x, z: w.__playerPos.z } }));
+  await page.screenshot({ path: `${dir}/${proj}-taxi-walking.png` });
+  const ride = await page.getByTestId('taxi-riding').waitFor({ state: 'visible', timeout: 40_000 }).then(() => true).catch(() => false);
   await page.getByTestId('taxi-board').click({ timeout: 1000 }).catch(() => undefined); // a second tap must not charge again
-  const ride = await page.getByTestId('taxi-riding').waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
+  check('one tap ("Walk to the car · get in"): the character walks to the door (nothing charged while walking), then gets in', /Walk to the car · get in · ₦\d/.test(tapText) && (walk0.dist ?? 0) > 3 && walking.bal === balTap && (walking.walking || ride) && ride, { tapText, walk0, walking, ride });
   const charged = await ev(page, (w) => ({ bal: w.__naijaTest.economy().balance, taxiTx: w.__naijaTest.economy().transactions.filter((t: W) => t.id.startsWith('taxi:')).length, seat: w.__vehicleOccupancy.store.get().occupied?.seat ?? null }));
   check('boarding charges the shown fare exactly once; the passenger rides in the taxi', ride && charged.bal === bal0 - fare && charged.taxiTx === 1 && fare > 0 && !!charged.seat && charged.seat !== 'driver', { fare, ...charged });
   await page.waitForTimeout(4000);
@@ -554,6 +566,12 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   check('Travel app offers no playable state (only "Open Locations"), nothing charged', (await travel.getByRole('button').count()) === 1 && (await ev(page, (w) => w.__naijaTest.economy().balance)) === balT);
   check('Travel app is interstate only (no Abuja districts listed)', !/Wuse II|Garki|Maitama/.test(tText), tText.slice(0, 120));
   await phone.screenshot({ path: `${dir}/${proj}-travel.png` });
+  // Wallet: test money for trying purchases (development builds only); switched to while the phone is open
+  await openApp(/Wallet/);
+  const balT0 = await ev(page, (w) => w.__naijaTest.economy().balance);
+  await phone.getByTestId('wallet-test-topup').click();
+  const topUp = await ev(page, (w) => ({ bal: w.__naijaTest.economy().balance, tx: w.__naijaTest.economy().transactions[0] }));
+  check('Wallet (development build): "Add test money" adds ₦100,000 as its own transaction', topUp.bal === balT0 + 100_000 && topUp.tx?.amount === 100_000 && /Test top-up/.test(topUp.tx?.description ?? ''), { balT0, ...topUp });
   await closePhone();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
