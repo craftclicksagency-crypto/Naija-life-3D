@@ -3,6 +3,11 @@
  * ground meshes; one district-wide far mesh per material. Plain three.js (no React, no DOM), run in
  * the district worker; returns typed arrays (position, normal, colour, aProp = roughness,
  * metalness, tag = layer + 8 × leaf + 16 × cell) that the viewer turns into meshes.
+ *
+ * Compact vertex format (27 bytes a vertex instead of 48; it is most of the district's memory): position
+ * Float32 (unchanged); normal Int8, normalised; colour Float16 (linear, tints reach just above 1.0, so not
+ * a normalised integer); aProp Uint16 with roughness and metalness × 1000 (the shader divides) and the tag
+ * as it is (whole numbers up to 4095).
  * Moved from GeoDistrict.tsx; the shader that reads aProp is there.
  */
 import * as THREE from 'three';
@@ -23,7 +28,9 @@ export type LayerName = keyof typeof LAYERS;
 export const CELL = 60, NEAR_CELL_TAG = 127, MAX_CELLS = 128;
 type Col = [number, number, number];
 type V3 = [number, number, number];
-export interface MeshArrays { pos: Float32Array; nor: Float32Array; col: Float32Array; prop: Float32Array }
+export interface MeshArrays { pos: Float32Array; nor: Int8Array; col: Uint16Array; prop: Uint16Array }
+/** aProp roughness and metalness are stored × PROP_SCALE (integers); the shader multiplies back. */
+export const PROP_SCALE = 1000;
 export interface DistrictMeshes { nx: number; cells: { cell: number; box: [V3, V3]; props: MeshArrays; ground: MeshArrays }[]; far: MeshArrays; farGround: MeshArrays; ms: number }
 
 /** Builder with per-vertex roughness, metalness and tag (layer + 8 × leaf + 16 × cell). */
@@ -318,7 +325,19 @@ function wireAdd(B: PropBuilder, w: [number, number, number][]) {
 }
 
 
-const arrays = (B: PropBuilder): MeshArrays => ({ pos: new Float32Array(B.pos), nor: new Float32Array(B.nor), col: new Float32Array(B.col), prop: new Float32Array(B.prop) });
+const arrays = (B: PropBuilder): MeshArrays => {
+  const nor = new Int8Array(B.nor.length);
+  for (let i = 0; i < nor.length; i++) nor[i] = Math.round(Math.max(-1, Math.min(1, B.nor[i])) * 127);
+  const col = new Uint16Array(B.col.length);
+  for (let i = 0; i < col.length; i++) col[i] = THREE.DataUtils.toHalfFloat(B.col[i]);
+  const prop = new Uint16Array(B.prop.length);
+  for (let i = 0; i < prop.length; i += 3) {
+    prop[i] = Math.round(B.prop[i] * PROP_SCALE);
+    prop[i + 1] = Math.round(B.prop[i + 1] * PROP_SCALE);
+    prop[i + 2] = Math.round(B.prop[i + 2]);
+  }
+  return { pos: new Float32Array(B.pos), nor, col, prop };
+};
 const boxOf = (a: Float32Array, box: [V3, V3]) => { for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) { box[0][k] = Math.min(box[0][k], a[i + k]); box[1][k] = Math.max(box[1][k], a[i + k]); } };
 
 /** Build every district mesh (cells near, far) from the plan. */

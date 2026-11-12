@@ -25,7 +25,7 @@ import { markShadowsDirty, markShadowsDirtySoon } from './geo/shadowDirty';
  * Hooks: window.__geoDistrict (stats, cost), window.__geoDistrictLook(view).
  */
 export { LAYERS, type LayerName } from './geo/districtMeshes';
-import { LAYERS, MAX_CELLS, type LayerName } from './geo/districtMeshes';
+import { LAYERS, MAX_CELLS, PROP_SCALE, type LayerName } from './geo/districtMeshes';
 /** Cells whose box is within NEAR m (3D) draw full detail; all others come from the far mesh. */
 const NEAR = 75;
 
@@ -46,7 +46,7 @@ function propMaterial(ground: boolean) {
     Object.assign(sh.uniforms, shared);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aProp;\nvarying vec3 vProp;\nvarying vec3 vVegW;\nuniform float uLayerHide[8];\nuniform float uCellHide[128];')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvVegW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvProp = vec3(aProp.xy, mod(floor((aProp.z + 0.5) / 8.0), 2.0));')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\nvVegW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvProp = vec3(aProp.xy * ${(1 / PROP_SCALE).toFixed(6)}, mod(floor((aProp.z + 0.5) / 8.0), 2.0));`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + MASK_VERT);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vProp;\nvarying vec3 vVegW;\nuniform float uEvidence;')
@@ -61,7 +61,7 @@ function propMaterial(ground: boolean) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= vProp.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= vProp.y;');
   };
-  m.customProgramCacheKey = () => 'geo-district-v2';
+  m.customProgramCacheKey = () => 'geo-district-v3';
   return m;
 }
 function depthMaterial() {
@@ -110,9 +110,10 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
     const t0 = performance.now();
     const env = plan.env;
     const nx = plan.meshes.nx;
-    const toGeo = (a: MeshArrays) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(a.col, 3)); g.setAttribute('aProp', new THREE.BufferAttribute(a.prop, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
+    // compact vertex format (geo/districtMeshes.ts): Int8 normalised normals, Float16 colours, Uint16 aProp
+    const toGeo = (a: MeshArrays) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(a.col, 3)); g.setAttribute('aProp', new THREE.BufferAttribute(a.prop, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
     // props and ground details of a cell in ONE mesh (ground bit + depth bias in the shader): 1 draw call per near cell
-    const join = (a: MeshArrays, b: MeshArrays): MeshArrays => { const cat = (x: Float32Array, y: Float32Array) => { const o = new Float32Array(x.length + y.length); o.set(x); o.set(y, x.length); return o; }; return { pos: cat(a.pos, b.pos), nor: cat(a.nor, b.nor), col: cat(a.col, b.col), prop: cat(a.prop, b.prop) }; };
+    const join = (a: MeshArrays, b: MeshArrays): MeshArrays => { const cat = <T extends Float32Array | Int8Array | Uint16Array>(x: T, y: T): T => { const o = new (x.constructor as new (n: number) => T)(x.length + y.length); o.set(x); o.set(y, x.length); return o; }; return { pos: cat(a.pos, b.pos), nor: cat(a.nor, b.nor), col: cat(a.col, b.col), prop: cat(a.prop, b.prop) }; };
     const mat = propMaterial(false), gmat = mat, depth = depthMaterial();
     const cells: { cell: number; box: THREE.Box3; props: THREE.Mesh; ground: THREE.Mesh; tris: number }[] = [];
     for (const c of plan.meshes.cells) {
@@ -157,7 +158,7 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
     if (!plan || !assets) return;
     const env = plan.env;
     const w = (import.meta.env?.DEV ? window : {}) as unknown as { __geoDistrict: unknown; __geoDistrictLook: (v: string) => void };
-    w.__geoDistrict = { stats: plan.stats, planMs: Math.round(plan.ms), buildMs: Math.round(assets.buildMs), triangles: assets.tris, cells: assets.cells.length, drawCalls: { perNearCell: 1, far: 1, signs: 1 }, streets: env.streets.map((s) => ({ name: s.name, osmId: s.osmId, profile: s.profile, length: Math.round(s.length), lights: s.furniture.lights.length, poles: s.furniture.poles.length, trees: s.veg.trees.length })), skipped: env.skipped.length, truth: 'ARTISTIC positions; sign names VERIFIED' };
+    w.__geoDistrict = { stats: plan.stats, planMs: Math.round(plan.ms), buildMs: Math.round(assets.buildMs), triangles: assets.tris, cells: assets.cells.length, drawCalls: { perNearCell: 1, far: 1, signs: 1 }, meshes: () => [...assets.cells.map((c) => c.props), assets.far], streets: env.streets.map((s) => ({ name: s.name, osmId: s.osmId, profile: s.profile, length: Math.round(s.length), lights: s.furniture.lights.length, poles: s.furniture.poles.length, trees: s.veg.trees.length })), skipped: env.skipped.length, truth: 'ARTISTIC positions; sign names VERIFIED' };
     const look = (pos: THREE.Vector3, tgt: THREE.Vector3) => { camera.position.copy(pos); camera.lookAt(tgt); if (controls) { controls.target.copy(tgt); controls.update(); } };
     const eye = (p: XZ, from: XZ, h = 1.7, back = 14, tgtH = 1.5) => { const dx = from[0] - p[0], dz = from[1] - p[1], L = Math.hypot(dx, dz) || 1; const c: XZ = [p[0] + (dx / L) * back, p[1] + (dz / L) * back]; look(new THREE.Vector3(c[0], gy(c[0], c[1]) + h, c[1]), new THREE.Vector3(p[0], gy(p[0], p[1]) + tgtH, p[1])); };
     const roadPt = (p: XZ) => { let best: XZ = p, d = Infinity; for (const s of env.streets) for (const l of s.furniture.lights) { const q = Math.hypot(l.x - p[0], l.z - p[1]); if (q < d) { d = q; best = [l.x, l.z]; } } return best; };
