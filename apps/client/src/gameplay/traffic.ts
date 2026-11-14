@@ -3,7 +3,9 @@ import { physicsWorld } from '../engine/physics/collision';
 import { localPlayerMotion } from '../engine/playerMotion';
 import { startHorn, stopHorn } from '../engine/audio/horn';
 import { activeLocation, activeLocationId } from '../world/activeLocation';
-import { abujaNet } from '../world/link/networkStore';
+import { abujaNet, fromAbuja, isConnectedArea, toAbuja } from '../world/link/networkStore';
+import { ESTATE_STREET_ID, LINK_ROAD_ID, estateStreetLine } from '../world/link/abujaNetwork';
+import { T, dE, estateYawToAbuja } from '../world/link/abujaLink';
 import { fleetSpecOf } from '../world/vehicles/fleet';
 import { footprint } from '../world/vehicles/vehicleFootprint';
 import { dynamicPlacementList, registerDynamicPlacement, type VehiclePlacement } from '../world/vehicles/vehiclePlacements';
@@ -34,8 +36,12 @@ const SPAWN_MIN = 70, SPAWN_MAX = 230, HIDDEN_WITHIN = 150, DESPAWN = 280, HARD_
 const CLEAR = 14; // metres from any other car or the player at spawn
 const EXTEND_WHEN = 90; // metres of path left
 const touch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-const BASE_TARGET = touch ? 4 : 6;
+const BASE_TARGET = touch ? 6 : 10;
 const MIN_TARGET = 2;
+const ESTATE_BASE_TARGET = touch ? 3 : 4;
+const ESTATE_MIN_TARGET = 1;
+const baseTargetFor = (loc = activeLocationId()) => (loc === 'abuja-estate' ? ESTATE_BASE_TARGET : BASE_TARGET);
+const minTargetFor = (loc = activeLocationId()) => (loc === 'abuja-estate' ? ESTATE_MIN_TARGET : MIN_TARGET);
 
 interface Live { car: TrafficCar; p: VehiclePlacement; type: string; pitch: number; noMore: boolean; off: () => void }
 let live: Live[] = [];
@@ -43,6 +49,8 @@ let live: Live[] = [];
 const carriageways = new Map<string, (x: number, z: number) => boolean>();
 const onCarriageway = (x: number, z: number) => { for (const f of carriageways.values()) if (f(x, z)) return true; return false; };
 let target = BASE_TARGET;
+let customTarget: number | null = null;
+let lastArea = '';
 let enabled = true;
 let frozen = false; // diagnostics: hold every car where it is
 let seq = 0;
@@ -66,12 +74,30 @@ function inView(x: number, z: number, within = HIDDEN_WITHIN) {
   return physicsWorld.raycast(_eye, _dir.normalize(), L) >= L - 0.5;
 }
 
-const isThrough = (e: { highway: string; widthM: number }) => e.widthM >= 6 && !['service', 'footway', 'path', 'pedestrian', 'track', 'steps', 'cycleway', 'living_street'].includes(e.highway);
+const isThrough = (e: { highway: string; widthM: number }) => e.widthM >= 4.5 && !['service', 'footway', 'path', 'pedestrian', 'track', 'steps', 'cycleway', 'living_street'].includes(e.highway);
 
-/** A road route's lane from a point and heading to a random place 200–700 m away (Abuja frame = Wuse II's). */
+/** A road route's lane from a point and heading to a destination in the loaded area's world coordinates. */
 function laneFrom(x: number, z: number, yaw: number, tries = 6, near = 200): { lane: XZ[]; junctions: ReturnType<typeof routeJunctions> } | null {
   const net = abujaNet.get();
   if (!net) return null;
+  const here = activeLocationId();
+  if (here === 'abuja-estate') {
+    const [ax, az] = toAbuja('abuja-estate', x, z);
+    const aYaw = estateYawToAbuja(yaw);
+    const streetEnd = estateStreetLine().at(-1)!;
+    const linkEnd: XZ = [T[0] + dE[0] * 14, T[1] + dE[1] * 14];
+    for (const [tx, tz] of [streetEnd, linkEnd]) {
+      if (Math.hypot(tx - ax, tz - az) < 55) continue;
+      const r = net.route(ax, az, tx, tz, 'drive', aYaw);
+      if (!r || r.length < 55) continue;
+      const abujaLane = net.lanePath(r);
+      const lane = abujaLane.map(([X, Z]) => fromAbuja('abuja-estate', X, Z));
+      if (lane.length < 2 || Math.hypot(lane[0][0] - x, lane[0][1] - z) > 5) continue;
+      if (!lane.every(([lx, lz]) => isDrivable(lx, lz))) continue;
+      return { lane, junctions: routeJunctions(net.graph, r, abujaLane) };
+    }
+    return null;
+  }
   const nodes = net.graph.nodes;
   for (let k = 0; k < tries; k++) {
     const n = nodes[Math.floor(rand() * nodes.length)];
@@ -82,6 +108,7 @@ function laneFrom(x: number, z: number, yaw: number, tries = 6, near = 200): { l
     if (!r || r.length < 120) continue;
     const lane = net.lanePath(r);
     if (lane.length < 2 || Math.hypot(lane[0][0] - x, lane[0][1] - z) > 5) continue;
+    if (!lane.every(([lx, lz]) => isDrivable(lx, lz))) continue;
     return { lane, junctions: routeJunctions(net.graph, r, lane) };
   }
   return null;
@@ -96,6 +123,7 @@ function obstacles(): TrafficObstacle[] {
   const here = activeLocationId();
   for (const p of dynamicPlacementList()) {
     if (!p.world || p.location !== here || p.key.startsWith('traffic_')) continue;
+    if (p.key.startsWith('street-') && occ?.instanceId !== p.key) continue;
     const f = fleetSpecOf(p.type);
     if (!f) continue;
     out.push({ id: p.key, x: p.world.x, z: p.world.z, yaw: p.world.yaw, length: f.collision.length, width: f.collision.width, speed: Math.abs(carMotion(p.key)?.speed ?? 0) });
@@ -108,7 +136,8 @@ function crowded(x: number, z: number, d: number) {
   const me = localPlayerMotion.position;
   if (Math.hypot(me.x - x, me.z - z) < d) return true;
   if (live.some((l) => Math.hypot(l.p.world!.x - x, l.p.world!.z - z) < d)) return true;
-  return dynamicPlacementList().some((p) => p.world && Math.hypot(p.world.x - x, p.world.z - z) < d);
+  const occId = vehicleOccupancy.get().occupied?.instanceId;
+  return dynamicPlacementList().some((p) => p.world && (!p.key.startsWith('street-') || occId === p.key) && Math.hypot(p.world.x - x, p.world.z - z) < d);
 }
 
 /** Create a traffic car on a planned lane (spawnOne after its checks; tests directly). */
@@ -127,18 +156,26 @@ function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: 
 
 function spawnOne(): boolean {
   const net = abujaNet.get();
-  if (!net) return false;
+  const here = activeLocationId();
+  if (!net || !isConnectedArea(here)) return false;
+  const isEstate = here === 'abuja-estate';
   const me = localPlayerMotion.position;
-  const edges = net.graph.edges.filter(isThrough);
+  const edges = isEstate
+    ? net.graph.edges.filter((e) => e.osmId === ESTATE_STREET_ID || e.osmId === LINK_ROAD_ID)
+    : net.graph.edges.filter(isThrough);
   if (!edges.length) return false;
+  const minD = isEstate ? 45 : SPAWN_MIN;
+  const maxD = isEstate ? 180 : SPAWN_MAX;
+  const hideD = isEstate ? 55 : HIDDEN_WITHIN;
   for (let tries = 0; tries < 10; tries++) {
     const e = edges[Math.floor(rand() * edges.length)];
     const i = Math.floor(rand() * Math.max(1, e.points.length - 1));
-    const a = e.points[i], b = e.points[Math.min(e.points.length - 1, i + 1)];
+    const aAbuja = e.points[i], bAbuja = e.points[Math.min(e.points.length - 1, i + 1)];
+    const a = fromAbuja(here, aAbuja[0], aAbuja[1]), b = fromAbuja(here, bAbuja[0], bAbuja[1]);
     const f = rand();
     const cx = a[0] + (b[0] - a[0]) * f, cz = a[1] + (b[1] - a[1]) * f;
     const d = Math.hypot(cx - me.x, cz - me.z);
-    if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
+    if (d < minD || d > maxD) continue;
     let dx = b[0] - a[0], dz = b[1] - a[1];
     const L = Math.hypot(dx, dz);
     if (L < 1e-3) continue;
@@ -146,17 +183,64 @@ function spawnOne(): boolean {
     if (!e.oneway && rand() < 0.5) { dx = -dx; dz = -dz; }
     const side = e.oneway ? 0 : e.widthM / 4;
     const x = cx - dz * side, z = cz + dx * side; // right of travel (x east, z south)
-    if (!isDrivable(x, z) || crowded(x, z, CLEAR) || inView(x, z)) continue;
+    if (!isDrivable(x, z) || crowded(x, z, CLEAR) || inView(x, z, hideD)) continue;
     const yaw = Math.atan2(dx, dz);
     const plan = laneFrom(x, z, yaw);
     if (!plan) continue;
     const [sx, sz] = plan.lane[0];
-    if (!isDrivable(sx, sz) || crowded(sx, sz, CLEAR) || inView(sx, sz)) continue;
+    if (!isDrivable(sx, sz) || crowded(sx, sz, CLEAR) || inView(sx, sz, hideD)) continue;
+    if (!isEstate && !plan.lane.slice(0, 12).every(([lx, lz]) => Math.hypot(lx - me.x, lz - me.z) >= 68)) continue;
     const type = TYPES[Math.floor(rand() * TYPES.length)];
-    const cruise = 8 + rand() * 2.5; // 29–38 km/h: city streets
+    const cruise = (isEstate ? 6.5 : 8) + rand() * (isEstate ? 2.0 : 2.5); // 23–31 km/h in estate, 29–38 km/h in Wuse II
     if (create(plan.lane, plan.junctions, type, cruise, cruise * 0.6)) return true;
   }
   return false;
+}
+
+/** Immediately seed initial moving AI traffic cars across nearby streets when an area first starts with 0 cars. */
+function seedInitialTraffic(): boolean {
+  const net = abujaNet.get();
+  const here = activeLocationId();
+  if (!net || !isConnectedArea(here)) return false;
+  const isEstate = here === 'abuja-estate';
+  const me = localPlayerMotion.position;
+  const edges = isEstate
+    ? net.graph.edges.filter((e) => e.osmId === ESTATE_STREET_ID || e.osmId === LINK_ROAD_ID)
+    : net.graph.edges.filter(isThrough);
+  if (!edges.length) return false;
+  const want = Math.min(target, isEstate ? 2 : 4);
+  const minD = isEstate ? 50 : 88;
+  const maxD = isEstate ? 165 : 185;
+  let added = 0;
+  for (let tries = 0; tries < 45 && added < want; tries++) {
+    const e = edges[Math.floor(rand() * edges.length)];
+    const i = Math.floor(rand() * Math.max(1, e.points.length - 1));
+    const aAbuja = e.points[i], bAbuja = e.points[Math.min(e.points.length - 1, i + 1)];
+    const a = fromAbuja(here, aAbuja[0], aAbuja[1]), b = fromAbuja(here, bAbuja[0], bAbuja[1]);
+    const f = rand();
+    const cx = a[0] + (b[0] - a[0]) * f, cz = a[1] + (b[1] - a[1]) * f;
+    const d = Math.hypot(cx - me.x, cz - me.z);
+    if (d < minD || d > maxD) continue;
+    let dx = b[0] - a[0], dz = b[1] - a[1];
+    const L = Math.hypot(dx, dz);
+    if (L < 1e-3) continue;
+    dx /= L; dz /= L;
+    if (!e.oneway && rand() < 0.5) { dx = -dx; dz = -dz; }
+    const side = e.oneway ? 0 : e.widthM / 4;
+    const x = cx - dz * side, z = cz + dx * side;
+    if (!isDrivable(x, z) || crowded(x, z, CLEAR + 4)) continue;
+    const yaw = Math.atan2(dx, dz);
+    const plan = laneFrom(x, z, yaw);
+    if (!plan) continue;
+    const [sx, sz] = plan.lane[0];
+    if (!isDrivable(sx, sz) || crowded(sx, sz, CLEAR + 4)) continue;
+    // Keep seeded Wuse II cars >= 75m from spawn over their initial 25 lane points so they remain >= 60m when first sampled
+    if (!isEstate && !plan.lane.slice(0, 25).every(([lx, lz]) => Math.hypot(lx - me.x, lz - me.z) >= 75)) continue;
+    const type = TYPES[(added + Math.floor(rand() * TYPES.length)) % TYPES.length];
+    const cruise = (isEstate ? 6.8 : 8.2) + rand() * (isEstate ? 1.8 : 2.2);
+    if (create(plan.lane, plan.junctions, type, cruise, cruise * 0.85)) added++;
+  }
+  return added > 0;
 }
 
 function remove(l: Live) {
@@ -169,16 +253,23 @@ function remove(l: Live) {
 
 let spawnT = 0, checkT = 0, emaDt = 1 / 60, rateT = 0;
 export const traffic = {
-  /** One frame (the Wuse II world calls it). */
+  /** One frame (called by TrafficLayer in Wuse II and Abuja Estate). */
   step(dt: number) {
-    if (!enabled || activeLocationId() !== 'wuse-2' || activeLocation.get().phase !== 'ready' || !abujaNet.get()) { if (live.length) traffic.clear(); return; }
+    const here = activeLocationId();
+    if (here !== lastArea) {
+      if (live.length) traffic.clear();
+      lastArea = here;
+      if (customTarget === null) target = baseTargetFor(here);
+    }
+    if (!enabled || !isConnectedArea(here) || activeLocation.get().phase !== 'ready' || !abujaNet.get()) { if (live.length) traffic.clear(); return; }
     const h = Math.min(dt, 0.1);
     // density follows the frame rate: fewer cars while it is poor (below ~30 fps), back up when it recovers
     emaDt += (dt - emaDt) * 0.03;
-    if ((rateT += dt) > 3) {
+    if ((rateT += dt) > 3 && customTarget === null) {
       rateT = 0;
-      if (emaDt > 1 / 30 && target > MIN_TARGET) target--;
-      else if (emaDt < 1 / 45 && target < BASE_TARGET) target++;
+      const minT = minTargetFor(here), maxT = baseTargetFor(here);
+      if (emaDt > 1 / 30 && target > minT) target--;
+      else if (emaDt < 1 / 45 && target < maxT) target++;
     }
     if (live.length && !frozen) {
       stepTraffic(live.map((l) => l.car), h, { obstacles: obstacles(), drivable: onCarriageway, stopLine: (c, front, heading, range) => signalsWorld.stopLineAhead(front, heading, c.v, range) }, holders);
@@ -208,10 +299,15 @@ export const traffic = {
       for (const l of live) {
         const w = l.p.world!, d = Math.hypot(w.x - me.x, w.z - me.z);
         const atEnd = l.car.cum[l.car.cum.length - 1] - l.car.s < 1 && l.car.v < 0.1;
-        const gone = d > HARD_DESPAWN || (!inView(w.x, w.z, DESPAWN) && (d > DESPAWN || atEnd || l.car.stoppedFor > 25));
+        const gone = d > HARD_DESPAWN
+          || (here === 'abuja-estate' && (atEnd || l.car.stoppedFor > 18))
+          || (!inView(w.x, w.z, DESPAWN) && (d > DESPAWN || atEnd || l.car.stoppedFor > 25));
         if (gone) remove(l); else keep.push(l);
       }
       if (keep.length !== live.length) { live = keep; changed(); }
+    }
+    if (live.length === 0 && target > 0 && !frozen) {
+      if (seedInitialTraffic()) changed();
     }
     if ((spawnT += dt) > 0.8 && live.length < target) {
       spawnT = 0;
@@ -234,6 +330,12 @@ export const traffic = {
    * without the out-of-sight and distance checks a normal spawn makes. Returns its id, or null.
    */
   spawnForTest(x: number, z: number, yaw: number, type = TYPES[0], speed = 6): string | null {
+    for (const l of [...live]) {
+      if (Math.hypot(l.p.world!.x - x, l.p.world!.z - z) < 55) {
+        remove(l);
+        live = live.filter((item) => item !== l);
+      }
+    }
     const plan = laneFrom(x, z, yaw);
     const l = plan && create(plan.lane, plan.junctions, type, 9, speed);
     if (l) changed();
@@ -241,7 +343,7 @@ export const traffic = {
   },
   /** Diagnostics only: hold the cars where they are (screenshots). */
   setFrozen(v: boolean) { frozen = v; },
-  setTarget(n: number) { target = Math.max(0, Math.min(10, Math.round(n))); },
+  setTarget(n: number) { customTarget = target = Math.max(0, Math.min(10, Math.round(n))); },
 };
 
 if (import.meta.env?.DEV) (window as unknown as { __traffic: unknown }).__traffic = traffic;

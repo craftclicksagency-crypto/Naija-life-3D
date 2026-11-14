@@ -14,8 +14,13 @@ import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { registerStreetPhysics } from './physics';
 import { physicsWorld } from '../../engine/physics/collision';
 import { FleetVehicles } from '../vehicles/FleetVehicles';
+import { TrafficLayer } from '../vehicles/TrafficLayer';
+import { traffic } from '../../gameplay/traffic';
+import { abujaNet } from '../link/networkStore';
 import { setDrivableArea } from '../../gameplay/vehicleDriving';
-import { estateDrivable } from '../link/estateDriving';
+import { estateCarriageway, estateDrivable } from '../link/estateDriving';
+import { NairaSprayEffect } from '../effects/NairaSprayEffect';
+import { MusicBillboard } from '../effects/MusicBillboard';
 
 const estateGround = (x: number, z: number) => physicsWorld.getGroundHeight(x, z);
 import type { GraphicsQuality } from '../../types';
@@ -53,7 +58,9 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
     useEffect(() => {
       if (!registerPhysics) return;
       setDrivableArea(estateDrivable);
-      return () => setDrivableArea(null);
+      const offCarriage = traffic.setCarriageway('abuja-estate', estateCarriageway);
+      void abujaNet.load().catch(() => undefined);
+      return () => { setDrivableArea(null); offCarriage(); };
     }, [registerPhysics]);
 
     return (
@@ -71,6 +78,9 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <StarterHome playerRef={focus} />
         {VEHICLE_MODELS_ACTIVE && <VehicleFleet playerRef={focus} quality={quality} />}
         {registerPhysics && <FleetVehicles area="abuja-estate" groundY={estateGround} />}
+        {registerPhysics && <TrafficLayer />}
+        {registerPhysics && <NairaSprayEffect />}
+        <MusicBillboard position={[-11.5, 0, -28]} rotationY={0.45} />
       </group>
     );
   }

@@ -122,6 +122,15 @@ export default defineConfig({
       '@naija-life/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // Local only by default. For phone testing on the same Wi-Fi use `npm run dev:lan`

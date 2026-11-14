@@ -26,6 +26,32 @@
     "plan": "plan.json",
     "imagery": "imagery.png"
    }
+  },
+  {
+   "id": "cbd",
+   "name": "Central Business District (Eagle Square, Financial Towers, Central Vault)",
+   "districtId": "central-business-district",
+   "offset": [
+    0,
+    1
+   ],
+   "bounds": {
+    "min": [
+     -1948.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     -1348.9882374501767,
+     -405.1367577792844
+    ]
+   },
+   "base": "/geo/tiles/cbd/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "plan": "plan.json",
+    "imagery": "imagery.png"
+   }
   }
  ]
 }

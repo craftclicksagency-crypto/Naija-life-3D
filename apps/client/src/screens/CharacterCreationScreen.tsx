@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import type { BodyTypeId, CharacterLikeness, CharacterProfile } from '@naija-life/shared';
+import {
+  CAREER_PILLARS,
+  roleTitleForPillar,
+  type BodyTypeId,
+  type CareerPillar,
+  type CharacterLikeness,
+  type CharacterProfile,
+} from '@naija-life/shared';
 import { GltfCharacter } from '../character/GltfCharacter';
 import { BODY_TYPES } from '../character/bodyTypes';
 import { FacePhotoStep } from '../likeness/FacePhotoStep';
-import { starterOutfits } from '../wardrobe/catalogue';
+import { MELANIN_SWATCHES, outfitStyleFor, starterOutfits } from '../wardrobe/catalogue';
 import { OutfitCard } from '../wardrobe/OutfitCard';
 import { economy } from '../gameplay/demoEconomy';
 
@@ -21,6 +28,8 @@ interface CharacterCreationScreenProps {
 export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = ({ onConfirmCharacter, onCancel }) => {
   const [name, setName] = useState('Chidi Okonkwo');
   const [bodyTypeId, setBodyTypeId] = useState<BodyTypeId>('male');
+  const [skinTone, setSkinTone] = useState<string>(MELANIN_SWATCHES[1].hex);
+  const [pillar, setPillar] = useState<CareerPillar>('celebrity');
   const [likeness, setLikeness] = useState<CharacterLikeness>({ mode: 'preset', status: 'none' });
   const starters = starterOutfits(bodyTypeId);
   const [starterId, setStarterId] = useState(starters[0]?.id ?? '');
@@ -39,22 +48,24 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
       setBodyError(setup.message);
       return;
     }
+    const dynamicRole = economy.setPillar(pillar);
+    const style = outfitStyleFor(starterId);
     onConfirmCharacter({
       id: 'char_' + Date.now(),
       accountId: 'acc_demo',
       displayName: name.trim() || 'Citizen',
       appearance: {
         gender: bodyTypeId,
-        skinTone: '#4a2e1d',
-        clothingColorTop: '#1e4620',
-        clothingColorBottom: '#1a2a46',
+        skinTone,
+        clothingColorTop: style.topColor,
+        clothingColorBottom: style.bottomColor,
         height: 1.8,
         assetId: body.assetId,
         likeness: savedLikeness,
         starterOutfitId: starterId,
       },
       isNpc: false,
-      roleTitle: 'Wuse 2 Resident',
+      roleTitle: dynamicRole || roleTitleForPillar(pillar, economy.get().clout),
     });
   };
 
@@ -85,6 +96,9 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 isLocalPlayer={true}
                 assetId={body.assetId}
                 gender={bodyTypeId}
+                skinTone={skinTone}
+                outfitId={starterId}
+                shadesEquipped={pillar === 'celebrity'}
               />
               <OrbitControls enableZoom={false} enablePan={false} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 1.9} target={[0, 0.95, 0]} />
             </Canvas>
@@ -141,7 +155,31 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
 
           {/* 2. Appearance */}
           <section>
-            <h3 className="creator-section">2 · Face & appearance</h3>
+            <h3 className="creator-section">2 · Skin tone &amp; appearance</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {MELANIN_SWATCHES.map((sw) => {
+                const active = skinTone === sw.hex;
+                return (
+                  <button
+                    key={sw.id}
+                    type="button"
+                    title={sw.label}
+                    aria-label={`Skin tone: ${sw.label}`}
+                    aria-pressed={active}
+                    onClick={() => setSkinTone(sw.hex)}
+                    style={{
+                      minWidth: 44,
+                      minHeight: 44,
+                      borderRadius: 10,
+                      background: sw.hex,
+                      border: active ? '3px solid #00d67d' : '2px solid rgba(255,255,255,0.22)',
+                      boxShadow: active ? '0 0 0 2px rgba(0,214,125,0.35)' : 'none',
+                      cursor: 'pointer',
+                    }}
+                  />
+                );
+              })}
+            </div>
             {likeness.mode === 'photo' && (
               <p className="creator-hint" style={{ marginBottom: 8 }}>Likeness generation is unavailable, so you can always continue with the preset appearance.</p>
             )}
@@ -176,8 +214,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
           <section>
             <h3 className="creator-section">3 · Starter outfit</h3>
             <p className="creator-hint" style={{ marginBottom: 8 }}>
-              You get all three for free. Pick one to select now; change it anytime in the Wardrobe app.
-              Garment models aren&apos;t supplied yet, so your character will visibly wear {body.builtInClothing} whichever you select.
+              You get all three for free. Pick one to wear now; change it or buy fresh drip anytime in the Wardrobe app.
             </p>
             <div className="creator-outfits">
               {starters.map((o) => (
@@ -186,9 +223,29 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
             </div>
           </section>
 
-          {/* 4. Profile */}
+          {/* 4. Starting Career Pillar */}
+          <section>
+            <h3 className="creator-section">4 · Career Power Pillar</h3>
+            <div className="creator-grid-2">
+              {(Object.values(CAREER_PILLARS)).map((cp) => (
+                <button
+                  key={cp.id}
+                  type="button"
+                  className={`creator-choice${pillar === cp.id ? ' selected' : ''}`}
+                  aria-pressed={pillar === cp.id}
+                  style={{ minHeight: 44 }}
+                  onClick={() => setPillar(cp.id)}
+                >
+                  <strong>{cp.badge} {cp.label}</strong>
+                  <span className="creator-hint">{cp.defaultRoleTitle}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 5. Profile */}
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h3 className="creator-section">4 · Profile</h3>
+            <h3 className="creator-section">5 · Profile</h3>
             <label className="creator-label">
               Citizen name
               <input className="form-input" type="text" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} required />

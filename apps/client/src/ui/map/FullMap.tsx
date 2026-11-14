@@ -11,6 +11,7 @@ import { localPlayerMotion } from '../../engine/playerMotion';
 import { useActiveLocation } from '../../world/activeLocation';
 import { CONNECTED_AREAS, isConnectedArea, playerAbuja, useAbujaNetwork, abujaNet } from '../../world/link/networkStore';
 import { estateGamePlaces } from '../../world/link/estatePlaces';
+import { FLAGSHIP_VENUES } from '../../world/wuse2/wuse2Places';
 import { estateStreetLine } from '../../world/link/abujaNetwork';
 import { LINK_CENTRELINE, estateToAbuja, estateYawToAbuja } from '../../world/link/abujaLink';
 import { nearestEdge } from '../../world/wuse2/geo/roadGraph';
@@ -162,8 +163,15 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const playable = useMemo(() => DISTRICTS.filter((d) => d.status === 'playable').map((d) => d.id), []);
   const destinations = useMemo(() => {
     const regOf = (slug: string) => { const f = fct?.districts.find((x) => x.id === slug); return f ? DISTRICTS.find((d) => d.osmBoundary === f.osmId)?.id ?? null : null; };
+    const dmapMarkers = dmap ? dmap.markers.map((m) => { const g = worldToGeo(m.x, m.z); return { id: m.id, name: m.label, category: m.category, districtId: dmap.districtId, x: m.x, z: m.z, lat: g.lat, lon: g.lon, detail: m.note.startsWith('Open') ? 'Open now' : 'Opening soon' }; }) : [];
+    const haveIds = new Set(dmapMarkers.map((m) => m.id));
+    const flagshipPlaces = FLAGSHIP_VENUES.filter((v) => !haveIds.has(v.id)).map((v) => {
+      const g = worldToGeo(v.x, v.z);
+      return { id: v.id, name: v.name, category: v.category, districtId: 'wuse-2', x: v.x, z: v.z, lat: g.lat, lon: g.lon, detail: v.note };
+    });
     const gamePlaces = [
-      ...(dmap ? dmap.markers.map((m) => { const g = worldToGeo(m.x, m.z); return { id: m.id, name: m.label, category: m.category, districtId: dmap.districtId, x: m.x, z: m.z, lat: g.lat, lon: g.lon, detail: m.note === 'Open' ? 'Open now' : 'Opening soon' }; }) : []),
+      ...dmapMarkers,
+      ...flagshipPlaces,
       ...estateGamePlaces(),
     ];
     const places = [...landmarks, ...Object.values(statePlaces).flat()];

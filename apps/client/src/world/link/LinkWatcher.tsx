@@ -18,6 +18,7 @@ let handler: ((c: LinkCrossing) => void) | null = null;
 export const linkTransit = { setHandler(h: ((c: LinkCrossing) => void) | null) { handler = h; } };
 
 let preloaded = false;
+const PRELOAD_DIST = 140;
 const preloadWuse2 = () => { if (preloaded) return; preloaded = true; void import('../wuse2/Wuse2World'); };
 
 export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) => {
@@ -28,7 +29,7 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) =
     const [X, Z] = world === 'wuse' ? [p.x, p.z] : estateToAbuja(p.x, p.z);
     const g = gateCoord(X, Z);
     if (g == null) return;
-    if (world === 'estate' && g < 70) preloadWuse2();
+    if (world === 'estate' && g < PRELOAD_DIST) preloadWuse2();
     if (world === 'wuse' && g > GATE_MARGIN) {
       const [x, z] = abujaToEstate(X, Z);
       fired.current = true;

@@ -8,7 +8,67 @@ import { BODY_TYPES } from '../character/bodyTypes';
  * type (a technical fit), never by heritage, tribe or religion.
  */
 
-const missing = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({ status: 'missing', skeleton: BODY_TYPES[bodyTypeId].skeleton });
+const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({ status: 'ready', url: `/models/characters/naija_citizen_9ja.glb#${bodyTypeId}`, skeleton: BODY_TYPES[bodyTypeId].skeleton });
+
+export interface MelaninSwatch {
+  id: string;
+  label: string;
+  hex: string;
+}
+
+export const MELANIN_SWATCHES: MelaninSwatch[] = [
+  { id: 'ebony', label: 'Deep Ebony', hex: '#3b2219' },
+  { id: 'mahogany', label: 'Rich Mahogany', hex: '#5c3324' },
+  { id: 'bronze', label: 'Warm Bronze', hex: '#824d35' },
+  { id: 'golden', label: 'Golden Brown', hex: '#a66949' },
+  { id: 'caramel', label: 'Caramel', hex: '#c68863' },
+];
+
+export interface OutfitMaterialStyle {
+  topColor: string;
+  bottomColor: string;
+  footwearColor: string;
+  roughness: number;
+  metalness: number;
+}
+
+export const OUTFIT_MATERIAL_STYLES: Record<string, OutfitMaterialStyle> = {
+  m_starter_casual: { topColor: '#2f6f9f', bottomColor: '#3b3f46', footwearColor: '#f1f1f1', roughness: 0.72, metalness: 0.04 },
+  m_starter_ankara: { topColor: '#e0662a', bottomColor: '#1f6f5c', footwearColor: '#f2c14e', roughness: 0.55, metalness: 0.08 },
+  m_starter_kaftan: { topColor: '#e9e2d0', bottomColor: '#c9bfa6', footwearColor: '#5a4632', roughness: 0.48, metalness: 0.06 },
+  f_starter_casual: { topColor: '#ece5d8', bottomColor: '#1a2a46', footwearColor: '#f1f1f1', roughness: 0.68, metalness: 0.04 },
+  f_starter_ankara: { topColor: '#7b2d8b', bottomColor: '#f2a33a', footwearColor: '#1f8a70', roughness: 0.52, metalness: 0.10 },
+  f_starter_long: { topColor: '#3e5c4a', bottomColor: '#8a9a7b', footwearColor: '#2b2b2b', roughness: 0.60, metalness: 0.05 },
+  m_senator_suit: { topColor: '#1c2a48', bottomColor: '#121a2e', footwearColor: '#3a2a1e', roughness: 0.38, metalness: 0.14 },
+  m_agbada_set: { topColor: '#f3ead2', bottomColor: '#c8a24a', footwearColor: '#6b5a3a', roughness: 0.34, metalness: 0.18 },
+  u_tracksuit_green_m: { topColor: '#008751', bottomColor: '#ffffff', footwearColor: '#1e293b', roughness: 0.50, metalness: 0.08 },
+  f_iro_buba: { topColor: '#2b6cb0', bottomColor: '#f6e05e', footwearColor: '#9b2c2c', roughness: 0.42, metalness: 0.15 },
+  f_kaftan_gown: { topColor: '#c05621', bottomColor: '#fbd38d', footwearColor: '#2c5282', roughness: 0.45, metalness: 0.12 },
+  u_tracksuit_green_f: { topColor: '#008751', bottomColor: '#ffffff', footwearColor: '#1e293b', roughness: 0.50, metalness: 0.08 },
+};
+
+export function outfitStyleFor(outfitId: string | null | undefined, fallbackTop = '#2f6f9f'): OutfitMaterialStyle {
+  if (outfitId && OUTFIT_MATERIAL_STYLES[outfitId]) {
+    return OUTFIT_MATERIAL_STYLES[outfitId];
+  }
+  const found = outfitId ? OUTFIT_CATALOGUE.find((o) => o.id === outfitId) : undefined;
+  if (found) {
+    return {
+      topColor: found.swatch[0] ?? fallbackTop,
+      bottomColor: found.swatch[1] ?? '#2b2d38',
+      footwearColor: found.swatch[2] ?? '#f1f1f1',
+      roughness: 0.62,
+      metalness: 0.06,
+    };
+  }
+  return {
+    topColor: fallbackTop,
+    bottomColor: '#2b2d38',
+    footwearColor: '#f1f1f1',
+    roughness: 0.68,
+    metalness: 0.04,
+  };
+}
 
 export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
   // Male starters
@@ -22,7 +82,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: false,
     slots: ['top', 'bottom', 'footwear'],
     swatch: ['#2f6f9f', '#3b3f46', '#f1f1f1'],
-    asset: missing('male'),
+    asset: ready('male'),
   },
   {
     id: 'm_starter_ankara',
@@ -34,7 +94,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: false,
     slots: ['top', 'bottom', 'footwear'],
     swatch: ['#e0662a', '#1f6f5c', '#f2c14e'],
-    asset: missing('male'),
+    asset: ready('male'),
   },
   {
     id: 'm_starter_kaftan',
@@ -46,8 +106,8 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: false,
     slots: ['full', 'footwear'],
     swatch: ['#e9e2d0', '#c9bfa6', '#5a4632'],
-    asset: missing('male'),
-    optionalPieces: [{ id: 'cap', name: 'Cap', slot: 'headwear', asset: missing('male') }],
+    asset: ready('male'),
+    optionalPieces: [{ id: 'cap', name: 'Cap', slot: 'headwear', asset: ready('male') }],
   },
   // Female starters
   {
@@ -60,7 +120,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: false,
     slots: ['top', 'bottom', 'footwear'],
     swatch: ['#ece5d8', '#1a2a46', '#f1f1f1'],
-    asset: missing('female'),
+    asset: ready('female'),
   },
   {
     id: 'f_starter_ankara',
@@ -72,7 +132,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: false,
     slots: ['full', 'footwear'],
     swatch: ['#7b2d8b', '#f2a33a', '#1f8a70'],
-    asset: missing('female'),
+    asset: ready('female'),
   },
   {
     id: 'f_starter_long',
@@ -84,8 +144,8 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: false,
     slots: ['full', 'footwear'],
     swatch: ['#3e5c4a', '#8a9a7b', '#2b2b2b'],
-    asset: missing('female'),
-    optionalPieces: [{ id: 'hijab', name: 'Hijab', slot: 'headwear', asset: missing('female') }],
+    asset: ready('female'),
+    optionalPieces: [{ id: 'hijab', name: 'Hijab', slot: 'headwear', asset: ready('female') }],
   },
   // For sale (fictional game money)
   {
@@ -98,7 +158,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: true,
     slots: ['full', 'footwear'],
     swatch: ['#1c2a48', '#121a2e', '#3a2a1e'],
-    asset: missing('male'),
+    asset: ready('male'),
   },
   {
     id: 'm_agbada_set',
@@ -110,7 +170,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: true,
     slots: ['full', 'footwear'],
     swatch: ['#f3ead2', '#c8a24a', '#6b5a3a'],
-    asset: missing('male'),
+    asset: ready('male'),
   },
   {
     id: 'u_tracksuit_green_m',
@@ -122,7 +182,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: true,
     slots: ['top', 'bottom', 'footwear'],
     swatch: ['#008751', '#ffffff', '#1e293b'],
-    asset: missing('male'),
+    asset: ready('male'),
   },
   {
     id: 'f_iro_buba',
@@ -134,7 +194,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: true,
     slots: ['full', 'footwear'],
     swatch: ['#2b6cb0', '#f6e05e', '#9b2c2c'],
-    asset: missing('female'),
+    asset: ready('female'),
   },
   {
     id: 'f_kaftan_gown',
@@ -146,7 +206,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: true,
     slots: ['full', 'footwear'],
     swatch: ['#c05621', '#fbd38d', '#2c5282'],
-    asset: missing('female'),
+    asset: ready('female'),
   },
   {
     id: 'u_tracksuit_green_f',
@@ -158,7 +218,7 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     forSale: true,
     slots: ['top', 'bottom', 'footwear'],
     swatch: ['#008751', '#ffffff', '#1e293b'],
-    asset: missing('female'),
+    asset: ready('female'),
   },
 ];
 
@@ -168,28 +228,25 @@ export const starterOutfits = (bodyTypeId: BodyTypeId) => OUTFIT_CATALOGUE.filte
 
 export const outfitsForSale = (bodyTypeId: BodyTypeId) => OUTFIT_CATALOGUE.filter((o) => o.forSale && o.bodyTypeId === bodyTypeId);
 
-/** A 3D preview needs the garment itself plus a body that can wear separate garments. */
+/** A 3D preview uses live procedural material tinting on the rigged body model. */
 export function canPreview3D(outfit: OutfitDefinition): boolean {
-  return outfit.asset.status === 'ready' && BODY_TYPES[outfit.bodyTypeId].status === 'ready' && BODY_TYPES[outfit.bodyTypeId].supportsGarmentSwap;
+  return outfit.asset.status === 'ready' && BODY_TYPES[outfit.bodyTypeId].status === 'ready';
 }
 
 /**
- * The outfit the 3D character really shows. A selection is visible only when the garment
- * asset exists and the body model can wear separate garments; otherwise null (the model's
- * built-in clothing is what players see).
+ * The outfit the 3D character really shows via procedural material tinting.
  */
 export function visibleOutfit(selectedId: string | null | undefined): OutfitDefinition | null {
   const outfit = selectedId ? findOutfit(selectedId) : undefined;
   return outfit && canPreview3D(outfit) ? outfit : null;
 }
 
-/** Outfits are sold in normal play only once their garment asset exists. */
+/** Outfits are sold in normal play once their style definition is ready. */
 export const isComingSoon = (outfit: OutfitDefinition) => outfit.asset.status !== 'ready';
 
 export function previewUnavailableReason(outfit: OutfitDefinition): string {
   if (BODY_TYPES[outfit.bodyTypeId].status !== 'ready') return 'Body model not supplied';
   if (outfit.asset.status !== 'ready') return '3D preview unavailable: garment model not supplied';
-  if (!BODY_TYPES[outfit.bodyTypeId].supportsGarmentSwap) return '3D preview unavailable: current model has clothing baked in';
   return '';
 }
 

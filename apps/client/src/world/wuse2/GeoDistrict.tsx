@@ -29,8 +29,12 @@ import { LAYERS, MAX_CELLS, PROP_SCALE, type LayerName } from './geo/districtMes
 /** Cells whose box is within NEAR m (3D) draw full detail; all others come from the far mesh. */
 const NEAR = 75;
 
-// ---- shared material: vertex colour, per-vertex roughness/metalness, leaf pattern, masks, evidence
-const shared = { uLayerHide: { value: new Float32Array(8) }, uCellHide: { value: new Float32Array(MAX_CELLS) }, uEvidence: { value: 0 } };
+// ---- per-instance material: vertex colour, per-vertex roughness/metalness, leaf pattern, masks, evidence
+type DistrictUniforms = {
+  uLayerHide: { value: Float32Array };
+  uCellHide: { value: Float32Array };
+  uEvidence: { value: number };
+};
 // tag = layer + 8 × leaf + 16 × ground + 32 × cell. Ground details get a depth bias of 0.07 % of
 // their distance toward the camera (in place of polygon offset, so they share the props mesh).
 const MASK_VERT = [
@@ -40,10 +44,11 @@ const MASK_VERT = [
 ].join('\n');
 // shadow pass: ground details cast no shadow (as before, when they were a separate mesh)
 const MASK_DEPTH = MASK_VERT + "\nif (((vTag / 16) - (vTag / 32) * 2) == 1) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);";
-function propMaterial(ground: boolean) {
+function propMaterial(ground: boolean, uniforms: DistrictUniforms) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, ...(ground ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : {}) });
+  m.userData.uniforms = uniforms;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, shared);
+    Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aProp;\nvarying vec3 vProp;\nvarying vec3 vVegW;\nuniform float uLayerHide[8];\nuniform float uCellHide[128];')
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\nvVegW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvProp = vec3(aProp.xy * ${(1 / PROP_SCALE).toFixed(6)}, mod(floor((aProp.z + 0.5) / 8.0), 2.0));`)
@@ -64,10 +69,11 @@ function propMaterial(ground: boolean) {
   m.customProgramCacheKey = () => 'geo-district-v3';
   return m;
 }
-function depthMaterial() {
+function depthMaterial(uniforms: DistrictUniforms) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.userData.uniforms = uniforms;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, shared);
+    Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aProp;\nuniform float uLayerHide[8];\nuniform float uCellHide[128];')
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + MASK_DEPTH);
@@ -105,16 +111,22 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
   }, []);
   const gy = useMemo(() => makeGroundY(terrain), [terrain]);
   useEffect(() => { if (planEnv && onPlan) onPlan(planEnv); }, [planEnv, onPlan]);
+  const uniforms = useMemo<DistrictUniforms>(() => ({
+    uLayerHide: { value: new Float32Array(8) },
+    uCellHide: { value: new Float32Array(MAX_CELLS) },
+    uEvidence: { value: 0 },
+  }), []);
   const assets = useMemo(() => {
     if (!plan) return null;
     const t0 = performance.now();
     const env = plan.env;
     const nx = plan.meshes.nx;
+    uniforms.uCellHide.value.fill(0);
     // compact vertex format (geo/districtMeshes.ts): Int8 normalised normals, Float16 colours, Uint16 aProp
     const toGeo = (a: MeshArrays) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(a.col, 3)); g.setAttribute('aProp', new THREE.BufferAttribute(a.prop, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
     // props and ground details of a cell in ONE mesh (ground bit + depth bias in the shader): 1 draw call per near cell
     const join = (a: MeshArrays, b: MeshArrays): MeshArrays => { const cat = <T extends Float32Array | Int8Array | Uint16Array>(x: T, y: T): T => { const o = new (x.constructor as new (n: number) => T)(x.length + y.length); o.set(x); o.set(y, x.length); return o; }; return { pos: cat(a.pos, b.pos), nor: cat(a.nor, b.nor), col: cat(a.col, b.col), prop: cat(a.prop, b.prop) }; };
-    const mat = propMaterial(false), gmat = mat, depth = depthMaterial();
+    const mat = propMaterial(false, uniforms), gmat = mat, depth = depthMaterial(uniforms);
     const cells: { cell: number; box: THREE.Box3; props: THREE.Mesh; ground: THREE.Mesh; tris: number }[] = [];
     for (const c of plan.meshes.cells) {
       const props = new THREE.Mesh(toGeo(join(c.props, c.ground)), mat), ground = new THREE.Mesh(new THREE.BufferGeometry(), mat);
@@ -130,16 +142,23 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
     // signs: one merged mesh with a canvas atlas of the OSM names (VERIFIED text)
     const signMesh = buildSigns(signs);
     const tris = { near: cells.reduce((t, c) => t + c.tris, 0), far: (plan.meshes.far.pos.length + plan.meshes.farGround.pos.length) / 9, signs: (signMesh.geometry.attributes.position.count / 3) | 0 };
-    return { cells, far, farGround, signMesh, mat, gmat, tris, buildMs: performance.now() - t0 + plan.meshes.ms, nx, nearState: [] as boolean[] };
-  }, [plan, terrain, gy]);
-  useEffect(() => () => { if (!assets) return; for (const c of assets.cells) { c.props.geometry.dispose(); c.ground.geometry.dispose(); } assets.far.geometry.dispose(); assets.farGround.geometry.dispose(); assets.signMesh.geometry.dispose(); }, [assets]);
+    return { cells, far, farGround, signMesh, mat, gmat, depth, tris, buildMs: performance.now() - t0 + plan.meshes.ms, nx, nearState: [] as boolean[] };
+  }, [plan, terrain, gy, uniforms]);
+  useEffect(() => () => {
+    if (!assets) return;
+    for (const c of assets.cells) { c.props.geometry.dispose(); c.ground.geometry.dispose(); }
+    assets.far.geometry.dispose(); assets.farGround.geometry.dispose(); assets.signMesh.geometry.dispose();
+    assets.mat.dispose(); assets.depth.dispose();
+    (assets.signMesh.userData.map as THREE.Texture | undefined)?.dispose();
+    (assets.signMesh.material as THREE.Material).dispose();
+  }, [assets]);
   // layer toggles and evidence: uniforms (no rebuild)
   useEffect(() => {
-    for (const [k, i] of Object.entries(LAYERS)) shared.uLayerHide.value[i] = layers[k as LayerName] ? 0 : 1;
-    shared.uEvidence.value = evidence ? 1 : 0;
+    for (const [k, i] of Object.entries(LAYERS)) uniforms.uLayerHide.value[i] = layers[k as LayerName] ? 0 : 1;
+    uniforms.uEvidence.value = evidence ? 1 : 0;
     if (assets) { assets.signMesh.visible = layers.furniture; (assets.signMesh.material as THREE.MeshStandardMaterial).color.set(evidence ? '#22a05a' : '#ffffff'); (assets.signMesh.material as THREE.MeshStandardMaterial).map = evidence ? null : (assets.signMesh.userData.map as THREE.Texture); (assets.signMesh.material as THREE.MeshStandardMaterial).needsUpdate = true; }
     markShadowsDirty();
-  }, [layers, evidence, assets]);
+  }, [layers, evidence, assets, uniforms]);
   useEffect(() => { markShadowsDirty(); }, [show, assets]);
   // per-cell distance detail
   // near/far state lives on the mesh set: a rebuilt set (StrictMode, hot reload) starts with every cell undecided
@@ -148,7 +167,7 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
     let changed = false;
     for (const c of assets.cells) {
       const isNear = c.box.distanceToPoint(camera.position) < NEAR;
-      if (assets.nearState[c.cell] !== isNear) { assets.nearState[c.cell] = isNear; c.props.visible = c.ground.visible = isNear; shared.uCellHide.value[c.cell] = isNear ? 1 : 0; changed = true; }
+      if (assets.nearState[c.cell] !== isNear) { assets.nearState[c.cell] = isNear; c.props.visible = c.ground.visible = isNear; uniforms.uCellHide.value[c.cell] = isNear ? 1 : 0; changed = true; }
     }
     if (changed) markShadowsDirtySoon();
   });
@@ -169,7 +188,7 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
       const p: XZ = [L.x + d[0] * 4.5, L.z + d[1] * 4.5], al: XZ = [-d[1], d[0]];
       look(new THREE.Vector3(p[0], gy(p[0], p[1]) + 1.7, p[1]), new THREE.Vector3(p[0] + al[0] * 40, gy(p[0], p[1]) + 3, p[1] + al[1] * 40));
     };
-    (w as unknown as { __geoDistrictDebug: unknown }).__geoDistrictDebug = { state: () => ({ cam: camera.position.toArray().map((x) => Math.round(x)), boxes: assets.cells.slice(0, 3).map((c) => [c.cell, c.box.min.toArray().map(Math.round), c.box.max.toArray().map(Math.round), Math.round(c.box.distanceToPoint(camera.position))]), near: assets.cells.filter((c) => c.props.visible).map((c) => c.cell), hidden: Array.from(shared.uCellHide.value).map((x, i) => (x ? i : -1)).filter((i) => i >= 0) }), far: (on: boolean) => { assets.far.visible = on; assets.farGround.visible = on; } };
+    (w as unknown as { __geoDistrictDebug: unknown }).__geoDistrictDebug = { state: () => ({ cam: camera.position.toArray().map((x) => Math.round(x)), boxes: assets.cells.slice(0, 3).map((c) => [c.cell, c.box.min.toArray().map(Math.round), c.box.max.toArray().map(Math.round), Math.round(c.box.distanceToPoint(camera.position))]), near: assets.cells.filter((c) => c.props.visible).map((c) => c.cell), hidden: Array.from(uniforms.uCellHide.value).map((x, i) => (x ? i : -1)).filter((i) => i >= 0) }), far: (on: boolean) => { assets.far.visible = on; assets.farGround.visible = on; } };
     // Street-level flight through the district (QA): along the surfaced centrelines at 1.9 m,
     // 9 m/s, looking 15 m ahead; resolves with every frame time.
     (w as unknown as { __geoDistrictFly: (maxM?: number) => Promise<number[]> }).__geoDistrictFly = (maxM = 900) => {

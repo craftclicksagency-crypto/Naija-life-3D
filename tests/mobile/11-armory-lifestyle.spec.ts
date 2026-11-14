@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import { enterWorld } from './helpers';
+
+test('Sprint 6: Armory, Underworld Threat, VIP Companion Intimacy & Family Dynasty', async ({ page }) => {
+  await enterWorld(page);
+
+  // 1. Top up wallet in Phone -> Wallet (+₦100,000 -> ₦125,000) so we can test full flow
+  await page.getByRole('button', { name: 'Phone' }).click();
+  await page.locator('.smartphone-container').getByRole('button', { name: /Wallet/i }).click();
+  await page.getByTestId('wallet-test-topup').click();
+  await expect(page.locator('.hud-wallet-amount')).toContainText('125,000');
+
+  // 2. Open Life & Armory -> Buy Firearm License (-₦5k) & Licensed Pistol (-₦12k)
+  await page.getByRole('button', { name: /← Apps/i }).click();
+  await page.getByRole('button', { name: /Life & Armory/i }).click();
+  await page.getByTestId('buy-license-btn').click();
+  await expect(page.getByTestId('license-status')).toContainText('Licensed');
+  await page.getByTestId('buy-weapon-licensed-pistol').click();
+  await expect(page.getByTestId('equip-weapon-licensed-pistol')).toContainText('Equipped');
+
+  // Trigger & resolve Area Boy Shakedown via Pay (-₦2k)
+  await page.getByTestId('trigger-thug-btn').click();
+  await page.getByTestId('resolve-shakedown-pay').click();
+  await expect(page.getByTestId('lifestyle-feedback')).toContainText('settled');
+
+  // 3. Meet Baddie (Chioma) & Trigger Bedroom Intimacy
+  await page.getByTestId('tab-companions').click();
+  await page.getByTestId('meet-companion-chioma').click();
+  await page.getByTestId('intimacy-action-btn').click();
+  await expect(page.getByTestId('lifestyle-feedback')).toContainText('Chioma');
+
+  // 4. Marriage, Owambe Wedding & Family Dynasty Heir
+  await page.getByTestId('tab-family').click();
+  await page.getByTestId('marry-partner-btn').click();
+  await expect(page.getByTestId('family-dynasty-badge')).toContainText('Okafor Dynasty');
+  await page.getByTestId('add-family-heir-btn').click();
+  await expect(page.getByTestId('lifestyle-feedback')).toContainText('Chidi Jr.');
+
+  // 5. Close phone and confirm HUD combat buttons are visible while armed on foot
+  await page.getByRole('button', { name: 'Close phone' }).click();
+  await expect(page.getByTestId('fire-weapon-btn')).toBeVisible();
+  await expect(page.getByTestId('robbery-action-btn')).toBeVisible();
+});
+

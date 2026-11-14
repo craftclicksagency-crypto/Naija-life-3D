@@ -25,7 +25,7 @@ export function kerbsideSpot(typeId: string, opts: { near?: [number, number]; mi
   const at = opts.near ?? playerAbuja();
   if (!net || !spec || !at || !isConnectedArea(here)) return null;
   const { length, width } = spec.collision;
-  const others = dynamicPlacementList().filter((p) => p.world && p.location === here && !(opts.ignore ?? []).includes(p.key));
+  const others = dynamicPlacementList().filter((p) => p.world && p.location === here && !p.key.startsWith('street-') && !(opts.ignore ?? []).includes(p.key));
   const edges = opts.through ? net.graph.edges.filter((e) => e.highway !== 'service' && e.widthM >= 5) : net.graph.edges;
   for (const s of kerbSpots(edges, at[0], at[1], { maxDist: opts.maxDist ?? 60, kerbGap: 1.35 })) {
     if (s.d < (opts.minDist ?? 4)) continue;

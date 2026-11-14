@@ -60,6 +60,25 @@ async function loadArray(kind: 'diff' | 'nor' | 'rough', size: number, srgb: boo
   return { tex, means };
 }
 
+type FacadeArrayEntry = { tex: THREE.DataArrayTexture; means: THREE.Vector3[] };
+type FacadeArrays = { alb: FacadeArrayEntry; nor: FacadeArrayEntry; rgh: FacadeArrayEntry };
+let sharedFacadeArrays: Promise<FacadeArrays> | null = null;
+/** Static procedural facade DataArrayTextures (~19.2 MB total), loaded once and shared across all tiles. */
+function getFacadeArrays(): Promise<FacadeArrays> {
+  sharedFacadeArrays ??= Promise.all([
+    loadArray('diff', 512, true, 4),
+    loadArray('nor', 512, false, 2),
+    loadArray('rough', 256, false, 1),
+  ]).then(([alb, nor, rgh]) => {
+    for (const { tex } of [alb, nor, rgh]) tex.userData.shared = true;
+    return { alb, nor, rgh };
+  }).catch((err) => {
+    sharedFacadeArrays = null;
+    throw err;
+  });
+  return sharedFacadeArrays;
+}
+
 // Level of detail is a per-cell switch with hysteresis (StyledBuildings): near geometry within
 // NEAR_ON of the camera, the shader facade beyond NEAR_OFF. The far walls of near cells are removed
 // in the vertex shader (KIT_CELLS), so no material needs `discard` and every surface keeps the
@@ -486,6 +505,7 @@ type Uniforms = Record<string, THREE.IUniform>;
 
 function kitMaterial(frag: string, key: string, uniforms: Uniforms, side: THREE.Side, farCull = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side });
+  m.userData.uniforms = uniforms;
   if (farCull) m.defines = { KIT_CELLS: '' };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
@@ -730,8 +750,27 @@ function fromPacked(p: Record<string, Float32Array | Uint32Array>, kit: boolean)
   return g;
 }
 
+// Module-level cache for base wuse-2 static building geometry so crossing Estate Link <-> Wuse II is zero-stall.
+let cachedBaseWuse2Built: {
+  shared: boolean;
+  items: { b: StyledBuildingsProps['buildings'][number]; m: ReturnType<typeof buildMassing>; isDetail: boolean; isGlb: boolean; cx: number; cz: number }[];
+  lines: THREE.BufferGeometry;
+  contact: THREE.BufferGeometry;
+  cells: Map<string, CellState>;
+  loadMs: number;
+  walls: THREE.BufferGeometry;
+  roofs: THREE.BufferGeometry;
+  trimChunks: { min: XZ; max: XZ; geometry: THREE.BufferGeometry; near: boolean; on: number; off: number; name: string }[];
+  farChunks: { min: XZ; max: XZ; geometry: THREE.BufferGeometry }[];
+  triangles: { walls: number; wallsFar: number; trim: number; roofs: number };
+} | null = null;
+
 export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids, detailIds, groundY, roadDistance, onRoadSurface, roadLayers, obstacles, show, evidence, nearDetail, renderLabel, terrain, roads }) => {
+  const isBaseWuse2 = terrain.origin[0] === -2040 && terrain.origin[1] === -1620;
   const built = useMemo(() => {
+    if (isBaseWuse2 && cachedBaseWuse2Built && cachedBaseWuse2Built.items.length === ids.length) {
+      return cachedBaseWuse2Built;
+    }
     // walls: buildings without near detail (the UNKNOWN-height placeholders); wallsFar: the shader
     // facade of near-detail buildings (dithered out near the camera); trim: architectural masses
     // at every distance; roofs: all roofs incl. soffits and ridge caps. Near detail is built on
@@ -823,7 +862,8 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
     const lines = new THREE.BufferGeometry();
     lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     lines.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    return {
+    const result = {
+      shared: isBaseWuse2,
       items, lines, contact, cells, loadMs,
       walls: toGeometry(walls), roofs: toGeometry(roofs),
       trimChunks: [...trimChunks.values()].flatMap((c) => [
@@ -833,7 +873,17 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
       farChunks: [...farChunks.values()].map((c) => { const g = toGeometry(c.arrays); g.setAttribute('aCell', new THREE.Float32BufferAttribute(c.cells.map((k) => k + 1), 1)); return { min: c.min, max: c.max, geometry: g }; }),
       triangles: { walls: tri(walls), wallsFar: [...farChunks.values()].reduce((a, c) => a + tri(c.arrays), 0), trim: [...trimChunks.values()].reduce((a, c) => a + tri(c.arrays) + tri(c.thin), 0), roofs: tri(roofs) },
     };
-  }, [buildings, ids, detailIds, groundY, roadDistance, onRoadSurface]);
+    if (isBaseWuse2) {
+      result.walls.userData.shared = true;
+      result.roofs.userData.shared = true;
+      result.contact.userData.shared = true;
+      result.lines.userData.shared = true;
+      for (const ch of result.trimChunks) ch.geometry.userData.shared = true;
+      for (const ch of result.farChunks) ch.geometry.userData.shared = true;
+      cachedBaseWuse2Built = result;
+    }
+    return result;
+  }, [isBaseWuse2, buildings, ids, detailIds, groundY, roadDistance, onRoadSurface]);
 
   const uniforms = useMemo(() => ({
     uAlb: { value: null as THREE.Texture | null }, uNor: { value: null as THREE.Texture | null }, uRgh: { value: null as THREE.Texture | null },
@@ -849,7 +899,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
     uNearCells: { value: (() => { const t = new THREE.DataTexture(new Uint8Array(256 * 4), 256, 1, THREE.RGBAFormat, THREE.UnsignedByteType); t.needsUpdate = true; return t; })() },
   }), []);
   const materials = useMemo(() => {
-    const glass = new THREE.MeshStandardMaterial({ color: '#2a363c', vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 1.0 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#2a363c', vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 1.25 });
     glass.blending = THREE.CustomBlending;
     glass.blendSrc = THREE.OneFactor;
     glass.blendDst = THREE.OneMinusSrcAlphaFactor;
@@ -906,10 +956,31 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
     }).catch(() => live && setShadersReady(true));
     return () => { live = false; tiny.dispose(); };
   }, [gl, mainScene, mainCamera, materials, built]);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      setTimeout(() => {
+        if (mountedRef.current) return;
+        uniforms.uLayerInfo.value.dispose();
+        uniforms.uNearCells.value.dispose();
+        for (const m of Object.values(materials)) m.dispose();
+        if (!built.shared) {
+          built.walls.dispose();
+          built.roofs.dispose();
+          built.contact.dispose();
+          built.lines.dispose();
+          for (const ch of built.trimChunks) ch.geometry.dispose();
+          for (const ch of built.farChunks) ch.geometry.dispose();
+        }
+      }, 0);
+    };
+  }, [built, uniforms, materials]);
   useEffect(() => {
     let live = true;
     const tTex = performance.now();
-    Promise.all([loadArray('diff', 512, true, 4), loadArray('nor', 512, false, 2), loadArray('rough', 256, false, 1)]).then(([a, n, r]) => {
+    getFacadeArrays().then(({ alb: a, nor: n, rgh: r }) => {
       if (!live) return;
       uniforms.uAlb.value = a.tex; uniforms.uNor.value = n.tex; uniforms.uRgh.value = r.tex;
       // Mean colour of each layer (normalises textures to the kit colours); tile sizes kept.

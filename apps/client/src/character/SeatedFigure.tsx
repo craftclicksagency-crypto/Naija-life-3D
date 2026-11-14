@@ -6,6 +6,8 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CHARACTER_ASSETS } from './config/characterAssets';
 import { cloneCharacterRig } from './GltfCharacter';
 import { seatedRig, type SeatRole, type SeatTargets } from './animation/seatedPose';
+import { useEconomy } from '../gameplay/demoEconomy';
+import { syncCharacterAccessories } from './characterStyle';
 
 /**
  * A character sitting in a car seat: the citizen rig (the game's only character model) in a seated pose
@@ -56,6 +58,8 @@ export function gripPoints(w: NonNullable<SeatGeometry['wheel']>, angle: number,
 
 export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, role, wheelAngle, opacity, name }) => {
   const gltf = useGLTF(url) as unknown as GLTF;
+  const isPlayer = name.startsWith('player-');
+  const econ = useEconomy();
   const built = useMemo(() => {
     const { root, model } = cloneCharacterRig(gltf, config);
     // the character's frame (+Z forward): the asset's own rotation offset and scale, as GltfCharacter applies them
@@ -94,13 +98,24 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, w
     const mats: THREE.Material[] = [];
     holder.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
-      if (!m.isMesh) return;
+      if (!m.isMesh || !m.material) return;
       m.castShadow = false;
       m.frustumCulled = false; // the bounds are the bind pose's, not the seated pose's
-      if (opacity) { m.material = (Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone()) as THREE.Material; (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.push(x)); }
+      const cloned = (Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone()) as THREE.Material | THREE.Material[];
+      m.material = cloned;
+      (Array.isArray(cloned) ? cloned : [cloned]).forEach((x) => mats.push(x));
     });
     return { holder, rig, mats, targets, setHands };
-  }, [gltf, seat, roof, floor, wheel, role, name, opacity]);
+  }, [gltf, seat, roof, floor, wheel, role, name]);
+  useEffect(() => {
+    if (!isPlayer) return;
+    syncCharacterAccessories(built.holder, {
+      fila: econ.wardrobe.filaEquipped,
+      shades: econ.wardrobe.shadesEquipped || econ.pillar === 'celebrity',
+      chain: econ.wardrobe.chainEquipped || econ.clout >= 200,
+    });
+  }, [isPlayer, built.holder, econ.wardrobe.filaEquipped, econ.wardrobe.shadesEquipped, econ.wardrobe.chainEquipped, econ.pillar, econ.clout]);
+
   useEffect(() => {
     if (import.meta.env.DEV) { const reg = ((window as unknown as { __seated?: Map<string, unknown> }).__seated ??= new Map()); reg.set(name, built); }
     return () => { built.mats.forEach((m) => m.dispose()); if (import.meta.env.DEV) (window as unknown as { __seated?: Map<string, unknown> }).__seated?.delete(name); };
@@ -109,12 +124,14 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, w
   useFrame(() => {
     if (wheelAngle && role === 'driver' && wheel) {
       const w = Math.max(-MAX_WHEEL, Math.min(MAX_WHEEL, wheelAngle()));
-      if (Math.abs(w - last.current) > 0.01) { last.current = w; built.setHands(w); built.rig.arms(built.targets, built.holder); }
+      if (Math.abs(w - last.current) >= 0.005) { last.current = w; built.setHands(w); built.rig.arms(built.targets, built.holder); }
     }
     if (opacity) {
       const a = Math.max(0, Math.min(1, opacity()));
       built.holder.visible = a > 0.01;
       for (const m of built.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
+    } else if (!built.holder.visible) {
+      built.holder.visible = true;
     }
   });
   return <primitive object={built.holder} />;

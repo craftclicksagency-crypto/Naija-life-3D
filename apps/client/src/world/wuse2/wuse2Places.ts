@@ -1,17 +1,14 @@
 /**
- * Wuse II vertical-slice place sites (ARTISTIC positions by rule): generic place types from the
- * places registry, each at the front of a real building (VERIFIED OSM footprint):
- *  - shops (kiosk, suya spot, pharmacy) only at buildings with OSM commercial/retail tags
- *    (storefront), nearest the spawn first;
- *  - the ATM at the front of a plaza or office building;
- *  - the taxi rank on the Ajesa Street sidewalk near the spawn.
- * A site is the middle of the building's front edge, 1.4 m out, on walkable ground clear of
- * every footprint. Deterministic.
+ * Wuse II vertical-slice place sites (ARTISTIC positions by rule) + Flagship Wuse II & CBD venues:
+ *  - generic place types from the places registry, each at the front of a real building;
+ *  - 3 iconic Wuse II venues (Club Cubana VIP Lounge, NaijaBeats Studio, Abuja Luxury Auto Showroom);
+ *  - 3 iconic Central Business District (CBD) venues (Eagle Square, Financial Towers, Central Vault).
  */
 import { districtById } from '@naija-life/shared';
 import { buildMassing, classify, emptyMesh, orient, outward, type XZ } from './geo/buildingKit';
 import { distToRing } from './geo/streetFurniture';
 import { D, groundY, onLayer, roadDistance } from './wuse2Data';
+export { FLAGSHIP_VENUES, flagshipVenueById, type FlagshipVenue } from './flagshipVenues';
 
 export interface PlaceSite { placeId: string; x: number; z: number; osmId: number | null }
 

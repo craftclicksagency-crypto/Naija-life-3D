@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DisposeOnLeave } from '../DisposeOnLeave';
+import { NairaSprayEffect } from '../effects/NairaSprayEffect';
+import { MusicBillboard } from '../effects/MusicBillboard';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -22,7 +24,8 @@ import { distToRing } from './geo/streetFurniture';
 import { markShadowsDirty, takeShadowsDirty } from './geo/shadowDirty';
 import { ALL_IDS, BOUNDS, BOUTIQUE_ID, D, DETAIL_IDS, OBSTACLES, ROAD_GRAPH, ROAD_LAYERS, ROAD_META, STYLED_BUILDINGS, T, groundY, onDrivableLayer, onLayer, onRoadSurface, roadDistance, wuse2Ground } from './wuse2Data';
 import { registerAjesaColliders, registerDistrictColliders, registerWuse2Base, vehicleFootprint } from './wuse2Physics';
-import { wuse2PlaceSites } from './wuse2Places';
+import { FLAGSHIP_VENUES, wuse2PlaceSites } from './wuse2Places';
+import { Wuse2Landmarks } from './Wuse2Landmarks';
 import { laneSpawns, nearestEdge } from './geo/roadGraph';
 import { routeBetween } from './geo/routing';
 import { LinkRoad } from '../link/LinkRoad';
@@ -64,7 +67,7 @@ const DISTRICT = districtById('wuse-2')!;
 const onCarriageway = (x: number, z: number) => onLayer('asphalt', x, z) || onLayer('markings', x, z);
 const LAYERS_ALL = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: VEHICLE_MODELS_ACTIVE }; // parked cars withheld with the models
 // shared cached models (also used in Abuja Estate): never disposed on leaving
-const KEEP = ['wuse2-car', 'fleet-vehicles'];
+const KEEP = ['wuse2-car', 'fleet-vehicles', 'traffic'];
 const BOUTIQUE_CENTRE = ((f) => [f.reduce((t, q) => t + q[0], 0) / f.length, f.reduce((t, q) => t + q[1], 0) / f.length] as [number, number])(D.buildings.find((b) => b.osmId === BOUTIQUE_ID)!.footprint);
 
 /** Image-based sky light (procedural, as in the GEO viewer; ARTISTIC lighting). */
@@ -202,11 +205,23 @@ function publishMap() {
   const roads: MapRoad[] = D.roads.map((r) => ({ name: r.name, highway: r.highway, widthM: ROAD_META.find((m) => m.osmId === r.osmId)?.widthM ?? 7, points: r.points }));
   // the Estate Link and the estate's main street (fictional, joined to Dokolo Close)
   roads.push({ name: LINK_NAME, highway: 'residential', widthM: 7, points: LINK_CENTRELINE }, { name: ESTATE_STREET_NAME, highway: 'residential', widthM: 7, points: estateStreetLine(6) });
-  const markers = wuse2PlaceSites().map((s) => {
-    const p = placeById(s.placeId)!;
-    const category = ({ commerce: 'shopping', food: 'food', financial: 'banks', healthcare: 'health', 'education-public': 'public' } as const)[p.category as 'commerce'] ?? 'other';
-    return { id: s.placeId, label: p.name ?? 'Place', icon: placeIcon(p), colour: PLACE_COLOUR[p.category] ?? '#9ca3af', x: s.x, z: s.z, note: p.level >= 2 ? 'Open' : 'Coming soon', category };
-  });
+  const markers = [
+    ...wuse2PlaceSites().map((s) => {
+      const p = placeById(s.placeId)!;
+      const category = ({ commerce: 'shopping', food: 'food', financial: 'banks', healthcare: 'health', 'education-public': 'public' } as const)[p.category as 'commerce'] ?? 'other';
+      return { id: s.placeId, label: p.name ?? 'Place', icon: placeIcon(p), colour: PLACE_COLOUR[p.category] ?? '#9ca3af', x: s.x, z: s.z, note: p.level >= 2 ? 'Open' : 'Coming soon', category };
+    }),
+    ...FLAGSHIP_VENUES.map((v) => ({
+      id: v.id,
+      label: v.name,
+      icon: v.icon,
+      colour: v.colour,
+      x: v.x,
+      z: v.z,
+      note: v.note,
+      category: v.category,
+    })),
+  ];
   districtMap.set({
     districtId: 'wuse-2', bounds: BOUNDS, roads, markers, exits: roadExits(roads, BOUNDS),
     source: '© OpenStreetMap contributors',
@@ -289,6 +304,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
       <GeoDistrict show evidence={false} layers={LAYERS_ALL} terrain={T} boutique={BOUTIQUE_CENTRE} onPlan={onPlan} buildVehicles={VEHICLE_MODELS_ACTIVE} />
       {base && VEHICLE_MODELS_ACTIVE && <Wuse2Cars />}
       {base && <Places onOpenService={() => undefined} />}
+      {base && <Wuse2Landmarks />}
       {/* after the base physics (it clears the physics world when it registers) */}
       {base && <FleetVehicles area="wuse-2" groundY={groundY} />}
       {/* traffic signals and bus stops mapped in OSM */}
@@ -297,6 +313,15 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
       {base && <GeoTiles onInitial={onTilesInitial} />}
       {/* AI traffic on the roads of the area and its loaded tiles */}
       {base && tilesReady && <TrafficLayer />}
+      <NairaSprayEffect />
+      <MusicBillboard
+        position={[
+          DISTRICT.spawns[0].x + 14,
+          groundY(DISTRICT.spawns[0].x + 14, DISTRICT.spawns[0].z - 12),
+          DISTRICT.spawns[0].z - 12,
+        ]}
+        rotationY={-0.6}
+      />
     </DisposeOnLeave>
   );
 };

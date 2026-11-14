@@ -1,26 +1,71 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TouchDriver, auditLayout, centre, enterWorld, hooks, player, snap, walkRoute } from './helpers';
-import { VEHICLE_MODELS_ACTIVE } from '../../apps/client/src/world/vehicles/vehicleAvailability';
 
 /**
- * Checklist 4–7: walk to the Mercedes W201 (p11) with the touch joystick, tap Enter / Exit,
- * prove a burst of taps causes one transition, walking controls hide inside and return
- * after, and Pause → Reset spawn / Leave World work while seated.
+ * Checklist 4–7:
+ * 1. Verify legacy withdrawn vehicle placements (`p11`) remain absent.
+ * 2. Purchase/spawn an active approved fleet vehicle (`w201_1982` — 1982 Mercedes-Benz 190E W201),
+ *    walk to its driver door with the touch joystick, tap Enter / Exit, prove a burst of taps
+ *    causes one transition within the lock window, verify driving HUD / controls inside and walking
+ *    controls after, and verify Pause → Reset spawn / Leave World work while seated.
  */
 const ROUTE_TO_P11: [number, number][] = [[20, -7.4], [24, -5], [24, 7.6], [28.6, 7.8], [28.1, 11.4]];
-const ENTER = 'interact-vehicle_enter_p11_driver_door';
-const EXIT = 'interact-vehicle_exit_p11';
+const LEGACY_ENTER = 'interact-vehicle_enter_p11_driver_door';
 const LOCK_MS = 600; // vehicleOccupancy TRANSITION_LOCK_MS
 type Transitions = { enters: number; exits: number; times: number[] };
 const transitions = (page: Page) => hooks<Transitions>(page, 'vehicleTransitions');
 
-/** Walking controls hide inside the car; the camera drag area stays (orbit works in the car). */
+/** Walking controls on foot (`joystick`, `sprint-toggle`, `camera-zone`). */
 async function expectWalkingControls(page: Page, visible: boolean) {
   for (const id of ['joystick', 'sprint-toggle']) {
     if (visible) await expect(page.getByTestId(id), `${id} visible`).toBeVisible();
     else await expect(page.getByTestId(id), `${id} hidden`).toHaveCount(0);
   }
   await expect(page.getByTestId('camera-zone'), 'camera drag area stays available').toBeVisible();
+}
+
+/** Driving HUD + horn button while seated in the driver's seat of an approved fleet car. */
+async function expectDrivingControls(page: Page, active: boolean) {
+  for (const id of ['driving-hud', 'horn-button']) {
+    if (active) await expect(page.getByTestId(id), `${id} visible while driving`).toBeVisible();
+    else await expect(page.getByTestId(id), `${id} hidden on foot`).toHaveCount(0);
+  }
+  await expect(page.getByTestId('joystick'), 'joystick available for steering/walking').toBeVisible();
+  await expect(page.getByTestId('camera-zone'), 'camera drag area stays available').toBeVisible();
+}
+
+/**
+ * Purchase an approved `w201_1982` via the dealership and park it at a deterministic kerbside
+ * position near the Abuja Estate spawn (`s = 14, u = -3.4, yaw = π`) so its driver door faces the left sidewalk.
+ */
+async function spawnApprovedW201(page: Page): Promise<{ carId: string; enterId: string; exitId: string; door: { s: number; u: number } }> {
+  await page.evaluate(async () => {
+    const w = window as unknown as {
+      __abujaNet?: { load: () => Promise<unknown> };
+      __traffic?: { setEnabled: (v: boolean) => void };
+    };
+    w.__traffic?.setEnabled(false);
+    await w.__abujaNet?.load();
+  });
+  await hooks(page, 'setup.grantMoney', 150_000);
+  const carId = await page.evaluate(() => {
+    const d = (window as unknown as {
+      __dealership: { buy: (typeId: string, pid: string) => { ok: boolean; vehicle?: { id: string }; message?: string }; newPurchaseId: () => string };
+    }).__dealership;
+    const res = d.buy('w201_1982', d.newPurchaseId());
+    if (!res.ok || !res.vehicle) throw new Error(`Failed to buy w201_1982: ${res.message ?? 'unknown'}`);
+    return res.vehicle.id;
+  });
+  const pos = await hooks<{ x: number; z: number }>(page, 'worldPoint', 14, -3.4);
+  await hooks(page, 'setup.placeCar', carId, pos.x, pos.z, Math.PI);
+  const access = await hooks<{ id: string; s: number; u: number }[]>(page, 'vehicleAccess', carId);
+  const door = access.find((a) => a.id === 'driver_door') ?? access[0];
+  return {
+    carId,
+    enterId: `interact-fleet_enter_${carId}`,
+    exitId: `interact-fleet_exit_${carId}`,
+    door,
+  };
 }
 
 /**
@@ -54,23 +99,16 @@ async function tapBurstChecked(page: Page, touch: TouchDriver, x: number, y: num
   return after;
 }
 
-/**
- * The old vehicle models, the Mercedes p11 among them, are withdrawn by product decision until
- * approved replacements are imported (docs/abuja/vehicle-import-pipeline.md). While they are, the
- * enter / exit flow below cannot run, and the requirement is the opposite: no car to enter.
- */
-const WITHDRAWN = 'old vehicle models withdrawn by product decision (VEHICLE_MODELS_ACTIVE = false); re-target these tests to an approved replacement vehicle';
 const vehiclesAvailable = (page: Page) => hooks<boolean>(page, 'vehiclesAvailable');
 
 test('withdrawn vehicles: walking to the old p11 parking place by touch, there is no car to enter', async ({ page, browserName }, testInfo) => {
-  test.skip(VEHICLE_MODELS_ACTIVE, 'vehicle models are active: the enter / exit tests apply');
   await enterWorld(page);
-  expect(await vehiclesAvailable(page), 'the game agrees vehicles are withdrawn').toBe(false);
+  expect(await vehiclesAvailable(page), 'the game agrees legacy static vehicles are withdrawn').toBe(false);
   const touch = await TouchDriver.create(page, browserName);
   await walkRoute(page, touch, ROUTE_TO_P11, 0.5);
   await page.waitForTimeout(800);
-  await expect(page.getByTestId(ENTER), 'no Enter car button at the old door').toHaveCount(0);
-  await expect(page.locator('[data-testid^="interact-vehicle_"]'), 'no vehicle interaction anywhere').toHaveCount(0);
+  await expect(page.getByTestId(LEGACY_ENTER), 'no Enter car button at the old door').toHaveCount(0);
+  await expect(page.locator('[data-testid^="interact-vehicle_"]'), 'no legacy static vehicle interaction anywhere').toHaveCount(0);
   expect((await player(page)).inVehicle, 'on foot').toBeNull();
   expect((await hooks<{ occupied: unknown }>(page, 'occupancy')).occupied, 'nothing occupied').toBeNull();
   await expectWalkingControls(page, true);
@@ -78,36 +116,35 @@ test('withdrawn vehicles: walking to the old p11 parking place by touch, there i
   await snap(page, testInfo, 'old-p11-place');
 });
 
-test.describe('Mercedes p11 enter / exit', () => {
-  // decided before loading the game (the same flag the game reads), so a skipped test does no work
-  test.skip(!VEHICLE_MODELS_ACTIVE, WITHDRAWN);
-  test('walk there by touch, burst taps enter and exit once, controls hide and return', async ({ page, browserName }, testInfo) => {
+test.describe('Approved fleet Mercedes W201 (w201_1982) enter / exit', () => {
+  test('walk there by touch, burst taps enter and exit once, controls update and return', async ({ page, browserName }, testInfo) => {
     await enterWorld(page);
-    expect(await vehiclesAvailable(page), 'the game agrees vehicles are active').toBe(true);
+    const { carId, enterId, exitId, door } = await spawnApprovedW201(page);
     const touch = await TouchDriver.create(page, browserName);
     testInfo.annotations.push({ type: 'touch', description: touch.mode });
-    await walkRoute(page, touch, ROUTE_TO_P11, 0.5);
-    const enter = page.getByTestId(ENTER);
+    await walkRoute(page, touch, [[14.1, -6.5], [door.s, door.u]], 0.55);
+    const enter = page.getByTestId(enterId);
     await expect(enter).toBeVisible();
-    await snap(page, testInfo, 'at-p11-door');
+    await snap(page, testInfo, 'at-w201-door');
     expect(await auditLayout(page), 'HUD at the car door').toEqual([]);
 
     const at = await centre(enter);
     const t1 = await tapBurstChecked(page, touch, at.x, at.y, 3, 'enter burst', testInfo);
     // State matches the transitions counted (no lost or phantom transitions).
-    expect((await player(page)).inVehicle, 'state matches transitions').toBe(t1.enters > t1.exits ? 'p11' : null);
-    if (!(await player(page)).inVehicle) await page.getByTestId(ENTER).tap(); // taps were spaced beyond the lock
-    await expect.poll(async () => (await player(page)).inVehicle).toBe('p11');
-    await expectWalkingControls(page, false);
-    await expect(page.getByTestId(EXIT)).toBeVisible();
-    await snap(page, testInfo, 'inside-p11');
+    expect((await player(page)).inVehicle, 'state matches transitions').toBe(t1.enters > t1.exits ? carId : null);
+    if (!(await player(page)).inVehicle) await page.getByTestId(enterId).tap(); // taps were spaced beyond the lock
+    await expect.poll(async () => (await player(page)).inVehicle).toBe(carId);
+    await expectDrivingControls(page, true);
+    await expect(page.getByTestId(exitId)).toBeVisible();
+    await snap(page, testInfo, 'inside-w201');
     expect(await auditLayout(page), 'HUD inside the car').toEqual([]);
 
-    const ex = await centre(page.getByTestId(EXIT));
+    const ex = await centre(page.getByTestId(exitId));
     const t2 = await tapBurstChecked(page, touch, ex.x, ex.y, 3, 'exit burst', testInfo);
-    expect((await player(page)).inVehicle, 'state matches transitions').toBe(t2.enters > t2.exits ? 'p11' : null);
-    if ((await player(page)).inVehicle) await page.getByTestId(EXIT).tap();
+    expect((await player(page)).inVehicle, 'state matches transitions').toBe(t2.enters > t2.exits ? carId : null);
+    if ((await player(page)).inVehicle) await page.getByTestId(exitId).tap();
     await expect.poll(async () => (await player(page)).inVehicle).toBeNull();
+    await expectDrivingControls(page, false);
     await expectWalkingControls(page, true);
     await snap(page, testInfo, 'after-exit');
 
@@ -125,16 +162,16 @@ test.describe('Mercedes p11 enter / exit', () => {
   });
 
   test('Pause → Reset spawn and Leave World while seated', async ({ page, browserName }, testInfo) => {
-    testInfo.annotations.push({ type: 'setup', description: 'SETUP ONLY: player placed beside the p11 driver door (setup.placePlayerAt); walking to the car is covered by the previous test' });
+    testInfo.annotations.push({ type: 'setup', description: 'SETUP ONLY: player placed beside the w201_1982 driver door (setup.placePlayerAt); walking to the car is covered by the previous test' });
     await enterWorld(page);
+    const { carId, enterId, door } = await spawnApprovedW201(page);
     const touch = await TouchDriver.create(page, browserName);
     const sitIn = async () => {
-      const a = (await hooks<{ id: string; s: number; u: number }[]>(page, 'vehicleAccess', 'p11'))[0];
-      await hooks(page, 'setup.placePlayerAt', a.s, a.u + 0.6);
-      await expect(page.getByTestId(ENTER)).toBeVisible();
-      await page.getByTestId(ENTER).tap();
-      await expect.poll(async () => (await player(page)).inVehicle).toBe('p11');
-      await expectWalkingControls(page, false);
+      await hooks(page, 'setup.placePlayerAt', door.s, door.u - 0.2);
+      await expect(page.getByTestId(enterId)).toBeVisible();
+      await page.getByTestId(enterId).tap();
+      await expect.poll(async () => (await player(page)).inVehicle).toBe(carId);
+      await expectDrivingControls(page, true);
     };
 
     // Reset spawn from inside the car.
@@ -145,6 +182,7 @@ test.describe('Mercedes p11 enter / exit', () => {
     await page.getByRole('button', { name: /Reset spawn/ }).tap();
     await expect.poll(async () => (await player(page)).inVehicle).toBeNull();
     await expect(page.getByRole('button', { name: /Resume/ })).toBeHidden();
+    await expectDrivingControls(page, false);
     await expectWalkingControls(page, true);
     const p = await player(page);
     expect(Math.abs(p.s - 3.5), 'back at spawn').toBeLessThan(1.5);
@@ -159,6 +197,7 @@ test.describe('Mercedes p11 enter / exit', () => {
     expect((await hooks<{ occupied: unknown }>(page, 'occupancy')).occupied, 'occupancy cleared on Leave World').toBeNull();
     await enterWorld(page, { reload: false }); // same page session: no reload hides stale state
     expect((await player(page)).inVehicle).toBeNull();
+    await expectDrivingControls(page, false);
     await expectWalkingControls(page, true);
     void touch;
   });

@@ -6,7 +6,9 @@ import { VEHICLE_TYPES, type VehicleTypeId } from '../world/vehicles/vehicleRegi
 import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { placementById, vehicleTransform, type VehiclePlacement } from '../world/vehicles/vehiclePlacements';
 import { fleetSpecOf } from '../world/vehicles/fleet';
+import { seatEyeLocal } from '../world/vehicles/fleetSpecs';
 import { boarding } from './boarding';
+import { cameraMode } from '../engine/camera/cameraMode';
 
 /**
  * Vehicle entry and exit (no driving yet).
@@ -124,11 +126,7 @@ export interface VehicleOccupancy {
 
 /** Seated eye (model-local) for a seat: the measured driver's eye, or above any other seat. */
 export function eyeLocal(type: string, seat: string): [number, number, number] | null {
-  const f = fleetSpecOf(type);
-  if (!f) return null;
-  if (seat === 'driver') return f.eye;
-  const s = f.seats.find((x) => x.id === seat);
-  return s ? [s.local[0], Math.min(f.size.height - 0.12, s.local[1] + 0.7), s.local[2] + 0.05] : f.eye;
+  return seatEyeLocal(fleetSpecOf(type), seat);
 }
 
 interface State {
@@ -206,6 +204,7 @@ export const vehicleOccupancy = {
     const access = accessPointsWorld(instanceId).filter((a) => seats.includes(a.seat)).find((a) => Math.hypot(a.world.x - playerX, a.world.z - playerZ) <= a.reach);
     if (!access) return { ok: false, reason: 'too_far', message: seats.includes('driver') ? "Stand by the driver's door to get in." : 'Stand by a passenger door to get in.' };
     inputManager.clearAllInputs(); // no held walking input carries into (or out of) the car
+    cameraMode.set(access.seat === 'driver' ? 'first' : 'third');
     set({ ...state, occupied: seated(p, cfg, access.seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
     boarding.start('enter', instanceId, access.seat);
     const name = vehicleName(p.type);
@@ -222,6 +221,7 @@ export const vehicleOccupancy = {
     const cfg = p && interactionOf(p.type);
     if (!p || !cfg || !usable(p)) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
     inputManager.clearAllInputs();
+    if (seat !== 'driver') cameraMode.set('third');
     set({ ...state, occupied: seated(p, cfg, seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
     if (transition) boarding.start('enter', instanceId, seat); else boarding.clear();
     return { ok: true, message: `You got into the ${vehicleName(p.type)}.` };

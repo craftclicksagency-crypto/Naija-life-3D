@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ALL_ITEMS, MAX_STORAGE_MOVE, economy, storageCount, useEconomy } from '../gameplay/demoEconomy';
+import { romance, useRomance } from '../gameplay/romance';
 import { Sheet } from './ShopPanels';
 
 type Side = 'bag' | 'storage';
@@ -118,6 +119,62 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
       <button type="button" className="btn-secondary storage-close" style={{ minHeight: 44 }} onClick={onClose}>
         Close
       </button>
+    </Sheet>
+  );
+};
+
+export const BedroomPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const rom = useRomance();
+  const partner = romance.partnerName();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  return (
+    <Sheet title="Bedroom & Lifestyle" subtitle="No. 12, Estate Close · Private Suite" onClose={onClose}>
+      <div className="sheet-note">
+        Stamina: <strong>{rom.stamina}%</strong> · Confidence: <strong>{rom.confidence}%</strong>
+        {partner ? ` · Partner: ${partner}` : ' · No active companion/spouse'}
+      </div>
+      {msg && (
+        <div className={msg.ok ? 'shop-receipt' : 'shop-error'} role="status">
+          {msg.text}
+        </div>
+      )}
+      <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+        <button
+          type="button"
+          className="btn-secondary"
+          data-testid="bedroom-rest-btn"
+          style={{ minHeight: 44 }}
+          onClick={() => {
+            romance.restAndSleep();
+            setMsg({ ok: true, text: '😴 Rested and recharged (Stamina 100%).' });
+          }}
+        >
+          😴 Rest / Sleep (100% Stamina)
+        </button>
+        <button
+          type="button"
+          className="btn-primary"
+          data-testid="bedroom-intimacy-btn"
+          style={{ minHeight: 44 }}
+          onClick={() => {
+            const r = romance.triggerBedroomIntimacy();
+            setMsg(
+              r.ok
+                ? {
+                    ok: true,
+                    text: `💞 Private evening with ${r.partner}! +40 ⭐ Clout${r.scandal ? ' · 👀 @NaijaGistLive spotted a rumor!' : ''}`,
+                  }
+                : { ok: false, text: r.message },
+            );
+          }}
+        >
+          💞 Spend Intimate Time with {partner ?? 'Companion / Spouse'}
+        </button>
+        <button type="button" className="btn-secondary" style={{ minHeight: 44 }} onClick={onClose}>
+          Close
+        </button>
+      </div>
     </Sheet>
   );
 };

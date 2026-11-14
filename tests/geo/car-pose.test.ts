@@ -54,7 +54,21 @@ test('a placement (teleport) is taken at once; tilt is capped', () => {
   assert.equal(cur.y, SNAP_M + 2);
   const cliff = groundPose(0, 0, 0, W, (_x, z) => (z > 0 ? 5 : 0), 0);
   assert.ok(Math.abs(cliff.pitch) <= 0.35 + 1e-9);
-  // unknown ground under a wheel: falls back to the centre, flat
+  // unknown ground under a wheel on flat ground: falls back to the centre, flat
   const p = groundPose(0, 0, 0, W, (x) => (x > 0 ? NaN : 1), 7);
   assert.deepEqual([p.pitch, p.roll], [0, 0]);
+});
+
+test('graceful fallback when 1 or 2 wheel samples return NaN on a slope (no snap to flat 0)', () => {
+  const slope = (x: number, z: number) => 0.08 * z + 0.04 * x + 3;
+  const full = groundPose(10, 20, 0, W, slope, 0);
+  // 1 wheel returns NaN (FL at x > 10.5, z > 21): falls back to centre height, keeping smooth pitch and roll
+  const oneNan = groundPose(10, 20, 0, W, (x, z) => (x > 10.5 && z > 21 ? NaN : slope(x, z)), 0);
+  assert.ok(Number.isFinite(oneNan.y) && Math.abs(oneNan.y - full.y) < 0.05, `1 NaN wheel y=${oneNan.y} vs ${full.y}`);
+  assert.ok(oneNan.pitch < -0.02, `1 NaN wheel retains uphill pitch (${oneNan.pitch})`);
+  assert.ok(oneNan.roll > 0.01, `1 NaN wheel retains roll (${oneNan.roll})`);
+  // 2 front wheels return NaN (z > 21): rear wheels + centre still give continuous uphill pitch instead of snapping to 0
+  const twoNan = groundPose(10, 20, 0, W, (x, z) => (z > 21 ? NaN : slope(x, z)), 0);
+  assert.ok(Number.isFinite(twoNan.y) && Math.abs(twoNan.y - full.y) < 0.08, `2 NaN wheels y=${twoNan.y} vs ${full.y}`);
+  assert.ok(twoNan.pitch < -0.02, `2 NaN wheels retains uphill pitch (${twoNan.pitch})`);
 });

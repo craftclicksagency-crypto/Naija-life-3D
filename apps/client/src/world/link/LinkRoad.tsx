@@ -154,16 +154,32 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
   const nn: XZ = [-md[1], md[0]];
   for (const sg of [-1, 1]) B.box(new THREE.Vector3(T[0] + nn[0] * sg * (k + 0.9), y0 + 2.9, T[1] + nn[1] * sg * (k + 0.9)), md, 0.45, 2.9, 0.45, lin(C.arch));
   B.box(new THREE.Vector3(T[0], y0 + 6.2, T[1]), [nn[0], nn[1]], k + 1.4, 0.45, 0.5, lin(C.arch));
-  return { main: B.geometry(), heads: heads.geometry(), arch: { md, nn, y: y0 + 6.2, half: k + 1.4 } };
+  // Roadside Nigerian green-and-white steel-post signboard on the verge outside the carriageway at T
+  const signV = w + 1.15;
+  for (const dv of [-0.95, 0.95]) {
+    const px = T[0] + nn[0] * (signV + dv), pz = T[1] + nn[1] * (signV + dv);
+    B.cyl(px, y0, pz, 0.07, 2.9, 8, lin(C.pole), 0.07);
+  }
+  B.box(new THREE.Vector3(T[0] + nn[0] * signV, y0 + 2.15, T[1] + nn[1] * signV), [nn[0], nn[1]], 1.45, 0.72, 0.06, lin('#008751'));
+  return { main: B.geometry(), heads: heads.geometry(), arch: { md, nn, y: y0 + 6.2, half: k + 1.4, signV, signY: y0 + 2.15 } };
 }
 
 function signTexture(text: string, sub: string) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const c = document.createElement('canvas'); c.width = 768; c.height = 256;
   const x = c.getContext('2d')!;
-  x.fillStyle = '#1f3b2a'; x.fillRect(0, 0, 512, 128);
-  x.strokeStyle = '#e7dcc0'; x.lineWidth = 6; x.strokeRect(6, 6, 500, 116);
-  x.fillStyle = '#f3ead2'; x.textAlign = 'center'; x.font = '700 50px system-ui, sans-serif'; x.fillText(text, 256, 66);
-  x.font = '500 24px system-ui, sans-serif'; x.fillText(sub, 256, 104);
+  // High-visibility Nigerian highway green-and-white signboard
+  x.fillStyle = '#006b3f'; x.fillRect(0, 0, 768, 256);
+  x.fillStyle = '#ffffff'; x.fillRect(10, 10, 748, 236);
+  x.fillStyle = '#008751'; x.fillRect(18, 18, 732, 220);
+  // Top Nigerian green-white-green ribbon
+  x.fillStyle = '#008751'; x.fillRect(334, 28, 33, 18);
+  x.fillStyle = '#ffffff'; x.fillRect(367, 28, 34, 18);
+  x.fillStyle = '#008751'; x.fillRect(401, 28, 33, 18);
+  x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.strokeRect(334, 28, 100, 18);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center';
+  x.font = '800 42px system-ui, sans-serif'; x.fillText(text, 384, 128);
+  x.fillStyle = '#e8f5ee';
+  x.font = '700 26px system-ui, sans-serif'; x.fillText(sub, 384, 188);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
@@ -179,22 +195,50 @@ export const LinkRoad: React.FC<{ world: 'wuse' | 'estate'; groundClipZ?: number
       toWorld.set(R[0], 0, R[1], -(R[0] * P[0] + R[1] * P[1]), 0, 1, 0, -ESTATE_DY, -F[0], 0, -F[1], F[0] * P[0] + F[1] * P[1], 0, 0, 0, 1);
     }
     b.main.applyMatrix4(toWorld); b.heads.applyMatrix4(toWorld);
-    // signs: one plane per face of the arch beam
+    // signs: one plane per face of the arch beam + double-sided roadside steel-post signboard on the verge
     const sign = new THREE.PlaneGeometry(b.arch.half * 1.7, b.arch.half * 0.42);
-    const faces = [
-      { tex: signTexture('ABUJA ESTATE', 'Estate Link Road'), face: 1 }, // seen when driving from Wuse II
-      { tex: signTexture('WUSE II', 'Estate Link Road'), face: -1 },     // seen when leaving the estate
-    ].map(({ tex, face }) => {
-      const m = new THREE.Mesh(sign, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    const roadSign = new THREE.PlaneGeometry(2.8, 1.35);
+    const specs = [
+      { tex: signTexture('WELCOME TO ABUJA ESTATE', 'ESTATE LINK ROAD · DRIVE SAFELY'), face: 1 }, // seen when driving from Wuse II into Abuja Estate
+      { tex: signTexture('WELCOME TO WUSE II — ABUJA', 'DOKOLO CLOSE · FCT ABUJA'), face: -1 },   // seen when leaving Abuja Estate into Wuse II
+    ];
+    const faces: THREE.Mesh[] = [];
+    for (const { tex, face } of specs) {
       const back = face > 0 ? [-b.arch.md[0], -b.arch.md[1]] : b.arch.md; // faces travellers coming toward the gate
-      m.position.set(T[0] + back[0] * 0.52, b.arch.y, T[1] + back[1] * 0.52);
-      m.lookAt(T[0] + back[0] * 5, b.arch.y, T[1] + back[1] * 5);
-      m.applyMatrix4(toWorld);
-      return m;
-    });
-    return { ...b, faces, sign };
+      const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+      const archMesh = new THREE.Mesh(sign, mat);
+      archMesh.name = face > 0 ? 'sign-arch-abuja-estate' : 'sign-arch-wuse-2';
+      archMesh.position.set(T[0] + back[0] * 0.52, b.arch.y, T[1] + back[1] * 0.52);
+      archMesh.lookAt(T[0] + back[0] * 5, b.arch.y, T[1] + back[1] * 5);
+      archMesh.applyMatrix4(toWorld);
+      faces.push(archMesh);
+
+      const vergeMesh = new THREE.Mesh(roadSign, mat);
+      vergeMesh.name = face > 0 ? 'sign-roadside-abuja-estate' : 'sign-roadside-wuse-2';
+      const sx = T[0] + b.arch.nn[0] * b.arch.signV + back[0] * 0.08;
+      const sz = T[1] + b.arch.nn[1] * b.arch.signV + back[1] * 0.08;
+      vergeMesh.position.set(sx, b.arch.signY, sz);
+      vergeMesh.lookAt(sx + back[0] * 5, b.arch.signY, sz + back[1] * 5);
+      vergeMesh.applyMatrix4(toWorld);
+      faces.push(vergeMesh);
+    }
+    return { ...b, faces, sign, roadSign };
   }, [world, groundClipZ]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { built.main.dispose(); built.heads.dispose(); built.sign.dispose(); built.faces.forEach((f) => { (f.material as THREE.MeshBasicMaterial).map?.dispose(); (f.material as THREE.Material).dispose(); }); }, [built]);
+  useEffect(() => () => {
+    built.main.dispose();
+    built.heads.dispose();
+    built.sign.dispose();
+    built.roadSign.dispose();
+    const seenMats = new Set<THREE.Material>();
+    built.faces.forEach((f) => {
+      const mat = f.material as THREE.MeshBasicMaterial;
+      if (!seenMats.has(mat)) {
+        seenMats.add(mat);
+        mat.map?.dispose();
+        mat.dispose();
+      }
+    });
+  }, [built]);
   return (
     <group name="estate-link">
       <mesh geometry={built.main} castShadow={shadows} receiveShadow>

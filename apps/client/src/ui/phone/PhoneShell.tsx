@@ -14,6 +14,10 @@ import { TravelApp } from './TravelApp';
 import { RidesApp } from './RidesApp';
 import { GarageApp } from './GarageApp';
 import { DealershipApp } from './DealershipApp';
+import { GistApp } from './GistApp';
+import { NaijaBeatsApp } from './NaijaBeatsApp';
+import { AsoRockApp } from './AsoRockApp';
+import { LifeStyleApp } from './LifeStyleApp';
 
 interface PhoneShellProps {
   isOpen: boolean;
@@ -60,6 +64,10 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
     { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
     { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
     { id: 'wardrobe', name: 'Wardrobe', icon: '👕', color: '#be185d' },
+    { id: 'gist', name: 'NaijaGist', icon: '📰', color: '#e11d48', badge: `${econ.gistFeed.length}` },
+    { id: 'beats', name: 'NaijaBeats', icon: '🎵', color: '#10b981' },
+    { id: 'asorock', name: 'Aso Rock', icon: '🏛️', color: '#047857' },
+    { id: 'lifestyle', name: 'Life & Armory', icon: '💎', color: '#9d174d' },
     { id: 'events', name: 'Events', icon: '🗓️', color: '#d97706', badge: 'Active' },
     { id: 'messages', name: 'Messages', icon: '💬', color: '#2563eb', badge: '1' },
     { id: 'home', name: 'Home', icon: '🏠', color: '#7c3aed' },
@@ -222,6 +230,10 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
             )}
             {activeApp === 'bag' && <BagApp />}
             {activeApp === 'wardrobe' && <WardrobeApp />}
+            {activeApp === 'gist' && <GistApp />}
+            {activeApp === 'beats' && <NaijaBeatsApp />}
+            {activeApp === 'asorock' && <AsoRockApp citizenName={profile.displayName} />}
+            {activeApp === 'lifestyle' && <LifeStyleApp />}
             {activeApp === 'events' && <EventsApp />}
             {activeApp === 'messages' && <MessagesApp />}
             {activeApp === 'home' && <HomeApp />}

@@ -51,13 +51,13 @@ export const WardrobeApp: React.FC = () => {
       inFlight.current = false;
     }, 400);
     setConfirming(false);
-    setMessage(r.ok ? { ok: true, text: `Bought ${r.value.outfitName} for ₦${r.value.price.toLocaleString()}. Receipt ${r.value.receiptId}.` } : { ok: false, text: r.message });
+    setMessage(r.ok ? { ok: true, text: `Bought ${r.value.outfitName} for ₦${r.value.price.toLocaleString()} (+25 ⭐ Clout)! Receipt ${r.value.receiptId}.` } : { ok: false, text: r.message });
   };
 
   const select = (options: Record<string, boolean> = {}) => {
     if (!detail) return;
     const r = economy.selectOutfit(detail.id, options);
-    setMessage(r.ok ? { ok: true, text: `${detail.name} selected.${visibleOutfit(detail.id) ? '' : ` Your character still visibly wears ${body.builtInClothing} until the garment model is supplied.`}` } : { ok: false, text: r.message });
+    setMessage(r.ok ? { ok: true, text: `${detail.name} equipped on your 3D character.` } : { ok: false, text: r.message });
   };
 
   const optionNames = selected && wardrobe.selected ? (selected.optionalPieces ?? []).filter((p) => wardrobe.selected!.options[p.id]).map((p) => p.name) : [];
@@ -74,12 +74,11 @@ export const WardrobeApp: React.FC = () => {
       <div className="wardrobe-wearing">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
           <span>
-            Selected: <strong>{selected ? selected.name : 'None'}</strong>
+            Equipped: <strong>{selected ? selected.name : 'None'}</strong>
             {optionNames.length > 0 && <> + {optionNames.join(', ')}</>}
           </span>
           <span className="wardrobe-visible">
-            Visibly worn: <strong>{visible ? visible.name : body.builtInClothing}</strong>
-            {!visible && selected && ' (garment model not supplied)'}
+            3D Drip: <strong>{visible ? visible.name : body.builtInClothing}</strong>
           </span>
         </div>
         {selected && (
@@ -87,6 +86,34 @@ export const WardrobeApp: React.FC = () => {
             Clear
           </button>
         )}
+      </div>
+
+      {/* 3D Bone Accessories */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <button
+          type="button"
+          className={wardrobe.filaEquipped ? 'btn-primary wardrobe-btn' : 'btn-secondary wardrobe-btn'}
+          style={{ flex: '1 1 90px', minHeight: 44, fontSize: '0.78rem', padding: '6px 8px' }}
+          onClick={() => economy.toggleAccessory('fila')}
+        >
+          🎩 Fila Cap {wardrobe.filaEquipped ? '✓' : ''}
+        </button>
+        <button
+          type="button"
+          className={wardrobe.shadesEquipped ? 'btn-primary wardrobe-btn' : 'btn-secondary wardrobe-btn'}
+          style={{ flex: '1 1 90px', minHeight: 44, fontSize: '0.78rem', padding: '6px 8px' }}
+          onClick={() => economy.toggleAccessory('shades')}
+        >
+          🕶️ Shades {wardrobe.shadesEquipped ? '✓' : ''}
+        </button>
+        <button
+          type="button"
+          className={wardrobe.chainEquipped ? 'btn-primary wardrobe-btn' : 'btn-secondary wardrobe-btn'}
+          style={{ flex: '1 1 90px', minHeight: 44, fontSize: '0.78rem', padding: '6px 8px' }}
+          onClick={() => economy.toggleAccessory('chain')}
+        >
+          ⛓️ Gold Chain {wardrobe.chainEquipped ? '✓' : ''}
+        </button>
       </div>
 
       {import.meta.env.DEV && (

@@ -1,0 +1,160 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { CareerPillar } from '../../packages/shared/src/character.ts';
+import { createGovernmentStore, EFCC_SEIZURE_AMOUNT, PRESIDENT_TITLE, TREASURY_ALLOCATION } from '../../apps/client/src/gameplay/governmentCore.ts';
+import { createMissionsStore, RECRUIT_COST } from '../../apps/client/src/gameplay/missionsCore.ts';
+
+function makeHarness() {
+  let wallet = 30_000;
+  let clout = 100;
+  let heat = 40;
+  let pillar: CareerPillar = 'celebrity';
+  const gists: Array<{ headline: string; body: string; tag: string; cloutDelta?: number }> = [];
+
+  return {
+    getWallet: () => wallet,
+    getClout: () => clout,
+    getHeat: () => heat,
+    getPillar: () => pillar,
+    gists,
+    govEnv: {
+      payFromWallet: (_id: string, _name: string, _desc: string, amount: number) => {
+        if (amount > wallet) return { ok: false as const, message: 'Insufficient funds' };
+        wallet -= amount;
+        return { ok: true as const };
+      },
+      creditWallet: (_id: string, _name: string, _desc: string, amount: number) => {
+        wallet += amount;
+        return { ok: true as const };
+      },
+      addClout: (amount: number) => {
+        clout = Math.max(0, clout + amount);
+        return clout;
+      },
+      getClout: () => clout,
+      getPillar: () => pillar,
+      setPillar: (p: CareerPillar) => {
+        pillar = p;
+        return p;
+      },
+      setHeatZero: () => {
+        heat = 0;
+      },
+      postGist: (g: { headline: string; body: string; tag: 'CLOUT' | 'SCANDAL' | 'POLITICS' | 'CRIME' | 'WHIP'; cloutDelta?: number }) => {
+        gists.push(g);
+      },
+    },
+    missionEnv: {
+      payFromWallet: (_id: string, _name: string, _desc: string, amount: number) => {
+        if (amount > wallet) return { ok: false as const, message: 'Insufficient funds' };
+        wallet -= amount;
+        return { ok: true as const };
+      },
+      creditWallet: (_id: string, _name: string, _desc: string, amount: number) => {
+        wallet += amount;
+        return { ok: true as const };
+      },
+      addClout: (amount: number) => {
+        clout = Math.max(0, clout + amount);
+        return clout;
+      },
+      addHeat: (amount: number) => {
+        heat = Math.max(0, Math.min(100, heat + amount));
+        return heat;
+      },
+      postGist: (g: { headline: string; body: string; tag: 'CLOUT' | 'SCANDAL' | 'POLITICS' | 'CRIME' | 'WHIP'; cloutDelta?: number }) => {
+        gists.push(g);
+      },
+    },
+  };
+}
+
+test('Presidency engine: campaign rally, election, cabinet appointment, tax rate, treasury & EFCC', () => {
+  const h = makeHarness();
+  const gov = createGovernmentStore(h.govEnv);
+
+  // Too low approval/clout initially
+  const early = gov.contestPresidency('Chidi');
+  assert.equal(early.ok, false);
+
+  // Two campaign rallies: 24% -> 42% -> 60%
+  const r1 = gov.runCampaignRally();
+  assert.equal(r1.ok, true);
+  const r2 = gov.runCampaignRally();
+  assert.equal(r2.ok, true);
+  assert.equal(gov.get().approval, 60);
+  assert.equal(h.getWallet(), 24_000);
+
+  // Win presidency
+  const win = gov.contestPresidency('Chidi');
+  assert.equal(win.ok, true);
+  if (win.ok) assert.equal(win.roleTitle, PRESIDENT_TITLE);
+  assert.equal(gov.get().isPresident, true);
+  assert.equal(h.getPillar(), 'politician');
+
+  // Appoint Cabinet member
+  const app = gov.appointCabinetMember('efcc_chairman', 'Commander Musa');
+  assert.equal(app.ok, true);
+  assert.equal(
+    gov.get().cabinet.find((c) => c.roleId === 'efcc_chairman')?.assigneeName,
+    'Commander Musa',
+  );
+
+  // Change tax rate (clamped 5..25)
+  const tax = gov.setNationalTaxRate(15);
+  assert.equal(tax.ok, true);
+  assert.equal(gov.get().taxRate, 15);
+
+  // Claim treasury allocation once per key
+  const claim = gov.claimTreasuryAllocation('cycle_test');
+  assert.equal(claim.ok, true);
+  assert.equal(h.getWallet(), 24_000 + TREASURY_ALLOCATION);
+  const dup = gov.claimTreasuryAllocation('cycle_test');
+  assert.equal(dup.ok, false);
+
+  // EFCC crackdown clears streetHeat to 0
+  assert.equal(h.getHeat(), 40);
+  const efcc = gov.triggerEfccOperation('crackdown');
+  assert.equal(efcc.ok, true);
+  if (efcc.ok) assert.equal(efcc.seized, EFCC_SEIZURE_AMOUNT);
+  assert.equal(h.getHeat(), 0);
+});
+
+test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wallet, Clout & Heat', () => {
+  const h = makeHarness();
+  const ms = createMissionsStore(h.missionEnv);
+
+  // Recruit crew member
+  const rec = ms.recruitTeamMember({ name: 'Chinedu Sniper', role: 'Enforcer' });
+  assert.equal(rec.ok, true);
+  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST);
+  assert.ok(ms.get().crew.members.some((m) => m.name === 'Chinedu Sniper'));
+
+  // Complete a Cartel faction mission (+₦25,000, +30 Clout, +25 Heat)
+  const startFac = ms.startMission('fac_cartel_drop');
+  assert.equal(startFac.ok, true);
+  const doneFac = ms.completeActiveMission({ withTeamExecute: true });
+  assert.equal(doneFac.ok, true);
+  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 25_000);
+  assert.equal(h.getHeat(), 65);
+
+  // Create & execute a custom mission
+  const cust = ms.createCustomMission({
+    title: 'Aminu Kano Midnight Drop',
+    category: 'cartel',
+    objectiveType: 'heist-kidnap',
+    targetPlaceId: 'aminu-kano',
+    assignedMemberName: 'Chinedu Sniper',
+    rewardNaira: 15_000,
+    autoStart: true,
+  });
+  assert.equal(cust.ok, true);
+  if (!cust.ok) return;
+  assert.equal(ms.activeMission()?.id, cust.mission.id);
+
+  const doneCust = ms.completeActiveMission({ withTeamExecute: true });
+  assert.equal(doneCust.ok, true);
+  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 25_000 + 15_000);
+  assert.equal(h.getHeat(), 85);
+});
+

@@ -15,7 +15,7 @@ export const newPurchaseId = () => `${Date.now().toString(36)}_${(++seq).toStrin
 export const dealership = {
   price: (typeId: string) => CAR_PRICES[typeId] ?? null,
   buy(typeId: string, purchaseId: string): PurchaseResult {
-    return buyCar({
+    const result = buyCar({
       price: (t) => CAR_PRICES[t] ?? null,
       name: (t) => fleetSpecOf(t)?.name ?? null,
       available: (t) => !!fleetSpecOf(t)?.roles.includes('owned'),
@@ -25,6 +25,17 @@ export const dealership = {
       deliverySpot: (t) => kerbsideSpot(t, { minDist: 5, maxDist: 70 }),
       plate: newPlate,
     }, typeId, purchaseId);
+    if (result.ok) {
+      const carName = fleetSpecOf(typeId)?.name ?? typeId;
+      economy.addClout(50, `Bought ${carName}`);
+      economy.postGist({
+        tag: 'WHIP',
+        headline: `New ${carName} Spotted in Abuja! 🏎️`,
+        body: `Fresh off the lot with plate ${result.vehicle.plate} — street clout +50 ⭐!`,
+        cloutDelta: 50,
+      });
+    }
+    return result;
   },
 };
 

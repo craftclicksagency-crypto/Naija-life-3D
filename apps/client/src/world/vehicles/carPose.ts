@@ -11,8 +11,10 @@
 export interface WheelContact { x: number; z: number } // model-local hub position (x left, z forward)
 export interface CarPose { y: number; pitch: number; roll: number }
 
-/** Suspension response (1/s): about 90 % settled in 0.15 s. */
-export const SETTLE_RATE = 15;
+/** Suspension response (1/s): tight ground tracking while smoothing kerb steps. */
+export const SETTLE_RATE = 28;
+/** Slight tyre-squish bias (8 mm) so tyres stay planted on convex road crowns. */
+const TYRE_SQUISH_M = 0.008;
 /** A larger change than this is a placement (teleport), taken at once. */
 export const SNAP_M = 0.6;
 const MAX_TILT = 0.35; // rad: never more (a wheel over a drop the ground sampler cannot see)
@@ -26,16 +28,24 @@ export function groundPose(x: number, z: number, yaw: number, wheels: WheelConta
     return Number.isFinite(g) ? g : NaN;
   });
   const ok = h.filter((v) => !Number.isNaN(v));
-  if (ok.length < 4 || wheels.length !== 4) { const g = ground(x, z); return { y: Number.isFinite(g) ? g : fallbackY, pitch: 0, roll: 0 }; }
+  if (ok.length === 0 || wheels.length !== 4) { const g = ground(x, z); return { y: Number.isFinite(g) ? g : fallbackY, pitch: 0, roll: 0 }; }
+  let cy = fallbackY;
+  if (ok.length < 4) {
+    const gc = ground(x, z);
+    cy = Number.isFinite(gc) ? gc : ok.reduce((a, b) => a + b, 0) / ok.length;
+  }
   const [fl, fr, rl, rr] = wheels;
-  const [hFL, hFR, hRL, hRR] = h;
+  const hFL = Number.isFinite(h[0]) ? h[0] : (ok.length === 3 ? h[1] + h[2] - h[3] : cy);
+  const hFR = Number.isFinite(h[1]) ? h[1] : (ok.length === 3 ? h[0] + h[3] - h[2] : cy);
+  const hRL = Number.isFinite(h[2]) ? h[2] : (ok.length === 3 ? h[3] + h[0] - h[1] : cy);
+  const hRR = Number.isFinite(h[3]) ? h[3] : (ok.length === 3 ? h[2] + h[1] - h[0] : cy);
   const base = (fl.z + fr.z) / 2 - (rl.z + rr.z) / 2;
   const track = (fl.x - fr.x + rl.x - rr.x) / 2;
   // nose up is a negative rotation about +X (three.js), left side up a positive rotation about +Z
   const pitch = -Math.atan2((hFL + hFR) / 2 - (hRL + hRR) / 2, Math.max(0.5, base));
   const roll = Math.atan2((hFL + hRL) / 2 - (hFR + hRR) / 2, Math.max(0.5, track));
-  const clamp = (a: number) => Math.max(-MAX_TILT, Math.min(MAX_TILT, a));
-  return { y: (hFL + hFR + hRL + hRR) / 4, pitch: clamp(pitch), roll: clamp(roll) };
+  const clamp = (a: number) => { const v = Math.max(-MAX_TILT, Math.min(MAX_TILT, a)); return Math.abs(v) < 1e-12 ? 0 : v; };
+  return { y: (hFL + hFR + hRL + hRR) / 4 - TYRE_SQUISH_M, pitch: clamp(pitch), roll: clamp(roll) };
 }
 
 /** Ease the current pose toward the ground's (suspension), or snap to it after a placement. Mutates `cur`. */

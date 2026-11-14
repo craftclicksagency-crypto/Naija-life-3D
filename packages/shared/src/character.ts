@@ -33,3 +33,105 @@ export interface CharacterProfile {
   roleTitle?: string;
 }
 
+export type CareerPillar = 'celebrity' | 'politician' | 'mogul' | 'cartel' | 'security';
+
+export interface CareerPillarTier {
+  minClout: number;
+  title: string;
+}
+
+export interface CareerPillarSpec {
+  id: CareerPillar;
+  label: string;
+  badge: string;
+  tagline: string;
+  defaultRoleTitle: string;
+  topRoleTitle: string;
+  tiers: CareerPillarTier[];
+}
+
+export const CAREER_PILLARS: Record<CareerPillar, CareerPillarSpec> = {
+  celebrity: {
+    id: 'celebrity',
+    label: 'Celebrity',
+    badge: '🎤',
+    tagline: 'Afrobeats starpower, VIP red carpets & viral Owambe flex.',
+    defaultRoleTitle: 'Rising Starboy',
+    topRoleTitle: 'Afrobeats Megastar',
+    tiers: [
+      { minClout: 0, title: 'Rising Starboy' },
+      { minClout: 200, title: 'Chart-Topping Act' },
+      { minClout: 400, title: 'Wuse II Headliner' },
+      { minClout: 750, title: 'Afrobeats Megastar' },
+    ],
+  },
+  politician: {
+    id: 'politician',
+    label: 'Politician',
+    badge: '🏛️',
+    tagline: 'Three Arms Zone influence, diplomatic convoys & state power.',
+    defaultRoleTitle: 'Ward Councillor',
+    topRoleTitle: 'Federal Minister',
+    tiers: [
+      { minClout: 0, title: 'Ward Councillor' },
+      { minClout: 200, title: 'Special Adviser' },
+      { minClout: 400, title: 'Distinguished Senator' },
+      { minClout: 750, title: 'Federal Minister' },
+    ],
+  },
+  mogul: {
+    id: 'mogul',
+    label: 'Business Mogul',
+    badge: '💎',
+    tagline: 'Real estate empires, oil allocations & executive boardrooms.',
+    defaultRoleTitle: 'Street Trader',
+    topRoleTitle: 'Abuja Conglomerate Mogul',
+    tiers: [
+      { minClout: 0, title: 'Street Trader' },
+      { minClout: 200, title: 'Plaza Proprietor' },
+      { minClout: 400, title: 'Oil & Gas Magnate' },
+      { minClout: 750, title: 'Abuja Conglomerate Mogul' },
+    ],
+  },
+  cartel: {
+    id: 'cartel',
+    label: 'Cartel Syndicate',
+    badge: '🕶️',
+    tagline: 'Midnight shadow runs, underground turf & untouchable muscle.',
+    defaultRoleTitle: 'Street Runner',
+    topRoleTitle: 'Cartel Kingpin',
+    tiers: [
+      { minClout: 0, title: 'Street Runner' },
+      { minClout: 200, title: 'Nightlife Enforcer' },
+      { minClout: 400, title: 'Syndicate Capo' },
+      { minClout: 750, title: 'Cartel Kingpin' },
+    ],
+  },
+  security: {
+    id: 'security',
+    label: 'Tactical Security',
+    badge: '🛡️',
+    tagline: 'VIP escort details, rapid response & high-alert patrol.',
+    defaultRoleTitle: 'Estate Guard',
+    topRoleTitle: 'Tactical Commander',
+    tiers: [
+      { minClout: 0, title: 'Estate Guard' },
+      { minClout: 200, title: 'Convoy Escort Lead' },
+      { minClout: 400, title: 'FCT Operations Chief' },
+      { minClout: 750, title: 'Tactical Commander' },
+    ],
+  },
+};
+
+export function roleTitleForPillar(pillar: CareerPillar, clout: number): string {
+  const spec = CAREER_PILLARS[pillar] ?? CAREER_PILLARS.celebrity;
+  let chosen = spec.defaultRoleTitle;
+  for (const tier of spec.tiers) {
+    if (clout >= tier.minClout) {
+      chosen = tier.title;
+    }
+  }
+  return chosen;
+}
+
+

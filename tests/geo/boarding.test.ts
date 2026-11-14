@@ -5,7 +5,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { boarding, BOARD_MS, EXIT_MS } from '../../apps/client/src/gameplay/boarding.ts';
+import { fleetSpec, seatEyeLocal, type FleetManifestEntry } from '../../apps/client/src/world/vehicles/fleetSpecs.ts';
 
 test('entering: the standing character fades out at the door as the seated one fades in; then seated', () => {
   boarding.start('enter', 'taxi', 'rear_left', { x: 0, y: 0, z: 0, yaw: 0 }, 1000);
@@ -34,4 +36,20 @@ test('leaving: the seated character fades out as the standing one fades in besid
   boarding.clear();
   assert.equal(boarding.standingOpacity(), 1);
   assert.equal(boarding.active(), false);
+});
+
+test('w201_1982 rear passenger eye sits forward of the rear headrest and below the roof arch', () => {
+  const manifest = JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/fleetManifest.json', 'utf8')) as Record<string, FleetManifestEntry>;
+  const spec = fleetSpec(manifest.w201_1982)!;
+  assert.ok(spec, 'w201_1982 spec exists');
+  for (const seatId of ['rear_left', 'rear_right'] as const) {
+    const seat = spec.seats.find((s) => s.id === seatId)!;
+    const eye = seatEyeLocal(spec, seatId)!;
+    assert.ok(eye, `${seatId} eye exists`);
+    // forward of the rear seat backrest/headrest by at least 0.20 m so 0.2 m camera near plane does not clip
+    assert.ok(eye[2] >= seat.local[2] + 0.20, `${seatId} eye z (${eye[2]}) is forward of headrest (${seat.local[2]})`);
+    // below roof with >= 15 cm clearance and slightly inboard of seat centre
+    assert.ok(eye[1] <= spec.size.height - 0.15, `${seatId} eye y (${eye[1]}) clears roof (${spec.size.height})`);
+    assert.ok(Math.abs(eye[0]) < Math.abs(seat.local[0]), `${seatId} eye x (${eye[0]}) is slightly inboard of C-pillar`);
+  }
 });

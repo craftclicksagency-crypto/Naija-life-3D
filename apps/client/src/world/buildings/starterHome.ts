@@ -80,6 +80,8 @@ export const HOME_STATIONS = {
   lightSwitch: { x: -3.7, z: -0.3, radius: 1.0, plate: { x: -4.2, y: 1.25, z: -0.55 } },
   /** Bedroom storage cupboard. */
   storage: { x: 2.8, z: 0.1, radius: 1.1 },
+  /** Bedroom bed (Rest / Sleep / Companion Intimacy). */
+  bed: { x: 2.0, z: -4.2, radius: 1.4 },
 };
 
 /** Furniture used for activities that need clips the character does not have. */

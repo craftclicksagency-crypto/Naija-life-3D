@@ -18,6 +18,7 @@ import { autoDrive, carSpecOf, isDrivable } from './vehicleDriving';
 import { vehicleOccupancy } from './vehicleOccupancy';
 import { taxiDriver } from './taxiDriver';
 import { autoWalk } from './autoWalk';
+import { cameraMode } from '../engine/camera/cameraMode';
 import { vehicleModels } from '../world/vehicles/vehicleAdapter';
 import type { Availability } from './vehicleOwnershipCore';
 
@@ -292,20 +293,22 @@ export const taxiService = {
    */
   walkAndBoard() {
     if (!session || !session.vehicle || !taxiService.taxiHere()) return;
+    cameraMode.set('third');
     if (taxiDriver.nearDoor()) { taxiService.board(); return; }
     const door = taxiDriver.passengerDoor();
     if (!door) return;
     const trip = session.trip.id;
     walking = true; listeners.forEach((l) => l());
     const done = () => { walking = false; listeners.forEach((l) => l()); };
-    // (the access point is beside the door; nearDoor accepts 3 m: stop a little inside that)
+    // (the access point is beside the door; nearDoor accepts 3 m: stop a little inside that;
+    // avoidBox routes around the taxi's corners if the player starts on the opposite side or front/rear)
     autoWalk.start(door, 1.2, () => {
       done();
       if (session?.trip.id === trip && taxiService.taxiHere() && taxiDriver.nearDoor()) taxiService.board();
     }, () => {
       done();
       if (session?.trip.id === trip && session.trip.phase === 'requested') playerEvents.emit({ type: 'notice', text: 'Something is in the way. Walk the rest of the way to the car, then tap Get in.' });
-    });
+    }, performance.now(), { avoidBox: taxiDriver.taxiBox() ?? undefined });
   },
   /** Walking to the taxi's door (walkAndBoard) right now. */
   walkingToTaxi: () => walking && autoWalk.active(),

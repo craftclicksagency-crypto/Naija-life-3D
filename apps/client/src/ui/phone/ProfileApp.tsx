@@ -1,14 +1,19 @@
 import React from 'react';
-import { CharacterProfile } from '@naija-life/shared';
+import { CAREER_PILLARS, roleTitleForPillar, type CareerPillar, type CharacterProfile } from '@naija-life/shared';
+import { economy, useEconomy } from '../../gameplay/demoEconomy';
 
 interface ProfileAppProps {
   profile: CharacterProfile;
 }
 
 export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
+  const econ = useEconomy();
+  const pillarSpec = CAREER_PILLARS[econ.pillar] ?? CAREER_PILLARS.celebrity;
+  const dynamicRoleTitle = roleTitleForPillar(econ.pillar, econ.clout);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: '#fff', fontSize: '0.8rem' }}>
-      <div style={{ marginBottom: '12px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, color: '#fff', fontSize: '0.8rem' }}>
+      <div>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Citizen ID Card</h3>
         <p style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>
           Abuja Federal Capital Territory • Resident Profile
@@ -28,7 +33,7 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <img
-            src={profile.roleTitle?.includes('Female') ? '/references/ref_character_female.jpg' : '/references/ref_character_male.jpg'}
+            src={profile.appearance?.gender === 'female' ? '/references/ref_character_female.jpg' : '/references/ref_character_male.jpg'}
             alt="Citizen Portrait"
             style={{
               width: '56px',
@@ -41,7 +46,10 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
           />
           <div>
             <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{profile.displayName}</div>
-            <div style={{ fontSize: '0.72rem', color: '#00d67d' }}>{profile.roleTitle || 'Wuse 2 Resident'}</div>
+            <div style={{ fontSize: '0.74rem', color: '#00d67d', fontWeight: 700 }} data-testid="profile-role-title">
+              {pillarSpec.badge} {dynamicRoleTitle}
+            </div>
+            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Pillar: {pillarSpec.label}</div>
           </div>
         </div>
 
@@ -55,9 +63,59 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
             <span className="adult-badge" style={{ fontSize: '0.66rem' }}>Verified 18+ Adult</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Reputation:</span>
-            <span style={{ color: '#00d67d', fontWeight: 700 }}>Good Standing (100)</span>
+            <span style={{ color: 'var(--color-text-muted)' }}>Clout:</span>
+            <span style={{ color: '#fcd34d', fontWeight: 800 }} data-testid="profile-clout">⭐ {econ.clout}</span>
           </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--color-text-muted)' }}>Street Heat:</span>
+              <span style={{ color: econ.streetHeat > 50 ? '#fb7185' : '#cbd5e1', fontWeight: 700 }} data-testid="profile-heat">
+                🔥 {econ.streetHeat}%
+              </span>
+            </div>
+            <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${econ.streetHeat}%`,
+                  height: '100%',
+                  background: econ.streetHeat > 60 ? '#ef4444' : '#f97316',
+                  transition: 'width 0.2s ease',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>Switch Power Pillar</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+          {(Object.keys(CAREER_PILLARS) as CareerPillar[]).map((id) => {
+            const spec = CAREER_PILLARS[id];
+            const active = econ.pillar === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => economy.setPillar(id)}
+                style={{
+                  minHeight: 44,
+                  padding: '6px 8px',
+                  borderRadius: 10,
+                  border: active ? '1px solid #00d67d' : '1px solid rgba(255,255,255,0.12)',
+                  background: active ? 'rgba(0, 214, 125, 0.16)' : 'rgba(255,255,255,0.04)',
+                  color: '#fff',
+                  textAlign: 'left',
+                  fontSize: '0.72rem',
+                  fontWeight: active ? 800 : 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {spec.badge} {spec.label}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { autoDrive, drivingState } from '../gameplay/vehicleDriving';
 import { useVehicleOccupancy, vehicleName } from '../gameplay/vehicleOccupancy';
 import { recoverCar } from '../gameplay/carRecovery';
 import { playerHorn } from '../gameplay/playerHorn';
+import { naijaBeats, useNaijaBeats } from '../gameplay/naijaBeats';
 
 /**
  * While you drive a car of the approved collection: speed (km/h, R when reversing), the controls, and
@@ -12,6 +13,7 @@ import { playerHorn } from '../gameplay/playerHorn';
  */
 export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
   const occ = useVehicleOccupancy();
+  const beats = useNaijaBeats();
   useSyncExternalStore(autoDrive.subscribe, autoDrive.version, autoDrive.version);
   const [, tick] = useState(0);
   const [recovery, setRecovery] = useState<string | null>(null);
@@ -24,13 +26,66 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); playerHorn.release(); };
   }, [occ?.driver]);
-  if (!occ?.driver || !occ.drivable) return null;
+  if (!occ) return null;
+  const isDriving = Boolean(occ.driver && occ.drivable);
+  const track = naijaBeats.currentTrack();
+  const radioTop = isDriving ? 'calc(var(--safe-top) + var(--hud-top-height) + 84px)' : 'calc(var(--safe-top) + var(--hud-top-height) + 10px)';
+
+  const radioPill = (
+    <div
+      className="glass-panel ui-interactive"
+      data-testid="car-radio-bar"
+      style={{
+        position: 'absolute',
+        left: 'calc(12px + env(safe-area-inset-left))',
+        top: radioTop,
+        zIndex: 25,
+        padding: '4px 8px',
+        color: '#fff',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        maxWidth: 'calc(100vw - 172px)',
+        borderRadius: 999,
+        border: '1px solid rgba(0, 214, 125, 0.35)',
+      }}
+    >
+      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#86efac', whiteSpace: 'nowrap' }}>
+        📻 {beats.isPlaying ? 'FM' : 'FM (Paused)'}
+      </span>
+      <span style={{ fontSize: '0.72rem', color: '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: touch ? 64 : 140 }}>
+        {track.title} — {track.artist}
+      </span>
+      <button
+        type="button"
+        className="btn-secondary"
+        aria-label={beats.isPlaying ? 'Pause Car Radio' : 'Play Car Radio'}
+        style={{ minHeight: 44, minWidth: 44, padding: '0 8px', borderRadius: 999, fontSize: '0.82rem' }}
+        onClick={() => naijaBeats.toggleRadioPlay()}
+      >
+        ⏯
+      </button>
+      <button
+        type="button"
+        className="btn-secondary"
+        aria-label="Next Car Radio Track"
+        style={{ minHeight: 44, minWidth: 44, padding: '0 8px', borderRadius: 999, fontSize: '0.82rem' }}
+        onClick={() => naijaBeats.nextRadioTrack()}
+      >
+        ⏭
+      </button>
+    </div>
+  );
+
+  if (!isDriving) return radioPill;
+
   const v = drivingState.speed;
   const kmh = Math.round(Math.abs(v) * 3.6);
   const a = autoDrive.status();
   const doing = a?.status === 'driving' ? (a.activity === 'turning' ? 'turning round' : a.activity === 'signal' ? 'waiting at a red light' : a.activity === 'waiting' ? 'waiting: the road ahead is blocked' : a.activity === 'passing' ? 'passing an obstruction' : null) : null;
   return (
     <>
+    {radioPill}
     <div className="glass-panel ui-interactive" data-testid="driving-hud" role="status"
       style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)', zIndex: 25, padding: '8px 14px', color: '#fff', display: 'flex', alignItems: 'center', gap: 14, maxWidth: 'calc(100vw - 24px)' }}>
       <div style={{ textAlign: 'center', minWidth: 64 }}>

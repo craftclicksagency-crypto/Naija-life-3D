@@ -17,6 +17,16 @@ import {
 import { generateHumanProceduralClips } from './animation/proceduralHumanAnimations';
 import { deriveStandingPoseClip, prepareEmbeddedClips, PreparedClipReport } from './animation/clipPipeline';
 import type { CharacterMotion } from '../engine/playerMotion';
+import { useEconomy } from '../gameplay/demoEconomy';
+import { WEAPONS, useArmory } from '../gameplay/armory';
+import { outfitStyleFor } from '../wardrobe/catalogue';
+import {
+  flashWeaponMuzzle,
+  prepareCharacterDripMaterials,
+  syncCharacterAccessories,
+  syncCharacterWeapon,
+  updateCharacterDripMaterials,
+} from './characterStyle';
 
 export interface GltfCharacterProps extends CharacterViewProps {
   glbUrl?: string | null;
@@ -31,6 +41,12 @@ export interface GltfCharacterProps extends CharacterViewProps {
   motion?: CharacterMotion;
   /** Opacity 0..1 read every frame (getting into or out of a car); this character's materials are its own then. */
   fade?: () => number;
+  /** Optional explicit overrides (e.g. during character creation preview). */
+  skinTone?: string;
+  outfitId?: string | null;
+  filaEquipped?: boolean;
+  shadesEquipped?: boolean;
+  chainEquipped?: boolean;
 }
 
 /** Places its children from a motion object every frame (no React state involved). */
@@ -307,19 +323,60 @@ interface GltfRiggedAvatarInternalProps extends GltfCharacterProps {
 
 const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const { glbUrl, assetConfig, animation, position, rotationY, velocity, playbackRate = 1.0 } = props;
+  const econ = useEconomy();
+  const armoryState = useArmory();
 
   const gltf = useGLTF(glbUrl) as unknown as GLTF;
   const prepared = useMemo(() => getPreparedClips(gltf, assetConfig), [gltf, assetConfig]);
   const rig = useMemo(() => cloneCharacterRig(gltf, assetConfig), [gltf, assetConfig]);
-  // a fading character gets its own copies of the materials (the shared ones serve every other figure)
+  // a fading or local player character gets its own cloned materials (shared ones serve NPCs)
   const fade = props.fade;
-  const fadeMats = useMemo(() => {
-    if (!fade) return [];
-    const out: THREE.Material[] = [];
-    rig.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => out.push(x)); });
-    return out;
-  }, [rig, fade]);
-  useEffect(() => () => fadeMats.forEach((m) => m.dispose()), [fadeMats]);
+  const needsOwnMats = Boolean(fade || props.isLocalPlayer);
+  const ownedMats = useMemo(() => {
+    if (!needsOwnMats) return [];
+    return prepareCharacterDripMaterials(rig.root);
+  }, [rig, needsOwnMats]);
+  useEffect(() => () => ownedMats.forEach((m) => m.dispose()), [ownedMats]);
+
+  const activeOutfitId = props.outfitId !== undefined ? props.outfitId : (props.isLocalPlayer ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId) : null);
+  const activeSkinTone = props.skinTone ?? (props.isLocalPlayer ? '#5c3324' : '#5c3324');
+  const activeStyle = useMemo(
+    () => outfitStyleFor(activeOutfitId, props.shirtColor ?? '#2f6f9f'),
+    [activeOutfitId, props.shirtColor],
+  );
+  const filaOn = props.filaEquipped ?? (props.isLocalPlayer ? econ.wardrobe.filaEquipped : false);
+  const shadesOn = props.shadesEquipped ?? (props.isLocalPlayer ? (econ.wardrobe.shadesEquipped || econ.pillar === 'celebrity') : false);
+  const chainOn = props.chainEquipped ?? (props.isLocalPlayer ? (econ.wardrobe.chainEquipped || econ.clout >= 200) : false);
+
+  useEffect(() => {
+    if (!props.isLocalPlayer) return;
+    updateCharacterDripMaterials(ownedMats, {
+      skinTone: activeSkinTone,
+      topColor: activeStyle.topColor,
+      bottomColor: activeStyle.bottomColor,
+      roughness: activeStyle.roughness,
+      metalness: activeStyle.metalness,
+    });
+    syncCharacterAccessories(rig.root, {
+      fila: filaOn,
+      shades: shadesOn,
+      chain: chainOn,
+    });
+  }, [props.isLocalPlayer, ownedMats, rig.root, activeSkinTone, activeStyle, filaOn, shadesOn, chainOn]);
+
+  const heldWeaponKind = props.isLocalPlayer && armoryState.equippedWeapon !== 'none'
+    ? WEAPONS[armoryState.equippedWeapon].meshKind
+    : 'none';
+  useEffect(() => {
+    if (!props.isLocalPlayer) return;
+    syncCharacterWeapon(rig.root, heldWeaponKind);
+  }, [props.isLocalPlayer, rig.root, heldWeaponKind]);
+
+  useEffect(() => {
+    if (!props.isLocalPlayer || armoryState.lastShotSeq === 0) return;
+    flashWeaponMuzzle(rig.root);
+  }, [props.isLocalPlayer, rig.root, armoryState.lastShotSeq]);
+
   const animator = useMemo(
     () => new CharacterAnimator(rig.model, prepared.clips, assetConfig),
     [rig, prepared, assetConfig]
@@ -339,9 +396,9 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const motion = props.motion;
 
   useFrame((_, delta) => {
-    if (fade && fadeMats.length) {
+    if (fade && ownedMats.length) {
       const a = Math.max(0, Math.min(1, fade()));
-      for (const m of fadeMats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
+      for (const m of ownedMats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
     }
     if (motion) {
       animator.update(motion.animation, Math.hypot(motion.velocity.x, motion.velocity.z), Math.min(delta, 0.1), motion.playbackRate);

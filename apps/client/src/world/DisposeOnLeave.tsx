@@ -21,14 +21,14 @@ export const DisposeOnLeave: React.FC<{ name: string; keep?: string[]; children:
       const walk = (o: THREE.Object3D) => {
         if (keep.includes(o.name)) return;
         const m = o as THREE.Mesh;
-        if (m.geometry) geos.add(m.geometry);
+        if (m.geometry && !m.geometry.userData?.shared) geos.add(m.geometry);
         for (const mat of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) {
-          mats.add(mat);
-          for (const v of Object.values(mat)) if (v instanceof THREE.Texture) texs.add(v);
-          const u = (mat as THREE.ShaderMaterial).uniforms;
-          if (u) for (const x of Object.values(u)) if (x?.value instanceof THREE.Texture) texs.add(x.value);
+          if (!mat.userData?.shared) mats.add(mat);
+          for (const v of Object.values(mat)) if (v instanceof THREE.Texture && !v.userData?.shared) texs.add(v);
+          const u = (mat as THREE.ShaderMaterial).uniforms ?? (mat.userData?.uniforms as Record<string, { value?: unknown }> | undefined);
+          if (u) for (const x of Object.values(u)) if (x?.value instanceof THREE.Texture && !x.value.userData?.shared) texs.add(x.value);
         }
-        if (m.customDepthMaterial) mats.add(m.customDepthMaterial);
+        if (m.customDepthMaterial && !m.customDepthMaterial.userData?.shared) mats.add(m.customDepthMaterial);
         o.children.forEach(walk);
       };
       walk(group);

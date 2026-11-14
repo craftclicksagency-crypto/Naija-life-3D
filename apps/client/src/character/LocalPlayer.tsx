@@ -386,6 +386,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     <group ref={groupRef}>
     {/* First child, so the step runs before the character and camera read the motion. */}
     <FrameDriver step={step} />
+    <ContactShadow />
     <GltfCharacter
       motion={motion}
       position={ORIGIN}
@@ -407,6 +408,45 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const standingFade = () => boarding.standingOpacity();
+
+let sharedContactShadowGeo: THREE.CircleGeometry | null = null;
+let sharedContactShadowMat: THREE.MeshBasicMaterial | null = null;
+
+function getContactShadowResources() {
+  if (!sharedContactShadowGeo) {
+    sharedContactShadowGeo = new THREE.CircleGeometry(0.36, 20);
+    sharedContactShadowGeo.rotateX(-Math.PI / 2);
+    sharedContactShadowGeo.userData.shared = true;
+  }
+  if (!sharedContactShadowMat) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+      g.addColorStop(0, 'rgba(0,0,0,0.42)');
+      g.addColorStop(0.65, 'rgba(0,0,0,0.18)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.userData.shared = true;
+    sharedContactShadowMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+    });
+    sharedContactShadowMat.userData.shared = true;
+  }
+  return { geo: sharedContactShadowGeo, mat: sharedContactShadowMat };
+}
+
+const ContactShadow: React.FC = React.memo(() => {
+  const { geo, mat } = useMemo(() => getContactShadowResources(), []);
+  return <mesh geometry={geo} material={mat} position={[0, 0.015, 0]} renderOrder={1} />;
+});
 
 /**
  * Runs the player step in the frame loop. R3F calls frame callbacks in subscription order and

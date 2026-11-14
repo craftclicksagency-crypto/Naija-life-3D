@@ -13,17 +13,51 @@ import { taxiService } from '../../gameplay/localTransport';
 import { TAXI_KEY, taxiCar, useTaxiCar } from '../../gameplay/taxiCar';
 import { fromAbuja, type AreaId } from '../link/networkStore';
 import { abujaYawToEstate } from '../link/abujaLink';
+import { streetPoint, streetYaw } from '../streetlife/layout';
 import { fleetSpecOf } from './fleet';
 import { footprint } from './vehicleFootprint';
 import { FleetCar } from './FleetCar';
 import { registerDynamicPlacement, type VehiclePlacement } from './vehiclePlacements';
 
+export interface StreetCarSeed {
+  id: string;
+  typeId: string;
+  districtId: AreaId;
+  x: number;
+  z: number;
+  yaw: number;
+}
+
+const estateSpot = (id: string, typeId: string, s: number, u: number, yawOffset = 0): StreetCarSeed => {
+  const pt = streetPoint(s, u, 0);
+  return { id, typeId, districtId: 'abuja-estate', x: +pt.x.toFixed(2), z: +pt.z.toFixed(2), yaw: +(streetYaw(s) + yawOffset).toFixed(3) };
+};
+
+/** Working, driveable street cars distributed across key streets in Abuja Estate and Wuse II. */
+export const STREET_CAR_SEEDS: StreetCarSeed[] = [
+  // Abuja Estate: near Starter Home, Mama Chidi's, Plaza Courier Desk, and upper avenue
+  estateSpot('street-estate-1', 'w201_1982', 12.0, 10.6, 0),
+  estateSpot('street-estate-2', 'm3_e36', -22.0, 10.6, Math.PI),
+  estateSpot('street-estate-3', 'gr_corolla_2023', 40.0, 10.6, 0),
+  estateSpot('street-estate-4', 'firebird_1970', 66.0, 10.6, 0),
+  // Wuse II: Aminu Kano Crescent, Monrovia Street, Ajesa Street, and Dokolo Close
+  { id: 'street-wuse-1', typeId: 'w201_1982', districtId: 'wuse-2', x: -1832.57, z: -1122.63, yaw: 2.172 },
+  { id: 'street-wuse-2', typeId: 'm3_e36', districtId: 'wuse-2', x: -1570.31, z: -1119.81, yaw: 0.761 },
+  { id: 'street-wuse-3', typeId: 'gr_corolla_2023', districtId: 'wuse-2', x: -1704.45, z: -1043.78, yaw: 2.312 },
+  { id: 'street-wuse-4', typeId: 'firebird_1970', districtId: 'wuse-2', x: -1819.64, z: -1012.40, yaw: 2.281 },
+];
+
+const streetCarPoses = new Map<string, StreetCarSeed>(STREET_CAR_SEEDS.map((s) => [s.id, { ...s }]));
+const drivenStreetCars = new Set<string>();
+export const isStreetCarKey = (key: string) => streetCarPoses.has(key);
+
 /**
  * The approved collection's cars in one area (Abuja Estate or Wuse II): the player's owned cars parked
- * here, and the taxi when it is here. Each car is a dynamic placement (moves when driven), a collider
- * while it stands (not while you drive it), and an "Enter car" point at its driver's door. While a car
- * is driven its pose is written back to ownership, so a save keeps it where it was left. A car carried
- * across the Estate Link (gameplay/vehicleCarry.ts) is re-created here with the player in the same seat.
+ * here, working street cars placed along streets, and the taxi when it is here. Each car is a dynamic
+ * placement (moves when driven), a collider while it stands (not while you drive it), and an interaction
+ * point at its driver's door. While a car is driven its pose is written back to ownership, so a save keeps
+ * it where it was left. A car carried across the Estate Link (gameplay/vehicleCarry.ts) is re-created here
+ * with the player in the same seat.
  */
 
 /** Put the loaded cars' colliders where the cars are now (after a car is moved: recovery onto the road, test setup). */
@@ -35,19 +69,34 @@ export const refreshFleetColliders = () => refreshers.forEach((f) => f());
  * the car itself is skipped while it is being stepped, so it never collides with itself).
  */
 export function setCollider(p: VehiclePlacement) {
+  if (p.key.startsWith('street-') && !drivenStreetCars.has(p.key)) {
+    physicsWorld.removeDynamic(`fleet_${p.key}`);
+    return;
+  }
   const s = fleetSpecOf(p.type);
   if (!s || !p.world) { physicsWorld.removeDynamic(`fleet_${p.key}`); return; }
   physicsWorld.setDynamicPolygon(`fleet_${p.key}`, footprint(p.world.x, p.world.z, p.world.yaw, s.collision.length, s.collision.width), p.world.y - 1, p.world.y + s.collision.height, 'Car');
 }
 
 /** Interactions for one car: enter at the driver's door (it moves with the car); exit while seated and slow. */
-function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'taxi') {
+function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'street' | 'taxi') {
   const offs: (() => void)[] = [];
-  if (kind === 'owned') offs.push(registerInteractable({
-    id: `fleet_enter_${p.key}`, label: () => 'Enter car', icon: '🚗', s: 0, u: 0, radius: 1.2, priority: 7, location: area,
+  if (kind === 'owned' || kind === 'street') offs.push(registerInteractable({
+    id: `fleet_enter_${p.key}`,
+    label: () => (kind === 'street' ? `Drive ${fleetSpecOf(p.type)?.name ?? 'car'}` : 'Enter car'),
+    icon: '🚗',
+    s: 0,
+    u: 0,
+    radius: kind === 'street' ? 2.6 : 1.2,
+    priority: kind === 'street' ? 6 : 7,
+    location: area,
     at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'driver'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
     available: () => !vehicleOccupancy.get().occupied,
-    run: (x, z) => { const r = vehicleOccupancy.enter(p.key, x, z); return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } }; },
+    run: (x, z) => {
+      if (kind === 'street') drivenStreetCars.add(p.key);
+      const r = vehicleOccupancy.enter(p.key, x, z);
+      return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
+    },
   }));
   // the ride-hailing car: get in at a passenger door once it waits for you (the panel's button does the same);
   // you never get the driver's seat of it
@@ -74,16 +123,21 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
   const live = useRef(new Map<string, { p: VehiclePlacement; off: () => void }>());
   const [cars, setCars] = useState<VehiclePlacement[]>([]);
   useEffect(() => {
-    const want = owned.vehicles.filter((v) => v.parked?.districtId === area && fleetSpecOf(v.typeId));
+    const ownedHere = owned.vehicles
+      .filter((v) => v.parked?.districtId === area && fleetSpecOf(v.typeId))
+      .map((v) => ({ id: v.id, typeId: v.typeId, x: v.parked!.x, z: v.parked!.z, yaw: v.parked!.yaw, kind: 'owned' as const }));
+    const streetHere = [...streetCarPoses.values()]
+      .filter((s) => s.districtId === area && fleetSpecOf(s.typeId))
+      .map((s) => ({ id: s.id, typeId: s.typeId, x: s.x, z: s.z, yaw: s.yaw, kind: 'street' as const }));
+    const want = [...ownedHere, ...streetHere];
     let changed = false;
     for (const v of want) {
       if (live.current.has(v.id)) continue;
-      const pk = v.parked!;
-      const p: VehiclePlacement = { key: v.id, type: v.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: pk.x, y: groundY(pk.x, pk.z), z: pk.z, yaw: pk.yaw }, drivable: true, location: area };
+      const p: VehiclePlacement = { key: v.id, type: v.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: v.x, y: groundY(v.x, v.z), z: v.z, yaw: v.yaw }, drivable: true, location: area };
       settleOnGround(p, fleetSpecOf(v.typeId), 0);
       const offPlacement = registerDynamicPlacement(p);
       setCollider(p);
-      const offI = carInteractions(p, area, 'owned');
+      const offI = carInteractions(p, area, v.kind);
       live.current.set(v.id, { p, off: () => { offPlacement(); offI(); physicsWorld.removeDynamic(`fleet_${p.key}`); vehicleDriving.forget(p.key); } });
       changed = true;
     }
@@ -118,8 +172,15 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     const [x, z] = fromAbuja(area, c.X, c.Z);
     const yaw = area === 'abuja-estate' ? abujaYawToEstate(c.yaw) : c.yaw;
     const world = { x, y: groundY(x, z), z, yaw };
-    if (c.kind === 'owned') vehicleOwnership.setPose(c.key, { districtId: area, x, z, yaw });
-    else { const t = taxiCar.get(); if (t?.key === c.key) { t.world = world; t.location = area; taxiCar.set({ ...t }); } }
+    if (c.kind === 'owned') {
+      if (isStreetCarKey(c.key)) {
+        const s = streetCarPoses.get(c.key)!;
+        drivenStreetCars.add(c.key);
+        streetCarPoses.set(c.key, { ...s, districtId: area, x, z, yaw });
+      } else {
+        vehicleOwnership.setPose(c.key, { districtId: area, x, z, yaw });
+      }
+    } else { const t = taxiCar.get(); if (t?.key === c.key) { t.world = world; t.location = area; taxiCar.set({ ...t }); } }
     carried.current = { c, world, frames: 0 };
   }, [area, groundY]);
   const seatCarried = () => {
@@ -141,7 +202,14 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     const occ = vehicleOccupancy.get().occupied;
     for (const c of live.current.values()) {
       setCollider(c.p);
-      if (c.p.world) vehicleOwnership.setPose(c.p.key, { districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+      if (c.p.world) {
+        if (isStreetCarKey(c.p.key)) {
+          const s = streetCarPoses.get(c.p.key)!;
+          streetCarPoses.set(c.p.key, { ...s, districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+        } else {
+          vehicleOwnership.setPose(c.p.key, { districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+        }
+      }
     }
     for (const v of vehicleOwnership.get().vehicles) vehicleOwnership.setStatus(v.id, occ?.instanceId === v.id ? 'in-use' : 'parked');
   }), [area]);
@@ -158,7 +226,14 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     saveT.current = state.clock.elapsedTime;
     const occ = vehicleOccupancy.get().occupied;
     const c = occ && live.current.get(occ.instanceId);
-    if (c?.p.world) vehicleOwnership.setPose(c.p.key, { districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+    if (c?.p.world) {
+      if (isStreetCarKey(c.p.key)) {
+        const s = streetCarPoses.get(c.p.key)!;
+        streetCarPoses.set(c.p.key, { ...s, districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+      } else {
+        vehicleOwnership.setPose(c.p.key, { districtId: area, x: c.p.world.x, z: c.p.world.z, yaw: c.p.world.yaw });
+      }
+    }
   });
 
   return (

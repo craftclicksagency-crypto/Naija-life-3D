@@ -4,6 +4,7 @@ import { activeLocation, useActiveLocation } from './world/activeLocation';
 import { WORLD_LOADERS, Wuse2HudLazy, isLoadableWorld } from './world/worldLoaders';
 import { readSave, writeSave, applySaveEconomy, savedVehiclePoses, type SaveV1 } from './gameplay/saveGame';
 import { ServicePanel } from './ui/ServicePanel';
+import { LandmarkPanel } from './ui/LandmarkPanel';
 import { TravelOverlay } from './ui/TravelUI';
 import { FullMap } from './ui/map/FullMap';
 import { TaxiPanel } from './ui/map/TaxiPanel';
@@ -51,7 +52,7 @@ import { PauseMenu } from './ui/PauseMenu';
 import { JobMarkers, RouteMarkers } from './world/streetlife/RouteMarkers';
 import { CheckoutPanel, ShelfPanel } from './ui/ShopPanels';
 import { RestaurantOrderPanel, RestaurantTablePanel } from './ui/RestaurantPanels';
-import { StoragePanel } from './ui/HomePanels';
+import { BedroomPanel, StoragePanel } from './ui/HomePanels';
 import type { OpenPanel } from './gameplay/interactions';
 import { InteractionPrompt } from './ui/GameplayHUD';
 import { useEconomy } from './gameplay/demoEconomy';
@@ -60,9 +61,13 @@ import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { ReferencesModal } from './ui/ReferencesModal';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { GraphicsSettings, DevMetrics, GRAPHICS_PRESETS, GraphicsQuality } from './types';
+import { GraphicsEnhancer } from './engine/scene/GraphicsEnhancer';
 import { vehicleCarry } from './gameplay/vehicleCarry';
 import { TAXI_KEY } from './gameplay/taxiCar';
 import { vehicleOwnership } from './gameplay/vehicleOwnership';
+import { isStreetCarKey } from './world/vehicles/FleetVehicles';
+import { fleetSpecOf } from './world/vehicles/fleet';
+import { abujaNet } from './world/link/networkStore';
 
 /**
  * In-scene monitor to capture live FPS and performance metrics
@@ -128,6 +133,8 @@ export const App: React.FC = () => {
   const [restorePoint, setRestorePoint] = useState<{ x: number; y: number; z: number; yaw?: number; snap?: boolean } | null>(null);
   // the last area change was by road (Estate Link): keep the view, show the road banner
   const [roadTravel, setRoadTravel] = useState(false);
+  const [roadBanner, setRoadBanner] = useState<string | null>(null);
+  const roadBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spawn = useMemo((): { x: number; y: number; z: number; yaw?: number } => restorePoint ?? spawnOf(location.id), [restorePoint, location.id]);
   const [saved, setSaved] = useState<SaveV1 | null>(() => readSave());
   // Shop shelf / counter panel (blocks movement while open)
@@ -165,19 +172,22 @@ export const App: React.FC = () => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      if (e.key.toLowerCase() === 'v') setCameraMode((m) => (m === 'follow' ? 'reference' : 'follow'));
+      if (e.key.toLowerCase() === 'v' && !vehicleOccupancy.get().occupied && activeLocation.get().id === DEFAULT_DISTRICT) {
+        setCameraMode((m) => (m === 'follow' ? 'reference' : 'follow'));
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Graphics Settings
-  const [settings, setSettings] = useState<GraphicsSettings>({
-    quality: 'medium',
-    shadows: true,
-    dpr: Math.min(window.devicePixelRatio, 1.5),
-    antialias: true,
-    shadowMapSize: 1024,
+  // Graphics Settings (default 'high' on desktop, 'medium' on touch/mobile)
+  const [settings, setSettings] = useState<GraphicsSettings>(() => {
+    const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    const preset = GRAPHICS_PRESETS[isTouch ? 'medium' : 'high'];
+    return {
+      ...preset,
+      dpr: Math.min(window.devicePixelRatio || 1, preset.dpr),
+    };
   });
 
   // Player position for the HUD, minimap and panels: each reads a throttled snapshot through
@@ -218,20 +228,43 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Initialize Input Manager
+  // Initialize Input Manager & background pre-warming on App boot
   useEffect(() => {
     inputManager.init();
     const timer = setTimeout(() => {
       setIsLoading(false);
     }, 600);
 
+    // Asynchronously pre-warm Wuse II geo JSON, citizen rig, and active fleet GLBs after Welcome screen paints
+    const warmTimer = setTimeout(() => {
+      void abujaNet.load().catch(() => undefined);
+      for (const u of ['/geo/wuse-2.json', '/geo/streets/wuse-2.json', '/geo/features/wuse-2.json', '/geo/tiles/index.json']) {
+        void fetch(u).catch(() => undefined);
+      }
+      if (CHARACTER_ASSETS.citizen_male.glbUrl) {
+        useGLTF.preload(CHARACTER_ASSETS.citizen_male.glbUrl);
+      }
+      for (const id of ['w201_1982', 'm3_e36', 'gr_corolla_2023', 'firebird_1970']) {
+        const spec = fleetSpecOf(id);
+        if (spec?.files.far) useGLTF.preload(spec.files.far);
+        if (spec?.files.mid) useGLTF.preload(spec.files.mid);
+      }
+    }, 800);
+
+    const chunkTimer = setTimeout(() => {
+      void import('./world/wuse2/Wuse2World').catch(() => undefined);
+    }, 1800);
+
     return () => {
       clearTimeout(timer);
+      clearTimeout(warmTimer);
+      clearTimeout(chunkTimer);
+      if (roadBannerTimerRef.current) clearTimeout(roadBannerTimerRef.current);
       inputManager.destroy();
     };
   }, []);
 
-  // When any menu or modal is open, clear inputs to prevent movement drift
+  // When any menu or modal is open, clear inputs to prevent movement drift (road transitions never pause gameplay)
   const isMenuOpen =
     activeScreen !== 'world' ||
     isPauseOpen ||
@@ -243,7 +276,7 @@ export const App: React.FC = () => {
     isSettingsOpen ||
     isHelpOpen ||
     isReferencesOpen ||
-    travelTo !== null;
+    (travelTo !== null && !roadTravel);
 
   useEffect(() => {
     if (isMenuOpen) {
@@ -268,8 +301,18 @@ export const App: React.FC = () => {
     }));
   }, []);
 
-  // Vehicle occupancy (entry/exit only; no driving): exterior camera around the car.
+  // Taxi passenger boarding: automatically switch to third-person exterior camera so the player
+  // sees the character approach, board, and sit in the rear seat. Drivers keep their camera mode
+  // (starting in first-person cockpit view by default; toggleable anytime via V).
   const occupiedVehicle = useVehicleOccupancy();
+  const prevOccupiedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = occupiedVehicle ? `${occupiedVehicle.instanceId}:${occupiedVehicle.seat}` : null;
+    if (key && key !== prevOccupiedKeyRef.current && occupiedVehicle && !occupiedVehicle.driver) {
+      viewMode.set('third');
+    }
+    prevOccupiedKeyRef.current = key;
+  }, [occupiedVehicle]);
   const vehicleView = useMemo(
     () => (occupiedVehicle ? { target: occupiedVehicle.cameraTarget, distance: occupiedVehicle.cameraDistance, heading: occupiedVehicle.heading, live: occupiedVehicle } : null),
     [occupiedVehicle]
@@ -285,8 +328,14 @@ export const App: React.FC = () => {
   const saveNow = useCallback(() => {
     if (activeLocation.get().phase !== 'ready') return;
     const m = localPlayerMotion;
-    if (writeSave({ location: activeLocation.get().id, player: { x: m.position.x, y: m.position.y, z: m.position.z, yaw: m.rotationY }, displayName: profile.displayName })) setSaved(readSave());
-  }, [profile.displayName]);
+    if (writeSave({
+      location: activeLocation.get().id,
+      player: { x: m.position.x, y: m.position.y, z: m.position.z, yaw: m.rotationY },
+      displayName: profile.displayName,
+      appearance: profile.appearance,
+      roleTitle: profile.roleTitle,
+    })) setSaved(readSave());
+  }, [profile.displayName, profile.appearance, profile.roleTitle]);
   // Autosave while playing (every 10 s, on page hide).
   useEffect(() => {
     if (activeScreen !== 'world') return;
@@ -300,12 +349,19 @@ export const App: React.FC = () => {
   const travel = useCallback((to: string, point: { x: number; y: number; z: number; yaw?: number; snap?: boolean } | null = null, opts: { road?: boolean } = {}) => {
     if (!districtById(to)?.entry) return;
     setRoadTravel(!!opts.road);
+    if (opts.road) {
+      if (roadBannerTimerRef.current) clearTimeout(roadBannerTimerRef.current);
+      setRoadBanner(to === 'wuse-2' ? '📍 Wuse II, Abuja' : '📍 Abuja Estate');
+      roadBannerTimerRef.current = setTimeout(() => setRoadBanner(null), 2500);
+    } else {
+      setRoadBanner(null);
+    }
     if (activeScreen === 'world') saveNow();
     setShopPanel(null);
     setIsPauseOpen(false);
     testRoute.stop();
     // by road, the car you sit in comes along (Estate Link): captured before the area changes
-    const carried = opts.road ? vehicleCarry.capture(to, (key) => (key === TAXI_KEY ? 'taxi' : vehicleOwnership.get().vehicles.some((v) => v.id === key) ? 'owned' : null)) : (vehicleCarry.clear(), null);
+    const carried = opts.road ? vehicleCarry.capture(to, (key) => (key === TAXI_KEY ? 'taxi' : vehicleOwnership.get().vehicles.some((v) => v.id === key) || isStreetCarKey(key) ? 'owned' : null)) : (vehicleCarry.clear(), null);
     vehicleOccupancy.reset();
     inputManager.clearAllInputs();
     setIsMapOpen(false);
@@ -337,13 +393,16 @@ export const App: React.FC = () => {
     journeyTravel.setHandler((a) => travel(a.to, { x: a.x, y: a.y ?? 0, z: a.z, yaw: a.yaw, snap: a.y == null }, { road: true }));
     return () => { linkTransit.setHandler(null); journeyTravel.setHandler(null); };
   }, [travel]);
-  // C switches the walking camera (first person / third person) while in the world.
+  // C (or V in a vehicle / outside Abuja Estate reference view) switches first-person / third-person camera.
   useEffect(() => {
     if (activeScreen !== 'world') return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (e.key.toLowerCase() === 'c' && !e.repeat) viewMode.toggle();
+      const k = e.key.toLowerCase();
+      if (!e.repeat && (k === 'c' || (k === 'v' && (!!vehicleOccupancy.get().occupied || activeLocation.get().id !== DEFAULT_DISTRICT)))) {
+        viewMode.toggle();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -360,11 +419,16 @@ export const App: React.FC = () => {
       return () => cancelAnimationFrame(r);
     }
   }, [location, handleWorldReady]);
-  /** Continue a saved game: restore the economy and name, go to the saved location and position. */
+  /** Continue a saved game: restore the economy, name, appearance, and roleTitle, go to the saved location and position. */
   const handleContinue = useCallback(() => {
     const s = readSave();
     if (!s || !applySaveEconomy(s)) { setSaved(null); return; }
-    if (s.displayName) setProfile((p) => ({ ...p, displayName: s.displayName! }));
+    setProfile((p) => ({
+      ...p,
+      ...(s.displayName ? { displayName: s.displayName } : {}),
+      ...(s.appearance ? { appearance: { ...p.appearance, ...s.appearance } } : {}),
+      ...(s.roleTitle ? { roleTitle: s.roleTitle } : {}),
+    }));
     savedVehiclePoses.set(s.vehicles);
     travel(s.location, s.player);
   }, [travel]);
@@ -495,7 +559,7 @@ export const App: React.FC = () => {
             {/* One location at a time: Abuja Estate (street reconstruction) or a geographic district (lazy chunk). */}
             {location.id === DEFAULT_DISTRICT ? (
               // Abuja Estate unchanged; its GPU resources are freed only when the player travels away
-              <DisposeOnLeave name="abuja-estate-world">
+              <DisposeOnLeave name="abuja-estate-world" keep={['fleet-vehicles', 'traffic']}>
                 <StreetLifeScene
                   shadows={settings.shadows}
                   shadowMapSize={settings.shadowMapSize}
@@ -537,7 +601,8 @@ export const App: React.FC = () => {
             {/* Delivery job beacon (pickup / drop-off) */}
             {location.id === DEFAULT_DISTRICT && <JobMarkers />}
 
-            {/* Performance Sampling Monitor */}
+            {/* Performance Sampling Monitor & Cinematic Lighting/PBR Enhancer */}
+            <GraphicsEnhancer quality={settings.quality} />
             <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
           </Canvas>
         </div>
@@ -606,6 +671,7 @@ export const App: React.FC = () => {
                 locationLabel={districtById(location.id)?.displayName ?? 'Abuja Estate'}
                 estateTools={location.id === DEFAULT_DISTRICT}
                 onOpenLocations={() => openMap()}
+                roadBanner={roadBanner}
               />)}</WithPlayer>
               {location.id === 'wuse-2' && location.phase === 'ready' && (
                 <Suspense fallback={null}>
@@ -654,7 +720,13 @@ export const App: React.FC = () => {
                 playerX={t.position.x}
                 playerZ={t.position.z}
                 enabled={!isMenuOpen}
-                onOpenPanel={(p) => (p?.kind === 'map' ? openMap(p.query ?? '') : setShopPanel(p))}
+                onOpenPanel={(p) =>
+                  p?.kind === 'map'
+                    ? openMap(p.query ?? '')
+                    : p?.kind === 'dealership'
+                      ? handleOpenPhoneWithApp('dealership')
+                      : setShopPanel(p)
+                }
               />)}</WithPlayer>
               {shopPanel?.kind === 'shelf' && <ShelfPanel shelfId={shopPanel.shelfId} onClose={() => setShopPanel(null)} />}
               {shopPanel?.kind === 'checkout' && (
@@ -666,9 +738,19 @@ export const App: React.FC = () => {
               {shopPanel?.kind === 'home_storage' && (
                 <WithPlayer>{(t) => <StoragePanel playerX={t.position.x} playerZ={t.position.z} onClose={() => setShopPanel(null)} />}</WithPlayer>
               )}
+              {shopPanel?.kind === 'home_bedroom' && (
+                <BedroomPanel onClose={() => setShopPanel(null)} />
+              )}
               <TaxiPanel />
               <DrivingHUD touch={typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches} />
               {shopPanel?.kind === 'service' && <ServicePanel placeId={shopPanel.placeId} onClose={() => setShopPanel(null)} onTravel={(to) => travel(to)} />}
+              {shopPanel?.kind === 'landmark' && (
+                <LandmarkPanel
+                  venueId={shopPanel.venueId}
+                  onClose={() => setShopPanel(null)}
+                  onOpenPhoneApp={handleOpenPhoneWithApp}
+                />
+              )}
               {shopPanel?.kind === 'restaurant_table' && (
                 <WithPlayer>{(t) => <RestaurantTablePanel playerX={t.position.x} playerZ={t.position.z} onClose={() => setShopPanel(null)} />}</WithPlayer>
               )}

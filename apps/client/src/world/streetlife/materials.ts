@@ -42,9 +42,9 @@ function speckle(ctx: Ctx, w: number, h: number, count: number, rand: () => numb
 function asphaltTexture() {
   const [c, ctx] = canvas(1024, 1024);
   const r = seededRandom(11);
-  ctx.fillStyle = '#77736f';
+  ctx.fillStyle = '#282b30';
   ctx.fillRect(0, 0, 1024, 1024);
-  speckle(ctx, 1024, 1024, 26000, r, ['#55524f', '#8f8a84', '#64605c', '#a29b92', '#46433f'], 1.4);
+  speckle(ctx, 1024, 1024, 26000, r, ['#1f2227', '#353940', '#23262b', '#41464e', '#1a1d21'], 1.4);
   // Patchy tonal variation
   for (let i = 0; i < 40; i++) {
     ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.035)';
@@ -408,7 +408,7 @@ class StreetLifeMaterials {
     return m;
   }
 
-  asphalt = () => this.get('asphalt', () => new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.92 }));
+  asphalt = () => this.get('asphalt', () => new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.78, envMapIntensity: 0.45 }));
   // Reference slabs ≈ 0.6 m across × 0.5 m along, staggered, warm sandstone tone.
   slabsLeft = () => this.get('slabsLeft', () => new THREE.MeshStandardMaterial({ map: slabTexture(3, [200, 176, 146], 0.6, 0.5), roughness: 0.85 }));
   slabsRight = () => this.get('slabsRight', () => new THREE.MeshStandardMaterial({ map: slabTexture(5, [188, 166, 140], 0.6, 0.6), roughness: 0.88 }));
@@ -486,7 +486,7 @@ class StreetLifeMaterials {
     this.get(`storefront${variant}`, () =>
       new THREE.MeshStandardMaterial({ map: storefrontTexture(80 + variant), roughness: 0.15, metalness: 0.1, emissive: '#3a2a16', emissiveIntensity: 0.6 })
     );
-  windows = () => this.get('windows', () => new THREE.MeshStandardMaterial({ map: windowAtlas(), roughness: 0.2, metalness: 0.3 }));
+  windows = () => this.get('windows', () => new THREE.MeshStandardMaterial({ map: windowAtlas(), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.25 }));
   signBand = () => this.get('signBand', () => new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.5 }));
 }
 

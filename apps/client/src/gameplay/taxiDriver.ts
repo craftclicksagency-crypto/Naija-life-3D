@@ -265,12 +265,30 @@ export const taxiDriver = {
     const me = localPlayerMotion.position;
     return accessPointsWorld(TAXI_KEY).some((a) => a.seat !== 'driver' && Math.hypot(a.world.x - me.x, a.world.z - me.z) <= 3);
   },
-  /** The passenger door the player will use (nearest rear door, else the nearest passenger door): where to walk to. */
+  /** The passenger door the player will use (nearest accessible rear door, else the nearest passenger door): where to walk to. */
   passengerDoor(): { seat: string; x: number; z: number } | null {
     const me = localPlayerMotion.position;
-    const doors = accessPointsWorld(TAXI_KEY).filter((a) => a.seat !== 'driver').sort((a, b) => Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z));
-    const d = doors[0]?.seat.startsWith('rear') ? doors[0] : doors.find((x) => x.seat.startsWith('rear')) ?? doors[0];
+    const isFree = (x: number, z: number) => {
+      const y = physicsWorld.getGroundHeight(x, z);
+      return Number.isFinite(y) && physicsWorld.withoutDynamic(`fleet_${TAXI_KEY}`, () => physicsWorld.isSpaceFree(x, y, z, 0.35, 1.8));
+    };
+    const doors = accessPointsWorld(TAXI_KEY)
+      .filter((a) => a.seat !== 'driver')
+      .sort((a, b) => {
+        const ra = a.seat.startsWith('rear') ? 0 : 1, rb = b.seat.startsWith('rear') ? 0 : 1;
+        if (ra !== rb) return ra - rb;
+        const fa = isFree(a.world.x, a.world.z) ? 0 : 1, fb = isFree(b.world.x, b.world.z) ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+        return Math.hypot(a.world.x - me.x, a.world.z - me.z) - Math.hypot(b.world.x - me.x, b.world.z - me.z);
+      });
+    const d = doors[0];
     return d ? { seat: d.seat, x: d.world.x, z: d.world.z } : null;
+  },
+  /** Bounding footprint of the stopped taxi for walking around it to the passenger door. */
+  taxiBox(): { x: number; z: number; yaw: number; length: number; width: number } | null {
+    const p = taxiCar.get(), m = vehicleModels.taxiModel();
+    if (!p?.world || !m) return null;
+    return { x: p.world.x, z: p.world.z, yaw: p.world.yaw, length: m.collision.length, width: m.collision.width };
   },
   /** Seat the player in the back (the kerb side when it is free to reach). */
   board(): boolean {

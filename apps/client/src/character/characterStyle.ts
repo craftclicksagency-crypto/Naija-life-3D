@@ -1,0 +1,363 @@
+import * as THREE from 'three';
+
+export interface CharacterDripOptions {
+  skinTone: string;
+  topColor: string;
+  bottomColor: string;
+  roughness: number;
+  metalness: number;
+  fila: boolean;
+  shades: boolean;
+  chain: boolean;
+}
+
+const ACCESSORY_GROUP_NAME = 'Character_Drip_Accessories';
+
+function findBoneBySuffix(root: THREE.Object3D, suffix: string): THREE.Object3D | null {
+  let found: THREE.Object3D | null = null;
+  root.traverse((o) => {
+    if (found) return;
+    if (o.name === suffix || o.name.endsWith(`:${suffix}`)) {
+      found = o;
+    }
+  });
+  return found;
+}
+
+function markShared(obj: THREE.Object3D) {
+  obj.traverse((o) => {
+    o.userData.shared = true;
+    const m = o as THREE.Mesh;
+    if (m.geometry) m.geometry.userData.shared = true;
+    if (m.material) {
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      mats.forEach((mat) => {
+        mat.userData.shared = true;
+      });
+    }
+  });
+}
+
+let sharedAssets: {
+  filaGeo: THREE.CylinderGeometry;
+  filaTrimGeo: THREE.TorusGeometry;
+  filaMat: THREE.MeshStandardMaterial;
+  filaTrimMat: THREE.MeshStandardMaterial;
+  shadesFrameGeo: THREE.BoxGeometry;
+  shadesLensGeo: THREE.BoxGeometry;
+  shadesTempleGeo: THREE.BoxGeometry;
+  shadesFrameMat: THREE.MeshStandardMaterial;
+  shadesLensMat: THREE.MeshStandardMaterial;
+  chainGeo: THREE.TorusGeometry;
+  chainPendantGeo: THREE.OctahedronGeometry;
+  chainMat: THREE.MeshStandardMaterial;
+} | null = null;
+
+function getSharedAccessoryAssets() {
+  if (sharedAssets) return sharedAssets;
+  const filaGeo = new THREE.CylinderGeometry(0.095, 0.105, 0.085, 18);
+  const filaTrimGeo = new THREE.TorusGeometry(0.103, 0.008, 8, 24);
+  const filaMat = new THREE.MeshStandardMaterial({ color: '#1b4332', roughness: 0.72, metalness: 0.06 });
+  const filaTrimMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.35, metalness: 0.65 });
+
+  const shadesFrameGeo = new THREE.BoxGeometry(0.145, 0.036, 0.014);
+  const shadesLensGeo = new THREE.BoxGeometry(0.056, 0.026, 0.016);
+  const shadesTempleGeo = new THREE.BoxGeometry(0.01, 0.01, 0.095);
+  const shadesFrameMat = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.25, metalness: 0.6 });
+  const shadesLensMat = new THREE.MeshStandardMaterial({ color: '#05080f', roughness: 0.08, metalness: 0.85 });
+
+  const chainGeo = new THREE.TorusGeometry(0.095, 0.011, 10, 24);
+  const chainPendantGeo = new THREE.OctahedronGeometry(0.02, 0);
+  const chainMat = new THREE.MeshStandardMaterial({ color: '#f5c542', roughness: 0.22, metalness: 0.9 });
+
+  [filaGeo, filaTrimGeo, shadesFrameGeo, shadesLensGeo, shadesTempleGeo, chainGeo, chainPendantGeo].forEach((g) => {
+    g.userData.shared = true;
+  });
+  [filaMat, filaTrimMat, shadesFrameMat, shadesLensMat, chainMat].forEach((m) => {
+    m.userData.shared = true;
+  });
+
+  sharedAssets = {
+    filaGeo,
+    filaTrimGeo,
+    filaMat,
+    filaTrimMat,
+    shadesFrameGeo,
+    shadesLensGeo,
+    shadesTempleGeo,
+    shadesFrameMat,
+    shadesLensMat,
+    chainGeo,
+    chainPendantGeo,
+    chainMat,
+  };
+  return sharedAssets;
+}
+
+/**
+ * Attaches or updates procedural 3D bone accessories (Fila cap, Celebrity shades,
+ * Cuban gold chain) on a cloned Mixamo character rig.
+ */
+export function syncCharacterAccessories(
+  root: THREE.Object3D,
+  opts: Pick<CharacterDripOptions, 'fila' | 'shades' | 'chain'>,
+) {
+  const assets = getSharedAccessoryAssets();
+  const headBone = findBoneBySuffix(root, 'Head');
+  const neckBone = findBoneBySuffix(root, 'Neck') ?? findBoneBySuffix(root, 'Spine2');
+
+  if (headBone) {
+    let headGroup = headBone.getObjectByName(`${ACCESSORY_GROUP_NAME}_Head`) as THREE.Group | undefined;
+    if (!headGroup) {
+      headGroup = new THREE.Group();
+      headGroup.name = `${ACCESSORY_GROUP_NAME}_Head`;
+
+      // Fila Cap: slightly tilted Nigerian traditional cap on top of Head bone
+      const fila = new THREE.Group();
+      fila.name = 'Accessory_Fila';
+      fila.position.set(0, 0.145, -0.01);
+      fila.rotation.set(-0.18, 0, -0.08);
+      const capBody = new THREE.Mesh(assets.filaGeo, assets.filaMat);
+      const capTrim = new THREE.Mesh(assets.filaTrimGeo, assets.filaTrimMat);
+      capTrim.rotation.x = Math.PI / 2;
+      capTrim.position.y = -0.036;
+      fila.add(capBody, capTrim);
+
+      // Celebrity Dark Shades: positioned over eyes on Head bone (+Z forward in Mixamo local)
+      const shades = new THREE.Group();
+      shades.name = 'Accessory_Shades';
+      shades.position.set(0, 0.048, 0.102);
+      const frame = new THREE.Mesh(assets.shadesFrameGeo, assets.shadesFrameMat);
+      const lensL = new THREE.Mesh(assets.shadesLensGeo, assets.shadesLensMat);
+      lensL.position.set(-0.036, 0, 0.002);
+      const lensR = new THREE.Mesh(assets.shadesLensGeo, assets.shadesLensMat);
+      lensR.position.set(0.036, 0, 0.002);
+      const templeL = new THREE.Mesh(assets.shadesTempleGeo, assets.shadesFrameMat);
+      templeL.position.set(-0.068, 0, -0.045);
+      const templeR = new THREE.Mesh(assets.shadesTempleGeo, assets.shadesFrameMat);
+      templeR.position.set(0.068, 0, -0.045);
+      shades.add(frame, lensL, lensR, templeL, templeR);
+
+      headGroup.add(fila, shades);
+      markShared(headGroup);
+      headBone.add(headGroup);
+    }
+
+    const filaObj = headGroup.getObjectByName('Accessory_Fila');
+    const shadesObj = headGroup.getObjectByName('Accessory_Shades');
+    if (filaObj) filaObj.visible = opts.fila;
+    if (shadesObj) shadesObj.visible = opts.shades;
+  }
+
+  if (neckBone) {
+    let neckGroup = neckBone.getObjectByName(`${ACCESSORY_GROUP_NAME}_Neck`) as THREE.Group | undefined;
+    if (!neckGroup) {
+      neckGroup = new THREE.Group();
+      neckGroup.name = `${ACCESSORY_GROUP_NAME}_Neck`;
+
+      const chain = new THREE.Group();
+      chain.name = 'Accessory_Chain';
+      chain.position.set(0, -0.02, 0.015);
+      chain.rotation.x = Math.PI / 2 + 0.25;
+      const ring = new THREE.Mesh(assets.chainGeo, assets.chainMat);
+      const pendant = new THREE.Mesh(assets.chainPendantGeo, assets.chainMat);
+      pendant.position.set(0, 0.102, 0.006);
+      chain.add(ring, pendant);
+
+      neckGroup.add(chain);
+      markShared(neckGroup);
+      neckBone.add(neckGroup);
+    }
+    const chainObj = neckGroup.getObjectByName('Accessory_Chain');
+    if (chainObj) chainObj.visible = opts.chain;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Right-hand weapon (procedural, shared geometry/materials; never disposed per character)
+// ---------------------------------------------------------------------------
+export type HeldWeaponKind = 'none' | 'pistol' | 'rifle';
+const WEAPON_GROUP_NAME = 'Character_Weapon_RightHand';
+
+let weaponAssets: {
+  pistolSlide: THREE.BoxGeometry;
+  pistolGrip: THREE.BoxGeometry;
+  rifleBody: THREE.BoxGeometry;
+  rifleBarrel: THREE.CylinderGeometry;
+  rifleMag: THREE.BoxGeometry;
+  rifleStock: THREE.BoxGeometry;
+  flash: THREE.ConeGeometry;
+  metal: THREE.MeshStandardMaterial;
+  polymer: THREE.MeshStandardMaterial;
+  wood: THREE.MeshStandardMaterial;
+  flashMat: THREE.MeshBasicMaterial;
+} | null = null;
+
+function getWeaponAssets() {
+  if (weaponAssets) return weaponAssets;
+  weaponAssets = {
+    pistolSlide: new THREE.BoxGeometry(0.03, 0.16, 0.04),
+    pistolGrip: new THREE.BoxGeometry(0.028, 0.05, 0.085),
+    rifleBody: new THREE.BoxGeometry(0.045, 0.42, 0.07),
+    rifleBarrel: new THREE.CylinderGeometry(0.009, 0.009, 0.26, 8),
+    rifleMag: new THREE.BoxGeometry(0.03, 0.05, 0.12),
+    rifleStock: new THREE.BoxGeometry(0.04, 0.2, 0.08),
+    flash: new THREE.ConeGeometry(0.035, 0.12, 8, 1, true),
+    metal: new THREE.MeshStandardMaterial({ color: '#2b2d31', roughness: 0.35, metalness: 0.8 }),
+    polymer: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.7, metalness: 0.1 }),
+    wood: new THREE.MeshStandardMaterial({ color: '#6b3a1e', roughness: 0.8, metalness: 0.05 }),
+    flashMat: new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.9, depthWrite: false }),
+  };
+  return weaponAssets;
+}
+
+function buildWeapon(kind: 'pistol' | 'rifle'): THREE.Group {
+  const a = getWeaponAssets();
+  const g = new THREE.Group();
+  g.name = `Weapon_${kind}`;
+  // Mixamo RightHand local frame: +Y runs along the fingers; the barrel follows the fingers.
+  let muzzleY: number;
+  if (kind === 'pistol') {
+    const slide = new THREE.Mesh(a.pistolSlide, a.metal);
+    slide.position.set(0, 0.07, 0.035);
+    const grip = new THREE.Mesh(a.pistolGrip, a.polymer);
+    grip.position.set(0, 0.02, -0.005);
+    grip.rotation.x = -0.25;
+    g.add(slide, grip);
+    muzzleY = 0.16;
+  } else {
+    const body = new THREE.Mesh(a.rifleBody, a.metal);
+    body.position.set(0, 0.12, 0.04);
+    const barrel = new THREE.Mesh(a.rifleBarrel, a.metal);
+    barrel.position.set(0, 0.45, 0.05);
+    const mag = new THREE.Mesh(a.rifleMag, a.polymer);
+    mag.position.set(0, 0.2, -0.04);
+    mag.rotation.x = 0.3;
+    const stock = new THREE.Mesh(a.rifleStock, a.wood);
+    stock.position.set(0, -0.18, 0.03);
+    g.add(body, barrel, mag, stock);
+    muzzleY = 0.6;
+  }
+  const flash = new THREE.Mesh(a.flash, a.flashMat);
+  flash.name = 'Weapon_MuzzleFlash';
+  flash.position.set(0, muzzleY + 0.05, kind === 'pistol' ? 0.035 : 0.05);
+  flash.rotation.x = Math.PI; // cone opens away from the barrel
+  flash.visible = false;
+  g.add(flash);
+  return g;
+}
+
+/** Shows the held weapon (pistol / rifle) on the Mixamo RightHand bone, or hides it ('none'). */
+export function syncCharacterWeapon(root: THREE.Object3D, kind: HeldWeaponKind) {
+  const hand = findBoneBySuffix(root, 'RightHand');
+  if (!hand) return;
+  let group = hand.getObjectByName(WEAPON_GROUP_NAME) as THREE.Group | undefined;
+  if (!group) {
+    if (kind === 'none') return;
+    group = new THREE.Group();
+    group.name = WEAPON_GROUP_NAME;
+    group.add(buildWeapon('pistol'), buildWeapon('rifle'));
+    markShared(group);
+    hand.add(group);
+  }
+  for (const c of group.children) c.visible = c.name === `Weapon_${kind}`;
+}
+
+/** Brief muzzle flash on the held weapon. */
+export function flashWeaponMuzzle(root: THREE.Object3D, ms = 70) {
+  const hand = findBoneBySuffix(root, 'RightHand');
+  const group = hand?.getObjectByName(WEAPON_GROUP_NAME);
+  if (!group) return;
+  const flashes: THREE.Object3D[] = [];
+  group.traverse((o) => { if (o.name === 'Weapon_MuzzleFlash' && o.parent?.visible) flashes.push(o); });
+  flashes.forEach((f) => { f.visible = true; f.rotation.y = Math.random() * Math.PI; });
+  setTimeout(() => flashes.forEach((f) => { f.visible = false; }), ms);
+}
+
+interface DripUniforms {
+  uSkinTone: { value: THREE.Color };
+  uTopColor: { value: THREE.Color };
+  uBottomColor: { value: THREE.Color };
+  uEnabled: { value: number };
+}
+
+/**
+ * Clones materials on a character rig once and attaches a lightweight shader hook
+ * so skin tone and outfit top/bottom colors can be updated live without recompiling.
+ */
+export function prepareCharacterDripMaterials(root: THREE.Object3D): THREE.MeshStandardMaterial[] {
+  const mats: THREE.MeshStandardMaterial[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.material) return;
+    if (m.userData.shared) return;
+    const cloned = Array.isArray(m.material)
+      ? m.material.map((x) => x.clone())
+      : m.material.clone();
+    m.material = cloned;
+    const list = Array.isArray(cloned) ? cloned : [cloned];
+    for (const mat of list) {
+      if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+      const uniforms: DripUniforms = {
+        uSkinTone: { value: new THREE.Color('#5c3324') },
+        uTopColor: { value: new THREE.Color('#2f6f9f') },
+        uBottomColor: { value: new THREE.Color('#3b3f46') },
+        uEnabled: { value: 1.0 },
+      };
+      mat.userData.dripUniforms = uniforms;
+      mat.customProgramCacheKey = () => 'naija_character_drip_v1';
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSkinTone = uniforms.uSkinTone;
+        shader.uniforms.uTopColor = uniforms.uTopColor;
+        shader.uniforms.uBottomColor = uniforms.uBottomColor;
+        shader.uniforms.uEnabled = uniforms.uEnabled;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vDripBindY;\nvarying float vDripBindX;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDripBindY = position.y;\nvDripBindX = abs(position.x);');
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nuniform vec3 uSkinTone;\nuniform vec3 uTopColor;\nuniform vec3 uBottomColor;\nuniform float uEnabled;\nvarying float vDripBindY;\nvarying float vDripBindX;',
+          )
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            if (uEnabled > 0.5) {
+              // Skin regions: head/neck (>1.48m) or exposed hands/forearms (far X)
+              float isHead = smoothstep(1.46, 1.54, vDripBindY);
+              float isHand = smoothstep(0.26, 0.36, vDripBindX) * smoothstep(0.65, 0.90, vDripBindY);
+              float isSkin = clamp(max(isHead, isHand), 0.0, 1.0);
+              float isTorso = smoothstep(0.88, 0.98, vDripBindY) * (1.0 - isHead) * (1.0 - isHand);
+              float isLegs = (1.0 - smoothstep(0.84, 0.94, vDripBindY)) * smoothstep(0.10, 0.22, vDripBindY);
+              vec3 skinTint = mix(vec3(1.0), uSkinTone * 2.1, 0.65);
+              vec3 topTint = mix(vec3(1.0), uTopColor * 1.65, 0.72);
+              vec3 bottomTint = mix(vec3(1.0), uBottomColor * 1.65, 0.72);
+              vec3 zoneTint = mix(vec3(1.0), bottomTint, isLegs);
+              zoneTint = mix(zoneTint, topTint, isTorso);
+              zoneTint = mix(zoneTint, skinTint, isSkin);
+              diffuseColor.rgb *= zoneTint;
+            }`,
+          );
+      };
+      mats.push(mat);
+    }
+  });
+  return mats;
+}
+
+export function updateCharacterDripMaterials(
+  mats: THREE.MeshStandardMaterial[],
+  opts: Pick<CharacterDripOptions, 'skinTone' | 'topColor' | 'bottomColor' | 'roughness' | 'metalness'>,
+) {
+  for (const mat of mats) {
+    const u = mat.userData.dripUniforms as DripUniforms | undefined;
+    if (u) {
+      u.uSkinTone.value.set(opts.skinTone);
+      u.uTopColor.value.set(opts.topColor);
+      u.uBottomColor.value.set(opts.bottomColor);
+    }
+    mat.roughness = opts.roughness;
+    mat.metalness = opts.metalness;
+  }
+}
+

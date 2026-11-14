@@ -96,3 +96,18 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
 
 /** Game info shown by the dealership (configuration, not a real-world claim). */
 export const fleetGameInfo = (id: string) => GAME[id] ?? null;
+
+/** Seated eye (model-local) for a seat: the measured driver's eye, or above any other seat. */
+export function seatEyeLocal(f: VehicleModelSpec | null | undefined, seat: string): [number, number, number] | null {
+  if (!f) return null;
+  if (seat === 'driver') return f.eye;
+  const s = f.seats.find((x) => x.id === seat);
+  if (!s) return f.eye;
+  const isRear = seat.startsWith('rear');
+  // Rear passenger seats: sit slightly inward from the C-pillar and +0.22 m forward of the rear
+  // seat backrest/headrest so the 1st-person camera sits cleanly forward of the headrest without clipping.
+  const x = isRear ? s.local[0] * 0.88 : s.local[0];
+  const y = isRear ? Math.min(f.size.height - 0.16, s.local[1] + 0.64) : Math.min(f.size.height - 0.12, s.local[1] + 0.7);
+  const z = isRear ? s.local[2] + 0.22 : s.local[2] + 0.08;
+  return [x, y, z];
+}

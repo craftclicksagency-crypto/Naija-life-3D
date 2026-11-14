@@ -1,19 +1,22 @@
 import { useSyncExternalStore } from 'react';
-import type {
-  ActionResult,
-  BasketLine,
-  BodyTypeId,
-  DeliveryJobAttempt,
-  DeliveryJobDefinition,
-  DeliveryJobState,
-  DineInOrder,
-  HomeState,
-  InventoryEntry,
-  OrderReceipt,
-  OutfitReceipt,
-  SelectedOutfit,
-  ShopItem,
-  WalletTransaction,
+import {
+  CAREER_PILLARS,
+  roleTitleForPillar,
+  type ActionResult,
+  type BasketLine,
+  type BodyTypeId,
+  type CareerPillar,
+  type DeliveryJobAttempt,
+  type DeliveryJobDefinition,
+  type DeliveryJobState,
+  type DineInOrder,
+  type HomeState,
+  type InventoryEntry,
+  type OrderReceipt,
+  type OutfitReceipt,
+  type SelectedOutfit,
+  type ShopItem,
+  type WalletTransaction,
 } from '@naija-life/shared';
 import { worldToStreet } from '../world/streetlife/layout';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
@@ -81,8 +84,23 @@ export type Fulfilment = 'takeaway' | 'dine_in';
 /** Checkout must happen at the counter (same rule a server would enforce). */
 export const COUNTER = { ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z), radius: SHOP_STATIONS.counter.radius + 0.4 };
 
+export type GistTag = 'CLOUT' | 'SCANDAL' | 'POLITICS' | 'CRIME' | 'WHIP';
+
+export interface GistPost {
+  id: string;
+  handle: string;
+  headline: string;
+  body: string;
+  tag: GistTag;
+  timestamp: string;
+  cloutDelta?: number;
+}
+
 export interface EconomyState {
   balance: number;
+  clout: number;
+  streetHeat: number;
+  pillar: CareerPillar;
   transactions: WalletTransaction[];
   inventory: Record<string, number>;
   /** Current or most recent attempt of the delivery job (null = never accepted). */
@@ -101,6 +119,8 @@ export interface EconomyState {
   nextTable: number;
   /** The free starter home (local demo ownership, lights and storage). */
   home: HomeState;
+  /** Viral Abuja scandal & clout feed. */
+  gistFeed: GistPost[];
 }
 
 /** Light switch and storage cupboard positions (street frame) with their use radius. */
@@ -121,17 +141,62 @@ const starterHome = (): HomeState => ({
 export interface WardrobeState {
   bodyTypeId: BodyTypeId;
   owned: string[];
-  /** Chosen outfit (null = none). Visible on the 3D model only when its garment asset exists. */
+  /** Chosen outfit (null = none). */
   selected: SelectedOutfit | null;
+  equippedOutfitId: string | null;
+  filaEquipped: boolean;
+  shadesEquipped: boolean;
+  chainEquipped: boolean;
 }
 
 const starterWardrobe = (bodyTypeId: BodyTypeId, select?: string): WardrobeState => {
   const owned = starterOutfits(bodyTypeId).map((o) => o.id);
-  return { bodyTypeId, owned, selected: select && owned.includes(select) ? { outfitId: select, options: {} } : null };
+  const chosenId = select && owned.includes(select) ? select : (owned[0] ?? null);
+  return {
+    bodyTypeId,
+    owned,
+    selected: chosenId ? { outfitId: chosenId, options: {} } : null,
+    equippedOutfitId: chosenId,
+    filaEquipped: false,
+    shadesEquipped: false,
+    chainEquipped: false,
+  };
 };
+
+const defaultGistFeed = (): GistPost[] => [
+  {
+    id: 'gist_seed_01',
+    handle: '@NaijaGistLive',
+    headline: 'Naira Rain on Adetokunbo Ademola! 💸',
+    body: 'Wuse II rooftop high-rollers spotted shutting down the boulevard with crisp mint bundles and Cuban gold.',
+    tag: 'CLOUT',
+    timestamp: 'Just now',
+    cloutDelta: 15,
+  },
+  {
+    id: 'gist_seed_02',
+    handle: '@NaijaGistLive',
+    headline: 'Heavy Escort Convoy Clears Ahmadu Bello Way 🚨',
+    body: 'Blacked-out SUVs and siren outriders moving from Three Arms Zone toward Maitama — who is inside?',
+    tag: 'POLITICS',
+    timestamp: '12m ago',
+  },
+  {
+    id: 'gist_seed_03',
+    handle: '@NaijaGistLive',
+    headline: 'Clean W201 & E36 Lineup Turns Heads on Aminu Kano 🏎️',
+    body: 'Abuja car collectors flexing showroom-fresh plates outside Banex Plaza. Street clout is at an all-time high.',
+    tag: 'WHIP',
+    timestamp: '28m ago',
+    cloutDelta: 50,
+  },
+];
 
 const initialState = (): EconomyState => ({
   balance: 25000,
+  clout: 100,
+  streetHeat: 0,
+  pillar: 'celebrity',
   transactions: [
     {
       id: 'tx_init_01',
@@ -155,6 +220,7 @@ const initialState = (): EconomyState => ({
   paidOrderKeys: {},
   nextTable: 0,
   home: starterHome(),
+  gistFeed: defaultGistFeed(),
 });
 
 let state: EconomyState = initialState();
@@ -407,6 +473,24 @@ export const economy = {
     return { ok: true, value: tx };
   },
 
+  /** Credits royalties or payouts into the player's wallet with a ledger transaction. */
+  creditEarnings(sourceId: string, sourceName: string, description: string, amount: number): ActionResult<WalletTransaction> {
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 10_000_000) return fail('invalid_amount', 'Invalid amount.');
+    const tx: WalletTransaction = {
+      id: newId('tx_earn'),
+      senderId: sourceId,
+      senderName: sourceName,
+      recipientId: SELF_ID,
+      recipientName: 'You',
+      amount,
+      timestamp: Date.now(),
+      description,
+      status: 'completed',
+    };
+    commit({ ...state, balance: state.balance + amount, transactions: [tx, ...state.transactions] });
+    return { ok: true, value: tx };
+  },
+
   /**
    * A charge that happens at most once per key (e.g. one taxi trip): the transaction id is the key,
    * so repeating the call — a double tap, a retried request — never charges twice.
@@ -437,7 +521,27 @@ export const economy = {
   /** Restore a saved state after validating its shape; an invalid save leaves the state unchanged. */
   hydrate(saved: unknown): ActionResult<EconomyState> {
     if (!isEconomyState(saved)) return fail('invalid_state', 'The saved game could not be read.');
-    commit(JSON.parse(JSON.stringify(saved)) as EconomyState);
+    const raw = JSON.parse(JSON.stringify(saved)) as Partial<EconomyState> & EconomyState;
+    const bodyTypeId = raw.wardrobe?.bodyTypeId ?? 'male';
+    const baseW = starterWardrobe(bodyTypeId);
+    const equippedOutfitId = raw.wardrobe?.equippedOutfitId ?? raw.wardrobe?.selected?.outfitId ?? baseW.equippedOutfitId;
+    const next: EconomyState = {
+      ...raw,
+      clout: Number.isFinite(raw.clout) ? Math.max(0, Math.round(raw.clout)) : 100,
+      streetHeat: Number.isFinite(raw.streetHeat) ? Math.max(0, Math.min(100, Math.round(raw.streetHeat))) : 0,
+      pillar: raw.pillar && raw.pillar in CAREER_PILLARS ? raw.pillar : 'celebrity',
+      gistFeed: Array.isArray(raw.gistFeed) && raw.gistFeed.length > 0 ? raw.gistFeed : defaultGistFeed(),
+      wardrobe: {
+        ...baseW,
+        ...raw.wardrobe,
+        equippedOutfitId,
+        selected: raw.wardrobe?.selected ?? (equippedOutfitId ? { outfitId: equippedOutfitId, options: {} } : null),
+        filaEquipped: Boolean(raw.wardrobe?.filaEquipped || raw.wardrobe?.selected?.options?.cap),
+        shadesEquipped: Boolean(raw.wardrobe?.shadesEquipped),
+        chainEquipped: Boolean(raw.wardrobe?.chainEquipped),
+      },
+    };
+    commit(next);
     return { ok: true, value: state };
   },
 
@@ -453,7 +557,13 @@ export const economy = {
     }
     const starters = starterWardrobe(bodyTypeId, starterOutfitId);
     const bought = state.wardrobe.owned.filter((id) => !findOutfit(id)?.starter && findOutfit(id)?.bodyTypeId === bodyTypeId);
-    const wardrobe = { ...starters, owned: [...starters.owned, ...bought] };
+    const wardrobe: WardrobeState = {
+      ...starters,
+      owned: [...starters.owned, ...bought],
+      filaEquipped: state.wardrobe.filaEquipped,
+      shadesEquipped: state.wardrobe.shadesEquipped,
+      chainEquipped: state.wardrobe.chainEquipped,
+    };
     commit({ ...state, wardrobe });
     return { ok: true, value: wardrobe };
   },
@@ -481,13 +591,12 @@ export const economy = {
     return { ok: true, value: tx };
   },
 
-  /** Buys an outfit once: validates catalogue, sale status, body fit, ownership and funds; one transaction. */
+  /** Buys an outfit once: validates catalogue, sale status, body fit, ownership and funds; one transaction + +25 Clout. */
   buyOutfit(outfitId: string): ActionResult<OutfitReceipt> {
     const outfit = findOutfit(outfitId);
     if (!outfit) return fail('unknown_item', 'That outfit is not in the catalogue.');
     if (state.wardrobe.owned.includes(outfitId)) return fail('already_owned', `You already own the ${outfit.name}.`);
     if (!outfit.forSale) return fail('not_for_sale', 'That outfit is not for sale.');
-    // An outfit nobody can see yet is not sold in normal play (no money taken).
     if (outfit.asset.status !== 'ready' && !catalogueTesting) {
       return fail('coming_soon', `Coming soon: the ${outfit.name} can't be bought until its garment model is ready.`);
     }
@@ -516,19 +625,36 @@ export const economy = {
       description: `Clothing: ${outfit.name}`,
       status: 'completed',
     };
+    const selected: SelectedOutfit = { outfitId, options: {} };
+    const gist: GistPost = {
+      id: newId('gist'),
+      handle: '@NaijaGistLive',
+      headline: `Fresh ${outfit.name} Drip Unlocked! ✨`,
+      body: `Spotted stepping out of Wuse Threads in a crisp ${outfit.name}. Street clout +25 ⭐!`,
+      tag: 'CLOUT',
+      timestamp: 'Just now',
+      cloutDelta: 25,
+    };
     commit({
       ...state,
       balance: receipt.balanceAfter,
+      clout: state.clout + 25,
       transactions: [tx, ...state.transactions],
-      wardrobe: { ...state.wardrobe, owned: [...state.wardrobe.owned, outfitId] },
+      wardrobe: {
+        ...state.wardrobe,
+        owned: [...state.wardrobe.owned, outfitId],
+        selected,
+        equippedOutfitId: outfitId,
+      },
       outfitReceipts: [receipt, ...state.outfitReceipts],
+      gistFeed: [gist, ...state.gistFeed].slice(0, 30),
     });
     return { ok: true, value: receipt };
   },
 
   /**
-   * Selecting an owned outfit is free. It records the choice; the 3D model shows it only
-   * when the garment asset exists. Identity (face, body, likeness) is never touched.
+   * Selecting an owned outfit is free. It records the choice and updates the 3D character's
+   * procedural clothing palette immediately. Identity (face, body, likeness) is never touched.
    */
   selectOutfit(outfitId: string, options: Record<string, boolean> = {}): ActionResult<SelectedOutfit> {
     const outfit = findOutfit(outfitId);
@@ -536,13 +662,150 @@ export const economy = {
     if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
     if (!state.wardrobe.owned.includes(outfitId)) return fail('not_owned', `Buy the ${outfit.name} before selecting it.`);
     const valid = new Set((outfit.optionalPieces ?? []).map((p) => p.id));
-    const selected: SelectedOutfit = { outfitId, options: Object.fromEntries(Object.entries(options).filter(([k]) => valid.has(k))) };
-    commit({ ...state, wardrobe: { ...state.wardrobe, selected } });
+    const filteredOptions = Object.fromEntries(Object.entries(options).filter(([k]) => valid.has(k)));
+    const selected: SelectedOutfit = { outfitId, options: filteredOptions };
+    const filaEquipped = 'cap' in options ? Boolean(options.cap) : state.wardrobe.filaEquipped;
+    commit({
+      ...state,
+      wardrobe: {
+        ...state.wardrobe,
+        selected,
+        equippedOutfitId: outfitId,
+        filaEquipped,
+      },
+    });
     return { ok: true, value: selected };
   },
 
   clearOutfitSelection() {
-    if (state.wardrobe.selected) commit({ ...state, wardrobe: { ...state.wardrobe, selected: null } });
+    if (state.wardrobe.selected || state.wardrobe.equippedOutfitId) {
+      commit({ ...state, wardrobe: { ...state.wardrobe, selected: null, equippedOutfitId: null } });
+    }
+  },
+
+  /** Awards or deducts Clout (⭐), clamped >= 0. */
+  addClout(amount: number, _reason?: string): number {
+    if (!Number.isFinite(amount)) return state.clout;
+    const nextClout = Math.max(0, Math.round(state.clout + amount));
+    commit({ ...state, clout: nextClout });
+    return nextClout;
+  },
+
+  /** Adjusts Street Heat (🔥), clamped to 0..100. */
+  addHeat(amount: number, _reason?: string): number {
+    if (!Number.isFinite(amount)) return state.streetHeat;
+    const nextHeat = Math.max(0, Math.min(100, Math.round(state.streetHeat + amount)));
+    commit({ ...state, streetHeat: nextHeat });
+    return nextHeat;
+  },
+
+  /** Switches the player's active Power Pillar and returns the corresponding dynamic role title. */
+  setPillar(pillar: CareerPillar): string {
+    if (!(pillar in CAREER_PILLARS)) return roleTitleForPillar(state.pillar, state.clout);
+    const spec = CAREER_PILLARS[pillar];
+    const title = roleTitleForPillar(pillar, state.clout);
+    const tagMap: Record<CareerPillar, GistTag> = {
+      celebrity: 'CLOUT',
+      politician: 'POLITICS',
+      mogul: 'WHIP',
+      cartel: 'CRIME',
+      security: 'SCANDAL',
+    };
+    const gist: GistPost = {
+      id: newId('gist'),
+      handle: '@NaijaGistLive',
+      headline: `${spec.badge} Power Shift: ${spec.label} Move in Abuja!`,
+      body: `Word on the street: a rising ${title} just aligned with the ${spec.label} faction.`,
+      tag: tagMap[pillar],
+      timestamp: 'Just now',
+    };
+    commit({
+      ...state,
+      pillar,
+      gistFeed: [gist, ...state.gistFeed].slice(0, 30),
+    });
+    return title;
+  },
+
+  /** Toggles 3D bone accessories (Fila cap, Celebrity shades, Cuban gold chain). */
+  toggleAccessory(kind: 'fila' | 'shades' | 'chain'): boolean {
+    const w = state.wardrobe;
+    if (kind === 'fila') {
+      const next = !w.filaEquipped;
+      commit({ ...state, wardrobe: { ...w, filaEquipped: next } });
+      return next;
+    }
+    if (kind === 'shades') {
+      const next = !w.shadesEquipped;
+      commit({ ...state, wardrobe: { ...w, shadesEquipped: next } });
+      return next;
+    }
+    const next = !w.chainEquipped;
+    commit({ ...state, wardrobe: { ...w, chainEquipped: next } });
+    return next;
+  },
+
+  /** Publishes a new viral story to the AbujaOS NaijaGist feed. */
+  postGist(input: { handle?: string; headline: string; body: string; tag: GistTag; cloutDelta?: number }): GistPost {
+    const post: GistPost = {
+      id: newId('gist'),
+      handle: input.handle ?? '@NaijaGistLive',
+      headline: input.headline,
+      body: input.body,
+      tag: input.tag,
+      timestamp: 'Just now',
+      ...(input.cloutDelta !== undefined ? { cloutDelta: input.cloutDelta } : {}),
+    };
+    commit({
+      ...state,
+      gistFeed: [post, ...state.gistFeed].slice(0, 30),
+    });
+    return post;
+  },
+
+  /**
+   * Sprays Naira cash in the street / Owambe:
+   * Deducts `amount` from wallet, adds +15 Clout per ₦1,000 sprayed, and posts to NaijaGist.
+   */
+  sprayCash(amount = 1000): ActionResult<{ transaction: WalletTransaction; cloutAdded: number; balanceAfter: number; cloutAfter: number }> {
+    if (!Number.isInteger(amount) || amount <= 0) return fail('invalid_amount', 'Enter a valid spray amount.');
+    if (amount > state.balance) {
+      return fail('insufficient_funds', `Not enough Naira to spray: ₦${amount.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    }
+    const cloutAdded = Math.max(1, Math.round((amount / 1000) * 15));
+    const balanceAfter = state.balance - amount;
+    const cloutAfter = state.clout + cloutAdded;
+    const tx: WalletTransaction = {
+      id: newId('tx_spray'),
+      senderId: SELF_ID,
+      senderName: 'You',
+      recipientId: 'street_crowd',
+      recipientName: 'Abuja Street Crowd',
+      amount,
+      timestamp: Date.now(),
+      description: 'Sprayed Cash (Owambe / Street Flex)',
+      status: 'completed',
+    };
+    const gist: GistPost = {
+      id: newId('gist'),
+      handle: '@NaijaGistLive',
+      headline: `💸 Money Rain! ₦${amount.toLocaleString()} Sprayed Live on the Street!`,
+      body: `Crisp green notes flying in the air as a ${roleTitleForPillar(state.pillar, cloutAfter)} shuts down the block (+${cloutAdded} ⭐ Clout)!`,
+      tag: 'CLOUT',
+      timestamp: 'Just now',
+      cloutDelta: cloutAdded,
+    };
+    commit({
+      ...state,
+      balance: balanceAfter,
+      clout: cloutAfter,
+      transactions: [tx, ...state.transactions],
+      gistFeed: [gist, ...state.gistFeed].slice(0, 30),
+    });
+    return {
+      ok: true,
+      value: { transaction: tx, cloutAdded, balanceAfter, cloutAfter },
+    };
   },
 
   /**

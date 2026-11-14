@@ -19,6 +19,9 @@ import { SeatedFigure } from '../../character/SeatedFigure';
  */
 /** Level-of-detail distances (metres, with hysteresis). */
 const NEAR_IN = 10, NEAR_OUT = 13, MID_IN = 45, MID_OUT = 52;
+/** Tighter LOD & driver culling thresholds for ambient AI traffic cars. */
+const TRAFFIC_NEAR_IN = 7, TRAFFIC_NEAR_OUT = 9, TRAFFIC_MID_IN = 20, TRAFFIC_MID_OUT = 24;
+const TRAFFIC_DRIVER_IN = 22, TRAFFIC_DRIVER_OUT = 25;
 /** Steering-wheel turns per radian of road-wheel angle (a typical steering ratio). */
 const STEERING_RATIO = 12;
 const UNLOAD_AFTER_MS = 30000;
@@ -46,6 +49,33 @@ function useModelLifetime(url: string) {
   }, [url]);
 }
 
+const polishedMaterials = new WeakSet<THREE.Material>();
+
+function polishVehicleMaterials(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material;
+    if (!m) return;
+    const mats = Array.isArray(m) ? m : [m];
+    for (const mat of mats) {
+      if (polishedMaterials.has(mat)) continue;
+      polishedMaterials.add(mat);
+      if (mat instanceof THREE.MeshStandardMaterial) {
+        const name = mat.name.toLowerCase();
+        const isGlass = mat.transparent || name.includes('glass') || name.includes('window') || name.includes('windshield');
+        if (isGlass) {
+          mat.envMapIntensity = 1.35;
+          mat.roughness = Math.min(mat.roughness, 0.12);
+        } else if (mat.roughness < 0.6) {
+          mat.envMapIntensity = 1.15;
+          mat.roughness = Math.min(mat.roughness, 0.35);
+          if (mat.metalness > 0.85) mat.metalness = 0.82;
+        }
+        mat.needsUpdate = true;
+      }
+    }
+  });
+}
+
 const NearModel: React.FC<{ p: VehiclePlacement; url: string; shadows: boolean; fallback: React.ReactNode; children?: React.ReactNode }> = ({ p, url, shadows, fallback, children }) => {
   const spec = fleetSpecOf(p.type)!;
   const { scene } = useGLTF(url);
@@ -54,6 +84,7 @@ const NearModel: React.FC<{ p: VehiclePlacement; url: string; shadows: boolean; 
   const obj = useMemo(() => {
     const c = scene.clone(true);
     c.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = shadows; o.receiveShadow = true; } });
+    polishVehicleMaterials(c);
     c.name = `fleet_near_${p.key}`;
     placeAt(c, p); // drawn where the car is from its first frame (not one frame at the world origin)
     return c;
@@ -119,10 +150,11 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
   const playerSeat = occ?.instanceId === p.key ? occ.seat : leaving;
   const driver = seatGeometry(p.type, 'driver');
   const mine = playerSeat ? seatGeometry(p.type, playerSeat) : null;
+  const inTransition = boarding.active() && boarding.get()?.key === p.key;
   return (
     <Suspense fallback={null}>
       {npcDriver && playerSeat !== 'driver' && driver && <SeatedFigure name={`driver-${p.key}`} {...driver} role="driver" wheelAngle={wheel} />}
-      {mine && mode !== 'first' && <SeatedFigure name={`player-in-${p.key}`} {...mine} role={playerSeat === 'driver' ? 'driver' : 'passenger'} wheelAngle={playerSeat === 'driver' ? wheel : undefined} opacity={fade} />}
+      {mine && (mode !== 'first' || inTransition) && <SeatedFigure name={`player-in-${p.key}`} {...mine} role={playerSeat === 'driver' ? 'driver' : 'passenger'} wheelAngle={playerSeat === 'driver' ? wheel : undefined} opacity={fade} />}
     </Suspense>
   );
 };
@@ -139,24 +171,37 @@ const FarModel: React.FC<{ p: VehiclePlacement; url: string }> = ({ p, url }) =>
 export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shadows?: boolean }> = ({ p, npcDriver = false, shadows = true }) => {
   const spec = fleetSpecOf(p.type);
   const { camera } = useThree();
+  const isTraffic = p.key.startsWith('traffic_') || p.key.startsWith('traffic-');
   const [level, setLevel] = useState<'near' | 'mid' | 'far'>('far');
+  const [showDriver, setShowDriver] = useState(() => !isTraffic);
   const last = useRef(-1);
+  const wasInUse = useRef(false);
   useFrame((state) => {
-    if (state.clock.elapsedTime - last.current < 0.25) return;
+    const inUse = vehicleOccupancy.get().occupied?.instanceId === p.key;
+    const occChanged = inUse !== wasInUse.current;
+    if (!occChanged && last.current >= 0 && state.clock.elapsedTime - last.current < 0.08) return;
+    wasInUse.current = inUse;
     last.current = state.clock.elapsedTime;
     const w = p.world;
     if (!w) return;
     const d = Math.hypot(camera.position.x - w.x, camera.position.z - w.z);
-    const inUse = vehicleOccupancy.get().occupied?.instanceId === p.key;
-    const want = inUse || d < (level === 'near' ? NEAR_OUT : NEAR_IN) ? 'near' : spec?.files.mid && d < (level === 'far' ? MID_IN : MID_OUT) ? 'mid' : 'far';
+    const nearIn = isTraffic ? TRAFFIC_NEAR_IN : NEAR_IN;
+    const nearOut = isTraffic ? TRAFFIC_NEAR_OUT : NEAR_OUT;
+    const midIn = isTraffic ? TRAFFIC_MID_IN : MID_IN;
+    const midOut = isTraffic ? TRAFFIC_MID_OUT : MID_OUT;
+    const want = inUse || d < (level === 'near' ? nearOut : nearIn) ? 'near' : spec?.files.mid && d < (level === 'far' ? midIn : midOut) ? 'mid' : 'far';
     if (want !== level) setLevel(want);
+    if (isTraffic) {
+      const wantDriver = inUse || d < (showDriver ? TRAFFIC_DRIVER_OUT : TRAFFIC_DRIVER_IN);
+      if (wantDriver !== showDriver) setShowDriver(wantDriver);
+    }
   });
   if (!spec) return null;
   return (
     <group name={`fleet-car-${p.key}`}>
       {/* the far model stays until the near one is ready, so the car never blinks out */}
       <Suspense fallback={<Suspense fallback={null}><FarModel p={p} url={spec.files.far!} /></Suspense>}>
-        {level === 'far' ? <FarModel p={p} url={spec.files.far!} /> : <NearModel p={p} url={level === 'near' ? spec.files.near : spec.files.mid!} shadows={shadows} fallback={<FarModel p={p} url={spec.files.far!} />}><Occupants p={p} npcDriver={npcDriver} /></NearModel>}
+        {level === 'far' ? <FarModel p={p} url={spec.files.far!} /> : <NearModel p={p} url={level === 'near' ? spec.files.near : spec.files.mid!} shadows={shadows} fallback={<FarModel p={p} url={spec.files.far!} />}><Occupants p={p} npcDriver={npcDriver && showDriver} /></NearModel>}
       </Suspense>
     </group>
   );

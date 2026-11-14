@@ -22,8 +22,13 @@ export type OpenPanel =
   | { kind: 'restaurant_order' }
   | { kind: 'restaurant_table' }
   | { kind: 'home_storage' }
+  | { kind: 'home_bedroom' }
   /** A place's service menu (places and interaction framework, gameplay/services.ts). */
   | { kind: 'service'; placeId: string }
+  /** Flagship Wuse II & CBD venue panel (LandmarkPanel.tsx). */
+  | { kind: 'landmark'; venueId: string }
+  /** Luxury Auto Showroom direct Dealership shortcut. */
+  | { kind: 'dealership' }
   /** The full-screen map (e.g. the taxi rank: book a taxi there). */
   | { kind: 'map'; query?: string };
 export interface InteractionOutcome {
@@ -181,6 +186,16 @@ registerInteractable({
   priority: 5,
   available: (e) => e.home.ownerId === SELF_ID,
   run: () => ({ open: { kind: 'home_storage' } }),
+});
+registerInteractable({
+  id: 'home_bed',
+  label: () => 'Bedroom & Intimacy',
+  icon: '🛏️',
+  ...toStreet(STARTER_HOME, HOME_STATIONS.bed.x, HOME_STATIONS.bed.z),
+  radius: HOME_STATIONS.bed.radius,
+  priority: 5,
+  available: (e) => e.home.ownerId === SELF_ID,
+  run: () => ({ open: { kind: 'home_bedroom' } }),
 });
 
 // ---------------------------------------------------------------------------

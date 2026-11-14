@@ -5,6 +5,7 @@ import { inputManager } from '../input/InputManager';
 import { physicsWorld } from '../physics/collision';
 import { cameraMode } from './cameraMode';
 import { localPlayerMotion } from '../playerMotion';
+import { boarding } from '../../gameplay/boarding';
 
 /** Exterior camera around an occupied vehicle (orbit and zoom still work). */
 export interface VehicleCameraView {
@@ -101,8 +102,9 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
       spherical.yaw += err * (1 - Math.exp(-Math.min(3, 0.35 * Math.abs(live.speed ?? 0)) * delta));
     }
     // First person in a car with a measured cabin: the seated eye, looking along the car (look around
-    // with drag / mouse, relative to the car, limited to what you can see from a seat)
-    const carEye = cameraMode.get() === 'first' ? vehicleView?.live?.eye : null;
+    // with drag / mouse, relative to the car, limited to what you can see from a seat). During the
+    // boarding transition, stay on the third-person exterior camera so the player sees getting in.
+    const carEye = cameraMode.get() === 'first' && !boarding.entering() ? vehicleView?.live?.eye : null;
     if (carEye && vehicleView?.live) {
       const look = (carLook.current ??= { yaw: 0, pitch: -0.06 });
       look.yaw = THREE.MathUtils.clamp(look.yaw - yawDelta, -2.2, 2.2);

@@ -30,19 +30,9 @@ export const LocationPicker: React.FC<{ current: string | null; onPick: (id: str
 const label = (d: DistrictDef) => (d.world === 'abuja-estate' ? 'Your neighbourhood (made for the game)' : `Real streets of Abuja${d.coverage.kind === 'sample' ? ' · part of the district' : ''}`);
 
 export const TravelOverlay: React.FC<{ to: string | null; road?: boolean }> = ({ to, road = false }) => {
-  if (!to) return null;
+  // Road transitions across Estate Link Road <-> Dokolo Close happen seamlessly with zero loading screen.
+  if (!to || road) return null;
   const d = DISTRICTS.find((x) => x.id === to);
-  if (road) {
-    // driving or walking on: a short banner over a dimmed view, not a menu teleport
-    return (
-      <div className="fullscreen-screen" style={{ zIndex: 60, background: 'rgba(9,13,18,0.55)', pointerEvents: 'none' }} role="status" aria-live="polite" data-testid="road-transition">
-        <div className="glass-panel" style={{ padding: '14px 22px', textAlign: 'center' }}>
-          <div style={{ fontSize: '0.72rem', color: '#9fb3a6', letterSpacing: '0.08em', fontWeight: 700 }}>ESTATE LINK ROAD</div>
-          <div style={{ fontWeight: 800, color: '#fff', fontSize: '1.15rem' }}>Entering {d?.displayName ?? to}</div>
-        </div>
-      </div>
-    );
-  }
   return (
     <div className="fullscreen-screen" style={{ zIndex: 60, background: 'rgba(9,13,18,0.92)' }} role="status" aria-live="polite" data-testid="travel-overlay">
       <div className="glass-panel" style={{ padding: 22, textAlign: 'center' }}>
