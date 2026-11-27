@@ -109,7 +109,17 @@ function removeHorizontalDrift(track: THREE.KeyframeTrack, up: THREE.Vector3): n
 export function prepareEmbeddedClips(clips: THREE.AnimationClip[], root: THREE.Object3D): PreparedClips {
   const bones = new Map<string, THREE.Bone>();
   root.traverse((o) => {
-    if ((o as THREE.Bone).isBone) bones.set(o.name, o as THREE.Bone);
+    if ((o as THREE.Bone).isBone) {
+      const b = o as THREE.Bone;
+      bones.set(b.name, b);
+      const sanitized = THREE.PropertyBinding.sanitizeNodeName(b.name);
+      if (!bones.has(sanitized)) bones.set(sanitized, b);
+      const colon = b.name.lastIndexOf(':');
+      if (colon >= 0) {
+        const suffix = b.name.slice(colon + 1);
+        if (!bones.has(suffix)) bones.set(suffix, b);
+      }
+    }
   });
 
   // Root bone = a bone whose parent is not a bone (Mixamo: Hips).
@@ -170,18 +180,28 @@ export function prepareEmbeddedClips(clips: THREE.AnimationClip[], root: THREE.O
   return { clips: prepared, reports };
 }
 
-const LOWER_BODY = /(Hips|UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
+const UPRIGHT_CORE = /(Hips|Spine|Spine1|Spine2|Neck|Head|UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
 
 /**
- * Builds a static standing pose from embedded data only (no procedural bone math):
- * hips and legs hold the bind pose (straight stance, feet flat), while the spine,
- * neck, arms and hands take the mean pose of `source` (e.g. a walk cycle, whose
- * average arm swing hangs at the sides). Used when an asset ships no idle clip.
+ * Builds a static upright standing pose from embedded data only (no procedural bone math):
+ * hips, spine, neck, head and legs hold the straight bind pose (upright posture, no chest
+ * heave, feet flat), while the shoulders, arms and hands take the mean pose of `source`
+ * (e.g. a walk cycle, whose average arm swing hangs naturally at the sides).
  */
 export function deriveStandingPoseClip(source: THREE.AnimationClip, root: THREE.Object3D, name: string): THREE.AnimationClip {
   const bones = new Map<string, THREE.Bone>();
   root.traverse((o) => {
-    if ((o as THREE.Bone).isBone) bones.set(o.name, o as THREE.Bone);
+    if ((o as THREE.Bone).isBone) {
+      const b = o as THREE.Bone;
+      bones.set(b.name, b);
+      const sanitized = THREE.PropertyBinding.sanitizeNodeName(b.name);
+      if (!bones.has(sanitized)) bones.set(sanitized, b);
+      const colon = b.name.lastIndexOf(':');
+      if (colon >= 0) {
+        const suffix = b.name.slice(colon + 1);
+        if (!bones.has(suffix)) bones.set(suffix, b);
+      }
+    }
   });
 
   const duration = 1;
@@ -191,9 +211,9 @@ export function deriveStandingPoseClip(source: THREE.AnimationClip, root: THREE.
     const bone = bones.get(trackNodeName(track));
     if (!bone) continue;
     const property = trackProperty(track);
-    const lower = LOWER_BODY.test(bone.name);
+    const upright = UPRIGHT_CORE.test(bone.name);
     if (property === 'quaternion') {
-      const q = lower ? bone.quaternion.clone() : meanQuaternion(track);
+      const q = upright ? bone.quaternion.clone() : meanQuaternion(track);
       tracks.push(new THREE.QuaternionKeyframeTrack(track.name, times, [...q.toArray(), ...q.toArray()]));
     } else if (property === 'position') {
       const p = bone.position;

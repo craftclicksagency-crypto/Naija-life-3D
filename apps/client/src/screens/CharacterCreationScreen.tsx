@@ -60,7 +60,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
         clothingColorTop: style.topColor,
         clothingColorBottom: style.bottomColor,
         height: 1.8,
-        assetId: body.assetId,
+        assetId: pillar === 'celebrity' ? 'musician_star' : body.assetId,
         likeness: savedLikeness,
         starterOutfitId: starterId,
       },
@@ -83,7 +83,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
             </div>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}>
-            <Canvas camera={{ position: [0, 1.15, 3.1], fov: 40 }} gl={{ antialias: true }}>
+            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 1.15, 3.1], fov: 40 }} gl={{ antialias: true }}>
               <ambientLight intensity={0.65} />
               <directionalLight position={[5, 8, 5]} intensity={1.5} color="#fff6e8" />
               <directionalLight position={[-5, 4, -5]} intensity={0.6} color="#7098c2" />
@@ -94,8 +94,9 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 animation="idle"
                 displayName={name || 'Citizen'}
                 isLocalPlayer={true}
-                assetId={body.assetId}
+                assetId={pillar === 'celebrity' ? 'musician_star' : body.assetId}
                 gender={bodyTypeId}
+                pillar={pillar}
                 skinTone={skinTone}
                 outfitId={starterId}
                 shadesEquipped={pillar === 'celebrity'}

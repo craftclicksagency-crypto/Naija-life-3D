@@ -1,14 +1,16 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { fleetSpecOf, seatGeometry } from './fleet';
 import { vehicleTransform, type VehiclePlacement } from './vehiclePlacements';
-import { carMotion } from '../../gameplay/vehicleDriving';
+import { autoDrive, carMotion } from '../../gameplay/vehicleDriving';
 import { useVehicleOccupancy, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
 import { useCameraMode } from '../../engine/camera/cameraMode';
 import { boarding } from '../../gameplay/boarding';
 import { SeatedFigure } from '../../character/SeatedFigure';
+import { resolveCharacterAsset } from '../../character/config/characterAssets';
+import { useEconomy } from '../../gameplay/demoEconomy';
 
 /**
  * One car of the approved collection in the world, at three levels of detail: near (within 10 m, or the
@@ -137,6 +139,12 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
   const spec = fleetSpecOf(p.type);
   const occ = useVehicleOccupancy();
   const mode = useCameraMode();
+  const econ = useEconomy();
+  const playerAssetId = resolveCharacterAsset(undefined, 'male', {
+    outfitId: econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId,
+    pillar: econ.pillar,
+  }).id;
+  useSyncExternalStore(autoDrive.subscribe, autoDrive.version, autoDrive.version);
   // the player getting out of this car: still drawn while they fade out
   const [leaving, setLeaving] = useState<string | null>(null);
   useFrame(() => {
@@ -148,16 +156,72 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
   const fade = useCallback(() => boarding.seatedOpacity(p.key), [p.key]);
   if (!spec) return null;
   const playerSeat = occ?.instanceId === p.key ? occ.seat : leaving;
+  const isAutoDriving = Boolean(occ?.instanceId === p.key && autoDrive.status()?.status === 'driving');
+  // Manual driving: seat the Politician in the driver's seat and hide the helmeted NPC driver.
+  // Auto-drive / chauffeur or taxi/traffic: helmeted NPC driver drives; Politician rides as passenger.
+  const showNpcDriver = (npcDriver && playerSeat !== 'driver') || isAutoDriving;
+  const effectivePlayerSeat =
+    playerSeat === 'driver' && isAutoDriving
+      ? (seatGeometry(p.type, 'rear_right') ? 'rear_right' : 'front_passenger')
+      : playerSeat;
   const driver = seatGeometry(p.type, 'driver');
-  const mine = playerSeat ? seatGeometry(p.type, playerSeat) : null;
+  const mine = effectivePlayerSeat ? seatGeometry(p.type, effectivePlayerSeat) : null;
   const inTransition = boarding.active() && boarding.get()?.key === p.key;
   return (
     <Suspense fallback={null}>
-      {npcDriver && playerSeat !== 'driver' && driver && <SeatedFigure name={`driver-${p.key}`} {...driver} role="driver" wheelAngle={wheel} />}
-      {mine && (mode !== 'first' || inTransition) && <SeatedFigure name={`player-in-${p.key}`} {...mine} role={playerSeat === 'driver' ? 'driver' : 'passenger'} wheelAngle={playerSeat === 'driver' ? wheel : undefined} opacity={fade} />}
+      {showNpcDriver && driver && (
+        <SeatedFigure name={`driver-${p.key}`} assetId="citizen_male" {...driver} role="driver" wheelAngle={wheel} />
+      )}
+      {mine && (mode !== 'first' || inTransition) && (
+        <SeatedFigure
+          name={`player-in-${p.key}`}
+          assetId={playerAssetId}
+          {...mine}
+          role={effectivePlayerSeat === 'driver' ? 'driver' : 'passenger'}
+          wheelAngle={effectivePlayerSeat === 'driver' ? wheel : undefined}
+          opacity={fade}
+        />
+      )}
     </Suspense>
   );
 };
+
+class FleetModelErrorBoundary extends Component<
+  { url: string; fallback?: ReactNode; children: ReactNode },
+  { hasError: boolean; retries: number }
+> {
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(props: { url: string; fallback?: ReactNode; children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, retries: 0 };
+  }
+
+  static getDerivedStateFromError(): Partial<{ hasError: boolean; retries: number }> {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.warn(`[FleetCar] Failed to load "${this.props.url}": ${error.message}`);
+    if (this.state.retries < 2) {
+      useGLTF.clear(this.props.url);
+      this.retryTimer = setTimeout(() => {
+        this.setState((prev) => ({ hasError: false, retries: prev.retries + 1 }));
+      }, 1500);
+    }
+  }
+
+  componentWillUnmount() {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback ?? null;
+    }
+    return this.props.children;
+  }
+}
 
 const FarModel: React.FC<{ p: VehiclePlacement; url: string }> = ({ p, url }) => {
   const { scene } = useGLTF(url);
@@ -197,12 +261,29 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
     }
   });
   if (!spec) return null;
+  const farUrl = spec.files.far!;
+  const activeUrl = level === 'far' ? farUrl : level === 'near' ? spec.files.near : spec.files.mid!;
+  const safeFar = (
+    <FleetModelErrorBoundary key={`far-${farUrl}`} url={farUrl}>
+      <Suspense fallback={null}>
+        <FarModel p={p} url={farUrl} />
+      </Suspense>
+    </FleetModelErrorBoundary>
+  );
   return (
     <group name={`fleet-car-${p.key}`}>
-      {/* the far model stays until the near one is ready, so the car never blinks out */}
-      <Suspense fallback={<Suspense fallback={null}><FarModel p={p} url={spec.files.far!} /></Suspense>}>
-        {level === 'far' ? <FarModel p={p} url={spec.files.far!} /> : <NearModel p={p} url={level === 'near' ? spec.files.near : spec.files.mid!} shadows={shadows} fallback={<FarModel p={p} url={spec.files.far!} />}><Occupants p={p} npcDriver={npcDriver && showDriver} /></NearModel>}
-      </Suspense>
+      {/* the far model stays until the near/mid one is ready, and any fetch hiccup degrades cleanly instead of crashing the scene */}
+      <FleetModelErrorBoundary key={activeUrl} url={activeUrl} fallback={level === 'far' ? null : safeFar}>
+        <Suspense fallback={safeFar}>
+          {level === 'far' ? (
+            <FarModel p={p} url={farUrl} />
+          ) : (
+            <NearModel p={p} url={activeUrl} shadows={shadows} fallback={safeFar}>
+              <Occupants p={p} npcDriver={npcDriver && showDriver} />
+            </NearModel>
+          )}
+        </Suspense>
+      </FleetModelErrorBoundary>
     </group>
   );
 };

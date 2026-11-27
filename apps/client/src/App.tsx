@@ -24,7 +24,7 @@ import { inputManager } from './engine/input/InputManager';
 import { useVehicleOccupancy, vehicleOccupancy } from './gameplay/vehicleOccupancy';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
-import { CHARACTER_ASSETS, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
+import { CHARACTER_ASSETS, type CharacterAssetId, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
 import { useGLTF } from '@react-three/drei';
 import { StreetLifeScene } from './world/streetlife/StreetLifeScene';
 import { ReferenceCamera } from './world/streetlife/ReferenceCamera';
@@ -186,7 +186,7 @@ export const App: React.FC = () => {
     const preset = GRAPHICS_PRESETS[isTouch ? 'medium' : 'high'];
     return {
       ...preset,
-      dpr: Math.min(window.devicePixelRatio || 1, preset.dpr),
+      dpr: Math.min(window.devicePixelRatio || 1, preset.dpr, 1.5),
     };
   });
 
@@ -241,8 +241,11 @@ export const App: React.FC = () => {
       for (const u of ['/geo/wuse-2.json', '/geo/streets/wuse-2.json', '/geo/features/wuse-2.json', '/geo/tiles/index.json']) {
         void fetch(u).catch(() => undefined);
       }
-      if (CHARACTER_ASSETS.citizen_male.glbUrl) {
-        useGLTF.preload(CHARACTER_ASSETS.citizen_male.glbUrl);
+      if (CHARACTER_ASSETS.politician_agbada.glbUrl) {
+        useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl);
+      }
+      if (CHARACTER_ASSETS.musician_star.glbUrl) {
+        useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl);
       }
       for (const id of ['w201_1982', 'm3_e36', 'gr_corolla_2023', 'firebird_1970']) {
         const spec = fleetSpecOf(id);
@@ -453,10 +456,11 @@ export const App: React.FC = () => {
   // Retry after an asset failure: drop the cached failure, load again, remount the avatar.
   const [assetAttempt, setAssetAttempt] = useState(0);
   const handleRetryAssets = useCallback(() => {
-    const url = CHARACTER_ASSETS.citizen_male.glbUrl;
-    if (url) {
-      useGLTF.clear(url);
-      useGLTF.preload(url);
+    for (const url of [CHARACTER_ASSETS.politician_agbada.glbUrl, CHARACTER_ASSETS.musician_star.glbUrl]) {
+      if (url) {
+        useGLTF.clear(url);
+        useGLTF.preload(url);
+      }
     }
     setAssetAttempt((a) => a + 1);
   }, []);
@@ -504,7 +508,11 @@ export const App: React.FC = () => {
 
   // Active character: gameplay, mobile controls and help all read its supported actions
   const playerGender = profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male');
-  const playerAssetId = profile.appearance.assetId as 'citizen_female' | 'citizen_male' | undefined;
+  const playerAssetId = (profile.appearance.assetId === 'politician_agbada' ||
+    profile.appearance.assetId === 'musician_star' ||
+    profile.appearance.assetId === 'citizen_female'
+    ? profile.appearance.assetId
+    : 'politician_agbada') as CharacterAssetId;
   const supportedActions = getSupportedActions(resolveCharacterAsset(playerAssetId, playerGender));
 
   return (
@@ -532,9 +540,8 @@ export const App: React.FC = () => {
           <Canvas
             frameloop={isMapOpen ? 'never' : 'always'}
             shadows={settings.shadows}
-            // Never render more pixels than the screen has: on a 1x laptop, Medium (1.5) and
-            // High (2.0) used to render 2.25–4x the pixels (measured 23.5 / 13.2 fps vs 41.5).
-            dpr={Math.min(settings.dpr, window.devicePixelRatio || 1)}
+            // Cap GPU fill-rate to [1, 1.5] (and 1 on Low) so mobile stays 30–60 FPS without overheating.
+            dpr={settings.quality === 'low' ? 1 : [1, Math.min(1.5, settings.dpr)]}
             gl={{
               antialias: settings.antialias,
               powerPreference: 'high-performance',

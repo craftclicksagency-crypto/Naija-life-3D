@@ -8,20 +8,25 @@ import { CharacterView, CharacterViewProps } from './CharacterView';
 import {
   CHARACTER_ASSETS,
   CharacterAssetConfig,
+  CharacterAssetId,
   DERIVED_STANDING_CLIP,
   PROCEDURAL_IDLE_CLIP,
   StateClipBinding,
+  findMatchingClipName,
   resolveCharacterAsset,
   resolveClipBinding,
 } from './config/characterAssets';
+import type { CareerPillar } from '@naija-life/shared';
 import { generateHumanProceduralClips } from './animation/proceduralHumanAnimations';
 import { deriveStandingPoseClip, prepareEmbeddedClips, PreparedClipReport } from './animation/clipPipeline';
 import type { CharacterMotion } from '../engine/playerMotion';
 import { useEconomy } from '../gameplay/demoEconomy';
+import { activeNairaBurst } from '../gameplay/nairaSpray';
 import { WEAPONS, useArmory } from '../gameplay/armory';
 import { outfitStyleFor } from '../wardrobe/catalogue';
 import {
   flashWeaponMuzzle,
+  prepareAuthoredOutfitMaterials,
   prepareCharacterDripMaterials,
   syncCharacterAccessories,
   syncCharacterWeapon,
@@ -30,7 +35,9 @@ import {
 
 export interface GltfCharacterProps extends CharacterViewProps {
   glbUrl?: string | null;
-  assetId?: 'citizen_female' | 'citizen_male';
+  assetId?: CharacterAssetId;
+  /** Optional explicit career pillar override (e.g. during character creation preview). */
+  pillar?: CareerPillar;
   /** Legacy playback hint from the state machine; used only for bindings without stride matching. */
   playbackRate?: number;
   /**
@@ -64,46 +71,52 @@ const MotionGroup: React.FC<{ motion: CharacterMotion; children: ReactNode }> = 
 interface ErrorBoundaryProps {
   fallback: ReactNode;
   assetName: string;
+  glbUrl: string;
   children: ReactNode;
 }
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  retries: number;
   errorMessage?: string;
 }
 
 /**
- * Catches 404s, model decode failures, and network errors when fetching GLB models
- * and safely renders the procedural African citizen avatar fallback.
+ * Catches 404s, model decode failures, and network errors when fetching GLB models.
+ * Logs the exact URL/error in console.warn and retries once after clearing useGLTF's cache
+ * so transient fetch failures never leave a valid GLB stuck on the blocky fallback.
  */
 class GltfErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, retries: 0 };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { hasError: true, errorMessage: error?.message || 'Model load failure' };
   }
 
   componentDidCatch(error: Error) {
-    console.error(
-      `[NAIJA Life Asset Pipeline] GLB asset load failed for "${this.props.assetName}". Error: ${error.message}`
+    console.warn(
+      `[NAIJA Life Asset Pipeline] GLB asset load failed for "${this.props.assetName}" (${this.props.glbUrl}): ${error.message}`
     );
+    if (this.state.retries < 1) {
+      useGLTF.clear(this.props.glbUrl);
+      this.retryTimer = setTimeout(() => {
+        this.setState((prev) => ({ hasError: false, retries: prev.retries + 1 }));
+      }, 350);
+    }
+  }
+
+  componentWillUnmount() {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
   }
 
   render() {
     if (this.state.hasError) {
-      return (
-        <group>
-          {this.props.fallback}
-          {/* Visual development notification floating above fallback */}
-          <mesh position={[0, 2.2, 0]}>
-            <sphereGeometry args={[0.08, 12, 12]} />
-            <meshBasicMaterial color="#ef4444" />
-          </mesh>
-        </group>
-      );
+      return this.state.retries < 1 ? null : <group>{this.props.fallback}</group>;
     }
     return this.props.children;
   }
@@ -129,15 +142,35 @@ const LoadingSilhouette: React.FC<CharacterViewProps> = ({ position, rotationY }
  */
 export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
   const { assetId, gender, glbUrl } = props;
+  const econ = useEconomy();
 
-  const assetConfig = resolveCharacterAsset(assetId, gender);
+  const activeOutfitId =
+    props.outfitId !== undefined
+      ? props.outfitId
+      : props.isLocalPlayer
+        ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId)
+        : null;
+  const activePillar = props.pillar ?? (props.isLocalPlayer ? econ.pillar : undefined);
 
-  const targetGlbUrl = glbUrl !== undefined ? glbUrl : assetConfig.glbUrl;
+  // Restrict `citizen_male` strictly to NPC drivers; local players resolve to `musician_star`
+  // when Musician/Celebrity pillar or Musician outfit is active, otherwise `politician_agbada`.
+  const assetConfig = resolveCharacterAsset(assetId, gender, {
+    outfitId: activeOutfitId,
+    pillar: activePillar,
+    allowNpcDriverMesh: !props.isLocalPlayer,
+  });
+
+  const targetGlbUrl = glbUrl ?? assetConfig.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl;
 
   const body = !targetGlbUrl ? (
     <CharacterView {...props} />
   ) : (
-    <GltfErrorBoundary assetName={assetConfig.displayName} fallback={<CharacterView {...props} />}>
+    <GltfErrorBoundary
+      key={targetGlbUrl}
+      glbUrl={targetGlbUrl}
+      assetName={assetConfig.displayName}
+      fallback={<CharacterView {...props} />}
+    >
       <Suspense fallback={<LoadingSilhouette {...props} />}>
         <GltfRiggedAvatar {...props} glbUrl={targetGlbUrl} assetConfig={assetConfig} />
       </Suspense>
@@ -171,7 +204,10 @@ export function getPreparedClips(gltf: GLTF, config: CharacterAssetConfig): Prep
   });
 
   const standing = Object.values(config.clipBindings).find((b) => b?.clip === DERIVED_STANDING_CLIP);
-  const standingSource = standing?.derivedFrom ? byName.get(standing.derivedFrom) : undefined;
+  const standingSourceName = standing?.derivedFrom
+    ? findMatchingClipName({ clip: standing.derivedFrom, clipMatch: [standing.derivedFrom, 'walk'] }, new Set(byName.keys()))
+    : null;
+  const standingSource = standingSourceName ? byName.get(standingSourceName) : undefined;
   if (standingSource) {
     byName.set(DERIVED_STANDING_CLIP, deriveStandingPoseClip(standingSource, bindPose, DERIVED_STANDING_CLIP));
   }
@@ -194,6 +230,12 @@ export function getPreparedClips(gltf: GLTF, config: CharacterAssetConfig): Prep
           (report.isStatic ? ', static bind pose (excluded)' : '')
       );
     }
+  }
+
+  if (import.meta.env.DEV && byName.size > 0) {
+    console.info(
+      `[NAIJA Life Asset Pipeline] "${config.displayName}" embedded clips: ${[...byName.keys()].join(', ')}`
+    );
   }
 
   const result = { clips: byName, reports };
@@ -232,9 +274,111 @@ export function cloneCharacterRig(gltf: GLTF, config: CharacterAssetConfig) {
 // Animation controller (one per character instance)
 // ---------------------------------------------------------------------------
 
+interface ProceduralLocomotionBones {
+  hips: THREE.Bone | null;
+  hipsRestY: number;
+  spine: THREE.Bone | null;
+  spine1: THREE.Bone | null;
+  spine2: THREE.Bone | null;
+  leftUpLeg: THREE.Bone | null;
+  rightUpLeg: THREE.Bone | null;
+  leftLeg: THREE.Bone | null;
+  rightLeg: THREE.Bone | null;
+  leftShoulder: THREE.Bone | null;
+  leftArm: THREE.Bone | null;
+  leftForeArm: THREE.Bone | null;
+  leftHand: THREE.Bone | null;
+  rightArm: THREE.Bone | null;
+  restPos: Map<THREE.Bone, THREE.Vector3>;
+  restQuat: Map<THREE.Bone, THREE.Quaternion>;
+  restQuatInv: Map<THREE.Bone, THREE.Quaternion>;
+}
+
+function findRigBone(root: THREE.Object3D, suffix: string): THREE.Bone | null {
+  let found: THREE.Bone | null = null;
+  root.traverse((o) => {
+    if (found || !(o as THREE.Bone).isBone) return;
+    if (o.name === suffix || o.name.endsWith(`:${suffix}`)) {
+      found = o as THREE.Bone;
+    }
+  });
+  return found;
+}
+
+function captureLocomotionBones(model: THREE.Object3D): ProceduralLocomotionBones | null {
+  const hips = findRigBone(model, 'Hips');
+  const spine = findRigBone(model, 'Spine');
+  const spine1 = findRigBone(model, 'Spine1');
+  const spine2 = findRigBone(model, 'Spine2');
+  const leftUpLeg = findRigBone(model, 'LeftUpLeg');
+  const rightUpLeg = findRigBone(model, 'RightUpLeg');
+  const leftLeg = findRigBone(model, 'LeftLeg');
+  const rightLeg = findRigBone(model, 'RightLeg');
+  const leftShoulder = findRigBone(model, 'LeftShoulder');
+  const leftArm = findRigBone(model, 'LeftArm');
+  const leftForeArm = findRigBone(model, 'LeftForeArm');
+  const leftHand = findRigBone(model, 'LeftHand');
+  const rightArm = findRigBone(model, 'RightArm');
+  if (!leftUpLeg && !rightUpLeg) return null;
+  const restPos = new Map<THREE.Bone, THREE.Vector3>();
+  const restQuat = new Map<THREE.Bone, THREE.Quaternion>();
+  const restQuatInv = new Map<THREE.Bone, THREE.Quaternion>();
+  for (const b of [
+    hips,
+    spine,
+    spine1,
+    spine2,
+    leftUpLeg,
+    rightUpLeg,
+    leftLeg,
+    rightLeg,
+    leftShoulder,
+    leftArm,
+    leftForeArm,
+    leftHand,
+    rightArm,
+  ]) {
+    if (b) {
+      restPos.set(b, b.position.clone());
+      const q = b.quaternion.clone();
+      restQuat.set(b, q);
+      restQuatInv.set(b, q.clone().invert());
+    }
+  }
+  return {
+    hips,
+    hipsRestY: hips ? hips.position.y : 0,
+    spine,
+    spine1,
+    spine2,
+    leftUpLeg,
+    rightUpLeg,
+    leftLeg,
+    rightLeg,
+    leftShoulder,
+    leftArm,
+    leftForeArm,
+    leftHand,
+    rightArm,
+    restPos,
+    restQuat,
+    restQuatInv,
+  };
+}
+
 export class CharacterAnimator {
   readonly mixer: THREE.AnimationMixer;
   private current: THREE.AnimationAction | null = null;
+  private readonly locomotionBones: ProceduralLocomotionBones | null;
+  private walkPhase = 0;
+  private proceduralBlend = 0;
+  private readonly _axisX = new THREE.Vector3(1, 0, 0);
+  private readonly _axisZ = new THREE.Vector3(0, 0, 1);
+  private readonly _qDelta = new THREE.Quaternion();
+  private readonly _qAbduct = new THREE.Quaternion();
+  private readonly _qTarget = new THREE.Quaternion();
+  private readonly _qRel = new THREE.Quaternion();
+  private readonly _eulerRel = new THREE.Euler(0, 0, 0, 'XYZ');
 
   constructor(
     private readonly model: THREE.Object3D,
@@ -242,6 +386,7 @@ export class CharacterAnimator {
     private readonly config: CharacterAssetConfig
   ) {
     this.mixer = new THREE.AnimationMixer(model);
+    this.locomotionBones = captureLocomotionBones(model);
   }
 
   get activeClipName(): string | null {
@@ -252,20 +397,189 @@ export class CharacterAnimator {
     return this.current?.getEffectiveTimeScale() ?? 0;
   }
 
+  /** True when the GLB contains a dedicated authored clip for `state` (exact or substring-matched, not a fallback clip). */
+  hasDedicatedClip(state: Parameters<typeof resolveClipBinding>[0]): boolean {
+    const binding = this.config.clipBindings[state];
+    if (!binding) return false;
+    return findMatchingClipName(binding, new Set(this.clips.keys())) !== null;
+  }
+
   /** Plays the binding for `state`; cross-fades only when the clip changes. */
   update(state: Parameters<typeof resolveClipBinding>[0], horizontalSpeed: number, delta: number, legacyRate = 1) {
+    const isLocomotion = state === 'walk' || state === 'run' || state === 'turn';
+    const useProceduralLocomotion = Boolean(
+      isLocomotion && !this.hasDedicatedClip(state) && this.locomotionBones,
+    );
+
     const binding = resolveClipBinding(state, this.config, new Set(this.clips.keys()));
+    const isFallbackIdle = Boolean(
+      binding && this.config.fallbackClip && binding.clip === this.config.fallbackClip && !this.hasDedicatedClip('idle'),
+    );
+
+    if (useProceduralLocomotion) {
+      const blendK = 1 - Math.exp(-10 * delta);
+      this.proceduralBlend = THREE.MathUtils.lerp(this.proceduralBlend, 1, blendK);
+      if (this.current) {
+        const mixerWeight = Math.max(0, 1 - this.proceduralBlend);
+        this.current.setEffectiveWeight(mixerWeight);
+        if (mixerWeight > 0.01) {
+          this.mixer.update(delta);
+        }
+      }
+      this.applyProceduralLocomotion(state, horizontalSpeed, delta, this.proceduralBlend);
+      this.enforceAgbadaLeftArmClearance();
+      return;
+    }
+
+    if (this.proceduralBlend > 0.001) {
+      const blendK = 1 - Math.exp(-8 * delta);
+      this.proceduralBlend = THREE.MathUtils.lerp(this.proceduralBlend, 0, blendK);
+      if (this.proceduralBlend < 0.01) this.proceduralBlend = 0;
+    }
+
     if (binding) {
-      const target = this.targetTimeScale(binding, horizontalSpeed, legacyRate);
+      const target = isFallbackIdle ? 0.28 : this.targetTimeScale(binding, horizontalSpeed, legacyRate);
       if (!this.current || this.current.getClip().name !== binding.clip) {
         this.play(binding, target);
       } else {
-        // Smooth playback-rate changes (walk ↔ run share a clip, so this is the whole transition).
         const k = 1 - Math.exp(-10 * delta);
         this.current.timeScale = THREE.MathUtils.lerp(this.current.timeScale, target, k);
       }
+      if (this.current) {
+        this.current.setEffectiveWeight(1 - this.proceduralBlend);
+      }
     }
     this.mixer.update(delta);
+
+    if (this.proceduralBlend > 0.001 && this.locomotionBones) {
+      this.blendOutProceduralPose(this.proceduralBlend);
+    }
+    this.stabilizeChest(state);
+    this.enforceAgbadaLeftArmClearance();
+  }
+
+  /**
+   * Keeps the chest/spine upright and still: 100% locked to rest pose when standing idle
+   * (zero chest breathing, hunching, or sway) and 75% stabilized during locomotion.
+   */
+  private stabilizeChest(state: Parameters<typeof resolveClipBinding>[0]) {
+    const bones = this.locomotionBones;
+    if (!bones) return;
+    const isStill = state === 'idle' || state === 'stand_up';
+    const stabilizeFactor = isStill ? 1.0 : 0.75;
+    for (const b of [bones.spine, bones.spine1, bones.spine2]) {
+      if (!b) continue;
+      const restQ = bones.restQuat.get(b);
+      const restP = bones.restPos.get(b);
+      if (restQ) {
+        if (isStill) b.quaternion.copy(restQ);
+        else b.quaternion.slerp(restQ, stabilizeFactor);
+      }
+      if (restP) {
+        if (isStill) b.position.copy(restP);
+        else b.position.lerp(restP, stabilizeFactor);
+      }
+    }
+    if (isStill && bones.hips) {
+      const hipsRestP = bones.restPos.get(bones.hips);
+      if (hipsRestP) bones.hips.position.copy(hipsRestP);
+    }
+  }
+
+  private enforceAgbadaLeftArmClearance() {
+    if (this.config.id !== 'politician_agbada' || !this.locomotionBones) return;
+    const bones = this.locomotionBones;
+    this.clampBoneRelative(bones.leftShoulder, -0.25, 0.25, -0.25, 0.25, -0.25, 0.25, 0, 0);
+    this.clampBoneRelative(bones.leftArm, -0.55, 0.55, -0.45, 0.45, -0.35, 0.6, 0.05, 0.12);
+    this.clampBoneRelative(bones.leftForeArm, -0.65, 0.65, -0.5, 0.5, -0.4, 0.4, 0, 0);
+    this.clampBoneRelative(bones.leftHand, -0.4, 0.4, -0.35, 0.35, -0.35, 0.35, 0, 0);
+  }
+
+  private clampBoneRelative(
+    bone: THREE.Bone | null,
+    minX: number,
+    maxX: number,
+    minY: number,
+    maxY: number,
+    minZ: number,
+    maxZ: number,
+    offsetX: number,
+    offsetZ: number,
+  ) {
+    if (!bone || !this.locomotionBones) return;
+    const rest = this.locomotionBones.restQuat.get(bone);
+    const restInv = this.locomotionBones.restQuatInv.get(bone);
+    if (!rest || !restInv) return;
+    this._qRel.copy(restInv).multiply(bone.quaternion);
+    this._eulerRel.setFromQuaternion(this._qRel, 'XYZ');
+    this._eulerRel.x = THREE.MathUtils.clamp(this._eulerRel.x + offsetX, minX, maxX);
+    this._eulerRel.y = THREE.MathUtils.clamp(this._eulerRel.y, minY, maxY);
+    this._eulerRel.z = THREE.MathUtils.clamp(this._eulerRel.z + offsetZ, minZ, maxZ);
+    this._qRel.setFromEuler(this._eulerRel);
+    bone.quaternion.copy(rest).multiply(this._qRel);
+  }
+
+  private applyProceduralLocomotion(
+    state: Parameters<typeof resolveClipBinding>[0],
+    horizontalSpeed: number,
+    delta: number,
+    weight: number,
+  ) {
+    const bones = this.locomotionBones;
+    if (!bones) return;
+
+    const isRun = state === 'run' || horizontalSpeed > 2.05;
+    const effectiveSpeed = Math.max(horizontalSpeed, isRun ? 2.4 : 1.15);
+    const strideLen = isRun ? 1.55 : 1.25;
+    this.walkPhase = (this.walkPhase + (effectiveSpeed / strideLen) * Math.PI * 2 * delta) % (Math.PI * 2);
+
+    const s = Math.sin(this.walkPhase);
+    const legAmp = isRun ? 0.75 : 0.45;
+    const armAmp = 0.25;
+
+    this.applyBoneAngle(bones.leftUpLeg, bones.restQuat, s * legAmp, 0, weight);
+    this.applyBoneAngle(bones.rightUpLeg, bones.restQuat, -s * legAmp, 0, weight);
+
+    const leftKnee = Math.max(0, -s) * 0.65;
+    const rightKnee = Math.max(0, s) * 0.65;
+    this.applyBoneAngle(bones.leftLeg, bones.restQuat, leftKnee, 0, weight);
+    this.applyBoneAngle(bones.rightLeg, bones.restQuat, rightKnee, 0, weight);
+
+    this.applyBoneAngle(bones.leftArm, bones.restQuat, -s * armAmp, 0.12, weight);
+    this.applyBoneAngle(bones.rightArm, bones.restQuat, s * armAmp, -0.12, weight);
+
+    if (bones.hips) {
+      const bob = Math.abs(Math.sin(this.walkPhase)) * 0.025 * weight;
+      bones.hips.position.y = bones.hipsRestY + bob;
+    }
+  }
+
+  private applyBoneAngle(
+    bone: THREE.Bone | null,
+    restQuat: Map<THREE.Bone, THREE.Quaternion>,
+    xRad: number,
+    zOutRad: number,
+    weight: number,
+  ) {
+    if (!bone) return;
+    const rest = restQuat.get(bone);
+    if (!rest) return;
+    this._qTarget.copy(rest);
+    if (zOutRad !== 0) {
+      this._qAbduct.setFromAxisAngle(this._axisZ, zOutRad);
+      this._qTarget.multiply(this._qAbduct);
+    }
+    this._qDelta.setFromAxisAngle(this._axisX, xRad);
+    this._qTarget.multiply(this._qDelta);
+    bone.quaternion.slerp(this._qTarget, Math.min(1, weight));
+  }
+
+  private blendOutProceduralPose(remainingWeight: number) {
+    const bones = this.locomotionBones;
+    if (!bones) return;
+    if (bones.hips) {
+      bones.hips.position.y = THREE.MathUtils.lerp(bones.hips.position.y, bones.hipsRestY, 1 - remainingWeight);
+    }
   }
 
   private targetTimeScale(binding: StateClipBinding, speed: number, legacyRate: number): number {
@@ -329,13 +643,27 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const gltf = useGLTF(glbUrl) as unknown as GLTF;
   const prepared = useMemo(() => getPreparedClips(gltf, assetConfig), [gltf, assetConfig]);
   const rig = useMemo(() => cloneCharacterRig(gltf, assetConfig), [gltf, assetConfig]);
-  // a fading or local player character gets its own cloned materials (shared ones serve NPCs)
+  // a fading or local player character gets its own cloned materials (shared ones serve NPCs);
+  // authored-outfit models (politician_agbada) clone without the blue drip-tint shader and
+  // neutralize glossy baked roughness/metalness maps so white cotton/linen reads evenly.
   const fade = props.fade;
-  const needsOwnMats = Boolean(fade || props.isLocalPlayer);
+  const usesAuthoredOutfitTextures =
+    assetConfig.id === 'politician_agbada' ||
+    assetConfig.id === 'musician_star' ||
+    glbUrl === CHARACTER_ASSETS.politician_agbada.glbUrl ||
+    glbUrl === CHARACTER_ASSETS.musician_star.glbUrl;
+  const needsOwnMats = Boolean(fade || props.isLocalPlayer || usesAuthoredOutfitTextures);
   const ownedMats = useMemo(() => {
     if (!needsOwnMats) return [];
+    if (usesAuthoredOutfitTextures) {
+      return prepareAuthoredOutfitMaterials(rig.root, {
+        roughness: 0.9,
+        metalness: 0.02,
+        envMapIntensity: 0.2,
+      });
+    }
     return prepareCharacterDripMaterials(rig.root);
-  }, [rig, needsOwnMats]);
+  }, [rig, needsOwnMats, usesAuthoredOutfitTextures]);
   useEffect(() => () => ownedMats.forEach((m) => m.dispose()), [ownedMats]);
 
   const activeOutfitId = props.outfitId !== undefined ? props.outfitId : (props.isLocalPlayer ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId) : null);
@@ -350,19 +678,21 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
 
   useEffect(() => {
     if (!props.isLocalPlayer) return;
-    updateCharacterDripMaterials(ownedMats, {
-      skinTone: activeSkinTone,
-      topColor: activeStyle.topColor,
-      bottomColor: activeStyle.bottomColor,
-      roughness: activeStyle.roughness,
-      metalness: activeStyle.metalness,
-    });
+    if (!usesAuthoredOutfitTextures) {
+      updateCharacterDripMaterials(ownedMats, {
+        skinTone: activeSkinTone,
+        topColor: activeStyle.topColor,
+        bottomColor: activeStyle.bottomColor,
+        roughness: activeStyle.roughness,
+        metalness: activeStyle.metalness,
+      });
+    }
     syncCharacterAccessories(rig.root, {
       fila: filaOn,
       shades: shadesOn,
       chain: chainOn,
     });
-  }, [props.isLocalPlayer, ownedMats, rig.root, activeSkinTone, activeStyle, filaOn, shadesOn, chainOn]);
+  }, [props.isLocalPlayer, usesAuthoredOutfitTextures, ownedMats, rig.root, activeSkinTone, activeStyle, filaOn, shadesOn, chainOn]);
 
   const heldWeaponKind = props.isLocalPlayer && armoryState.equippedWeapon !== 'none'
     ? WEAPONS[armoryState.equippedWeapon].meshKind
@@ -400,12 +730,14 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       const a = Math.max(0, Math.min(1, fade()));
       for (const m of ownedMats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
     }
+    const spraying = Boolean(props.isLocalPlayer && assetConfig.clipBindings.spray_cash && activeNairaBurst());
     if (motion) {
-      animator.update(motion.animation, Math.hypot(motion.velocity.x, motion.velocity.z), Math.min(delta, 0.1), motion.playbackRate);
+      const animState = spraying ? 'spray_cash' : motion.animation;
+      animator.update(animState, Math.hypot(motion.velocity.x, motion.velocity.z), Math.min(delta, 0.1), motion.playbackRate);
       return;
     }
     const { animation: state, velocity: v, playbackRate: rate } = inputRef.current;
-    animator.update(state, Math.hypot(v.x, v.z), Math.min(delta, 0.1), rate);
+    animator.update(spraying ? 'spray_cash' : state, Math.hypot(v.x, v.z), Math.min(delta, 0.1), rate);
   });
 
   const { rotationOffset, scale } = assetConfig;
@@ -418,9 +750,32 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       userData={{ characterAnimator: animator }}
     >
       <primitive object={rig.root} />
+      {props.isLocalPlayer && usesAuthoredOutfitTextures && (
+        <>
+          {/* Soft front fill for smooth face, eye, and skin readability */}
+          <pointLight
+            position={[0, 1.58, 0.72]}
+            intensity={0.55}
+            distance={2.2}
+            decay={2}
+            color="#fff2e2"
+            castShadow={false}
+          />
+          {/* Subtle back-side rim to separate contours without harsh specular seams */}
+          <pointLight
+            position={[-0.55, 1.78, -0.55]}
+            intensity={0.28}
+            distance={2.2}
+            decay={2}
+            color="#ffe9cf"
+            castShadow={false}
+          />
+        </>
+      )}
     </group>
   );
 };
 
-// Start streaming the default character as soon as the module loads.
-useGLTF.preload(CHARACTER_ASSETS.citizen_male.glbUrl!);
+// Start streaming the primary playable characters as soon as the module loads.
+useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl!);
+useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl!);

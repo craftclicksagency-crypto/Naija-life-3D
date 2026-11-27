@@ -8,7 +8,7 @@ import { playerEvents } from '../engine/playerEvents';
 import { GltfCharacter } from './GltfCharacter';
 import { CharacterStateMachine } from './animation/CharacterStateMachine';
 import { WUSE_STREET_CONFIG } from '../world/config/wuseStreetConfig';
-import { getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
+import { CharacterAssetId, getSupportedActions, resolveCharacterAsset } from './config/characterAssets';
 import { vehicleOccupancy } from '../gameplay/vehicleOccupancy';
 import { boarding } from '../gameplay/boarding';
 import { autoWalk } from '../gameplay/autoWalk';
@@ -16,6 +16,7 @@ import { playerPlacement } from '../engine/playerPlacement';
 import { CharacterMotion, localPlayerMotion } from '../engine/playerMotion';
 import { vehicleDriving } from '../gameplay/vehicleDriving';
 import { useCameraMode } from '../engine/camera/cameraMode';
+import { useEconomy } from '../gameplay/demoEconomy';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
@@ -28,7 +29,7 @@ interface LocalPlayerProps {
   gender?: 'male' | 'female';
   shirtColor?: string;
   skinTone?: string;
-  assetId?: 'citizen_female' | 'citizen_male';
+  assetId?: CharacterAssetId;
   /** Spawn / reset point provided by the active scene. */
   spawn?: { x: number; y: number; z: number; yaw?: number };
 }
@@ -74,7 +75,12 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   const stuckNotifiedRef = useRef(false);
 
   // Character-specific locomotion and the actions it has real clips for
-  const assetConfig = resolveCharacterAsset(assetId, gender);
+  const econ = useEconomy();
+  const activeOutfitId = econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId;
+  const assetConfig = resolveCharacterAsset(assetId, gender, {
+    outfitId: activeOutfitId,
+    pillar: econ.pillar,
+  });
   const { walkSpeed, sprintSpeed } = assetConfig.locomotion;
   const supportedActions = useMemo(() => getSupportedActions(assetConfig), [assetConfig]);
 

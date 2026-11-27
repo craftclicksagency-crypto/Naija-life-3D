@@ -1,4 +1,5 @@
 import type { AssetStatus, BodyTypeId } from '@naija-life/shared';
+import type { CharacterAssetId } from './config/characterAssets';
 
 /**
  * Playable body types. A body type is selectable only when its rigged model exists
@@ -10,7 +11,7 @@ export interface BodyTypeDef {
   label: string;
   status: AssetStatus;
   /** Character asset id used by the renderer (characterAssets.ts). */
-  assetId: 'citizen_male' | 'citizen_female';
+  assetId: CharacterAssetId;
   /** Skeleton garments must be skinned to. */
   skeleton: string;
   /** False while the model is one baked mesh with no separate body to dress. */
@@ -26,11 +27,11 @@ export const BODY_TYPES: Record<BodyTypeId, BodyTypeDef> = {
     id: 'male',
     label: 'Male',
     status: 'ready',
-    assetId: 'citizen_male',
-    skeleton: 'mixamorig6_65',
+    assetId: 'politician_agbada',
+    skeleton: 'SmartRigArmature',
     supportsGarmentSwap: false,
-    modelNote: 'Current rigged model (single baked mesh: clothing is part of the model).',
-    builtInClothing: "the model's built-in red suit",
+    modelNote: 'Rigged Politician Agbada citizen model (SmartRigArmature).',
+    builtInClothing: 'White & Gold Agbada',
   },
   female: {
     id: 'female',

@@ -361,3 +361,146 @@ export function updateCharacterDripMaterials(
   }
 }
 
+/**
+ * Clones materials for authored-outfit GLBs (`politician_agbada.glb`) without attaching
+ * the procedural blue/top-tint drip shader, neutralizes glossy baked roughness/metalness
+ * maps so white cotton/linen Agbada does not reflect a two-tone blue sky horizon split
+ * (keeping `map` and `normalMap` intact), and adds realistic multi-material PBR shading:
+ * - Fine woven cotton/brocade fabric micro-grain on the white Agbada
+ * - Metallic shimmering gold thread response on the embroidery
+ * - Polished leather specular on the shoes
+ * - Natural skin roughness + gentle face readability lift
+ */
+export function prepareAuthoredOutfitMaterials(
+  root: THREE.Object3D,
+  opts?: { roughness?: number; metalness?: number; envMapIntensity?: number },
+): THREE.MeshStandardMaterial[] {
+  const baseRoughness = opts?.roughness ?? 0.90;
+  const baseMetalness = opts?.metalness ?? 0.0;
+  const baseEnvMapIntensity = opts?.envMapIntensity ?? 0.20;
+  const mats: THREE.MeshStandardMaterial[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.material) return;
+    if (m.userData.shared) return;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    const cloned = Array.isArray(m.material)
+      ? m.material.map((x) => x.clone())
+      : m.material.clone();
+    m.material = cloned;
+    const list = Array.isArray(cloned) ? cloned : [cloned];
+    for (const mat of list) {
+      if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+      mat.color.set('#ffffff');
+      mat.side = THREE.FrontSide;
+      mat.metalness = baseMetalness;
+      mat.roughness = baseRoughness;
+      mat.envMapIntensity = baseEnvMapIntensity;
+      mat.metalnessMap = null;
+      mat.roughnessMap = null;
+      if (mat.map) {
+        mat.map.anisotropy = Math.max(mat.map.anisotropy ?? 1, 8);
+      }
+      if (mat.normalMap) {
+        mat.normalScale.set(0.35, 0.35);
+      }
+      mat.customProgramCacheKey = () => 'naija_authored_agbada_pbr_v3';
+      mat.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vAgbadaBindY;\nvarying float vAgbadaBindX;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAgbadaBindY = position.y;\nvAgbadaBindX = abs(position.x);');
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            varying float vAgbadaBindY;
+            varying float vAgbadaBindX;
+            float agbadaMaskSkin;
+            float agbadaMaskDarkSkin;
+            float agbadaMaskGold;
+            float agbadaMaskCloth;
+            float agbadaMaskShoe;
+            float agbadaWeaveGrain;`,
+          )
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            {
+              // Covers neck, jawline, ears, face, wrists, hands, and fingers
+              float agbadaHead = smoothstep(1.36, 1.44, vAgbadaBindY);
+              float agbadaHand = smoothstep(0.22, 0.32, vAgbadaBindX) * smoothstep(0.60, 1.05, vAgbadaBindY);
+              agbadaMaskSkin = clamp(max(agbadaHead, agbadaHand), 0.0, 1.0);
+              float agbadaLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              float agbadaDarkMask = 1.0 - smoothstep(0.24, 0.46, agbadaLuma);
+              agbadaMaskDarkSkin = agbadaMaskSkin * agbadaDarkMask;
+
+              // Warm metallic gold embroidery on robe & cap (excludes dark skin)
+              float warmRB = smoothstep(0.05, 0.17, diffuseColor.r - diffuseColor.b);
+              float warmGB = smoothstep(0.02, 0.10, diffuseColor.g - diffuseColor.b);
+              agbadaMaskGold = warmRB * warmGB * smoothstep(0.12, 0.28, agbadaLuma) * (1.0 - agbadaMaskDarkSkin);
+
+              // Polished leather shoes at foot height
+              agbadaMaskShoe = (1.0 - smoothstep(0.11, 0.17, vAgbadaBindY)) * (1.0 - smoothstep(0.08, 0.22, agbadaLuma));
+
+              // Woven white/cream cotton-damask Agbada fabric
+              agbadaMaskCloth = smoothstep(0.28, 0.52, agbadaLuma) * (1.0 - agbadaMaskGold) * (1.0 - agbadaMaskDarkSkin);
+
+              agbadaWeaveGrain = 0.0;
+              #ifdef USE_MAP
+                float threadX = sin(vMapUv.x * 1650.0);
+                float threadY = sin(vMapUv.y * 1650.0);
+                float slub = sin(vMapUv.x * 420.0 + sin(vMapUv.y * 190.0) * 1.4);
+                agbadaWeaveGrain = (threadX * threadY) * 0.65 + slub * 0.35;
+                diffuseColor.rgb *= 1.0 + agbadaWeaveGrain * (0.028 * agbadaMaskCloth + 0.035 * agbadaMaskGold);
+              #endif
+
+              // Gentle skin readability lift without blowing out seam pixels or white cloth
+              vec3 liftedSkin = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(0.88)) * 1.12;
+              diffuseColor.rgb = mix(diffuseColor.rgb, liftedSkin, agbadaMaskDarkSkin * 0.45);
+            }`,
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            `vec3 agbadaSmoothNormal = normal;
+            #include <normal_fragment_maps>
+            // Suppress tangent-space normal map creases along skin UV island seams (jawline, ear/neck, knuckles)
+            normal = normalize(mix(normal, agbadaSmoothNormal, agbadaMaskSkin));`,
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+            {
+              // Matte cotton/brocade robe (0.88-0.92) with subtle micro-weave roughness
+              roughnessFactor = clamp(roughnessFactor + agbadaWeaveGrain * 0.03 * agbadaMaskCloth, 0.85, 0.94);
+              // Soft matte-satin skin (0.86) so specular never blows out UV edges into white/silver lines
+              roughnessFactor = mix(roughnessFactor, 0.86, agbadaMaskSkin);
+              // Woven gold thread embroidery
+              roughnessFactor = mix(roughnessFactor, 0.45, agbadaMaskGold);
+              // Polished black leather shoes
+              roughnessFactor = mix(roughnessFactor, 0.36, agbadaMaskShoe);
+            }`,
+          )
+          .replace(
+            '#include <metalnessmap_fragment>',
+            `#include <metalnessmap_fragment>
+            {
+              // Keep fabric and skin completely dielectric (0.0); subtle metallic sheen on gold embroidery only
+              metalnessFactor = mix(0.0, 0.38, agbadaMaskGold);
+            }`,
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            {
+              totalEmissiveRadiance += diffuseColor.rgb * vec3(0.20, 0.16, 0.13) * agbadaMaskDarkSkin;
+            }`,
+          );
+      };
+      mat.needsUpdate = true;
+      mats.push(mat);
+    }
+  });
+  return mats;
+}
+

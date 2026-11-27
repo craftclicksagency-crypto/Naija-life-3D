@@ -12,7 +12,7 @@ export interface GraphicsSettings {
 export const GRAPHICS_PRESETS: Record<GraphicsQuality, GraphicsSettings> = {
   low: { quality: 'low', shadows: false, dpr: 1.0, antialias: false, shadowMapSize: 512 },
   medium: { quality: 'medium', shadows: true, dpr: 1.5, antialias: true, shadowMapSize: 1024 },
-  high: { quality: 'high', shadows: true, dpr: 2.0, antialias: true, shadowMapSize: 2048 },
+  high: { quality: 'high', shadows: true, dpr: 1.5, antialias: true, shadowMapSize: 2048 },
 };
 
 export interface DevMetrics {

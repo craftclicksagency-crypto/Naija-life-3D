@@ -32,7 +32,7 @@ export const ReferencesModal: React.FC<ReferencesModalProps> = ({ isOpen, onClos
         'Realistic male character wearing classic forest green T-shirt (#1e4620), medium-dark blue denim jeans, and white lifestyle trainers.',
       coverage: 'Full-body front/side/back target reference defined.',
       implementation:
-        'Integrated 9ja Life character GLB (naija_citizen_9ja.glb, mobile-optimised) with a 65-joint Mixamo skeleton, full PBR materials/textures and its embedded walk clip driving Walk and Run.',
+        'Integrated Politician Agbada character GLB (/models/outfits/politician_agbada.glb, 1.71 MB) with Mixamo skeleton, full PBR materials/textures, upright standing idle, and embedded Walking/Running clips.',
     },
     {
       id: 'wuse2_street',

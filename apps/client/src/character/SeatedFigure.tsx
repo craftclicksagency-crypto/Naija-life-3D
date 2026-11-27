@@ -1,13 +1,13 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { CHARACTER_ASSETS } from './config/characterAssets';
-import { cloneCharacterRig } from './GltfCharacter';
+import { CHARACTER_ASSETS, type CharacterAssetId, findMatchingClipName } from './config/characterAssets';
+import { cloneCharacterRig, getPreparedClips } from './GltfCharacter';
 import { seatedRig, type SeatRole, type SeatTargets } from './animation/seatedPose';
 import { useEconomy } from '../gameplay/demoEconomy';
-import { syncCharacterAccessories } from './characterStyle';
+import { prepareAuthoredOutfitMaterials, syncCharacterAccessories } from './characterStyle';
 
 /**
  * A character sitting in a car seat: the citizen rig (the game's only character model) in a seated pose
@@ -33,10 +33,10 @@ export interface SeatedFigureProps extends SeatGeometry {
   /** 0..1, read every frame (boarding fades); omitted: always 1. */
   opacity?: () => number;
   name: string;
+  /** Explicit rig asset: `politician_agbada` for player, `citizen_male` strictly for NPC drivers. */
+  assetId?: CharacterAssetId;
 }
 
-const url = CHARACTER_ASSETS.citizen_male.glbUrl!;
-const config = CHARACTER_ASSETS.citizen_male;
 const HIP_ABOVE_SEAT = 0.06;
 const HEAD_CLEAR = 0.1; // metres kept between the top of the head and the outside of the roof
 const MAX_WHEEL = 1.0; // radians: past this a driver shuffles their hands; the pose holds there
@@ -56,9 +56,43 @@ export function gripPoints(w: NonNullable<SeatGeometry['wheel']>, angle: number,
   return out;
 }
 
-export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, role, wheelAngle, opacity, name }) => {
-  const gltf = useGLTF(url) as unknown as GLTF;
+class SeatedFigureErrorBoundary extends Component<
+  { name: string; children: ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { name: string; children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.warn(`[SeatedFigure] Failed to load seated rig "${this.props.name}": ${error.message}`);
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+export const SeatedFigure: React.FC<SeatedFigureProps> = (props) => (
+  <SeatedFigureErrorBoundary name={props.name}>
+    <Suspense fallback={null}>
+      <SeatedFigureInner {...props} />
+    </Suspense>
+  </SeatedFigureErrorBoundary>
+);
+
+const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, role, wheelAngle, opacity, name, assetId }) => {
   const isPlayer = name.startsWith('player-');
+  const resolvedAssetId: CharacterAssetId = assetId ?? (isPlayer ? 'politician_agbada' : 'citizen_male');
+  const config = CHARACTER_ASSETS[resolvedAssetId];
+  const url = config.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl!;
+  const gltf = useGLTF(url) as unknown as GLTF;
   const econ = useEconomy();
   const built = useMemo(() => {
     const { root, model } = cloneCharacterRig(gltf, config);
@@ -71,6 +105,21 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, w
     const holder = new THREE.Group();
     holder.name = name;
     holder.add(frame);
+
+    // If the model embeds a dedicated Sit clip, apply its pose via AnimationMixer;
+    // otherwise use the skeletal seatedRig IK fallback.
+    const prepared = getPreparedClips(gltf, config);
+    const sitBinding = config.clipBindings.seated_idle ?? config.clipBindings.sit_down;
+    const sitClipName = sitBinding ? findMatchingClipName(sitBinding, new Set(prepared.clips.keys())) : null;
+    const sitClip = sitClipName ? prepared.clips.get(sitClipName) ?? null : null;
+    let mixer: THREE.AnimationMixer | null = null;
+    if (sitClip) {
+      mixer = new THREE.AnimationMixer(model);
+      const action = mixer.clipAction(sitClip);
+      action.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+      mixer.update(0);
+    }
+
     const rig = seatedRig(model, frame);
     const hipsBone = rig.bones.get('Hips') ?? model;
     const hips = new THREE.Vector3(seat[0], seat[1] + HIP_ABOVE_SEAT, seat[2] + (role === 'driver' ? 0.2 : 0.15));
@@ -87,26 +136,52 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, w
     };
     setHands(0);
     place();
-    rig.pose(role, targets, holder);
+    if (!sitClip) {
+      rig.pose(role, targets, holder);
+    }
     // under the roof: lower the body (and seat it again) if the head would touch it
     const top = rig.bones.get('HeadTop_End') ?? rig.bones.get('Head');
     if (top) {
       const y = top.getWorldPosition(new THREE.Vector3()).y + 0.03;
       const over = y - (roof - HEAD_CLEAR);
-      if (over > 0) { hips.y -= over; place(); rig.pose(role, targets, holder); }
+      if (over > 0) {
+        hips.y -= over;
+        place();
+        if (!sitClip) rig.pose(role, targets, holder);
+      }
     }
-    const mats: THREE.Material[] = [];
-    holder.traverse((o) => {
-      const m = o as THREE.SkinnedMesh;
-      if (!m.isMesh || !m.material) return;
-      m.castShadow = false;
-      m.frustumCulled = false; // the bounds are the bind pose's, not the seated pose's
-      const cloned = (Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone()) as THREE.Material | THREE.Material[];
-      m.material = cloned;
-      (Array.isArray(cloned) ? cloned : [cloned]).forEach((x) => mats.push(x));
-    });
-    return { holder, rig, mats, targets, setHands };
-  }, [gltf, seat, roof, floor, wheel, role, name]);
+    let mats: THREE.Material[] = [];
+    const isMusician =
+      config.id === 'musician_star' || url === CHARACTER_ASSETS.musician_star.glbUrl;
+    if (
+      config.id === 'politician_agbada' ||
+      isMusician ||
+      url === CHARACTER_ASSETS.politician_agbada.glbUrl
+    ) {
+      mats = prepareAuthoredOutfitMaterials(
+        holder,
+        isMusician ? { roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 } : undefined,
+      );
+      holder.traverse((o) => {
+        const m = o as THREE.SkinnedMesh;
+        if (!m.isMesh) return;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.frustumCulled = false; // the bounds are the bind pose's, not the seated pose's
+      });
+    } else {
+      holder.traverse((o) => {
+        const m = o as THREE.SkinnedMesh;
+        if (!m.isMesh || !m.material) return;
+        m.castShadow = false;
+        m.frustumCulled = false;
+        const cloned = (Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone()) as THREE.Material | THREE.Material[];
+        m.material = cloned;
+        (Array.isArray(cloned) ? cloned : [cloned]).forEach((x) => mats.push(x));
+      });
+    }
+    return { holder, model, mixer, hasSitClip: Boolean(sitClip), rig, mats, targets, setHands };
+  }, [gltf, config, seat, roof, floor, wheel, role, name]);
   useEffect(() => {
     if (!isPlayer) return;
     syncCharacterAccessories(built.holder, {
@@ -118,13 +193,23 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = ({ seat, roof, floor, w
 
   useEffect(() => {
     if (import.meta.env.DEV) { const reg = ((window as unknown as { __seated?: Map<string, unknown> }).__seated ??= new Map()); reg.set(name, built); }
-    return () => { built.mats.forEach((m) => m.dispose()); if (import.meta.env.DEV) (window as unknown as { __seated?: Map<string, unknown> }).__seated?.delete(name); };
+    return () => {
+      if (built.mixer) {
+        built.mixer.stopAllAction();
+        built.mixer.uncacheRoot(built.model);
+      }
+      built.mats.forEach((m) => m.dispose());
+      if (import.meta.env.DEV) (window as unknown as { __seated?: Map<string, unknown> }).__seated?.delete(name);
+    };
   }, [built, name]);
   const last = useRef(0);
-  useFrame(() => {
+  useFrame((_, delta) => {
+    if (built.mixer) {
+      built.mixer.update(Math.min(delta, 0.1));
+    }
     if (wheelAngle && role === 'driver' && wheel) {
       const w = Math.max(-MAX_WHEEL, Math.min(MAX_WHEEL, wheelAngle()));
-      if (Math.abs(w - last.current) >= 0.005) { last.current = w; built.setHands(w); built.rig.arms(built.targets, built.holder); }
+      if (built.hasSitClip || Math.abs(w - last.current) >= 0.005) { last.current = w; built.setHands(w); built.rig.arms(built.targets, built.holder); }
     }
     if (opacity) {
       const a = Math.max(0, Math.min(1, opacity()));

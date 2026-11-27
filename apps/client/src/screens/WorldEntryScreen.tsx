@@ -20,7 +20,7 @@ interface WorldEntryScreenProps {
   onContinue?: () => void;
 }
 
-const CHARACTER_URL = CHARACTER_ASSETS.citizen_male.glbUrl ?? '';
+const CHARACTER_URL = CHARACTER_ASSETS.politician_agbada.glbUrl ?? '';
 
 /**
  * Enter World: real loading state (character model download/decode progress from the

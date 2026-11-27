@@ -8,7 +8,7 @@ import { BODY_TYPES } from '../character/bodyTypes';
  * type (a technical fit), never by heritage, tribe or religion.
  */
 
-const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({ status: 'ready', url: `/models/characters/naija_citizen_9ja.glb#${bodyTypeId}`, skeleton: BODY_TYPES[bodyTypeId].skeleton });
+const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({ status: 'ready', url: `/models/outfits/politician_agbada.glb#${bodyTypeId}`, skeleton: BODY_TYPES[bodyTypeId].skeleton });
 
 export interface MelaninSwatch {
   id: string;
@@ -41,6 +41,8 @@ export const OUTFIT_MATERIAL_STYLES: Record<string, OutfitMaterialStyle> = {
   f_starter_long: { topColor: '#3e5c4a', bottomColor: '#8a9a7b', footwearColor: '#2b2b2b', roughness: 0.60, metalness: 0.05 },
   m_senator_suit: { topColor: '#1c2a48', bottomColor: '#121a2e', footwearColor: '#3a2a1e', roughness: 0.38, metalness: 0.14 },
   m_agbada_set: { topColor: '#f3ead2', bottomColor: '#c8a24a', footwearColor: '#6b5a3a', roughness: 0.34, metalness: 0.18 },
+  agbada_white_gold: { topColor: '#f8f5ec', bottomColor: '#d4af37', footwearColor: '#5a4632', roughness: 0.32, metalness: 0.22 },
+  musician_star: { topColor: '#1e1b2e', bottomColor: '#d4af37', footwearColor: '#f5f5f5', roughness: 0.88, metalness: 0.02 },
   u_tracksuit_green_m: { topColor: '#008751', bottomColor: '#ffffff', footwearColor: '#1e293b', roughness: 0.50, metalness: 0.08 },
   f_iro_buba: { topColor: '#2b6cb0', bottomColor: '#f6e05e', footwearColor: '#9b2c2c', roughness: 0.42, metalness: 0.15 },
   f_kaftan_gown: { topColor: '#c05621', bottomColor: '#fbd38d', footwearColor: '#2c5282', roughness: 0.45, metalness: 0.12 },
@@ -171,6 +173,33 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     slots: ['full', 'footwear'],
     swatch: ['#f3ead2', '#c8a24a', '#6b5a3a'],
     asset: ready('male'),
+  },
+  {
+    id: 'agbada_white_gold',
+    name: 'White & Gold Agbada (Politician)',
+    description: 'Regal white embroidered agbada with gold trim on the rigged Politician model.',
+    bodyTypeId: 'male',
+    starter: false,
+    price: 25000,
+    forSale: true,
+    slots: ['full', 'footwear'],
+    swatch: ['#f8f5ec', '#d4af37', '#5a4632'],
+    asset: { status: 'ready', url: '/models/outfits/politician_agbada.glb', skeleton: 'SmartRigArmature' },
+    optionalPieces: [
+      { id: 'cap', name: 'Fila Cap', slot: 'headwear', asset: { status: 'ready', url: '/models/outfits/politician_agbada.glb', skeleton: 'SmartRigArmature' } },
+    ],
+  },
+  {
+    id: 'musician_star',
+    name: 'Afrobeats Star Fit (Musician)',
+    description: 'Dedicated stage-ready streetwear and performance fit on the rigged Musician / Celebrity model.',
+    bodyTypeId: 'male',
+    starter: false,
+    price: 22000,
+    forSale: true,
+    slots: ['full', 'footwear'],
+    swatch: ['#1e1b2e', '#d4af37', '#f5f5f5'],
+    asset: { status: 'ready', url: '/models/outfits/musician_star.glb', skeleton: 'Armature' },
   },
   {
     id: 'u_tracksuit_green_m',
