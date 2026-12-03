@@ -403,9 +403,11 @@ export function prepareAuthoredOutfitMaterials(
         mat.map.anisotropy = Math.max(mat.map.anisotropy ?? 1, 8);
       }
       if (mat.normalMap) {
-        mat.normalScale.set(0.35, 0.35);
+        mat.normalMap.anisotropy = Math.max(mat.normalMap.anisotropy ?? 1, 8);
+        // Cloth folds & suit lapels keep crisp relief; skin UV seams are masked out in normal_fragment_maps
+        mat.normalScale.set(0.65, 0.65);
       }
-      mat.customProgramCacheKey = () => 'naija_authored_agbada_pbr_v3';
+      mat.customProgramCacheKey = () => 'naija_authored_outfit_pbr_v4';
       mat.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying float vAgbadaBindY;\nvarying float vAgbadaBindX;')
@@ -420,8 +422,10 @@ export function prepareAuthoredOutfitMaterials(
             float agbadaMaskDarkSkin;
             float agbadaMaskGold;
             float agbadaMaskCloth;
+            float agbadaMaskDarkCloth;
             float agbadaMaskShoe;
-            float agbadaWeaveGrain;`,
+            float agbadaWeaveGrain;
+            float agbadaSuitTwill;`,
           )
           .replace(
             '#include <color_fragment>',
@@ -435,27 +439,45 @@ export function prepareAuthoredOutfitMaterials(
               float agbadaDarkMask = 1.0 - smoothstep(0.24, 0.46, agbadaLuma);
               agbadaMaskDarkSkin = agbadaMaskSkin * agbadaDarkMask;
 
-              // Warm metallic gold embroidery on robe & cap (excludes dark skin)
+              // Warm metallic gold embroidery / hardware on robe, cap, or suit accessories (excludes dark skin)
               float warmRB = smoothstep(0.05, 0.17, diffuseColor.r - diffuseColor.b);
               float warmGB = smoothstep(0.02, 0.10, diffuseColor.g - diffuseColor.b);
               agbadaMaskGold = warmRB * warmGB * smoothstep(0.12, 0.28, agbadaLuma) * (1.0 - agbadaMaskDarkSkin);
 
               // Polished leather shoes at foot height
-              agbadaMaskShoe = (1.0 - smoothstep(0.11, 0.17, vAgbadaBindY)) * (1.0 - smoothstep(0.08, 0.22, agbadaLuma));
+              agbadaMaskShoe = (1.0 - smoothstep(0.11, 0.17, vAgbadaBindY)) * (1.0 - smoothstep(0.08, 0.24, agbadaLuma));
 
-              // Woven white/cream cotton-damask Agbada fabric
+              // Light woven cotton/shirt/Agbada fabric
               agbadaMaskCloth = smoothstep(0.28, 0.52, agbadaLuma) * (1.0 - agbadaMaskGold) * (1.0 - agbadaMaskDarkSkin);
 
+              // Dark tailored wool / suiting / streetwear fabric (torso & legs, excludes skin & shoes)
+              agbadaMaskDarkCloth =
+                (1.0 - agbadaMaskSkin) *
+                (1.0 - agbadaMaskShoe) *
+                (1.0 - agbadaMaskGold) *
+                (1.0 - agbadaMaskCloth);
+
               agbadaWeaveGrain = 0.0;
+              agbadaSuitTwill = 0.0;
               #ifdef USE_MAP
                 float threadX = sin(vMapUv.x * 1650.0);
                 float threadY = sin(vMapUv.y * 1650.0);
                 float slub = sin(vMapUv.x * 420.0 + sin(vMapUv.y * 190.0) * 1.4);
                 agbadaWeaveGrain = (threadX * threadY) * 0.65 + slub * 0.35;
-                diffuseColor.rgb *= 1.0 + agbadaWeaveGrain * (0.028 * agbadaMaskCloth + 0.035 * agbadaMaskGold);
+
+                // Fine diagonal worsted-wool twill + subtle micro-herringbone for dark suits & jackets
+                float twillA = sin((vMapUv.x + vMapUv.y) * 1850.0);
+                float twillB = sin((vMapUv.x - vMapUv.y) * 1850.0);
+                float herringbone = mix(twillA, twillB, step(0.0, sin(vMapUv.x * 320.0)));
+                agbadaSuitTwill = herringbone * 0.7 + slub * 0.3;
+
+                diffuseColor.rgb *=
+                  1.0 +
+                  agbadaWeaveGrain * (0.032 * agbadaMaskCloth + 0.038 * agbadaMaskGold) +
+                  agbadaSuitTwill * (0.060 * agbadaMaskDarkCloth);
               #endif
 
-              // Gentle skin readability lift without blowing out seam pixels or white cloth
+              // Gentle skin readability lift without blowing out seam pixels or fabric
               vec3 liftedSkin = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(0.88)) * 1.12;
               diffuseColor.rgb = mix(diffuseColor.rgb, liftedSkin, agbadaMaskDarkSkin * 0.45);
             }`,
@@ -471,22 +493,25 @@ export function prepareAuthoredOutfitMaterials(
             '#include <roughnessmap_fragment>',
             `#include <roughnessmap_fragment>
             {
-              // Matte cotton/brocade robe (0.88-0.92) with subtle micro-weave roughness
+              // Matte cotton/brocade light fabric (0.85-0.94)
               roughnessFactor = clamp(roughnessFactor + agbadaWeaveGrain * 0.03 * agbadaMaskCloth, 0.85, 0.94);
-              // Soft matte-satin skin (0.86) so specular never blows out UV edges into white/silver lines
-              roughnessFactor = mix(roughnessFactor, 0.86, agbadaMaskSkin);
-              // Woven gold thread embroidery
-              roughnessFactor = mix(roughnessFactor, 0.45, agbadaMaskGold);
-              // Polished black leather shoes
-              roughnessFactor = mix(roughnessFactor, 0.36, agbadaMaskShoe);
+              // Tailored wool suiting & jacket sheen with twill micro-roughness (0.72-0.84)
+              float suitRough = clamp(0.78 + agbadaSuitTwill * 0.06, 0.70, 0.86);
+              roughnessFactor = mix(roughnessFactor, suitRough, agbadaMaskDarkCloth);
+              // Soft matte-satin skin (0.84) so specular never blows out UV edges into white/silver lines
+              roughnessFactor = mix(roughnessFactor, 0.84, agbadaMaskSkin);
+              // Woven gold thread / hardware
+              roughnessFactor = mix(roughnessFactor, 0.42, agbadaMaskGold);
+              // Polished black leather dress shoes
+              roughnessFactor = mix(roughnessFactor, 0.32, agbadaMaskShoe);
             }`,
           )
           .replace(
             '#include <metalnessmap_fragment>',
             `#include <metalnessmap_fragment>
             {
-              // Keep fabric and skin completely dielectric (0.0); subtle metallic sheen on gold embroidery only
-              metalnessFactor = mix(0.0, 0.38, agbadaMaskGold);
+              // Keep fabric and skin completely dielectric (0.0); subtle metallic sheen on gold accents only
+              metalnessFactor = mix(0.0, 0.40, agbadaMaskGold);
             }`,
           )
           .replace(

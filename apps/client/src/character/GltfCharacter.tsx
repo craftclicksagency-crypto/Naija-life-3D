@@ -650,20 +650,27 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const usesAuthoredOutfitTextures =
     assetConfig.id === 'politician_agbada' ||
     assetConfig.id === 'musician_star' ||
+    assetConfig.id === 'business_mogul' ||
     glbUrl === CHARACTER_ASSETS.politician_agbada.glbUrl ||
-    glbUrl === CHARACTER_ASSETS.musician_star.glbUrl;
+    glbUrl === CHARACTER_ASSETS.musician_star.glbUrl ||
+    glbUrl === CHARACTER_ASSETS.business_mogul.glbUrl;
   const needsOwnMats = Boolean(fade || props.isLocalPlayer || usesAuthoredOutfitTextures);
   const ownedMats = useMemo(() => {
     if (!needsOwnMats) return [];
     if (usesAuthoredOutfitTextures) {
+      const isSuitOrStage =
+        assetConfig.id === 'musician_star' ||
+        assetConfig.id === 'business_mogul' ||
+        glbUrl === CHARACTER_ASSETS.musician_star.glbUrl ||
+        glbUrl === CHARACTER_ASSETS.business_mogul.glbUrl;
       return prepareAuthoredOutfitMaterials(rig.root, {
-        roughness: 0.9,
+        roughness: isSuitOrStage ? 0.88 : 0.9,
         metalness: 0.02,
         envMapIntensity: 0.2,
       });
     }
     return prepareCharacterDripMaterials(rig.root);
-  }, [rig, needsOwnMats, usesAuthoredOutfitTextures]);
+  }, [rig, needsOwnMats, usesAuthoredOutfitTextures, assetConfig.id, glbUrl]);
   useEffect(() => () => ownedMats.forEach((m) => m.dispose()), [ownedMats]);
 
   const activeOutfitId = props.outfitId !== undefined ? props.outfitId : (props.isLocalPlayer ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId) : null);
@@ -779,3 +786,4 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
 // Start streaming the primary playable characters as soon as the module loads.
 useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl!);
 useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl!);
+useGLTF.preload(CHARACTER_ASSETS.business_mogul.glbUrl!);

@@ -60,7 +60,12 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
         clothingColorTop: style.topColor,
         clothingColorBottom: style.bottomColor,
         height: 1.8,
-        assetId: pillar === 'celebrity' ? 'musician_star' : body.assetId,
+        assetId:
+          pillar === 'celebrity'
+            ? 'musician_star'
+            : pillar === 'mogul'
+              ? 'business_mogul'
+              : body.assetId,
         likeness: savedLikeness,
         starterOutfitId: starterId,
       },
@@ -94,7 +99,13 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 animation="idle"
                 displayName={name || 'Citizen'}
                 isLocalPlayer={true}
-                assetId={pillar === 'celebrity' ? 'musician_star' : body.assetId}
+                assetId={
+                  pillar === 'celebrity'
+                    ? 'musician_star'
+                    : pillar === 'mogul'
+                      ? 'business_mogul'
+                      : body.assetId
+                }
                 gender={bodyTypeId}
                 pillar={pillar}
                 skinTone={skinTone}

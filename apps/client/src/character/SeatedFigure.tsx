@@ -151,16 +151,19 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       }
     }
     let mats: THREE.Material[] = [];
-    const isMusician =
-      config.id === 'musician_star' || url === CHARACTER_ASSETS.musician_star.glbUrl;
+    const isSuitOrStage =
+      config.id === 'musician_star' ||
+      config.id === 'business_mogul' ||
+      url === CHARACTER_ASSETS.musician_star.glbUrl ||
+      url === CHARACTER_ASSETS.business_mogul.glbUrl;
     if (
       config.id === 'politician_agbada' ||
-      isMusician ||
+      isSuitOrStage ||
       url === CHARACTER_ASSETS.politician_agbada.glbUrl
     ) {
       mats = prepareAuthoredOutfitMaterials(
         holder,
-        isMusician ? { roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 } : undefined,
+        isSuitOrStage ? { roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 } : undefined,
       );
       holder.traverse((o) => {
         const m = o as THREE.SkinnedMesh;

@@ -241,11 +241,12 @@ export const App: React.FC = () => {
       for (const u of ['/geo/wuse-2.json', '/geo/streets/wuse-2.json', '/geo/features/wuse-2.json', '/geo/tiles/index.json']) {
         void fetch(u).catch(() => undefined);
       }
-      if (CHARACTER_ASSETS.politician_agbada.glbUrl) {
-        useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl);
-      }
-      if (CHARACTER_ASSETS.musician_star.glbUrl) {
-        useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl);
+      for (const url of [
+        CHARACTER_ASSETS.politician_agbada.glbUrl,
+        CHARACTER_ASSETS.musician_star.glbUrl,
+        CHARACTER_ASSETS.business_mogul.glbUrl,
+      ]) {
+        if (url) useGLTF.preload(url);
       }
       for (const id of ['w201_1982', 'm3_e36', 'gr_corolla_2023', 'firebird_1970']) {
         const spec = fleetSpecOf(id);
@@ -456,7 +457,11 @@ export const App: React.FC = () => {
   // Retry after an asset failure: drop the cached failure, load again, remount the avatar.
   const [assetAttempt, setAssetAttempt] = useState(0);
   const handleRetryAssets = useCallback(() => {
-    for (const url of [CHARACTER_ASSETS.politician_agbada.glbUrl, CHARACTER_ASSETS.musician_star.glbUrl]) {
+    for (const url of [
+      CHARACTER_ASSETS.politician_agbada.glbUrl,
+      CHARACTER_ASSETS.musician_star.glbUrl,
+      CHARACTER_ASSETS.business_mogul.glbUrl,
+    ]) {
       if (url) {
         useGLTF.clear(url);
         useGLTF.preload(url);
@@ -510,6 +515,7 @@ export const App: React.FC = () => {
   const playerGender = profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male');
   const playerAssetId = (profile.appearance.assetId === 'politician_agbada' ||
     profile.appearance.assetId === 'musician_star' ||
+    profile.appearance.assetId === 'business_mogul' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
     : 'politician_agbada') as CharacterAssetId;

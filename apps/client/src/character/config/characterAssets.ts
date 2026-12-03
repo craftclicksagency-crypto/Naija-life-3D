@@ -1,6 +1,6 @@
 import { AnimationState, type CareerPillar } from '@naija-life/shared';
 
-export type CharacterAssetId = 'citizen_female' | 'citizen_male' | 'politician_agbada' | 'musician_star';
+export type CharacterAssetId = 'citizen_female' | 'citizen_male' | 'politician_agbada' | 'musician_star' | 'business_mogul';
 
 /**
  * Character Asset Configuration and Pipeline Contracts
@@ -92,6 +92,7 @@ export interface CharacterAssetConfig {
 
 export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
+export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
   glbUrl: POLITICIAN_AGBADA_URL,
@@ -227,6 +228,64 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
       sourceNotes: 'Dedicated Musician / Celebrity pillar character model (1.33 MB).',
     },
   },
+  /** Dedicated playable Business Mogul executive suit model. */
+  business_mogul: {
+    id: 'business_mogul',
+    displayName: 'Business Mogul · Executive Suit',
+    gender: 'male',
+    glbUrl: BUSINESS_MOGUL_URL,
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0,
+    clipBindings: {
+      // Straight upright static standing stance derived from Walking
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 1.55, minTimeScale: 0.6, maxTimeScale: 1.4 },
+      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 2.6, minTimeScale: 0.8, maxTimeScale: 1.6 },
+      turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
+      wave: { clip: 'Dance', clipMatch: ['dance'] },
+      dance: { clip: 'Dance', clipMatch: ['dance'] },
+      spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      sit_down: { clip: 'Sit', clipMatch: ['sit'] },
+      seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
+      stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+    },
+    stateFallbacks: {
+      wave: ['dance', 'idle'],
+      dance: ['wave', 'idle'],
+      spray_cash: ['dance', 'idle'],
+      action: ['dance', 'idle'],
+      sit_down: ['seated_idle', 'idle'],
+      seated_idle: ['sit_down', 'idle'],
+      stand_up: ['idle'],
+      run: ['walk', 'idle'],
+      turn: ['walk', 'idle'],
+    },
+    fallbackClip: 'Walking',
+    crossFadeSeconds: 0.2,
+    locomotion: {
+      walkSpeed: 1.55,
+      sprintSpeed: 2.6,
+    },
+    clothingAudit: {
+      topType: 'Tailored executive business suit jacket & dress shirt',
+      bottomType: 'Matching tailored suit trousers',
+      headwearType: 'Supports mixamorig:Head shades & chain attachments',
+      footwearType: 'Formal executive dress shoes',
+      deformationNotes:
+        'Rigged on Armature (output_unwrapped / mixamorig:*) with embedded Walking and Running clips and upright derived standing idle.',
+      clippingRiskNotes: 'In-place locomotion; horizontal hips drift stripped by clipPipeline.',
+    },
+    metadata: {
+      status: 'ready',
+      expectedSkeleton: 'Armature (mixamorig:Head, mixamorig:RightHand)',
+      license: 'Project Asset',
+      referenceSource: '/models/outfits/business_mogul.glb',
+      referenceCoverage: 'full_body',
+      sourceNotes: 'Dedicated Business Mogul pillar character model (1.21 MB).',
+    },
+  },
   // No rigged female model has been supplied. This entry exists so the registry and docs
   // list it as missing; it is never rendered (resolveCharacterAsset falls back to politician_agbada).
   citizen_female: {
@@ -309,6 +368,7 @@ const warnedFallback = new Set<string>();
 /**
  * Picks the playable character asset. `citizen_male` is restricted strictly to NPC drivers;
  * Musician / Celebrity pillar or Musician wardrobe outfit resolves to `musician_star`;
+ * Business Mogul pillar or Business Mogul wardrobe outfit resolves to `business_mogul`;
  * Politician / default resolves to `politician_agbada`.
  */
 export function resolveCharacterAsset(
@@ -323,15 +383,24 @@ export function resolveCharacterAsset(
   const pillar = opts?.pillar as string | undefined;
   const explicitlyAgbada = outfitId === 'agbada_white_gold' || outfitId === 'm_agbada_set';
   const explicitlyMusicianOutfit = outfitId === 'musician_star';
-  const wantsMusician =
-    explicitlyMusicianOutfit ||
-    (!explicitlyAgbada &&
-      (pillar !== undefined
-        ? pillar === 'celebrity' || pillar === 'musician'
-        : assetId === 'musician_star'));
-  if (wantsMusician) {
-    return CHARACTER_ASSETS.musician_star;
+  const explicitlyMogulOutfit = outfitId === 'business_mogul';
+
+  if (explicitlyMogulOutfit) return CHARACTER_ASSETS.business_mogul;
+  if (explicitlyMusicianOutfit) return CHARACTER_ASSETS.musician_star;
+  if (explicitlyAgbada) return CHARACTER_ASSETS.politician_agbada;
+
+  if (pillar !== undefined) {
+    if (pillar === 'mogul' || pillar === 'business' || pillar === 'business_mogul') {
+      return CHARACTER_ASSETS.business_mogul;
+    }
+    if (pillar === 'celebrity' || pillar === 'musician') {
+      return CHARACTER_ASSETS.musician_star;
+    }
+  } else {
+    if (assetId === 'business_mogul') return CHARACTER_ASSETS.business_mogul;
+    if (assetId === 'musician_star') return CHARACTER_ASSETS.musician_star;
   }
+
   const requested =
     CHARACTER_ASSETS[assetId === 'citizen_female' || (!assetId && gender === 'female') ? 'citizen_female' : 'politician_agbada'];
   if (requested.metadata.status !== 'ready') {
