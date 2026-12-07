@@ -12,7 +12,7 @@ import {
 import { GltfCharacter } from '../character/GltfCharacter';
 import { BODY_TYPES } from '../character/bodyTypes';
 import { FacePhotoStep } from '../likeness/FacePhotoStep';
-import { MELANIN_SWATCHES, outfitStyleFor, starterOutfits } from '../wardrobe/catalogue';
+import { CLOTH_COLOR_SWATCHES, MELANIN_SWATCHES, outfitStyleFor, starterOutfits } from '../wardrobe/catalogue';
 import { OutfitCard } from '../wardrobe/OutfitCard';
 import { economy } from '../gameplay/demoEconomy';
 
@@ -28,7 +28,8 @@ interface CharacterCreationScreenProps {
 export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = ({ onConfirmCharacter, onCancel }) => {
   const [name, setName] = useState('Chidi Okonkwo');
   const [bodyTypeId, setBodyTypeId] = useState<BodyTypeId>('male');
-  const [skinTone, setSkinTone] = useState<string>(MELANIN_SWATCHES[1].hex);
+  const [skinTone, setSkinTone] = useState<string | null>(null);
+  const [clothColor, setClothColor] = useState<string | null>(null);
   const [pillar, setPillar] = useState<CareerPillar>('celebrity');
   const [likeness, setLikeness] = useState<CharacterLikeness>({ mode: 'preset', status: 'none' });
   const starters = starterOutfits(bodyTypeId);
@@ -49,23 +50,28 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
       return;
     }
     const dynamicRole = economy.setPillar(pillar);
+    economy.setSkinTone(skinTone);
+    economy.setClothColor(clothColor);
     const style = outfitStyleFor(starterId);
+    const resolvedAssetId =
+      bodyTypeId === 'female'
+        ? 'woman_muslim'
+        : pillar === 'celebrity'
+          ? 'musician_star'
+          : pillar === 'mogul'
+            ? 'business_mogul'
+            : body.assetId;
     onConfirmCharacter({
       id: 'char_' + Date.now(),
       accountId: 'acc_demo',
       displayName: name.trim() || 'Citizen',
       appearance: {
         gender: bodyTypeId,
-        skinTone,
-        clothingColorTop: style.topColor,
+        skinTone: skinTone ?? MELANIN_SWATCHES[1].hex,
+        clothingColorTop: clothColor ?? style.topColor,
         clothingColorBottom: style.bottomColor,
-        height: 1.8,
-        assetId:
-          pillar === 'celebrity'
-            ? 'musician_star'
-            : pillar === 'mogul'
-              ? 'business_mogul'
-              : body.assetId,
+        height: bodyTypeId === 'female' ? 1.7 : 1.8,
+        assetId: resolvedAssetId,
         likeness: savedLikeness,
         starterOutfitId: starterId,
       },
@@ -100,15 +106,18 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 displayName={name || 'Citizen'}
                 isLocalPlayer={true}
                 assetId={
-                  pillar === 'celebrity'
-                    ? 'musician_star'
-                    : pillar === 'mogul'
-                      ? 'business_mogul'
-                      : body.assetId
+                  bodyTypeId === 'female'
+                    ? 'woman_muslim'
+                    : pillar === 'celebrity'
+                      ? 'musician_star'
+                      : pillar === 'mogul'
+                        ? 'business_mogul'
+                        : body.assetId
                 }
                 gender={bodyTypeId}
                 pillar={pillar}
                 skinTone={skinTone}
+                clothColor={clothColor}
                 outfitId={starterId}
                 shadesEquipped={pillar === 'celebrity'}
               />
@@ -169,6 +178,27 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
           <section>
             <h3 className="creator-section">2 · Skin tone &amp; appearance</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              <button
+                type="button"
+                title="Original baked skin tone"
+                aria-label="Skin tone: Original"
+                aria-pressed={skinTone === null}
+                onClick={() => setSkinTone(null)}
+                style={{
+                  minWidth: 44,
+                  minHeight: 44,
+                  padding: '0 8px',
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.08)',
+                  color: '#fff',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  border: skinTone === null ? '3px solid #00d67d' : '2px solid rgba(255,255,255,0.22)',
+                  cursor: 'pointer',
+                }}
+              >
+                Auto
+              </button>
               {MELANIN_SWATCHES.map((sw) => {
                 const active = skinTone === sw.hex;
                 return (
@@ -191,6 +221,39 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                   />
                 );
               })}
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <div className="creator-hint" style={{ marginBottom: 6 }}>Outfit / cloth color</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {CLOTH_COLOR_SWATCHES.map((sw) => {
+                  const active = clothColor === sw.hex;
+                  return (
+                    <button
+                      key={sw.id}
+                      type="button"
+                      title={sw.label}
+                      aria-label={`Cloth color: ${sw.label}`}
+                      aria-pressed={active}
+                      onClick={() => setClothColor(sw.hex)}
+                      style={{
+                        minWidth: 44,
+                        minHeight: 44,
+                        padding: sw.hex ? 0 : '0 8px',
+                        borderRadius: 10,
+                        background: sw.hex ?? 'rgba(255,255,255,0.08)',
+                        color: '#fff',
+                        fontSize: '0.66rem',
+                        fontWeight: 700,
+                        border: active ? '3px solid #00d67d' : '2px solid rgba(255,255,255,0.22)',
+                        boxShadow: active ? '0 0 0 2px rgba(0,214,125,0.35)' : 'none',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {sw.hex ? '' : 'Orig'}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {likeness.mode === 'photo' && (
               <p className="creator-hint" style={{ marginBottom: 8 }}>Likeness generation is unavailable, so you can always continue with the preset appearance.</p>

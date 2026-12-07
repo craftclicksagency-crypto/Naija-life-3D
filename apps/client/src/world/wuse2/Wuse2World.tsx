@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExtern
 import { DisposeOnLeave } from '../DisposeOnLeave';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
+import { GltfCharacter } from '../../character/GltfCharacter';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -40,6 +41,7 @@ import { registerDynamicPlacement, vehicleTransform, type VehiclePlacement } fro
 import { accessPointsWorld, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
 import { drivingState, setDrivableArea } from '../../gameplay/vehicleDriving';
 import { FleetVehicles } from '../vehicles/FleetVehicles';
+import { ConvoyVehicle } from '../vehicles/ConvoyVehicle';
 import { TrafficLayer } from '../vehicles/TrafficLayer';
 import { traffic } from '../../gameplay/traffic';
 import { savedVehiclePoses } from '../../gameplay/saveGame';
@@ -67,7 +69,7 @@ const DISTRICT = districtById('wuse-2')!;
 const onCarriageway = (x: number, z: number) => onLayer('asphalt', x, z) || onLayer('markings', x, z);
 const LAYERS_ALL = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: VEHICLE_MODELS_ACTIVE }; // parked cars withheld with the models
 // shared cached models (also used in Abuja Estate): never disposed on leaving
-const KEEP = ['wuse2-car', 'fleet-vehicles', 'traffic'];
+const KEEP = ['wuse2-car', 'fleet-vehicles', 'mission-convoy', 'traffic', 'wuse2-street-npcs'];
 const BOUTIQUE_CENTRE = ((f) => [f.reduce((t, q) => t + q[0], 0) / f.length, f.reduce((t, q) => t + q[1], 0) / f.length] as [number, number])(D.buildings.find((b) => b.osmId === BOUTIQUE_ID)!.footprint);
 
 /** Image-based sky light (procedural, as in the GEO viewer; ARTISTIC lighting). */
@@ -307,12 +309,48 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
       {base && <Wuse2Landmarks />}
       {/* after the base physics (it clears the physics world when it registers) */}
       {base && <FleetVehicles area="wuse-2" groundY={groundY} />}
+      {base && <ConvoyVehicle area="wuse-2" groundY={groundY} />}
       {/* traffic signals and bus stops mapped in OSM */}
       {base && <StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" />}
       {/* expansion tiles next to the window, streamed in and out as the player moves */}
       {base && <GeoTiles onInitial={onTilesInitial} />}
       {/* AI traffic on the roads of the area and its loaded tiles */}
       {base && tilesReady && <TrafficLayer />}
+      {base && (
+        <group name="wuse2-street-npcs">
+          <GltfCharacter
+            position={{
+              x: DISTRICT.spawns[0].x + 4.5,
+              y: groundY(DISTRICT.spawns[0].x + 4.5, DISTRICT.spawns[0].z - 3.5),
+              z: DISTRICT.spawns[0].z - 3.5,
+            }}
+            rotationY={-0.8}
+            velocity={{ x: 0, y: 0, z: 0 }}
+            animation="idle"
+            displayName="Hauwa"
+            isLocalPlayer={false}
+            gender="female"
+            assetId="woman_muslim"
+            clothColor={null}
+          />
+          <GltfCharacter
+            position={{
+              x: DISTRICT.spawns[0].x - 5.2,
+              y: groundY(DISTRICT.spawns[0].x - 5.2, DISTRICT.spawns[0].z - 7.0),
+              z: DISTRICT.spawns[0].z - 7.0,
+            }}
+            rotationY={0.7}
+            velocity={{ x: 0, y: 0, z: 0 }}
+            animation="idle"
+            displayName="Fatima"
+            isLocalPlayer={false}
+            gender="female"
+            assetId="woman_muslim"
+            skinTone="#a66949"
+            clothColor="#6f1d2f"
+          />
+        </group>
+      )}
       <NairaSprayEffect />
       <MusicBillboard
         position={[

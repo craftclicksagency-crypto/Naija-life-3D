@@ -372,6 +372,17 @@ html, body, #root {
   }
 }
 
+@media (max-width: 400px) and (orientation: portrait) {
+  .mobile-actions-zone {
+    right: calc(var(--safe-right) + 16px);
+    gap: 6px;
+  }
+  .mobile-actions-zone > .action-circle-btn {
+    max-width: 46px;
+    max-height: 46px;
+  }
+}
+
 .action-circle-btn {
   width: 58px;
   height: 58px;

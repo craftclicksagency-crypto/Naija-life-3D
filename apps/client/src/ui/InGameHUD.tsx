@@ -10,6 +10,7 @@ import { BasketChip, JobTracker } from './GameplayHUD';
 import { useEconomy } from '../gameplay/demoEconomy';
 import { triggerNairaSpray } from '../gameplay/nairaSpray';
 import { MISSION_DESTINATIONS, missions, useMissions } from '../gameplay/missions';
+import { useConvoy } from '../gameplay/convoy';
 import { armory, useArmory } from '../gameplay/armory';
 import { useVehicleOccupancy } from '../gameplay/vehicleOccupancy';
 
@@ -54,7 +55,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   const { x, z } = playerTransform.position;
   const place = estateTools ? locationName(x, z) : null;
   const econ = useEconomy();
-  useMissions();
+  const mState = useMissions();
+  const convoyState = useConvoy();
   const armoryState = useArmory();
   const vehicleOcc = useVehicleOccupancy();
   const activeOp = missions.activeMission();
@@ -190,17 +192,53 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         )}
         {estateTools && <BasketChip />}
         {estateTools && <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />}
-        {activeOp && (
-          <button
-            type="button"
-            className="glass-panel hud-route"
-            data-testid="hud-active-op"
-            style={{ minHeight: 44, padding: '6px 10px', textAlign: 'left', color: '#fcd34d', fontWeight: 700, fontSize: '0.72rem' }}
-            {...tapProps(onOpenJobs)}
-          >
-            🎯 {activeOp.title} · {MISSION_DESTINATIONS[activeOp.targetPlaceId].label}
-          </button>
-        )}
+        {activeOp && (() => {
+          const curObj = missions.currentObjective();
+          const showConvoy = activeOp.id === 'fac_pol_escort' && convoyState.active;
+          const convoyBadge = showConvoy
+            ? convoyState.phase === 'holding'
+              ? '⚠️ Convoy holding — regroup with Candidate!'
+              : convoyState.phase === 'slowing'
+                ? '⚠️ Slowing — stay close to Candidate'
+                : convoyState.phase === 'arrived'
+                  ? '✅ Candidate arrived — stop in escort bay'
+                  : convoyState.phase === 'moving'
+                    ? '🛡️ Escorting Candidate convoy'
+                    : '🚘 Candidate waiting at staging'
+            : null;
+          return (
+            <button
+              type="button"
+              className="glass-panel hud-route"
+              data-testid="hud-active-op"
+              style={{ minHeight: 44, padding: '6px 10px', textAlign: 'left', color: '#fcd34d', fontWeight: 700, fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: 2 }}
+              {...tapProps(onOpenJobs)}
+            >
+              <span>
+                🎯 {activeOp.title}
+                {curObj
+                  ? ` · Step ${curObj.index + 1}/${curObj.total}: ${curObj.step.label}`
+                  : ` · ${MISSION_DESTINATIONS[activeOp.targetPlaceId].label}`}
+              </span>
+              {convoyBadge && (
+                <span
+                  data-testid="hud-convoy-status"
+                  style={{
+                    fontSize: '0.66rem',
+                    color: convoyState.phase === 'holding' ? '#fca5a5' : convoyState.phase === 'arrived' ? '#86efac' : '#fde68a',
+                  }}
+                >
+                  {convoyBadge}
+                </span>
+              )}
+              {mState.activeProgress?.carriedItem && (
+                <span data-testid="hud-carried-item" style={{ fontSize: '0.66rem', color: '#86efac' }}>
+                  📦 Carrying: {mState.activeProgress.carriedItem.label}
+                </span>
+              )}
+            </button>
+          );
+        })()}
         {estateTools && <RouteTracker />}
       </div>
 

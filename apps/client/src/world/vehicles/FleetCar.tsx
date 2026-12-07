@@ -140,7 +140,7 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
   const occ = useVehicleOccupancy();
   const mode = useCameraMode();
   const econ = useEconomy();
-  const playerAssetId = resolveCharacterAsset(undefined, 'male', {
+  const playerAssetId = resolveCharacterAsset(undefined, econ.wardrobe.bodyTypeId, {
     outfitId: econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId,
     pillar: econ.pillar,
   }).id;

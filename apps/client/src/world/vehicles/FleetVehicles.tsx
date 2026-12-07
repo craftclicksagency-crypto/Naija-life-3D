@@ -122,6 +122,7 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
   // placements are stable objects per car while this area is loaded (their pose is the live truth)
   const live = useRef(new Map<string, { p: VehiclePlacement; off: () => void }>());
   const [cars, setCars] = useState<VehiclePlacement[]>([]);
+  const [streetCarryVersion, setStreetCarryVersion] = useState(0);
   useEffect(() => {
     const ownedHere = owned.vehicles
       .filter((v) => v.parked?.districtId === area && fleetSpecOf(v.typeId))
@@ -150,7 +151,7 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
       changed = true;
     }
     if (changed) setCars([...live.current.values()].map((c) => c.p));
-  }, [owned, area, groundY]);
+  }, [owned, area, groundY, streetCarryVersion]);
   useEffect(() => () => { for (const c of live.current.values()) c.off(); live.current.clear(); }, []);
 
   // the taxi, when it is in this area
@@ -177,6 +178,7 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
         const s = streetCarPoses.get(c.key)!;
         drivenStreetCars.add(c.key);
         streetCarPoses.set(c.key, { ...s, districtId: area, x, z, yaw });
+        setStreetCarryVersion((v) => v + 1);
       } else {
         vehicleOwnership.setPose(c.key, { districtId: area, x, z, yaw });
       }
@@ -186,12 +188,13 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
   const seatCarried = () => {
     const k = carried.current;
     if (!k || activeLocation.get().phase !== 'ready' || inputManager.resetRequested) return;
+    const entry = live.current.get(k.c.key)?.p ?? (taxiCar.get()?.key === k.c.key ? taxiCar.get() : null);
+    if (!entry) return;
     if (++k.frames < 3) return;
     carried.current = null;
     const { c, world } = k;
     const path = c.pathAbuja ? c.pathAbuja.map(([X, Z]) => fromAbuja(area, X, Z)) : null;
-    const entry = live.current.get(c.key)?.p ?? (taxiCar.get()?.key === c.key ? taxiCar.get() : null);
-    if (entry?.world) { Object.assign(entry.world, world); settleOnGround(entry, fleetSpecOf(entry.type), 0); }
+    if (entry.world) { Object.assign(entry.world, world); settleOnGround(entry, fleetSpecOf(entry.type), 0); }
     vehicleOccupancy.board(c.key, c.seat, performance.now(), false); // keeps the seat across the link: no boarding
     if (c.motion) vehicleDriving.restore(c.key, c.motion, path);
   };

@@ -2,7 +2,16 @@ import React, { useRef, useState } from 'react';
 import type { OutfitDefinition } from '@naija-life/shared';
 import { CLOTHING_STORE_NAME, economy, useEconomy } from '../../gameplay/demoEconomy';
 import { BODY_TYPES } from '../../character/bodyTypes';
-import { OUTFIT_CATALOGUE, findOutfit, isComingSoon, outfitsForSale, starterOutfits, visibleOutfit } from '../../wardrobe/catalogue';
+import {
+  CLOTH_COLOR_SWATCHES,
+  MELANIN_SWATCHES,
+  OUTFIT_CATALOGUE,
+  findOutfit,
+  isComingSoon,
+  outfitsForSale,
+  starterOutfits,
+  visibleOutfit,
+} from '../../wardrobe/catalogue';
 import { OutfitCard } from '../../wardrobe/OutfitCard';
 
 type Tab = 'starter' | 'owned' | 'shop';
@@ -86,6 +95,78 @@ export const WardrobeApp: React.FC = () => {
             Clear
           </button>
         )}
+      </div>
+
+      {/* Live Skin Tone & Cloth Color Customization */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
+        <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700 }}>Skin Tone</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <button
+            type="button"
+            title="Original skin tone"
+            aria-pressed={wardrobe.skinTone === null}
+            onClick={() => economy.setSkinTone(null)}
+            style={{
+              minWidth: 34,
+              minHeight: 34,
+              padding: '0 6px',
+              borderRadius: 8,
+              background: 'rgba(255,255,255,0.08)',
+              color: '#fff',
+              fontSize: '0.62rem',
+              fontWeight: 700,
+              border: wardrobe.skinTone === null ? '2px solid #00d67d' : '1px solid rgba(255,255,255,0.2)',
+              cursor: 'pointer',
+            }}
+          >
+            Auto
+          </button>
+          {MELANIN_SWATCHES.map((sw) => (
+            <button
+              key={sw.id}
+              type="button"
+              title={sw.label}
+              aria-label={`Skin tone: ${sw.label}`}
+              aria-pressed={wardrobe.skinTone === sw.hex}
+              onClick={() => economy.setSkinTone(sw.hex)}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                background: sw.hex,
+                border: wardrobe.skinTone === sw.hex ? '2px solid #00d67d' : '1px solid rgba(255,255,255,0.2)',
+                cursor: 'pointer',
+              }}
+            />
+          ))}
+        </div>
+        <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700, marginTop: 2 }}>Cloth Color</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {CLOTH_COLOR_SWATCHES.map((sw) => (
+            <button
+              key={sw.id}
+              type="button"
+              title={sw.label}
+              aria-label={`Cloth color: ${sw.label}`}
+              aria-pressed={wardrobe.clothColor === sw.hex}
+              onClick={() => economy.setClothColor(sw.hex)}
+              style={{
+                minWidth: 34,
+                height: 34,
+                padding: sw.hex ? 0 : '0 6px',
+                borderRadius: 8,
+                background: sw.hex ?? 'rgba(255,255,255,0.08)',
+                color: '#fff',
+                fontSize: '0.62rem',
+                fontWeight: 700,
+                border: wardrobe.clothColor === sw.hex ? '2px solid #00d67d' : '1px solid rgba(255,255,255,0.2)',
+                cursor: 'pointer',
+              }}
+            >
+              {sw.hex ? '' : 'Orig'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* 3D Bone Accessories */}

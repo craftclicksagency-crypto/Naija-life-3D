@@ -29,13 +29,14 @@ test('Sprint 5: Aso Rock Presidency, Cabinet, Tax Rate, Treasury, Crew & Custom 
   await page.getByTestId('recruit-member-btn').click();
   await expect(page.locator('.hud-wallet-amount')).toContainText('32,000');
 
-  // 3. Create Custom Mission & Execute Operation (+₦15,000 -> ₦47,000)
+  // 3. Create Custom Mission -> starts on Step 1 with verified objectives (no instant-payout bypass)
   await page.getByTestId('tab-create-mission').click();
   await page.getByTestId('custom-mission-title').fill('Aminu Kano Midnight Drop');
   await page.getByTestId('create-custom-mission-btn').click();
 
   await expect(page.getByTestId('hud-active-op')).toContainText('Aminu Kano Midnight Drop');
-  await page.getByTestId('complete-mission-btn').click();
-  await expect(page.locator('.hud-wallet-amount')).toContainText('47,000');
+  await expect(page.getByTestId('mission-step-hint')).toBeVisible();
+  await expect(page.getByTestId('complete-mission-btn')).toHaveCount(0);
+  await expect(page.locator('.hud-wallet-amount')).toContainText('32,000');
 });
 

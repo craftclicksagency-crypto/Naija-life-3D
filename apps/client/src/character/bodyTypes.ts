@@ -36,13 +36,12 @@ export const BODY_TYPES: Record<BodyTypeId, BodyTypeDef> = {
   female: {
     id: 'female',
     label: 'Female',
-    status: 'missing',
-    assetId: 'citizen_female',
-    skeleton: 'mixamorig6_65',
+    status: 'ready',
+    assetId: 'woman_muslim',
+    skeleton: 'SmartRigArmature',
     supportsGarmentSwap: false,
-    unavailableReason: 'Unavailable: a rigged female model has not been supplied yet.',
-    modelNote: 'No model yet.',
-    builtInClothing: 'n/a (no model)',
+    modelNote: 'Rigged Woman Muslim citizen model (SmartRigArmature, 1.70m).',
+    builtInClothing: 'Modest Hijab & Gown',
   },
 };
 

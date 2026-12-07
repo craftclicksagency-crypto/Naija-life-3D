@@ -61,7 +61,8 @@ function migrate(raw: unknown): SaveV1 | null {
 /** Read and validate the save; null when there is none or it can't be used. */
 export function readSave(): SaveV1 | null {
   const st = storage();
-  const text = st?.getItem(SAVE_KEY);
+  let text: string | null | undefined;
+  try { text = st?.getItem(SAVE_KEY); } catch { return null; }
   if (!text) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(text); } catch { parsed = null; }
@@ -112,6 +113,7 @@ export function writeSave(input: {
 
 /** Apply a validated save's economy; returns false (state unchanged) if the economy part is invalid. */
 export function applySaveEconomy(s: SaveV1): boolean {
+  if (!economy.hydrate(s.economy).ok) return false;
   vehicleOwnership.hydrate(s.owned);
   naijaBeats.hydrate(s.music);
   government.hydrate(s.government);
@@ -119,7 +121,7 @@ export function applySaveEconomy(s: SaveV1): boolean {
   armory.hydrate(s.armory);
   underworld.hydrate(s.underworld);
   romance.hydrate(s.romance);
-  return economy.hydrate(s.economy).ok;
+  return true;
 }
 
 export function clearSave() {

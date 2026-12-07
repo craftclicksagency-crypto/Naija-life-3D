@@ -12,6 +12,7 @@ import { DrivingHUD } from './ui/DrivingHUD';
 import { journeyTravel, taxiService } from './gameplay/localTransport';
 import { physicsWorld } from './engine/physics/collision';
 import { linkTransit } from './world/link/LinkWatcher';
+import { MissionWatcher } from './world/link/MissionWatcher';
 import { DisposeOnLeave } from './world/DisposeOnLeave';
 import { cameraMode as viewMode } from './engine/camera/cameraMode';
 import { Canvas, useFrame } from '@react-three/fiber';
@@ -245,6 +246,7 @@ export const App: React.FC = () => {
         CHARACTER_ASSETS.politician_agbada.glbUrl,
         CHARACTER_ASSETS.musician_star.glbUrl,
         CHARACTER_ASSETS.business_mogul.glbUrl,
+        CHARACTER_ASSETS.woman_muslim.glbUrl,
       ]) {
         if (url) useGLTF.preload(url);
       }
@@ -340,13 +342,21 @@ export const App: React.FC = () => {
       roleTitle: profile.roleTitle,
     })) setSaved(readSave());
   }, [profile.displayName, profile.appearance, profile.roleTitle]);
-  // Autosave while playing (every 10 s, on page hide).
+  // Autosave while playing (every 10 s, on pagehide / beforeunload / tab hidden).
   useEffect(() => {
     if (activeScreen !== 'world') return;
     const t = setInterval(saveNow, 10000);
     const hide = () => saveNow();
+    const onVis = () => { if (document.visibilityState === 'hidden') saveNow(); };
     window.addEventListener('pagehide', hide);
-    return () => { clearInterval(t); window.removeEventListener('pagehide', hide); };
+    window.addEventListener('beforeunload', hide);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('beforeunload', hide);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [activeScreen, saveNow]);
 
   /** Travel: save, unmount the current location, load the destination, then place the player. */
@@ -434,7 +444,12 @@ export const App: React.FC = () => {
       ...(s.roleTitle ? { roleTitle: s.roleTitle } : {}),
     }));
     savedVehiclePoses.set(s.vehicles);
+    const sameLocation = s.location === activeLocation.get().id;
     travel(s.location, s.player);
+    if (sameLocation) {
+      setResetCounter((c) => c + 1);
+    }
+    setActiveScreen('world');
   }, [travel]);
 
   // Leave World cleanly disconnects to Welcome Screen (Main Menu)
@@ -461,6 +476,7 @@ export const App: React.FC = () => {
       CHARACTER_ASSETS.politician_agbada.glbUrl,
       CHARACTER_ASSETS.musician_star.glbUrl,
       CHARACTER_ASSETS.business_mogul.glbUrl,
+      CHARACTER_ASSETS.woman_muslim.glbUrl,
     ]) {
       if (url) {
         useGLTF.clear(url);
@@ -516,9 +532,12 @@ export const App: React.FC = () => {
   const playerAssetId = (profile.appearance.assetId === 'politician_agbada' ||
     profile.appearance.assetId === 'musician_star' ||
     profile.appearance.assetId === 'business_mogul' ||
+    profile.appearance.assetId === 'woman_muslim' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
-    : 'politician_agbada') as CharacterAssetId;
+    : playerGender === 'female'
+      ? 'woman_muslim'
+      : 'politician_agbada') as CharacterAssetId;
   const supportedActions = getSupportedActions(resolveCharacterAsset(playerAssetId, playerGender));
 
   return (
@@ -572,7 +591,7 @@ export const App: React.FC = () => {
             {/* One location at a time: Abuja Estate (street reconstruction) or a geographic district (lazy chunk). */}
             {location.id === DEFAULT_DISTRICT ? (
               // Abuja Estate unchanged; its GPU resources are freed only when the player travels away
-              <DisposeOnLeave name="abuja-estate-world" keep={['fleet-vehicles', 'traffic']}>
+              <DisposeOnLeave name="abuja-estate-world" keep={['fleet-vehicles', 'mission-convoy', 'traffic', 'estate-street-npcs']}>
                 <StreetLifeScene
                   shadows={settings.shadows}
                   shadowMapSize={settings.shadowMapSize}
@@ -634,6 +653,7 @@ export const App: React.FC = () => {
         {activeScreen === 'creator' && (
           <CharacterCreationScreen
             onConfirmCharacter={(newProfile) => {
+              setRestorePoint(null);
               setProfile(newProfile);
               setActiveScreen('world-entry');
             }}
@@ -659,6 +679,7 @@ export const App: React.FC = () => {
         {/* 2. In-World Interactive Experience (when activeScreen === 'world') */}
         {activeScreen === 'world' && (
           <>
+            <MissionWatcher />
             {/* Mobile Touch Layer */}
             {/* the stick walks, or drives your car; a passenger (taxi) has no controls */}
             <MobileControls supportedActions={supportedActions} walkingEnabled={!occupiedVehicle || (occupiedVehicle.drivable && occupiedVehicle.driver)} />

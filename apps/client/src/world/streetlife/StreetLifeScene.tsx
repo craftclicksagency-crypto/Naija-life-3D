@@ -14,6 +14,7 @@ import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { registerStreetPhysics } from './physics';
 import { physicsWorld } from '../../engine/physics/collision';
 import { FleetVehicles } from '../vehicles/FleetVehicles';
+import { ConvoyVehicle } from '../vehicles/ConvoyVehicle';
 import { TrafficLayer } from '../vehicles/TrafficLayer';
 import { traffic } from '../../gameplay/traffic';
 import { abujaNet } from '../link/networkStore';
@@ -21,6 +22,7 @@ import { setDrivableArea } from '../../gameplay/vehicleDriving';
 import { estateCarriageway, estateDrivable } from '../link/estateDriving';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
+import { GltfCharacter } from '../../character/GltfCharacter';
 
 const estateGround = (x: number, z: number) => physicsWorld.getGroundHeight(x, z);
 import type { GraphicsQuality } from '../../types';
@@ -78,8 +80,36 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <StarterHome playerRef={focus} />
         {VEHICLE_MODELS_ACTIVE && <VehicleFleet playerRef={focus} quality={quality} />}
         {registerPhysics && <FleetVehicles area="abuja-estate" groundY={estateGround} />}
+        {registerPhysics && <ConvoyVehicle area="abuja-estate" groundY={estateGround} />}
         {registerPhysics && <TrafficLayer />}
         {registerPhysics && <NairaSprayEffect />}
+        {registerPhysics && (
+          <group name="estate-street-npcs">
+            <GltfCharacter
+              position={{ x: -5.4, y: 0, z: 6.5 }}
+              rotationY={0.9}
+              velocity={{ x: 0, y: 0, z: 0 }}
+              animation="idle"
+              displayName="Amina"
+              isLocalPlayer={false}
+              gender="female"
+              assetId="woman_muslim"
+              clothColor={null}
+            />
+            <GltfCharacter
+              position={{ x: 6.2, y: 0, z: -4.5 }}
+              rotationY={-1.1}
+              velocity={{ x: 0, y: 0, z: 0 }}
+              animation="idle"
+              displayName="Zainab"
+              isLocalPlayer={false}
+              gender="female"
+              assetId="woman_muslim"
+              skinTone="#824d35"
+              clothColor="#542c78"
+            />
+          </group>
+        )}
         <MusicBillboard position={[-11.5, 0, -28]} rotationY={0.45} />
       </group>
     );

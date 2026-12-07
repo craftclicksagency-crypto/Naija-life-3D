@@ -8,7 +8,14 @@ import { BODY_TYPES } from '../character/bodyTypes';
  * type (a technical fit), never by heritage, tribe or religion.
  */
 
-const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({ status: 'ready', url: `/models/outfits/politician_agbada.glb#${bodyTypeId}`, skeleton: BODY_TYPES[bodyTypeId].skeleton });
+const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({
+  status: 'ready',
+  url:
+    bodyTypeId === 'female'
+      ? `/models/outfits/woman_muslim.glb#${bodyTypeId}`
+      : `/models/outfits/politician_agbada.glb#${bodyTypeId}`,
+  skeleton: BODY_TYPES[bodyTypeId].skeleton,
+});
 
 export interface MelaninSwatch {
   id: string;
@@ -22,6 +29,25 @@ export const MELANIN_SWATCHES: MelaninSwatch[] = [
   { id: 'bronze', label: 'Warm Bronze', hex: '#824d35' },
   { id: 'golden', label: 'Golden Brown', hex: '#a66949' },
   { id: 'caramel', label: 'Caramel', hex: '#c68863' },
+];
+
+export interface ClothColorSwatch {
+  id: string;
+  label: string;
+  /** null keeps the GLB's original baked fabric colors untouched. */
+  hex: string | null;
+}
+
+export const CLOTH_COLOR_SWATCHES: ClothColorSwatch[] = [
+  { id: 'original', label: 'Original', hex: null },
+  { id: 'ivory', label: 'Ivory White', hex: '#f4f0e6' },
+  { id: 'emerald', label: 'Naija Emerald', hex: '#0f6a46' },
+  { id: 'navy', label: 'Abuja Navy', hex: '#1d3258' },
+  { id: 'gold', label: 'Royal Gold', hex: '#c89b3c' },
+  { id: 'burgundy', label: 'Wine Burgundy', hex: '#6f1d2f' },
+  { id: 'purple', label: 'Royal Purple', hex: '#542c78' },
+  { id: 'terracotta', label: 'Ankara Terracotta', hex: '#b84c24' },
+  { id: 'charcoal', label: 'Midnight Charcoal', hex: '#262b34' },
 ];
 
 export interface OutfitMaterialStyle {
@@ -44,6 +70,7 @@ export const OUTFIT_MATERIAL_STYLES: Record<string, OutfitMaterialStyle> = {
   agbada_white_gold: { topColor: '#f8f5ec', bottomColor: '#d4af37', footwearColor: '#5a4632', roughness: 0.32, metalness: 0.22 },
   musician_star: { topColor: '#1e1b2e', bottomColor: '#d4af37', footwearColor: '#f5f5f5', roughness: 0.88, metalness: 0.02 },
   business_mogul: { topColor: '#1a2234', bottomColor: '#111622', footwearColor: '#1a1410', roughness: 0.88, metalness: 0.02 },
+  woman_muslim: { topColor: '#0f6a46', bottomColor: '#0d4e34', footwearColor: '#2a221d', roughness: 0.88, metalness: 0.02 },
   u_tracksuit_green_m: { topColor: '#008751', bottomColor: '#ffffff', footwearColor: '#1e293b', roughness: 0.50, metalness: 0.08 },
   f_iro_buba: { topColor: '#2b6cb0', bottomColor: '#f6e05e', footwearColor: '#9b2c2c', roughness: 0.42, metalness: 0.15 },
   f_kaftan_gown: { topColor: '#c05621', bottomColor: '#fbd38d', footwearColor: '#2c5282', roughness: 0.45, metalness: 0.12 },
@@ -249,6 +276,18 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     slots: ['full', 'footwear'],
     swatch: ['#c05621', '#fbd38d', '#2c5282'],
     asset: ready('female'),
+  },
+  {
+    id: 'woman_muslim',
+    name: 'Modest Hijab & Gown (Abuja Elegance)',
+    description: 'Flowing modest gown with draped hijab on the rigged female citizen model.',
+    bodyTypeId: 'female',
+    starter: false,
+    price: 18000,
+    forSale: true,
+    slots: ['full', 'footwear'],
+    swatch: ['#0f6a46', '#d4af37', '#2a221d'],
+    asset: { status: 'ready', url: '/models/outfits/woman_muslim.glb', skeleton: 'SmartRigArmature' },
   },
   {
     id: 'u_tracksuit_green_f',

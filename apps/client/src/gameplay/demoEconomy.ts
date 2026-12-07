@@ -144,6 +144,10 @@ export interface WardrobeState {
   /** Chosen outfit (null = none). */
   selected: SelectedOutfit | null;
   equippedOutfitId: string | null;
+  /** Optional custom melanin skin hex override (null = model's original baked skin). */
+  skinTone: string | null;
+  /** Optional custom cloth/fabric hex override (null = model's original baked cloth colors). */
+  clothColor: string | null;
   filaEquipped: boolean;
   shadesEquipped: boolean;
   chainEquipped: boolean;
@@ -157,6 +161,8 @@ const starterWardrobe = (bodyTypeId: BodyTypeId, select?: string): WardrobeState
     owned,
     selected: chosenId ? { outfitId: chosenId, options: {} } : null,
     equippedOutfitId: chosenId,
+    skinTone: null,
+    clothColor: null,
     filaEquipped: false,
     shadesEquipped: false,
     chainEquipped: false,
@@ -536,6 +542,8 @@ export const economy = {
         ...raw.wardrobe,
         equippedOutfitId,
         selected: raw.wardrobe?.selected ?? (equippedOutfitId ? { outfitId: equippedOutfitId, options: {} } : null),
+        skinTone: typeof raw.wardrobe?.skinTone === 'string' ? raw.wardrobe.skinTone : null,
+        clothColor: typeof raw.wardrobe?.clothColor === 'string' ? raw.wardrobe.clothColor : null,
         filaEquipped: Boolean(raw.wardrobe?.filaEquipped || raw.wardrobe?.selected?.options?.cap),
         shadesEquipped: Boolean(raw.wardrobe?.shadesEquipped),
         chainEquipped: Boolean(raw.wardrobe?.chainEquipped),
@@ -560,6 +568,8 @@ export const economy = {
     const wardrobe: WardrobeState = {
       ...starters,
       owned: [...starters.owned, ...bought],
+      skinTone: state.wardrobe.skinTone,
+      clothColor: state.wardrobe.clothColor,
       filaEquipped: state.wardrobe.filaEquipped,
       shadesEquipped: state.wardrobe.shadesEquipped,
       chainEquipped: state.wardrobe.chainEquipped,
@@ -681,6 +691,16 @@ export const economy = {
     if (state.wardrobe.selected || state.wardrobe.equippedOutfitId) {
       commit({ ...state, wardrobe: { ...state.wardrobe, selected: null, equippedOutfitId: null } });
     }
+  },
+
+  /** Updates the live melanin skin tone override across all rigged GLB characters (null = baked original). */
+  setSkinTone(skinTone: string | null) {
+    commit({ ...state, wardrobe: { ...state.wardrobe, skinTone } });
+  },
+
+  /** Updates the live cloth/fabric color override across all rigged GLB characters (null = baked original). */
+  setClothColor(clothColor: string | null) {
+    commit({ ...state, wardrobe: { ...state.wardrobe, clothColor } });
   },
 
   /** Awards or deducts Clout (⭐), clamped >= 0. */

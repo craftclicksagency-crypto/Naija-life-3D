@@ -1,6 +1,12 @@
 import { AnimationState, type CareerPillar } from '@naija-life/shared';
 
-export type CharacterAssetId = 'citizen_female' | 'citizen_male' | 'politician_agbada' | 'musician_star' | 'business_mogul';
+export type CharacterAssetId =
+  | 'citizen_female'
+  | 'citizen_male'
+  | 'politician_agbada'
+  | 'musician_star'
+  | 'business_mogul'
+  | 'woman_muslim';
 
 /**
  * Character Asset Configuration and Pipeline Contracts
@@ -93,6 +99,7 @@ export interface CharacterAssetConfig {
 export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
+export const WOMAN_MUSLIM_URL = '/models/outfits/woman_muslim.glb';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
   glbUrl: POLITICIAN_AGBADA_URL,
@@ -286,31 +293,77 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
       sourceNotes: 'Dedicated Business Mogul pillar character model (1.21 MB).',
     },
   },
-  // No rigged female model has been supplied. This entry exists so the registry and docs
-  // list it as missing; it is never rendered (resolveCharacterAsset falls back to politician_agbada).
+  /** Dedicated playable & NPC female citizen model (Modest Hijab & Gown, 1.70m). */
+  woman_muslim: {
+    id: 'woman_muslim',
+    displayName: 'Female Citizen · Modest Hijab & Gown',
+    gender: 'female',
+    glbUrl: WOMAN_MUSLIM_URL,
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 1.5, minTimeScale: 0.6, maxTimeScale: 1.4 },
+      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 2.5, minTimeScale: 0.8, maxTimeScale: 1.6 },
+      turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
+      wave: { clip: 'Dance', clipMatch: ['dance'] },
+      dance: { clip: 'Dance', clipMatch: ['dance'] },
+      spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      sit_down: { clip: 'Sit', clipMatch: ['sit'] },
+      seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
+      stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+    },
+    stateFallbacks: {
+      wave: ['dance', 'idle'],
+      dance: ['wave', 'idle'],
+      spray_cash: ['dance', 'idle'],
+      action: ['dance', 'idle'],
+      sit_down: ['seated_idle', 'idle'],
+      seated_idle: ['sit_down', 'idle'],
+      stand_up: ['idle'],
+      run: ['walk', 'idle'],
+      turn: ['walk', 'idle'],
+    },
+    fallbackClip: 'Walking',
+    crossFadeSeconds: 0.2,
+    locomotion: {
+      walkSpeed: 1.5,
+      sprintSpeed: 2.5,
+    },
+    clothingAudit: {
+      topType: 'Modest long-sleeve Nigerian gown & matching draped hijab',
+      bottomType: 'Full-length modest skirt/gown',
+      headwearType: 'Integrated draped hijab (supports mixamorig:Head attachments)',
+      footwearType: 'Modest flat shoes',
+      deformationNotes:
+        'Rigged on SmartRigArmature (Mesh_0 / mixamorig:*) with embedded Walking and Running clips (72 channels) and upright derived standing idle.',
+      clippingRiskNotes: 'In-place locomotion; horizontal hips drift stripped by clipPipeline.',
+    },
+    metadata: {
+      status: 'ready',
+      expectedSkeleton: 'SmartRigArmature (mixamorig:Head, mixamorig:RightHand)',
+      license: 'Project Asset',
+      referenceSource: '/models/outfits/woman_muslim.glb',
+      referenceCoverage: 'full_body',
+      sourceNotes: 'Playable and NPC female citizen model (0.85 MB, 1.70m).',
+    },
+  },
+  // Legacy female alias mapped directly to woman_muslim so it always loads cleanly.
   citizen_female: {
     ...POLITICIAN_AGBADA_BASE,
     id: 'citizen_female',
     gender: 'female',
-    displayName: 'Female citizen · model not supplied',
-    glbUrl: null,
-    clipBindings: {},
-    clothingAudit: {
-      topType: 'n/a (no model)',
-      bottomType: 'n/a (no model)',
-      headwearType: 'n/a (no model)',
-      footwearType: 'n/a (no model)',
-      deformationNotes: 'No model.',
-      clippingRiskNotes: 'No model.',
-    },
+    displayName: 'Female Citizen · Modest Hijab & Gown',
+    glbUrl: WOMAN_MUSLIM_URL,
     metadata: {
-      status: 'missing',
-      expectedSkeleton: 'Mixamo-compatible humanoid (65 joints) with separate head/body meshes',
-      license: 'n/a',
-      referenceSource: 'public/references/ref_character_female.jpg (reference photo only)',
+      status: 'ready',
+      expectedSkeleton: 'SmartRigArmature (mixamorig:Head, mixamorig:RightHand)',
+      license: 'Project Asset',
+      referenceSource: '/models/outfits/woman_muslim.glb',
       referenceCoverage: 'full_body',
-      missingReferenceNotes: 'Rigged female model not supplied; female is shown as unavailable.',
-      sourceNotes: 'See docs/character-and-clothing.md §5 for model requirements.',
+      sourceNotes: 'Alias to woman_muslim.glb.',
     },
   },
 };
@@ -363,8 +416,6 @@ export function resolveClipBinding(
   return null;
 }
 
-const warnedFallback = new Set<string>();
-
 /**
  * Picks the playable character asset. `citizen_male` is restricted strictly to NPC drivers;
  * Musician / Celebrity pillar or Musician wardrobe outfit resolves to `musician_star`;
@@ -384,10 +435,16 @@ export function resolveCharacterAsset(
   const explicitlyAgbada = outfitId === 'agbada_white_gold' || outfitId === 'm_agbada_set';
   const explicitlyMusicianOutfit = outfitId === 'musician_star';
   const explicitlyMogulOutfit = outfitId === 'business_mogul';
+  const explicitlyWomanMuslim = outfitId === 'woman_muslim';
 
+  if (explicitlyWomanMuslim) return CHARACTER_ASSETS.woman_muslim;
   if (explicitlyMogulOutfit) return CHARACTER_ASSETS.business_mogul;
   if (explicitlyMusicianOutfit) return CHARACTER_ASSETS.musician_star;
   if (explicitlyAgbada) return CHARACTER_ASSETS.politician_agbada;
+
+  if (assetId === 'woman_muslim' || assetId === 'citizen_female' || gender === 'female') {
+    return CHARACTER_ASSETS.woman_muslim;
+  }
 
   if (pillar !== undefined) {
     if (pillar === 'mogul' || pillar === 'business' || pillar === 'business_mogul') {
@@ -401,16 +458,7 @@ export function resolveCharacterAsset(
     if (assetId === 'musician_star') return CHARACTER_ASSETS.musician_star;
   }
 
-  const requested =
-    CHARACTER_ASSETS[assetId === 'citizen_female' || (!assetId && gender === 'female') ? 'citizen_female' : 'politician_agbada'];
-  if (requested.metadata.status !== 'ready') {
-    if (!warnedFallback.has(requested.id)) {
-      warnedFallback.add(requested.id);
-      console.warn(`[character] ${requested.id} has no model (${requested.metadata.status}); rendering politician_agbada instead.`);
-    }
-    return CHARACTER_ASSETS.politician_agbada;
-  }
-  return requested;
+  return CHARACTER_ASSETS.politician_agbada;
 }
 
 /**

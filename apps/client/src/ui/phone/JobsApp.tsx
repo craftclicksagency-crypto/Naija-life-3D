@@ -11,6 +11,9 @@ import {
   type MissionObjectiveType,
   type MissionTargetPlaceId,
 } from '../../gameplay/missions';
+import { activeLocation } from '../../world/activeLocation';
+import { localPlayerMotion } from '../../engine/playerMotion';
+import { vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
 
 type JobsTab = 'missions' | 'crew' | 'create';
 type FactionFilter = 'all' | 'politician' | 'cartel' | 'mogul' | 'celeb_sec';
@@ -176,50 +179,134 @@ export const JobsApp: React.FC = () => {
       {tab === 'missions' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1, overflowY: 'auto' }}>
           {/* Active Faction/Custom Operation Card */}
-          {activeMission && (
-            <div
-              style={{
-                background: 'rgba(251, 191, 36, 0.12)',
-                border: '1px solid rgba(251, 191, 36, 0.45)',
-                borderRadius: 12,
-                padding: 10,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#fcd34d' }}>
-                ⚡ ACTIVE OPERATION · {MISSION_DESTINATIONS[activeMission.targetPlaceId].label}
+          {activeMission && (() => {
+            const cur = missions.currentObjective();
+            const stepIdx = cur?.index ?? 0;
+            return (
+              <div
+                data-testid="active-mission-card"
+                style={{
+                  background: 'rgba(251, 191, 36, 0.12)',
+                  border: '1px solid rgba(251, 191, 36, 0.45)',
+                  borderRadius: 12,
+                  padding: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#fcd34d' }}>
+                  ⚡ ACTIVE OPERATION · {cur ? `Step ${cur.index + 1}/${cur.total} · ${cur.dest.label}` : MISSION_DESTINATIONS[activeMission.targetPlaceId].label}
+                </div>
+                <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>{activeMission.title}</div>
+                {activeMission.objectives.length > 0 && (
+                  <ol style={{ margin: '2px 0', paddingLeft: 18, fontSize: '0.7rem', lineHeight: 1.45, color: '#cbd5e1' }}>
+                    {activeMission.objectives.map((st, idx) => (
+                      <li
+                        key={st.id}
+                        style={{
+                          color: idx < stepIdx ? '#00d67d' : idx === stepIdx ? '#fcd34d' : '#64748b',
+                          fontWeight: idx === stepIdx ? 700 : 400,
+                        }}
+                      >
+                        {idx < stepIdx ? '✓ ' : idx === stepIdx ? '▶ ' : '○ '}
+                        {st.label}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {mState.activeProgress?.carriedItem && (
+                  <div style={{ fontSize: '0.68rem', color: '#86efac', fontWeight: 700 }}>
+                    📦 Carrying: {mState.activeProgress.carriedItem.label}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {cur &&
+                  (cur.step.kind === 'interact_objective' ||
+                    cur.step.kind === 'collect_item' ||
+                    cur.step.kind === 'deliver_item' ||
+                    cur.step.kind === 'stage_perform') ? (
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      data-testid="complete-mission-btn"
+                      style={{ flex: 1, minHeight: 44, fontSize: '0.74rem', fontWeight: 800 }}
+                      onClick={() => {
+                        const p = localPlayerMotion.position;
+                        const districtId = activeLocation.get().id;
+                        const inVehicle = Boolean(vehicleOccupancy.get().occupied);
+                        const r =
+                          cur.step.kind === 'stage_perform'
+                            ? missions.recordEvent({
+                                type: 'stage_complete',
+                                objectiveId: cur.step.id,
+                                districtId,
+                                x: p.x,
+                                z: p.z,
+                              })
+                            : missions.recordEvent({
+                                type: 'interact',
+                                objectiveId: cur.step.id,
+                                districtId,
+                                x: p.x,
+                                z: p.z,
+                                inVehicle,
+                              });
+                        setOpNotice(
+                          r.ok
+                            ? { ok: true, text: r.message ?? 'Objective completed!' }
+                            : { ok: false, text: r.message },
+                        );
+                      }}
+                    >
+                      {cur.step.kind === 'collect_item'
+                        ? '📦 '
+                        : cur.step.kind === 'deliver_item'
+                          ? '🤝 '
+                          : cur.step.kind === 'stage_perform'
+                            ? '🎤 '
+                            : '🎯 '}
+                      {cur.step.actionLabel ?? 'Complete Objective'}
+                    </button>
+                  ) : (
+                    <div
+                      data-testid="mission-step-hint"
+                      style={{
+                        flex: 1,
+                        minHeight: 44,
+                        display: 'flex',
+                        alignItems: 'center',
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        background: 'rgba(255,255,255,0.06)',
+                        color: '#e2e8f0',
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {cur?.step.kind === 'enter_vehicle'
+                        ? '🚗 Board an escort vehicle in-world to advance'
+                        : cur?.step.kind === 'formation'
+                          ? '🚘 Pull into formation beside the Candidate car at staging'
+                          : cur?.step.kind === 'escort_convoy'
+                            ? '🛡️ Escort the Candidate convoy across the Estate Link'
+                            : cur?.step.kind === 'park_in_bay'
+                              ? '🅿️ Park and stop inside the marked escort bay'
+                              : `📍 Follow waypoint to ${cur?.dest.label ?? 'destination'}`}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ minHeight: 44, padding: '0 10px', fontSize: '0.72rem' }}
+                    onClick={() => missions.cancelActiveMission()}
+                  >
+                    Abort
+                  </button>
+                </div>
               </div>
-              <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>{activeMission.title}</div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  data-testid="complete-mission-btn"
-                  style={{ flex: 1, minHeight: 44, fontSize: '0.74rem', fontWeight: 800 }}
-                  onClick={() => {
-                    const r = missions.completeActiveMission({ withTeamExecute: true });
-                    setOpNotice(
-                      r.ok
-                        ? { ok: true, text: `Operation Complete! +₦${r.payout.toLocaleString()} paid to Wallet.` }
-                        : { ok: false, text: r.message },
-                    );
-                  }}
-                >
-                  ✅ Execute Operation with Team (+₦{activeMission.rewardNaira.toLocaleString()})
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ minHeight: 44, padding: '0 10px', fontSize: '0.72rem' }}
-                  onClick={() => missions.cancelActiveMission()}
-                >
-                  Abort
-                </button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Mama Chidi Parcel Run (Preserved intact) */}
           <div

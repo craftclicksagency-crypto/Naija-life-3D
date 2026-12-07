@@ -361,22 +361,27 @@ export function updateCharacterDripMaterials(
   }
 }
 
+interface AuthoredOutfitUniforms {
+  uSkinTone: { value: THREE.Color };
+  uSkinOverride: { value: number };
+  uClothColor: { value: THREE.Color };
+  uClothOverride: { value: number };
+}
+
 /**
- * Clones materials for authored-outfit GLBs (`politician_agbada.glb`) without attaching
- * the procedural blue/top-tint drip shader, neutralizes glossy baked roughness/metalness
- * maps so white cotton/linen Agbada does not reflect a two-tone blue sky horizon split
- * (keeping `map` and `normalMap` intact), and adds realistic multi-material PBR shading:
- * - Fine woven cotton/brocade fabric micro-grain on the white Agbada
- * - Metallic shimmering gold thread response on the embroidery
- * - Polished leather specular on the shoes
- * - Natural skin roughness + gentle face readability lift
+ * Clones materials for authored-outfit GLBs (`politician_agbada.glb`, `musician_star.glb`,
+ * `business_mogul.glb`, `woman_muslim.glb`, etc.) without attaching the legacy drip shader,
+ * neutralizes glossy baked roughness/metalness maps so sky/ground reflections do not split
+ * garments (keeping `map` and `normalMap` intact with softened `normalScale = (0.35, 0.35)`
+ * and `side = THREE.FrontSide`), and supports live skin-tone & cloth-color customization via
+ * chromaticity-classified fragment uniforms without shader recompilation.
  */
 export function prepareAuthoredOutfitMaterials(
   root: THREE.Object3D,
   opts?: { roughness?: number; metalness?: number; envMapIntensity?: number },
 ): THREE.MeshStandardMaterial[] {
-  const baseRoughness = opts?.roughness ?? 0.90;
-  const baseMetalness = opts?.metalness ?? 0.0;
+  const baseRoughness = opts?.roughness ?? 0.88;
+  const baseMetalness = opts?.metalness ?? 0.02;
   const baseEnvMapIntensity = opts?.envMapIntensity ?? 0.20;
   const mats: THREE.MeshStandardMaterial[] = [];
   root.traverse((o) => {
@@ -404,11 +409,21 @@ export function prepareAuthoredOutfitMaterials(
       }
       if (mat.normalMap) {
         mat.normalMap.anisotropy = Math.max(mat.normalMap.anisotropy ?? 1, 8);
-        // Cloth folds & suit lapels keep crisp relief; skin UV seams are masked out in normal_fragment_maps
-        mat.normalScale.set(0.65, 0.65);
+        mat.normalScale.set(0.35, 0.35);
       }
-      mat.customProgramCacheKey = () => 'naija_authored_outfit_pbr_v4';
+      const uniforms: AuthoredOutfitUniforms = {
+        uSkinTone: { value: new THREE.Color('#5c3324') },
+        uSkinOverride: { value: 0.0 },
+        uClothColor: { value: new THREE.Color('#ffffff') },
+        uClothOverride: { value: 0.0 },
+      };
+      mat.userData.authoredUniforms = uniforms;
+      mat.customProgramCacheKey = () => 'naija_authored_outfit_pbr_v5';
       mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSkinTone = uniforms.uSkinTone;
+        shader.uniforms.uSkinOverride = uniforms.uSkinOverride;
+        shader.uniforms.uClothColor = uniforms.uClothColor;
+        shader.uniforms.uClothOverride = uniforms.uClothOverride;
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying float vAgbadaBindY;\nvarying float vAgbadaBindX;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAgbadaBindY = position.y;\nvAgbadaBindX = abs(position.x);');
@@ -416,6 +431,10 @@ export function prepareAuthoredOutfitMaterials(
           .replace(
             '#include <common>',
             `#include <common>
+            uniform vec3 uSkinTone;
+            uniform float uSkinOverride;
+            uniform vec3 uClothColor;
+            uniform float uClothOverride;
             varying float vAgbadaBindY;
             varying float vAgbadaBindX;
             float agbadaMaskSkin;
@@ -431,31 +450,54 @@ export function prepareAuthoredOutfitMaterials(
             '#include <color_fragment>',
             `#include <color_fragment>
             {
-              // Covers neck, jawline, ears, face, wrists, hands, and fingers
-              float agbadaHead = smoothstep(1.36, 1.44, vAgbadaBindY);
-              float agbadaHand = smoothstep(0.22, 0.32, vAgbadaBindX) * smoothstep(0.60, 1.05, vAgbadaBindY);
-              agbadaMaskSkin = clamp(max(agbadaHead, agbadaHand), 0.0, 1.0);
-              float agbadaLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-              float agbadaDarkMask = 1.0 - smoothstep(0.24, 0.46, agbadaLuma);
-              agbadaMaskDarkSkin = agbadaMaskSkin * agbadaDarkMask;
+              // Covers neck, jawline, ears, face, wrists, hands, and fingers (works for 1.70m-1.78m rigs)
+              float agbadaHead = smoothstep(1.30, 1.40, vAgbadaBindY);
+              float agbadaHand = smoothstep(0.22, 0.32, vAgbadaBindX) * smoothstep(0.58, 1.05, vAgbadaBindY);
+              float agbadaSkinZone = clamp(max(agbadaHead, agbadaHand), 0.0, 1.0);
 
-              // Warm metallic gold embroidery / hardware on robe, cap, or suit accessories (excludes dark skin)
+              float agbadaLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              float agbadaMaxC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+              float agbadaMinC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+              float agbadaSat = agbadaMaxC - agbadaMinC;
+
+              // Warm melanin skin chromaticity (R > G > B), excluding bright sclera/teeth & pure black pupils/hair
+              float warmRG = smoothstep(0.004, 0.035, diffuseColor.r - diffuseColor.g);
+              float warmGB = smoothstep(0.003, 0.025, diffuseColor.g - diffuseColor.b);
+              float notEyeWhite = 1.0 - (smoothstep(0.32, 0.50, agbadaLuma) * (1.0 - smoothstep(0.04, 0.14, agbadaSat)));
+              float notBlackHair = smoothstep(0.008, 0.028, agbadaLuma);
+              float melaninChroma = warmRG * warmGB * notEyeWhite * notBlackHair;
+
+              agbadaMaskSkin = agbadaSkinZone;
+              float agbadaDarkMask = 1.0 - smoothstep(0.26, 0.48, agbadaLuma);
+              agbadaMaskDarkSkin = agbadaSkinZone * max(agbadaDarkMask * 0.65, melaninChroma);
+              float skinPixel = clamp(agbadaSkinZone * melaninChroma, 0.0, 1.0);
+
+              // Warm metallic gold embroidery / hardware on robe, cap, or suit accessories (excludes skin)
               float warmRB = smoothstep(0.05, 0.17, diffuseColor.r - diffuseColor.b);
-              float warmGB = smoothstep(0.02, 0.10, diffuseColor.g - diffuseColor.b);
-              agbadaMaskGold = warmRB * warmGB * smoothstep(0.12, 0.28, agbadaLuma) * (1.0 - agbadaMaskDarkSkin);
+              float warmGoldGB = smoothstep(0.02, 0.10, diffuseColor.g - diffuseColor.b);
+              agbadaMaskGold = warmRB * warmGoldGB * smoothstep(0.12, 0.28, agbadaLuma) * (1.0 - skinPixel) * (1.0 - agbadaMaskDarkSkin * 0.7);
 
               // Polished leather shoes at foot height
               agbadaMaskShoe = (1.0 - smoothstep(0.11, 0.17, vAgbadaBindY)) * (1.0 - smoothstep(0.08, 0.24, agbadaLuma));
 
               // Light woven cotton/shirt/Agbada fabric
-              agbadaMaskCloth = smoothstep(0.28, 0.52, agbadaLuma) * (1.0 - agbadaMaskGold) * (1.0 - agbadaMaskDarkSkin);
+              agbadaMaskCloth = smoothstep(0.28, 0.52, agbadaLuma) * (1.0 - agbadaMaskGold) * (1.0 - skinPixel);
 
-              // Dark tailored wool / suiting / streetwear fabric (torso & legs, excludes skin & shoes)
+              // Dark tailored wool / suiting / gown fabric (excludes skin, shoes, gold & light cloth)
               agbadaMaskDarkCloth =
-                (1.0 - agbadaMaskSkin) *
+                (1.0 - skinPixel) *
                 (1.0 - agbadaMaskShoe) *
                 (1.0 - agbadaMaskGold) *
                 (1.0 - agbadaMaskCloth);
+
+              // Live Cloth/Outfit Color override (preserves baked folds/luminance, never tints skin or shoes)
+              if (uClothOverride > 0.5) {
+                float clothMask = clamp((1.0 - skinPixel) * (1.0 - agbadaMaskShoe) * (1.0 - agbadaMaskGold * 0.55), 0.0, 1.0);
+                // Preserve baked fold shading while re-coloring fabric cleanly
+                float shade = clamp(agbadaLuma * 1.45 + 0.16, 0.18, 1.25);
+                vec3 recoloredCloth = uClothColor * shade;
+                diffuseColor.rgb = mix(diffuseColor.rgb, recoloredCloth, clothMask * 0.88);
+              }
 
               agbadaWeaveGrain = 0.0;
               agbadaSuitTwill = 0.0;
@@ -465,7 +507,6 @@ export function prepareAuthoredOutfitMaterials(
                 float slub = sin(vMapUv.x * 420.0 + sin(vMapUv.y * 190.0) * 1.4);
                 agbadaWeaveGrain = (threadX * threadY) * 0.65 + slub * 0.35;
 
-                // Fine diagonal worsted-wool twill + subtle micro-herringbone for dark suits & jackets
                 float twillA = sin((vMapUv.x + vMapUv.y) * 1850.0);
                 float twillB = sin((vMapUv.x - vMapUv.y) * 1850.0);
                 float herringbone = mix(twillA, twillB, step(0.0, sin(vMapUv.x * 320.0)));
@@ -474,12 +515,19 @@ export function prepareAuthoredOutfitMaterials(
                 diffuseColor.rgb *=
                   1.0 +
                   agbadaWeaveGrain * (0.032 * agbadaMaskCloth + 0.038 * agbadaMaskGold) +
-                  agbadaSuitTwill * (0.060 * agbadaMaskDarkCloth);
+                  agbadaSuitTwill * (0.055 * agbadaMaskDarkCloth);
               #endif
 
-              // Gentle skin readability lift without blowing out seam pixels or fabric
-              vec3 liftedSkin = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(0.88)) * 1.12;
-              diffuseColor.rgb = mix(diffuseColor.rgb, liftedSkin, agbadaMaskDarkSkin * 0.45);
+              // Live Melanin Skin Tone shift (skin pixels only; keeps eyes, teeth & cloth natural)
+              if (uSkinOverride > 0.5 && skinPixel > 0.01) {
+                float skinShade = clamp(pow(max(agbadaLuma, 0.005) / 0.10, 0.65), 0.35, 1.55);
+                vec3 targetSkin = uSkinTone * skinShade;
+                diffuseColor.rgb = mix(diffuseColor.rgb, targetSkin, skinPixel * 0.82);
+              } else {
+                // Gentle readability lift on default dark skin without blowing out seam pixels
+                vec3 liftedSkin = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(0.88)) * 1.12;
+                diffuseColor.rgb = mix(diffuseColor.rgb, liftedSkin, agbadaMaskDarkSkin * 0.45);
+              }
             }`,
           )
           .replace(
@@ -495,23 +543,22 @@ export function prepareAuthoredOutfitMaterials(
             {
               // Matte cotton/brocade light fabric (0.85-0.94)
               roughnessFactor = clamp(roughnessFactor + agbadaWeaveGrain * 0.03 * agbadaMaskCloth, 0.85, 0.94);
-              // Tailored wool suiting & jacket sheen with twill micro-roughness (0.72-0.84)
-              float suitRough = clamp(0.78 + agbadaSuitTwill * 0.06, 0.70, 0.86);
+              // Tailored wool suiting & modest gown sheen with twill micro-roughness (0.74-0.86)
+              float suitRough = clamp(0.80 + agbadaSuitTwill * 0.05, 0.74, 0.86);
               roughnessFactor = mix(roughnessFactor, suitRough, agbadaMaskDarkCloth);
               // Soft matte-satin skin (0.84) so specular never blows out UV edges into white/silver lines
               roughnessFactor = mix(roughnessFactor, 0.84, agbadaMaskSkin);
               // Woven gold thread / hardware
               roughnessFactor = mix(roughnessFactor, 0.42, agbadaMaskGold);
-              // Polished black leather dress shoes
-              roughnessFactor = mix(roughnessFactor, 0.32, agbadaMaskShoe);
+              // Polished leather shoes
+              roughnessFactor = mix(roughnessFactor, 0.34, agbadaMaskShoe);
             }`,
           )
           .replace(
             '#include <metalnessmap_fragment>',
             `#include <metalnessmap_fragment>
             {
-              // Keep fabric and skin completely dielectric (0.0); subtle metallic sheen on gold accents only
-              metalnessFactor = mix(0.0, 0.40, agbadaMaskGold);
+              metalnessFactor = mix(0.02, 0.40, agbadaMaskGold);
             }`,
           )
           .replace(
@@ -527,5 +574,31 @@ export function prepareAuthoredOutfitMaterials(
     }
   });
   return mats;
+}
+
+/**
+ * Updates live skin-tone and cloth-color uniforms on authored-outfit GLB materials
+ * without recompiling WebGL shaders. Pass `null` to keep the model's original baked look.
+ */
+export function updateAuthoredOutfitMaterials(
+  mats: THREE.MeshStandardMaterial[],
+  opts: { skinTone?: string | null; clothColor?: string | null },
+) {
+  for (const mat of mats) {
+    const u = mat.userData.authoredUniforms as AuthoredOutfitUniforms | undefined;
+    if (!u) continue;
+    if (opts.skinTone) {
+      u.uSkinTone.value.set(opts.skinTone);
+      u.uSkinOverride.value = 1.0;
+    } else {
+      u.uSkinOverride.value = 0.0;
+    }
+    if (opts.clothColor) {
+      u.uClothColor.value.set(opts.clothColor);
+      u.uClothOverride.value = 1.0;
+    } else {
+      u.uClothOverride.value = 0.0;
+    }
+  }
 }
 

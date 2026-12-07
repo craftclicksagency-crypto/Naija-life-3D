@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { CareerPillar } from '../../packages/shared/src/character.ts';
 import { createGovernmentStore, EFCC_SEIZURE_AMOUNT, PRESIDENT_TITLE, TREASURY_ALLOCATION } from '../../apps/client/src/gameplay/governmentCore.ts';
-import { createMissionsStore, RECRUIT_COST } from '../../apps/client/src/gameplay/missionsCore.ts';
+import { MISSION_DESTINATIONS, createMissionsStore, RECRUIT_COST } from '../../apps/client/src/gameplay/missionsCore.ts';
 
 function makeHarness() {
   let wallet = 30_000;
@@ -130,15 +130,43 @@ test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wall
   assert.equal(h.getWallet(), 30_000 - RECRUIT_COST);
   assert.ok(ms.get().crew.members.some((m) => m.name === 'Chinedu Sniper'));
 
-  // Complete a Cartel faction mission (+₦25,000, +30 Clout, +25 Heat)
+  // Complete a Cartel faction mission (+₦25,000, +30 Clout, +25 Heat) via verified ordered objectives
   const startFac = ms.startMission('fac_cartel_drop');
   assert.equal(startFac.ok, true);
-  const doneFac = ms.completeActiveMission({ withTeamExecute: true });
+  // Legacy team-execute bypass must be rejected before objectives are finished
+  const bypassFac = ms.completeActiveMission({ withTeamExecute: true });
+  assert.equal(bypassFac.ok, false);
+
+  const plaza = MISSION_DESTINATIONS['estate-plaza'];
+  const aminuDrop = MISSION_DESTINATIONS['aminu-kano'];
+  assert.equal(
+    ms.recordEvent({
+      type: 'interact',
+      objectiveId: 'fac_cartel_drop_pickup',
+      districtId: plaza.districtId,
+      x: plaza.x,
+      z: plaza.z,
+      inVehicle: false,
+    }).ok,
+    true,
+  );
+  assert.equal(
+    ms.recordEvent({ type: 'position', districtId: aminuDrop.districtId, x: aminuDrop.x, z: aminuDrop.z, inVehicle: false }).ok,
+    true,
+  );
+  const doneFac = ms.recordEvent({
+    type: 'interact',
+    objectiveId: 'fac_cartel_drop_handoff',
+    districtId: aminuDrop.districtId,
+    x: aminuDrop.x,
+    z: aminuDrop.z,
+    inVehicle: false,
+  });
   assert.equal(doneFac.ok, true);
   assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 25_000);
   assert.equal(h.getHeat(), 65);
 
-  // Create & execute a custom mission
+  // Create & execute a custom mission (must also earn payout through verified objectives, not team-execute bypass)
   const cust = ms.createCustomMission({
     title: 'Aminu Kano Midnight Drop',
     category: 'cartel',
@@ -152,7 +180,28 @@ test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wall
   if (!cust.ok) return;
   assert.equal(ms.activeMission()?.id, cust.mission.id);
 
-  const doneCust = ms.completeActiveMission({ withTeamExecute: true });
+  // Premature team-execute bypass rejected on custom missions too
+  const bypassCust = ms.completeActiveMission({ withTeamExecute: true });
+  assert.equal(bypassCust.ok, false);
+
+  const aminu = MISSION_DESTINATIONS['aminu-kano'];
+  assert.equal(
+    ms.recordEvent({ type: 'enter_vehicle', vehicleId: 'street-estate-1', districtId: 'abuja-estate', x: 0, z: 0 }).ok,
+    true,
+  );
+  assert.equal(
+    ms.recordEvent({ type: 'position', districtId: aminu.districtId, x: aminu.x, z: aminu.z, inVehicle: true }).ok,
+    true,
+  );
+  const finalStep = ms.currentObjective()!.step;
+  const doneCust = ms.recordEvent({
+    type: 'interact',
+    objectiveId: finalStep.id,
+    districtId: aminu.districtId,
+    x: aminu.x,
+    z: aminu.z,
+    inVehicle: false,
+  });
   assert.equal(doneCust.ok, true);
   assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 25_000 + 15_000);
   assert.equal(h.getHeat(), 85);

@@ -7,7 +7,7 @@ import { CHARACTER_ASSETS, type CharacterAssetId, findMatchingClipName } from '.
 import { cloneCharacterRig, getPreparedClips } from './GltfCharacter';
 import { seatedRig, type SeatRole, type SeatTargets } from './animation/seatedPose';
 import { useEconomy } from '../gameplay/demoEconomy';
-import { prepareAuthoredOutfitMaterials, syncCharacterAccessories } from './characterStyle';
+import { prepareAuthoredOutfitMaterials, syncCharacterAccessories, updateAuthoredOutfitMaterials } from './characterStyle';
 
 /**
  * A character sitting in a car seat: the citizen rig (the game's only character model) in a seated pose
@@ -151,20 +151,19 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       }
     }
     let mats: THREE.Material[] = [];
-    const isSuitOrStage =
+    const usesAuthored =
+      config.id === 'politician_agbada' ||
       config.id === 'musician_star' ||
       config.id === 'business_mogul' ||
-      url === CHARACTER_ASSETS.musician_star.glbUrl ||
-      url === CHARACTER_ASSETS.business_mogul.glbUrl;
-    if (
-      config.id === 'politician_agbada' ||
-      isSuitOrStage ||
-      url === CHARACTER_ASSETS.politician_agbada.glbUrl
-    ) {
-      mats = prepareAuthoredOutfitMaterials(
-        holder,
-        isSuitOrStage ? { roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 } : undefined,
-      );
+      config.id === 'woman_muslim' ||
+      config.id === 'citizen_female' ||
+      url.includes('/models/outfits/');
+    if (usesAuthored) {
+      mats = prepareAuthoredOutfitMaterials(holder, {
+        roughness: 0.88,
+        metalness: 0.02,
+        envMapIntensity: 0.2,
+      });
       holder.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
         if (!m.isMesh) return;
@@ -187,12 +186,17 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
   }, [gltf, config, seat, roof, floor, wheel, role, name]);
   useEffect(() => {
     if (!isPlayer) return;
+    const stdMats = built.mats.filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial);
+    updateAuthoredOutfitMaterials(stdMats, {
+      skinTone: econ.wardrobe.skinTone,
+      clothColor: econ.wardrobe.clothColor,
+    });
     syncCharacterAccessories(built.holder, {
       fila: econ.wardrobe.filaEquipped,
       shades: econ.wardrobe.shadesEquipped || econ.pillar === 'celebrity',
       chain: econ.wardrobe.chainEquipped || econ.clout >= 200,
     });
-  }, [isPlayer, built.holder, econ.wardrobe.filaEquipped, econ.wardrobe.shadesEquipped, econ.wardrobe.chainEquipped, econ.pillar, econ.clout]);
+  }, [isPlayer, built.holder, built.mats, econ.wardrobe.skinTone, econ.wardrobe.clothColor, econ.wardrobe.filaEquipped, econ.wardrobe.shadesEquipped, econ.wardrobe.chainEquipped, econ.pillar, econ.clout]);
 
   useEffect(() => {
     if (import.meta.env.DEV) { const reg = ((window as unknown as { __seated?: Map<string, unknown> }).__seated ??= new Map()); reg.set(name, built); }

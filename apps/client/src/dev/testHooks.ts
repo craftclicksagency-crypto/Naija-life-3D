@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { worldToStreet, streetPoint } from '../world/streetlife/layout';
 import { groundAt } from '../world/streetlife/physics';
 import { playerPlacement } from '../engine/playerPlacement';
+import { physicsWorld } from '../engine/physics/collision';
 import { RESTAURANT_COUNTER, economy } from '../gameplay/demoEconomy';
 import { vehicleOccupancy, accessPointsWorld } from '../gameplay/vehicleOccupancy';
 import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
@@ -68,7 +69,7 @@ const hooks = {
     const p = streetPoint(s, u, 0);
     return { x: p.x, z: p.z };
   },
-  vehicleAccess: (instanceId: string) => accessPointsWorld(instanceId).map((a) => ({ id: a.id, ...worldToStreet(a.world.x, a.world.z) })),
+  vehicleAccess: (instanceId: string) => accessPointsWorld(instanceId).map((a) => ({ id: a.id, x: a.world.x, z: a.world.z, ...worldToStreet(a.world.x, a.world.z) })),
   occupancy: () => vehicleOccupancy.get(),
   /** Whether vehicle models are in play (false while the old models are withdrawn; see vehicleAvailability.ts). */
   vehiclesAvailable: () => VEHICLE_MODELS_ACTIVE,
@@ -144,7 +145,8 @@ const hooks = {
     },
     /** SETUP ONLY: place the player at a world position (geographic districts, NL-WUSE2-TM). */
     placePlayerWorld: (x: number, y: number, z: number, yaw = 0) => {
-      playerPlacement.request({ x, y, z, yaw });
+      const gy = physicsWorld.getGroundHeight(x, z);
+      playerPlacement.request({ x, y: Number.isFinite(gy) ? gy : y, z, yaw });
     },
     /** SETUP ONLY: put a loaded car (placement key, e.g. an owned car's id) at a world pose, at rest (benchmarks). */
     placeCar: (key: string, x: number, z: number, yaw: number) => { const ok = vehicleDriving.place(key, x, z, yaw); refreshFleetColliders(); return ok; },

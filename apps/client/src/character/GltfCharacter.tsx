@@ -30,10 +30,11 @@ import {
   prepareCharacterDripMaterials,
   syncCharacterAccessories,
   syncCharacterWeapon,
+  updateAuthoredOutfitMaterials,
   updateCharacterDripMaterials,
 } from './characterStyle';
 
-export interface GltfCharacterProps extends CharacterViewProps {
+export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'> {
   glbUrl?: string | null;
   assetId?: CharacterAssetId;
   /** Optional explicit career pillar override (e.g. during character creation preview). */
@@ -48,8 +49,9 @@ export interface GltfCharacterProps extends CharacterViewProps {
   motion?: CharacterMotion;
   /** Opacity 0..1 read every frame (getting into or out of a car); this character's materials are its own then. */
   fade?: () => number;
-  /** Optional explicit overrides (e.g. during character creation preview). */
-  skinTone?: string;
+  /** Optional explicit overrides (e.g. during character creation preview or NPC variety). */
+  skinTone?: string | null;
+  clothColor?: string | null;
   outfitId?: string | null;
   filaEquipped?: boolean;
   shadesEquipped?: boolean;
@@ -162,16 +164,17 @@ export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
 
   const targetGlbUrl = glbUrl ?? assetConfig.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl;
 
+  const fallbackViewProps: CharacterViewProps = { ...props, skinTone: props.skinTone ?? undefined };
   const body = !targetGlbUrl ? (
-    <CharacterView {...props} />
+    <CharacterView {...fallbackViewProps} />
   ) : (
     <GltfErrorBoundary
       key={targetGlbUrl}
       glbUrl={targetGlbUrl}
       assetName={assetConfig.displayName}
-      fallback={<CharacterView {...props} />}
+      fallback={<CharacterView {...fallbackViewProps} />}
     >
-      <Suspense fallback={<LoadingSilhouette {...props} />}>
+      <Suspense fallback={<LoadingSilhouette {...fallbackViewProps} />}>
         <GltfRiggedAvatar {...props} glbUrl={targetGlbUrl} assetConfig={assetConfig} />
       </Suspense>
     </GltfErrorBoundary>
@@ -651,30 +654,39 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     assetConfig.id === 'politician_agbada' ||
     assetConfig.id === 'musician_star' ||
     assetConfig.id === 'business_mogul' ||
-    glbUrl === CHARACTER_ASSETS.politician_agbada.glbUrl ||
-    glbUrl === CHARACTER_ASSETS.musician_star.glbUrl ||
-    glbUrl === CHARACTER_ASSETS.business_mogul.glbUrl;
+    assetConfig.id === 'woman_muslim' ||
+    assetConfig.id === 'citizen_female' ||
+    glbUrl.includes('/models/outfits/');
   const needsOwnMats = Boolean(fade || props.isLocalPlayer || usesAuthoredOutfitTextures);
   const ownedMats = useMemo(() => {
     if (!needsOwnMats) return [];
     if (usesAuthoredOutfitTextures) {
-      const isSuitOrStage =
-        assetConfig.id === 'musician_star' ||
-        assetConfig.id === 'business_mogul' ||
-        glbUrl === CHARACTER_ASSETS.musician_star.glbUrl ||
-        glbUrl === CHARACTER_ASSETS.business_mogul.glbUrl;
       return prepareAuthoredOutfitMaterials(rig.root, {
-        roughness: isSuitOrStage ? 0.88 : 0.9,
+        roughness: 0.88,
         metalness: 0.02,
         envMapIntensity: 0.2,
       });
     }
     return prepareCharacterDripMaterials(rig.root);
-  }, [rig, needsOwnMats, usesAuthoredOutfitTextures, assetConfig.id, glbUrl]);
+  }, [rig, needsOwnMats, usesAuthoredOutfitTextures]);
   useEffect(() => () => ownedMats.forEach((m) => m.dispose()), [ownedMats]);
 
   const activeOutfitId = props.outfitId !== undefined ? props.outfitId : (props.isLocalPlayer ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId) : null);
-  const activeSkinTone = props.skinTone ?? (props.isLocalPlayer ? '#5c3324' : '#5c3324');
+  const activeSkinToneOverride =
+    props.isLocalPlayer && props.motion
+      ? (econ.wardrobe.skinTone ?? props.skinTone ?? null)
+      : props.skinTone !== undefined
+        ? props.skinTone
+        : props.isLocalPlayer
+          ? econ.wardrobe.skinTone
+          : null;
+  const activeClothColor =
+    props.clothColor !== undefined
+      ? props.clothColor
+      : props.isLocalPlayer
+        ? econ.wardrobe.clothColor
+        : null;
+  const activeSkinTone = activeSkinToneOverride ?? '#5c3324';
   const activeStyle = useMemo(
     () => outfitStyleFor(activeOutfitId, props.shirtColor ?? '#2f6f9f'),
     [activeOutfitId, props.shirtColor],
@@ -684,8 +696,12 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const chainOn = props.chainEquipped ?? (props.isLocalPlayer ? (econ.wardrobe.chainEquipped || econ.clout >= 200) : false);
 
   useEffect(() => {
-    if (!props.isLocalPlayer) return;
-    if (!usesAuthoredOutfitTextures) {
+    if (usesAuthoredOutfitTextures) {
+      updateAuthoredOutfitMaterials(ownedMats, {
+        skinTone: activeSkinToneOverride,
+        clothColor: activeClothColor,
+      });
+    } else if (props.isLocalPlayer) {
       updateCharacterDripMaterials(ownedMats, {
         skinTone: activeSkinTone,
         topColor: activeStyle.topColor,
@@ -694,12 +710,26 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
         metalness: activeStyle.metalness,
       });
     }
-    syncCharacterAccessories(rig.root, {
-      fila: filaOn,
-      shades: shadesOn,
-      chain: chainOn,
-    });
-  }, [props.isLocalPlayer, usesAuthoredOutfitTextures, ownedMats, rig.root, activeSkinTone, activeStyle, filaOn, shadesOn, chainOn]);
+    if (props.isLocalPlayer) {
+      syncCharacterAccessories(rig.root, {
+        fila: filaOn,
+        shades: shadesOn,
+        chain: chainOn,
+      });
+    }
+  }, [
+    props.isLocalPlayer,
+    usesAuthoredOutfitTextures,
+    ownedMats,
+    rig.root,
+    activeSkinTone,
+    activeSkinToneOverride,
+    activeClothColor,
+    activeStyle,
+    filaOn,
+    shadesOn,
+    chainOn,
+  ]);
 
   const heldWeaponKind = props.isLocalPlayer && armoryState.equippedWeapon !== 'none'
     ? WEAPONS[armoryState.equippedWeapon].meshKind
@@ -787,3 +817,4 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
 useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl!);
 useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl!);
 useGLTF.preload(CHARACTER_ASSETS.business_mogul.glbUrl!);
+useGLTF.preload(CHARACTER_ASSETS.woman_muslim.glbUrl!);
