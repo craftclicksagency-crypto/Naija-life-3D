@@ -148,10 +148,11 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       rotationYRef.current = (spawn as { yaw?: number }).yaw ?? Math.PI; // a road arrival keeps the heading
       isGroundedRef.current = true;
       stateMachineRef.current.forceState('idle');
+      const wasResetRequested = inputManager.resetRequested;
       inputManager.resetRequested = false;
       lastResetSignalRef.current = resetSignal;
-      // A reset always ends any vehicle occupancy.
-      vehicleOccupancy.reset();
+      // Explicit spawn resets end vehicle occupancy; seamless road crossings preserve carried seats.
+      if (wasResetRequested) vehicleOccupancy.reset();
     }
 
     // 1b. Vehicles. Getting out: place the character once at the safe spot chosen by the store.
@@ -303,9 +304,10 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       pos.x += currentVel.x * delta;
       pos.z += currentVel.z * delta;
 
-      // Ground detection and vertical physics
+      // Ground detection and vertical physics (smooth small kerb/slope steps so running never snaps)
       const groundElevation = physicsWorld.getGroundHeight(pos.x, pos.z);
-      if (pos.y > groundElevation + 0.05) {
+      const stepDiff = pos.y - groundElevation;
+      if (stepDiff > 0.35) {
         currentVel.y -= GRAVITY * delta;
         pos.y += currentVel.y * delta;
         if (pos.y <= groundElevation) {
@@ -316,7 +318,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
           isGroundedRef.current = false;
         }
       } else {
-        pos.y = groundElevation;
+        pos.y = THREE.MathUtils.lerp(pos.y, groundElevation, 1 - Math.exp(-24 * delta));
         currentVel.y = 0;
         isGroundedRef.current = true;
       }

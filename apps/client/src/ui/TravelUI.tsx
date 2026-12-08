@@ -1,5 +1,6 @@
 import React from 'react';
 import { DISTRICTS, type DistrictDef } from '@naija-life/shared';
+import { getLoadedWorld } from '../world/worldLoaders';
 
 /**
  * Location picker (pause menu "Travel" and the entry screen) and the loading transition. Lists
@@ -30,8 +31,8 @@ export const LocationPicker: React.FC<{ current: string | null; onPick: (id: str
 const label = (d: DistrictDef) => (d.world === 'abuja-estate' ? 'Your neighbourhood (made for the game)' : `Real streets of Abuja${d.coverage.kind === 'sample' ? ' · part of the district' : ''}`);
 
 export const TravelOverlay: React.FC<{ to: string | null; road?: boolean }> = ({ to, road = false }) => {
-  // Road transitions across Estate Link Road <-> Dokolo Close happen seamlessly with zero loading screen.
-  if (!to || road) return null;
+  // Road transitions and already-preloaded districts enter directly with zero loading screen.
+  if (!to || road || to === 'abuja-estate' || getLoadedWorld(to)) return null;
   const d = DISTRICTS.find((x) => x.id === to);
   return (
     <div className="fullscreen-screen" style={{ zIndex: 60, background: 'rgba(9,13,18,0.92)' }} role="status" aria-live="polite" data-testid="travel-overlay">

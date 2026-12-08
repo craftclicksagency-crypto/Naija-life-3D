@@ -18,6 +18,7 @@ import type { DistrictEnv } from '../geo/district';
 import type { XZ } from '../geo/buildingKit';
 import { distanceToTile, fetchTile, tileIndex, type LoadedTile, type TileIndexEntry } from './tileData';
 import { arrival, tileAt, tileDrivable, tileStore } from './tileStore';
+import { onLink } from '../../link/abujaLink';
 
 /**
  * Streams the expansion tiles next to Wuse II (world/wuse2/tiles/tileData.ts) in and out as the player
@@ -71,8 +72,16 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
   // the physics ground, camera floor and drivable area include the loaded tiles (and are restored after)
   useEffect(() => {
     const baseGround = physicsWorld.groundSampler, baseFloor = physicsWorld.cameraFloor;
-    physicsWorld.groundSampler = (x, z) => { const t = tileAt(x, z); return t ? t.ground(x, z) : baseGround ? baseGround(x, z) : 0; };
-    physicsWorld.cameraFloor = (x, z) => { const t = tileAt(x, z); return t ? t.groundY(x, z) + 0.45 : baseFloor ? baseFloor(x, z) : 0.4; };
+    physicsWorld.groundSampler = (x, z) => {
+      if (onLink(x, z)) return baseGround ? baseGround(x, z) : 0;
+      const t = tileAt(x, z);
+      return t ? t.ground(x, z) : baseGround ? baseGround(x, z) : 0;
+    };
+    physicsWorld.cameraFloor = (x, z) => {
+      if (onLink(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
+      const t = tileAt(x, z);
+      return t ? t.groundY(x, z) + 0.45 : baseFloor ? baseFloor(x, z) : 0.4;
+    };
     setExtraDrivable(tileDrivable);
     return () => {
       physicsWorld.groundSampler = baseGround; physicsWorld.cameraFloor = baseFloor;

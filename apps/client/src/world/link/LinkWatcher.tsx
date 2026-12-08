@@ -1,6 +1,8 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import { localPlayerMotion } from '../../engine/playerMotion';
+import { getLoadedWorld, preloadWorld } from '../worldLoaders';
 import * as link from './abujaLink';
 import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord } from './abujaLink';
 
@@ -10,16 +12,27 @@ if (import.meta.env?.DEV) (window as unknown as { __link: unknown }).__link = li
  * Road-aligned transition between Abuja Estate and Wuse II on the Estate Link. Each frame the
  * player's position is checked against the gate; crossing it (with a margin, so it never bounces)
  * hands over to the other world at the same place, height and heading. Approaching the gate
- * preloads the other world so the swap is short.
+ * preloads the destination world chunk and essential assets so the swap happens synchronously
+ * with no loading screen, blue void, or movement freeze.
  */
 export interface LinkCrossing { to: 'abuja-estate' | 'wuse-2'; x: number; y: number; z: number; yaw: number }
 let handler: ((c: LinkCrossing) => void) | null = null;
 /** The app registers how to switch worlds (App.tsx: travel with a road arrival). */
 export const linkTransit = { setHandler(h: ((c: LinkCrossing) => void) | null) { handler = h; } };
 
-let preloaded = false;
-const PRELOAD_DIST = 140;
-const preloadWuse2 = () => { if (preloaded) return; preloaded = true; void import('../wuse2/Wuse2World'); };
+const PRELOAD_DIST = 160;
+let assetsWarmed = false;
+
+/** Preloads the Wuse II world component and essential crossing assets ahead of the gate. */
+export function preloadWuse2(): Promise<unknown> {
+  if (!assetsWarmed) {
+    assetsWarmed = true;
+    useGLTF.preload('/models/outfits/woman_muslim.glb');
+  }
+  return preloadWorld('wuse-2');
+}
+
+export const isWuse2Preloaded = () => getLoadedWorld('wuse-2') !== null;
 
 export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) => {
   const fired = useRef(false);
@@ -29,14 +42,25 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) =
     const [X, Z] = world === 'wuse' ? [p.x, p.z] : estateToAbuja(p.x, p.z);
     const g = gateCoord(X, Z);
     if (g == null) return;
-    if (world === 'estate' && g < PRELOAD_DIST) preloadWuse2();
+    if (world === 'estate' && g < PRELOAD_DIST) void preloadWuse2();
     if (world === 'wuse' && g > GATE_MARGIN) {
       const [x, z] = abujaToEstate(X, Z);
       fired.current = true;
       handler?.({ to: 'abuja-estate', x, y: p.y - ESTATE_DY, z, yaw: abujaYawToEstate(yaw) });
     } else if (world === 'estate' && g < -GATE_MARGIN) {
       fired.current = true;
-      handler?.({ to: 'wuse-2', x: X, y: p.y + ESTATE_DY, z: Z, yaw: estateYawToAbuja(yaw) });
+      if (getLoadedWorld('wuse-2')) {
+        handler?.({ to: 'wuse-2', x: X, y: p.y + ESTATE_DY, z: Z, yaw: estateYawToAbuja(yaw) });
+      } else {
+        // Keep Abuja Estate mounted and collidable along the 28 m stub until Wuse2World is cached,
+        // then hand off synchronously at the player's live pose (zero Suspense blue void).
+        void preloadWuse2().then(() => {
+          const live = localPlayerMotion.position;
+          const liveYaw = localPlayerMotion.rotationY;
+          const [lX, lZ] = estateToAbuja(live.x, live.z);
+          handler?.({ to: 'wuse-2', x: lX, y: live.y + ESTATE_DY, z: lZ, yaw: estateYawToAbuja(liveYaw) });
+        });
+      }
     }
   });
   return null;

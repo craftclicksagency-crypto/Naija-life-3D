@@ -163,15 +163,18 @@ export class CharacterStateMachine {
       };
     }
 
-    // 4. Locomotion & Idle Transitions
+    // 4. Locomotion & Idle Transitions (with hysteresis so running never flickers run <-> walk mid-stride)
     let nextState: AnimationState = 'idle';
     let playbackRate = 1.0;
 
+    const runThreshold = this.currentState === 'run' ? this.runMinSpeed * 0.72 : this.runMinSpeed;
+    const walkThreshold = this.currentState === 'walk' || this.currentState === 'run' ? this.walkMinSpeed * 0.55 : this.walkMinSpeed;
+
     // Playback speed is stride-matched by the character animator; this rate is only a hint.
-    if (horizontalSpeed > this.runMinSpeed) {
+    if (horizontalSpeed > runThreshold) {
       nextState = 'run';
       playbackRate = horizontalSpeed / this.runMinSpeed;
-    } else if (horizontalSpeed > this.walkMinSpeed) {
+    } else if (horizontalSpeed > walkThreshold) {
       nextState = 'walk';
       playbackRate = horizontalSpeed / this.runMinSpeed;
     } else if (isTurning) {

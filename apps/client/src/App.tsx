@@ -1,7 +1,7 @@
 import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { DEFAULT_DISTRICT, districtById } from '@naija-life/shared';
 import { activeLocation, useActiveLocation } from './world/activeLocation';
-import { WORLD_LOADERS, Wuse2HudLazy, isLoadableWorld } from './world/worldLoaders';
+import { WORLD_LOADERS, Wuse2HudLazy, getLoadedWorld, isLoadableWorld } from './world/worldLoaders';
 import { readSave, writeSave, applySaveEconomy, savedVehiclePoses, type SaveV1 } from './gameplay/saveGame';
 import { ServicePanel } from './ui/ServicePanel';
 import { LandmarkPanel } from './ui/LandmarkPanel';
@@ -11,7 +11,7 @@ import { TaxiPanel } from './ui/map/TaxiPanel';
 import { DrivingHUD } from './ui/DrivingHUD';
 import { journeyTravel, taxiService } from './gameplay/localTransport';
 import { physicsWorld } from './engine/physics/collision';
-import { linkTransit } from './world/link/LinkWatcher';
+import { linkTransit, preloadWuse2 } from './world/link/LinkWatcher';
 import { MissionWatcher } from './world/link/MissionWatcher';
 import { DisposeOnLeave } from './world/DisposeOnLeave';
 import { cameraMode as viewMode } from './engine/camera/cameraMode';
@@ -134,6 +134,7 @@ export const App: React.FC = () => {
   const [restorePoint, setRestorePoint] = useState<{ x: number; y: number; z: number; yaw?: number; snap?: boolean } | null>(null);
   // the last area change was by road (Estate Link): keep the view, show the road banner
   const [roadTravel, setRoadTravel] = useState(false);
+  const roadTravelRef = useRef(false);
   const [roadBanner, setRoadBanner] = useState<string | null>(null);
   const roadBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spawn = useMemo((): { x: number; y: number; z: number; yaw?: number } => restorePoint ?? spawnOf(location.id), [restorePoint, location.id]);
@@ -254,12 +255,13 @@ export const App: React.FC = () => {
         const spec = fleetSpecOf(id);
         if (spec?.files.far) useGLTF.preload(spec.files.far);
         if (spec?.files.mid) useGLTF.preload(spec.files.mid);
+        if (spec?.files.near) useGLTF.preload(spec.files.near);
       }
     }, 800);
 
     const chunkTimer = setTimeout(() => {
-      void import('./world/wuse2/Wuse2World').catch(() => undefined);
-    }, 1800);
+      void preloadWuse2();
+    }, 1200);
 
     return () => {
       clearTimeout(timer);
@@ -362,6 +364,7 @@ export const App: React.FC = () => {
   /** Travel: save, unmount the current location, load the destination, then place the player. */
   const travel = useCallback((to: string, point: { x: number; y: number; z: number; yaw?: number; snap?: boolean } | null = null, opts: { road?: boolean } = {}) => {
     if (!districtById(to)?.entry) return;
+    roadTravelRef.current = !!opts.road;
     setRoadTravel(!!opts.road);
     if (opts.road) {
       if (roadBannerTimerRef.current) clearTimeout(roadBannerTimerRef.current);
@@ -376,8 +379,13 @@ export const App: React.FC = () => {
     testRoute.stop();
     // by road, the car you sit in comes along (Estate Link): captured before the area changes
     const carried = opts.road ? vehicleCarry.capture(to, (key) => (key === TAXI_KEY ? 'taxi' : vehicleOwnership.get().vehicles.some((v) => v.id === key) || isStreetCarKey(key) ? 'owned' : null)) : (vehicleCarry.clear(), null);
-    vehicleOccupancy.reset();
-    inputManager.clearAllInputs();
+    if (!opts.road) {
+      vehicleOccupancy.reset();
+      inputManager.clearAllInputs();
+    } else {
+      // Seamless road crossing: keep held W/Shift/steering inputs alive across the gate.
+      vehicleOccupancy.reset();
+    }
     setIsMapOpen(false);
     // a taxi ride carried along by road continues; otherwise it can't continue into another area: refunded
     if (carried?.kind === 'taxi') { /* the ride goes on in the other area */ }
@@ -397,8 +405,14 @@ export const App: React.FC = () => {
     setRestorePoint((p) => (p?.snap ? { ...p, y: physicsWorld.getGroundHeight(p.x, p.z), snap: false } : p));
     activeLocation.set({ phase: 'ready' });
     setTravelTo(null);
-    setResetCounter((c) => c + 1);
-    inputManager.resetRequested = true;
+    if (roadTravelRef.current && vehicleCarry.peek()) {
+      // Seamless in-car road crossing: FleetVehicles seats the carried car at once without
+      // clearing held driving inputs or snapping the camera distance.
+      setResetCounter((c) => c + 1);
+    } else {
+      setResetCounter((c) => c + 1);
+      inputManager.resetRequested = true;
+    }
   }, []);
   // The Estate Link: crossing its gate hands over to the other area by road.
   useEffect(() => {
@@ -600,11 +614,23 @@ export const App: React.FC = () => {
                   registerPhysics
                 />
               </DisposeOnLeave>
-            ) : isLoadableWorld(location.id) ? (
-              <Suspense fallback={null}>
-                {React.createElement(WORLD_LOADERS[location.id], { shadows: settings.shadows, shadowMapSize: settings.shadowMapSize, quality: settings.quality, focusRef: shadowFocusRef, onReady: handleWorldReady })}
-              </Suspense>
-            ) : null}
+            ) : isLoadableWorld(location.id) ? (() => {
+              const SyncWorld = getLoadedWorld(location.id);
+              const worldProps = {
+                shadows: settings.shadows,
+                shadowMapSize: settings.shadowMapSize,
+                quality: settings.quality,
+                focusRef: shadowFocusRef,
+                onReady: handleWorldReady,
+              };
+              return SyncWorld ? (
+                <SyncWorld {...worldProps} />
+              ) : (
+                <Suspense fallback={null}>
+                  {React.createElement(WORLD_LOADERS[location.id], worldProps)}
+                </Suspense>
+              );
+            })() : null}
 
             {/* Local Player Character & Controller (halting input when menus are open) */}
             <LocalPlayer

@@ -108,7 +108,8 @@ function softFor(key: string, width: number) {
 }
 
 /** One physics step of a car with the given control; writes the pose back to its placement. */
-function advance(p: VehiclePlacement, s: Sim, control: { throttle: number; steer: number }, delta: number) {
+function advance(p: VehiclePlacement, s: Sim, control: { throttle: number; steer: number }, rawDelta: number) {
+  const delta = Math.min(rawDelta, 0.05);
   // the car's own collider follows it (FleetVehicles setCollider); skipped while it is stepped
   physicsWorld.ignoreDynamic = `fleet_${p.key}`;
   const res = stepCar(s.car, control, delta, s.spec, {
@@ -125,7 +126,11 @@ function advance(p: VehiclePlacement, s: Sim, control: { throttle: number; steer
   const f = fleetSpecOf(p.type);
   // the body sits on the ground under its four tyres, eased like a suspension (carPose.ts)
   settleOnGround(p, f, delta);
-  if (f) physicsWorld.setDynamicPolygon(`fleet_${p.key}`, footprint(p.world!.x, p.world!.z, p.world!.yaw, f.collision.length, f.collision.width), p.world!.y - 1, p.world!.y + f.collision.height, 'Car');
+  // Keep collider live for unoccupied/AI cars only; the player's occupied car removes its collider
+  // while seated (restored on exit by FleetVehicles) so exits and chase-camera raycasts never self-hit.
+  if (f && vehicleOccupancy.get().occupied?.instanceId !== p.key) {
+    physicsWorld.setDynamicPolygon(`fleet_${p.key}`, footprint(p.world!.x, p.world!.z, p.world!.yaw, f.collision.length, f.collision.width), p.world!.y - 1, p.world!.y + f.collision.height, 'Car');
+  }
   return res;
 }
 

@@ -81,13 +81,14 @@ function clipZ(poly: XZ[], zMin: number): XZ[] {
 function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrainAt: ((x: number, z: number) => number | null) | null) {
   const B = new Builder(), heads = new Builder();
   const y0 = LINK_Y, p = PROFILE, H = p.heights;
-  // estate: stop where the estate street starts (s = −40); Wuse II: pave from where Dokolo Close's surface stops
-  const segs: LinkSegment[] = worldSegments(world).map((s) => (world === 'estate' && !s.stub ? { ...s, to: s.to - 8 } : s.from < 0 ? { ...s, from: -PAVE_INSIDE } : s));
-  // inside the Wuse II data (Dokolo Close's last metres) the paving follows the terrain
+  // estate: meet RoadCorridor at s = -40 with a 0.2 m overlap (zero crack); Wuse II: pave from where Dokolo Close stops
+  const segs: LinkSegment[] = worldSegments(world).map((s) => (world === 'estate' && !s.stub ? { ...s, to: s.to - 7.8 } : s.from < 0 ? { ...s, from: -PAVE_INSIDE } : s));
+  // inside the Wuse II data (Dokolo Close's last metres) the paving follows Math.max(y0, terrain)
+  // with a 6 mm anti-z-fighting lift, matching linkPhysics.ts collision height exactly.
   const V = (s: LinkSegment, a: number, v: number, y: number) => {
     const X = s.a0[0] + s.d[0] * a - s.d[1] * v, Z = s.a0[1] + s.d[1] * a + s.d[0] * v;
     const t = terrainAt?.(X, Z);
-    return new THREE.Vector3(X, t != null ? y + Math.max(0, t - y0) + 0.02 : y, Z);
+    return new THREE.Vector3(X, t != null ? y + Math.max(0, t - y0) + 0.006 : y, Z);
   };
   const band = (s: LinkSegment, v0: number, v1: number, y: number, rgb: [number, number, number], step = s.from < 0 ? 2 : 12) => {
     for (let a = s.from; a < s.to; a += step) {
@@ -107,16 +108,38 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
     band(s, -r, r, y0 + H.road, lin(C.asphalt));
     if (s.from < 0) band({ ...s, to: 0 }, -w, -k, y0 + H.sidewalk, lin(C.walk)), band({ ...s, to: 0 }, k, w, y0 + H.sidewalk, lin(C.walk)), band({ ...s, to: 0 }, -k, -r, y0 + H.kerb, lin(C.kerb)), band({ ...s, to: 0 }, r, k, y0 + H.kerb, lin(C.kerb));
     const sv = s.from < 0 ? { ...s, from: 0 } : s;
+    // Trim inner-corner sidewalk/edge-line overlap at Gate T (30 deg bend) so markings never cross in an X
+    const trimAtT = (seg: LinkSegment, innerSide: boolean): LinkSegment => {
+      if (!innerSide) return seg;
+      const atStart = Math.hypot(seg.a0[0] - T[0], seg.a0[1] - T[1]) < 0.1;
+      const atEnd = Math.hypot(seg.a0[0] + seg.d[0] * seg.to - T[0], seg.a0[1] + seg.d[1] * seg.to - T[1]) < 0.1;
+      const trim = 1.6;
+      return {
+        ...seg,
+        from: atStart ? Math.min(seg.to - 0.5, seg.from + trim) : seg.from,
+        to: atEnd ? Math.max(seg.from + 0.5, seg.to - trim) : seg.to,
+      };
+    };
+    // At Gate T, the inner side of the -30 deg bend is sg = +1 on dK/dE (and -1 on reversed stub -dK)
+    const isReversedStub = Boolean(s.stub && s.side === 'wuse');
     for (const sg of [-1, 1]) {
-      band(sv, sg < 0 ? -k : r, sg < 0 ? -r : k, y0 + H.kerb, lin(C.kerb));
-      band(sv, sg < 0 ? -w : k, sg < 0 ? -k : w, y0 + H.sidewalk, lin(C.walk));
-      band(sv, sg < 0 ? -g : w, sg < 0 ? -w : g, y0 + H.verge, lin(C.verge));
+      const innerAtT = isReversedStub ? sg < 0 : sg > 0;
+      const segSide = trimAtT(sv, innerAtT);
+      band(segSide, sg < 0 ? -k : r, sg < 0 ? -r : k, y0 + H.kerb, lin(C.kerb));
+      band(segSide, sg < 0 ? -w : k, sg < 0 ? -k : w, y0 + H.sidewalk, lin(C.walk));
+      band(segSide, sg < 0 ? -g : w, sg < 0 ? -w : g, y0 + H.verge, lin(C.verge));
     }
-    side(s, -r, y0, y0 + H.kerb, lin(C.kerb), true);
-    side(s, r, y0, y0 + H.kerb, lin(C.kerb), false);
-    // markings: centre dashes, edge lines
-    for (let a = s.from + 1; a < s.to - 2; a += 9) { const c = V(s, a + 1.5, 0, y0 + 0.012); B.box(c, s.d, 1.5, 0.006, 0.07, lin(C.line)); }
-    for (const v of [-(r - 0.25), r - 0.25]) { const c = V(s, (s.from + s.to) / 2, v, y0 + 0.012); B.box(c, s.d, (s.to - s.from) / 2, 0.006, 0.06, lin(C.line)); }
+    side(trimAtT(s, isReversedStub), -r, y0, y0 + H.kerb, lin(C.kerb), true);
+    side(trimAtT(s, !isReversedStub), r, y0, y0 + H.kerb, lin(C.kerb), false);
+    // markings: terrain-hugging centre dashes and stepped edge lines (never float or cross at Gate T)
+    for (let a = s.from + 1; a < s.to - 2; a += 9) {
+      const a1 = Math.min(s.to - 0.5, a + 3.0);
+      B.quad(V(s, a, -0.07, y0 + 0.012), V(s, a, 0.07, y0 + 0.012), V(s, a1, 0.07, y0 + 0.012), V(s, a1, -0.07, y0 + 0.012), lin(C.line));
+    }
+    for (const v of [-(r - 0.25), r - 0.25]) {
+      const innerAtT = isReversedStub ? v < 0 : v > 0;
+      band(trimAtT(s, innerAtT), v - 0.06, v + 0.06, y0 + 0.012, lin(C.line));
+    }
     // walls with pillars and coping (none inside the Wuse II data)
     const wf = Math.max(s.from, 0);
     for (const sg of [-1, 1]) {
@@ -140,6 +163,41 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
       B.box(new THREE.Vector3((q.x + head.x) / 2, head.y + 0.05, (q.z + head.z) / 2), [-s.d[1], s.d[0]], 0.6, 0.04, 0.05, lin(C.pole));
       heads.box(head, s.d, 0.35, 0.06, 0.16, [1, 0.95, 0.8]);
     }
+  }
+  // Close outer-bend V-gaps where straight segments meet at an angle (D0: 50 deg turn, T: 30 deg bend).
+  const fillBend = (pivot: XZ, dIn: XZ, dOut: XZ) => {
+    const cross = dIn[0] * dOut[1] - dIn[1] * dOut[0];
+    if (Math.abs(cross) < 1e-4) return;
+    // Outer side of the bend is opposite the turn sign
+    const sg = cross > 0 ? -1 : 1;
+    const nIn: XZ = [-dIn[1] * sg, dIn[0] * sg];
+    const nOut: XZ = [-dOut[1] * sg, dOut[0] * sg];
+    const a0 = Math.atan2(nIn[1], nIn[0]);
+    let da = Math.atan2(nOut[1], nOut[0]) - a0;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    const steps = 6;
+    const ringBand = (r0: number, r1: number, y: number, rgb: [number, number, number]) => {
+      for (let i = 0; i < steps; i++) {
+        const t0 = a0 + (da * i) / steps;
+        const t1 = a0 + (da * (i + 1)) / steps;
+        const pt = (ang: number, rad: number) => new THREE.Vector3(pivot[0] + Math.cos(ang) * rad, y, pivot[1] + Math.sin(ang) * rad);
+        if (da > 0) B.quad(pt(t0, r0), pt(t0, r1), pt(t1, r1), pt(t1, r0), rgb);
+        else B.quad(pt(t0, r0), pt(t1, r0), pt(t1, r1), pt(t0, r1), rgb);
+      }
+    };
+    ringBand(0, r, y0 + H.road, lin(C.asphalt));
+    ringBand(r, k, y0 + H.kerb, lin(C.kerb));
+    ringBand(k, w, y0 + H.sidewalk, lin(C.walk));
+    ringBand(w, g, y0 + H.verge, lin(C.verge));
+    // Outer edge line arc across the bend
+    ringBand(r - 0.31, r - 0.19, y0 + 0.012, lin(C.line));
+  };
+  if (world === 'wuse') {
+    fillBend(segs[1].a0, segs[0].d, segs[1].d); // D0 turn
+    fillBend(T, dK, dE); // Gate T bend
+  } else {
+    fillBend(T, dK, dE); // Gate T bend (estate side)
   }
   // open ground around the corridor (never inside the Wuse II data area)
   for (const s of segs) {

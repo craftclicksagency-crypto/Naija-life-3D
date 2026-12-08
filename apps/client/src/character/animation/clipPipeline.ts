@@ -73,33 +73,80 @@ function maxTranslationFromRest(track: THREE.KeyframeTrack, rest: THREE.Vector3)
 }
 
 /**
- * Removes the linear horizontal trend of a hips position track so an in-place
- * cycle stays in place and a root-motion clip becomes in-place. `up` is the
- * world up axis expressed in the hips' parent space.
- * Returns the horizontal drift that was removed (in parent-space units).
+ * Locks or centres a hips position track's horizontal (XZ) component to the bone's rest
+ * position so locomotion is driven solely by LocalPlayer and stopping never slides the
+ * character back to the bind origin. Vertical bob along `up` is always preserved.
+ *
+ * - Root-motion clips (horizontal excursion >= 12 cm, e.g. non-linear walks like Stage_Walk):
+ *   pin horizontal XZ to `restPos` on every keyframe.
+ * - In-place clips (horizontal excursion < 12 cm): remove any linear drift and centre the
+ *   horizontal mean on `restPos`, preserving subtle side-to-side hip sway.
+ *
+ * Returns the horizontal displacement removed (in parent-space units).
  */
-function removeHorizontalDrift(track: THREE.KeyframeTrack, up: THREE.Vector3): number {
+function stabilizeHipsHorizontal(
+  track: THREE.KeyframeTrack,
+  up: THREE.Vector3,
+  restPos: THREE.Vector3,
+  parentScale: number,
+): number {
   const values = track.values;
   const times = track.times;
   const count = times.length;
   if (count < 2) return 0;
 
+  const restHoriz = restPos.clone().addScaledVector(up, -restPos.dot(up));
   const first = new THREE.Vector3().fromArray(values as unknown as number[], 0);
+  const firstHoriz = first.clone().addScaledVector(up, -first.dot(up));
+
+  const v = new THREE.Vector3();
+  const horiz = new THREE.Vector3();
+  let maxExcursion = 0;
+  for (let i = 0; i < count; i++) {
+    v.fromArray(values as unknown as number[], i * 3);
+    horiz.copy(v).addScaledVector(up, -v.dot(up));
+    const d = horiz.distanceTo(firstHoriz);
+    if (d > maxExcursion) maxExcursion = d;
+  }
+
+  // Root-motion clip (e.g. Stage_Walk with 4.5 m non-linear forward travel):
+  // pin horizontal XZ to restPos on every keyframe while preserving vertical bob.
+  if (maxExcursion * parentScale >= 0.12) {
+    for (let i = 0; i < count; i++) {
+      v.fromArray(values as unknown as number[], i * 3);
+      const yComp = v.dot(up);
+      v.copy(restHoriz).addScaledVector(up, yComp);
+      v.toArray(values as unknown as number[], i * 3);
+    }
+    return maxExcursion;
+  }
+
+  // In-place clip: remove any linear drift first, then centre horizontal mean on restPos.
   const last = new THREE.Vector3().fromArray(values as unknown as number[], (count - 1) * 3);
   const drift = last.sub(first);
-  drift.addScaledVector(up, -drift.dot(up)); // horizontal component only
+  drift.addScaledVector(up, -drift.dot(up));
   const driftLength = drift.length();
-  if (driftLength < 1e-6) return 0;
 
   const t0 = times[0];
   const span = times[count - 1] - t0;
-  const v = new THREE.Vector3();
+  const meanHoriz = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const k = span > 0 ? (times[i] - t0) / span : 0;
     v.fromArray(values as unknown as number[], i * 3).addScaledVector(drift, -k);
     v.toArray(values as unknown as number[], i * 3);
+    horiz.copy(v).addScaledVector(up, -v.dot(up));
+    meanHoriz.add(horiz);
   }
-  return driftLength;
+  meanHoriz.divideScalar(count);
+
+  const offset = meanHoriz.sub(restHoriz);
+  if (offset.lengthSq() > 1e-10) {
+    for (let i = 0; i < count; i++) {
+      v.fromArray(values as unknown as number[], i * 3).sub(offset);
+      v.toArray(values as unknown as number[], i * 3);
+    }
+  }
+  return Math.max(driftLength, offset.length());
 }
 
 /**
@@ -157,7 +204,7 @@ export function prepareEmbeddedClips(clips: THREE.AnimationClip[], root: THREE.O
       if (property === 'position') {
         maxTranslation = Math.max(maxTranslation, maxTranslationFromRest(track, bone.position) * parentScale);
         if (bone === rootBone) {
-          rootDrift = removeHorizontalDrift(track, upInParent) * parentScale;
+          rootDrift = stabilizeHipsHorizontal(track, upInParent, bone.position, parentScale) * parentScale;
         }
       }
       return true;

@@ -204,9 +204,17 @@ export const vehicleOccupancy = {
     const access = accessPointsWorld(instanceId).filter((a) => seats.includes(a.seat)).find((a) => Math.hypot(a.world.x - playerX, a.world.z - playerZ) <= a.reach);
     if (!access) return { ok: false, reason: 'too_far', message: seats.includes('driver') ? "Stand by the driver's door to get in." : 'Stand by a passenger door to get in.' };
     inputManager.clearAllInputs(); // no held walking input carries into (or out of) the car
-    cameraMode.set(access.seat === 'driver' ? 'first' : 'third');
+    if (access.seat !== 'driver') cameraMode.set('third');
+    const t = vehicleTransform(p);
+    const groundY = physicsWorld.getGroundHeight(playerX, playerZ);
+    const from = {
+      x: playerX,
+      y: Number.isFinite(groundY) ? groundY : t.position.y,
+      z: playerZ,
+      yaw: Math.atan2(t.position.x - playerX, t.position.z - playerZ),
+    };
     set({ ...state, occupied: seated(p, cfg, access.seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
-    boarding.start('enter', instanceId, access.seat);
+    boarding.start('enter', instanceId, access.seat, from, now);
     const name = vehicleName(p.type);
     return { ok: true, message: access.seat !== 'driver' ? `You got into the ${name}.` : p.drivable ? `You got into the ${name}. W/S or the stick to drive, A/D to steer.` : `You got into the ${name}.` };
   },
@@ -220,9 +228,11 @@ export const vehicleOccupancy = {
     const p = placementById(instanceId);
     const cfg = p && interactionOf(p.type);
     if (!p || !cfg || !usable(p)) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
-    inputManager.clearAllInputs();
-    if (seat !== 'driver') cameraMode.set('third');
-    set({ ...state, occupied: seated(p, cfg, seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
+    if (transition) {
+      inputManager.clearAllInputs();
+      if (seat !== 'driver') cameraMode.set('third');
+    }
+    set({ ...state, occupied: seated(p, cfg, seat, now), pendingPlacement: null, lockedUntil: transition ? now + TRANSITION_LOCK_MS : 0 });
     if (transition) boarding.start('enter', instanceId, seat); else boarding.clear();
     return { ok: true, message: `You got into the ${vehicleName(p.type)}.` };
   },
@@ -238,7 +248,7 @@ export const vehicleOccupancy = {
     if (!occ) return { ok: false, reason: 'not_inside', message: 'You are not in a vehicle.' };
     const p = placementById(occ.instanceId)!;
     const cfg = interactionOf(p.type)!;
-    const spot = findSafeExit(p, cfg);
+    const spot = findSafeExit(p, cfg, occ.seat);
     if (!spot) {
       set({ ...state, lockedUntil: now + TRANSITION_LOCK_MS });
       return { ok: false, reason: 'no_safe_exit', message: "There's no safe space to get out here. You stay in the car." };
@@ -250,7 +260,14 @@ export const vehicleOccupancy = {
       pendingPlacement: { x: spot.pos.x, y: spot.pos.y, z: spot.pos.z, yaw: spot.yaw },
       lockedUntil: now + TRANSITION_LOCK_MS,
     });
-    return { ok: true, message: spot.id === cfg.exits[0].id ? 'You got out of the car.' : `Driver's side blocked: you got out on the ${spot.label}.` };
+    const preferredId = occ.seat === 'front_passenger' || occ.seat === 'rear_right' ? 'passenger_door' : cfg.exits[0].id;
+    return {
+      ok: true,
+      message:
+        spot.id === preferredId
+          ? 'You got out of the car.'
+          : `${preferredId === 'passenger_door' ? 'Passenger' : "Driver's"} side blocked: you got out on the ${spot.label}.`,
+    };
   },
 
   /** LocalPlayer takes the exit placement exactly once. */
@@ -268,12 +285,19 @@ export const vehicleOccupancy = {
 };
 
 /** First configured exit spot that is safe (see exit()). Exposed for tests. */
-export function findSafeExit(p: VehiclePlacement, cfg: VehicleInteractionConfig) {
+export function findSafeExit(p: VehiclePlacement, cfg: VehicleInteractionConfig, seatId = 'driver') {
   const t = vehicleTransform(p);
   const base = t.position.y;
   const from = new THREE.Vector3(t.position.x, base + 1.0, t.position.z);
   const dir = new THREE.Vector3();
-  for (const e of cfg.exits) {
+  const isPassSide = seatId === 'front_passenger' || seatId === 'rear_right';
+  const orderedExits = isPassSide
+    ? [
+        ...cfg.exits.filter((e) => e.id.startsWith('passenger')),
+        ...cfg.exits.filter((e) => !e.id.startsWith('passenger')),
+      ]
+    : cfg.exits;
+  for (const e of orderedExits) {
     const w = toWorld(p, [e.local[0], 0, e.local[1]]);
     if (!physicsWorld.isInsideBounds(w.x, w.z, -PLAYER_RADIUS)) continue;
     const ground = physicsWorld.getGroundHeight(w.x, w.z);

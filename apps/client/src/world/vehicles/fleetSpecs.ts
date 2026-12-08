@@ -31,12 +31,12 @@ export interface FleetManifestEntry {
 
 /** Game configuration per car. Handling is tuned for city streets, not taken from real specifications. */
 const GAME: Record<string, { vehicleClass: VehicleModelSpec['vehicleClass']; doors: 2 | 4; capacity: number; roles: VehicleRole[]; driving: VehicleModelSpec['driving'] }> = {
-  w201_1982: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned', 'taxi'], driving: { maxSpeed: 16, maxReverse: 4, accel: 3.8, brake: 9.5, maxSteer: 0.6 } },
-  century_1997: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 17, maxReverse: 4, accel: 4.0, brake: 9.5, maxSteer: 0.56 } },
-  gr_corolla_2023: { vehicleClass: 'hatchback', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 19, maxReverse: 4.5, accel: 5.4, brake: 11, maxSteer: 0.62 } },
-  supra_1987: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 19, maxReverse: 4.5, accel: 4.8, brake: 10.5, maxSteer: 0.6 } },
-  m3_e36: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 19, maxReverse: 4.5, accel: 5.1, brake: 11, maxSteer: 0.62 } },
-  firebird_1970: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 18, maxReverse: 4, accel: 4.6, brake: 9.5, maxSteer: 0.56 } },
+  w201_1982: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned', 'taxi'], driving: { maxSpeed: 24, maxReverse: 6, accel: 7.5, brake: 14, maxSteer: 0.6 } },
+  century_1997: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 25, maxReverse: 6, accel: 8.0, brake: 14, maxSteer: 0.56 } },
+  gr_corolla_2023: { vehicleClass: 'hatchback', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 28, maxReverse: 6.5, accel: 10.5, brake: 16, maxSteer: 0.62 } },
+  supra_1987: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 28, maxReverse: 6.5, accel: 9.5, brake: 15.5, maxSteer: 0.6 } },
+  m3_e36: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 28, maxReverse: 6.5, accel: 10.0, brake: 16, maxSteer: 0.62 } },
+  firebird_1970: { vehicleClass: 'coupe', doors: 2, capacity: 4, roles: ['owned'], driving: { maxSpeed: 26, maxReverse: 6, accel: 8.8, brake: 14, maxSteer: 0.56 } },
 };
 
 /** "CC-BY-4.0 (http://…)" → "CC-BY-4.0". */
@@ -58,13 +58,13 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
     { id: 'front_passenger', local: [-side * sx, SEAT_Y, seatZ] },
   ];
   if (game.capacity > 2) seats.push({ id: 'rear_left', local: [0.36, SEAT_Y, rearZ] }, { id: 'rear_right', local: [-0.36, SEAT_Y, rearZ] });
-  const out = width / 2 + 0.45;
+  const out = width / 2 + 0.5;
   const access: VehicleModelSpec['access'] = [
-    { id: 'driver_door', local: [side * out, 0, seatZ + 0.15], reach: 1.2, seat: 'driver' },
-    { id: 'passenger_door', local: [-side * out, 0, seatZ + 0.15], reach: 1.2, seat: 'front_passenger' },
+    { id: 'driver_door', local: [side * out, 0, seatZ + 0.15], reach: 1.25, seat: 'driver' },
+    { id: 'passenger_door', local: [-side * out, 0, seatZ + 0.15], reach: 1.25, seat: 'front_passenger' },
   ];
-  if (game.doors === 4) access.push({ id: 'rear_left_door', local: [out, 0, rearZ + 0.1], reach: 1.2, seat: 'rear_left' }, { id: 'rear_right_door', local: [-out, 0, rearZ + 0.1], reach: 1.2, seat: 'rear_right' });
-  const exitSide = width / 2 + 0.6, end = length / 2 + 0.7;
+  if (game.doors === 4) access.push({ id: 'rear_left_door', local: [out, 0, rearZ + 0.1], reach: 1.25, seat: 'rear_left' }, { id: 'rear_right_door', local: [-out, 0, rearZ + 0.1], reach: 1.25, seat: 'rear_right' });
+  const exitSide = width / 2 + 0.65, end = length / 2 + 0.72;
   return {
     typeId: m.id,
     name: m.name,
@@ -80,7 +80,7 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
     wheels: m.wheels.map((w) => ({ id: w.id, hub: w.hub, radius: w.radius })),
     steeringWheel: m.steering ? { centre: m.steering.centre, axis: m.steering.axis } : null,
     driving: game.driving,
-    collision: { length, width: Math.min(width, m.track + 0.45), height },
+    collision: { length, width, height },
     capacity: game.capacity,
     exits: [
       { id: 'driver_door', label: "driver's side", local: [side * exitSide, seatZ + 0.15] },

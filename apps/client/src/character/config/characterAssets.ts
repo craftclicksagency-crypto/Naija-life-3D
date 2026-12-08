@@ -109,8 +109,8 @@ const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'disp
   clipBindings: {
     // Straight upright static standing stance (no hunching, no breathing, no moving in place)
     idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
-    walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 1.55, minTimeScale: 0.6, maxTimeScale: 1.4 },
-    run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 2.6, minTimeScale: 0.8, maxTimeScale: 1.6 },
+    walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 2.3, minTimeScale: 0.75, maxTimeScale: 1.35 },
+    run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.8, minTimeScale: 0.9, maxTimeScale: 1.45 },
     turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
     wave: { clip: 'Dance', clipMatch: ['dance'] },
     dance: { clip: 'Dance', clipMatch: ['dance'] },
@@ -134,8 +134,8 @@ const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'disp
   fallbackClip: 'Confused_Scratch',
   crossFadeSeconds: 0.2,
   locomotion: {
-    walkSpeed: 1.55,
-    sprintSpeed: 2.6,
+    walkSpeed: 2.3,
+    sprintSpeed: 6.2,
   },
   clothingAudit: {
     topType: 'White & gold embroidered Nigerian Agbada robe',
@@ -184,13 +184,13 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
       // Straight upright static standing stance (no walking in place or idle sway)
       idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
       walk: {
-        clip: 'Stage_Walk',
-        clipMatch: ['stage_walk', 'excited_walk', 'walk'],
-        groundSpeed: 1.55,
-        minTimeScale: 0.6,
-        maxTimeScale: 1.4,
+        clip: 'Walking',
+        clipMatch: ['walk', 'stage_walk', 'excited_walk'],
+        groundSpeed: 2.3,
+        minTimeScale: 0.75,
+        maxTimeScale: 1.35,
       },
-      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 2.6, minTimeScale: 0.8, maxTimeScale: 1.6 },
+      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.8, minTimeScale: 0.9, maxTimeScale: 1.45 },
       turn: { clip: 'Walking', clipMatch: ['walk', 'stage_walk'], timeScale: 0.7 },
       wave: { clip: 'Stage_Walk', clipMatch: ['dance', 'stage_walk'] },
       dance: { clip: 'Stage_Walk', clipMatch: ['dance', 'stage_walk'] },
@@ -247,8 +247,8 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
     clipBindings: {
       // Straight upright static standing stance derived from Walking
       idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
-      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 1.55, minTimeScale: 0.6, maxTimeScale: 1.4 },
-      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 2.6, minTimeScale: 0.8, maxTimeScale: 1.6 },
+      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 2.3, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.8, minTimeScale: 0.9, maxTimeScale: 1.45 },
       turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
       wave: { clip: 'Dance', clipMatch: ['dance'] },
       dance: { clip: 'Dance', clipMatch: ['dance'] },
@@ -304,8 +304,8 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
     groundOffset: 0,
     clipBindings: {
       idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
-      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 1.5, minTimeScale: 0.6, maxTimeScale: 1.4 },
-      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 2.5, minTimeScale: 0.8, maxTimeScale: 1.6 },
+      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 2.2, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.6, minTimeScale: 0.9, maxTimeScale: 1.45 },
       turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
       wave: { clip: 'Dance', clipMatch: ['dance'] },
       dance: { clip: 'Dance', clipMatch: ['dance'] },
@@ -329,8 +329,8 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
     fallbackClip: 'Walking',
     crossFadeSeconds: 0.2,
     locomotion: {
-      walkSpeed: 1.5,
-      sprintSpeed: 2.5,
+      walkSpeed: 2.2,
+      sprintSpeed: 6.0,
     },
     clothingAudit: {
       topType: 'Modest long-sleeve Nigerian gown & matching draped hijab',

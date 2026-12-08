@@ -36,7 +36,7 @@ export function registerLinkWuse(isOutsideData: (x: number, z: number) => boolea
     if (!l) return null;
     if (isOutsideData(x, z)) return linkHeightAt(l.v);
     if (l.seg !== 0 || hasSurface(x, z) || Math.abs(l.v) > PROFILE.road + PROFILE.kerb + PROFILE.sidewalk) return null;
-    return terrainY(x, z) + (linkHeightAt(l.v) - LINK_Y);
+    return Math.max(LINK_Y, terrainY(x, z)) + (linkHeightAt(l.v) - LINK_Y);
   };
   physicsWorld.groundSampler = (x, z) => linkGround(x, z) ?? (ground ? ground(x, z) : 0);
   physicsWorld.cameraFloor = (x, z) => { const g = linkGround(x, z); return g != null ? g + 0.45 : floor ? floor(x, z) : -Infinity; };
@@ -55,7 +55,7 @@ export function registerLinkEstate(streetS: (x: number, z: number) => number) {
   const n = walls('estate', toEstate, PROFILE.heights.verge);
   const ground = physicsWorld.groundSampler;
   physicsWorld.groundSampler = (x, z) => {
-    if (z > 36.2 && streetS(x, z) < -36.2) { // behind the estate street: the link
+    if (z > 39.8 && streetS(x, z) < -39.8) { // behind the estate street (s = -40 join): the link
       const [X, Z] = estateToAbuja(x, z);
       const l = onLink(X, Z);
       if (l) return linkHeightAt(l.v) - ESTATE_DY;

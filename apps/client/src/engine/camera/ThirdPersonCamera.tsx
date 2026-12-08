@@ -60,8 +60,12 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
   const fpDir = useRef(new THREE.Vector3()).current;
   /** When the player last looked around (the chase view waits a moment after). */
   const lastLook = useRef(0);
+  /** Smoothed effective boom distance (prevents raycast pull-in/out jitter while driving). */
+  const smoothedDist = useRef(WALK_DISTANCE.def);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    // Clamp delta so frame spikes never snap or shake the chase camera.
+    const delta = Math.min(rawDelta, 0.05);
     // 0. Reset camera orientation if reset triggered
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetRef.current)) {
       sphericalRef.current.yaw = resetYaw - Math.PI; // yaw 0 faces a player heading of π
@@ -154,9 +158,14 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
     if (vehicleView) targetOffset.set(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z);
     else targetOffset.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
 
-    // Frame-rate-independent exponential damping
-    const followFactor = 1.0 - Math.exp(-12 * delta);
-    smoothedLookTarget.current.lerp(targetOffset, followFactor);
+    // Frame-rate-independent exponential damping (tighter in vehicles to eliminate rubber-band shake)
+    const followRate = vehicleView ? 24 : 16;
+    const followFactor = 1.0 - Math.exp(-followRate * delta);
+    if (smoothedLookTarget.current.distanceToSquared(targetOffset) > 100) {
+      smoothedLookTarget.current.copy(targetOffset);
+    } else {
+      smoothedLookTarget.current.lerp(targetOffset, followFactor);
+    }
 
     // 3. Compute camera eye position from spherical coordinates
     const cosPitch = Math.cos(spherical.pitch);
@@ -176,18 +185,22 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
     );
 
     // 3b. Obstruction: pull the camera in front of walls, fences and buildings between
-    // the player and the desired eye position (never closer than the near clip margin).
+    // the player and the desired eye position (smoothed boom distance avoids rapid pull-in/out shake).
     rayDir.current.subVectors(desiredCamPos.current, smoothedLookTarget.current);
     const wanted = rayDir.current.length();
+    let targetDist = wanted;
     if (wanted > 0.001) {
       rayDir.current.divideScalar(wanted);
       const hit = physicsWorld.raycast(smoothedLookTarget.current, rayDir.current, wanted);
       if (hit < wanted) {
-        // Keep ≥ 0.35 m in front of the wall, clear of the 0.2 m near plane.
-        const safe = Math.max(0.35, hit - 0.35);
-        desiredCamPos.current.copy(smoothedLookTarget.current).addScaledVector(rayDir.current, safe);
-        // Pushed in close: rise over the shoulder so the character doesn't fill the screen.
-        desiredCamPos.current.y += Math.max(0, 1.8 - safe) * 1.1;
+        targetDist = Math.max(0.35, hit - 0.35);
+      }
+      const pullingIn = targetDist < smoothedDist.current;
+      const distRate = pullingIn ? 24 : 10;
+      smoothedDist.current = THREE.MathUtils.lerp(smoothedDist.current, targetDist, 1 - Math.exp(-distRate * delta));
+      desiredCamPos.current.copy(smoothedLookTarget.current).addScaledVector(rayDir.current, smoothedDist.current);
+      if (smoothedDist.current < 1.8) {
+        desiredCamPos.current.y += (1.8 - smoothedDist.current) * 1.1;
       }
     }
 
@@ -195,10 +208,13 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
     const ceiling = physicsWorld.ceilingAt(smoothedLookTarget.current.x, smoothedLookTarget.current.z);
     if (Number.isFinite(ceiling)) desiredCamPos.current.y = Math.min(desiredCamPos.current.y, ceiling - 0.3);
 
-    // 4. Smooth camera motion (snap inward quickly when obstructed, ease back out)
-    const obstructed = camera.position.distanceTo(smoothedLookTarget.current) > desiredCamPos.current.distanceTo(smoothedLookTarget.current) + 0.05;
-    const camFactor = 1.0 - Math.exp(-(obstructed ? 30 : 14) * delta);
-    camera.position.lerp(desiredCamPos.current, camFactor);
+    // 4. Single-stage smooth placement (eliminates double-lag shake when moving fast in a vehicle)
+    if (vehicleView) {
+      camera.position.copy(desiredCamPos.current);
+    } else {
+      const camFactor = 1.0 - Math.exp(-18 * delta);
+      camera.position.lerp(desiredCamPos.current, camFactor);
+    }
 
     // 5. Look at the smoothed target
     camera.lookAt(smoothedLookTarget.current);

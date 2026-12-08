@@ -236,14 +236,16 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
   const spec = fleetSpecOf(p.type);
   const { camera } = useThree();
   const isTraffic = p.key.startsWith('traffic_') || p.key.startsWith('traffic-');
-  const [level, setLevel] = useState<'near' | 'mid' | 'far'>('far');
+  const [level, setLevel] = useState<'near' | 'mid' | 'far'>(() =>
+    vehicleOccupancy.get().occupied?.instanceId === p.key ? 'near' : 'far',
+  );
   const [showDriver, setShowDriver] = useState(() => !isTraffic);
   const last = useRef(-1);
   const wasInUse = useRef(false);
   useFrame((state) => {
     const inUse = vehicleOccupancy.get().occupied?.instanceId === p.key;
     const occChanged = inUse !== wasInUse.current;
-    if (!occChanged && last.current >= 0 && state.clock.elapsedTime - last.current < 0.08) return;
+    if (!occChanged && last.current >= 0 && state.clock.elapsedTime - last.current < 0.12) return;
     wasInUse.current = inUse;
     last.current = state.clock.elapsedTime;
     const w = p.world;
@@ -253,10 +255,17 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
     const nearOut = isTraffic ? TRAFFIC_NEAR_OUT : NEAR_OUT;
     const midIn = isTraffic ? TRAFFIC_MID_IN : MID_IN;
     const midOut = isTraffic ? TRAFFIC_MID_OUT : MID_OUT;
-    const want = inUse || d < (level === 'near' ? nearOut : nearIn) ? 'near' : spec?.files.mid && d < (level === 'far' ? midIn : midOut) ? 'mid' : 'far';
+    // Ambient AI traffic cars stay on mid/far LOD (never loading heavy interior near GLBs)
+    const want = inUse
+      ? 'near'
+      : !isTraffic && d < (level === 'near' ? nearOut : nearIn)
+        ? 'near'
+        : spec?.files.mid && d < (level === 'far' ? midIn : midOut)
+          ? 'mid'
+          : 'far';
     if (want !== level) setLevel(want);
     if (isTraffic) {
-      const wantDriver = inUse || d < (showDriver ? TRAFFIC_DRIVER_OUT : TRAFFIC_DRIVER_IN);
+      const wantDriver = d < (showDriver ? TRAFFIC_DRIVER_OUT : TRAFFIC_DRIVER_IN);
       if (wantDriver !== showDriver) setShowDriver(wantDriver);
     }
   });
@@ -278,7 +287,7 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
           {level === 'far' ? (
             <FarModel p={p} url={farUrl} />
           ) : (
-            <NearModel p={p} url={activeUrl} shadows={shadows} fallback={safeFar}>
+            <NearModel p={p} url={activeUrl} shadows={shadows && !isTraffic} fallback={safeFar}>
               <Occupants p={p} npcDriver={npcDriver && showDriver} />
             </NearModel>
           )}

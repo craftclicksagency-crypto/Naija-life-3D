@@ -38,7 +38,7 @@ export interface AutoDriveOptions {
   maxDeviation: number; // metres off the lane before giving up
   passAfter?: number; // seconds stopped behind an obstacle before passing it (Infinity: never pass)
 }
-export const AUTO_DRIVE_DEFAULTS: AutoDriveOptions = { cruise: 8.3, junction: 3, lateralAccel: 1.4, stopGap: 2.5, sensorRange: 25, blockedTimeout: 20, maxDeviation: 4, passAfter: 2.5 };
+export const AUTO_DRIVE_DEFAULTS: AutoDriveOptions = { cruise: 15.0, junction: 5.5, lateralAccel: 3.2, stopGap: 2.8, sensorRange: 30, blockedTimeout: 20, maxDeviation: 4, passAfter: 2.5 };
 /** What the controller is doing while it drives (for the HUD). */
 export type AutoDriveActivity = 'cruising' | 'waiting' | 'passing' | 'signal';
 /** Lateral offsets tried to pass an obstacle, metres to the left of the lane (the smallest clear one wins). */

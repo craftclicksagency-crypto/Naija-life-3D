@@ -69,7 +69,7 @@ export const refreshFleetColliders = () => refreshers.forEach((f) => f());
  * the car itself is skipped while it is being stepped, so it never collides with itself).
  */
 export function setCollider(p: VehiclePlacement) {
-  if (p.key.startsWith('street-') && !drivenStreetCars.has(p.key)) {
+  if (vehicleOccupancy.get().occupied?.instanceId === p.key) {
     physicsWorld.removeDynamic(`fleet_${p.key}`);
     return;
   }
@@ -81,23 +81,41 @@ export function setCollider(p: VehiclePlacement) {
 /** Interactions for one car: enter at the driver's door (it moves with the car); exit while seated and slow. */
 function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'street' | 'taxi') {
   const offs: (() => void)[] = [];
-  if (kind === 'owned' || kind === 'street') offs.push(registerInteractable({
-    id: `fleet_enter_${p.key}`,
-    label: () => (kind === 'street' ? `Drive ${fleetSpecOf(p.type)?.name ?? 'car'}` : 'Enter car'),
-    icon: '🚗',
-    s: 0,
-    u: 0,
-    radius: kind === 'street' ? 2.6 : 1.2,
-    priority: kind === 'street' ? 6 : 7,
-    location: area,
-    at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'driver'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
-    available: () => !vehicleOccupancy.get().occupied,
-    run: (x, z) => {
-      if (kind === 'street') drivenStreetCars.add(p.key);
-      const r = vehicleOccupancy.enter(p.key, x, z);
-      return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
-    },
-  }));
+  if (kind === 'owned' || kind === 'street') {
+    offs.push(registerInteractable({
+      id: `fleet_enter_${p.key}`,
+      label: () => (kind === 'street' ? `Drive ${fleetSpecOf(p.type)?.name ?? 'car'}` : 'Enter car'),
+      icon: '🚗',
+      s: 0,
+      u: 0,
+      radius: 1.25,
+      priority: kind === 'street' ? 6 : 7,
+      location: area,
+      at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'driver'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
+      available: () => !vehicleOccupancy.get().occupied,
+      run: (x, z) => {
+        if (kind === 'street') drivenStreetCars.add(p.key);
+        const r = vehicleOccupancy.enter(p.key, x, z);
+        return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
+      },
+    }));
+    offs.push(registerInteractable({
+      id: `fleet_passenger_${p.key}`,
+      label: () => `Sit in passenger seat (${fleetSpecOf(p.type)?.name ?? 'car'})`,
+      icon: '💺',
+      s: 0,
+      u: 0,
+      radius: 1.25,
+      priority: 5,
+      location: area,
+      at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'front_passenger'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
+      available: () => !vehicleOccupancy.get().occupied && accessPointsWorld(p.key).some((x) => x.seat === 'front_passenger'),
+      run: (x, z) => {
+        const r = vehicleOccupancy.enter(p.key, x, z, performance.now(), ['front_passenger']);
+        return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
+      },
+    }));
+  }
   // the ride-hailing car: get in at a passenger door once it waits for you (the panel's button does the same);
   // you never get the driver's seat of it
   if (kind === 'taxi') offs.push(registerInteractable({
@@ -190,12 +208,11 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     if (!k || activeLocation.get().phase !== 'ready' || inputManager.resetRequested) return;
     const entry = live.current.get(k.c.key)?.p ?? (taxiCar.get()?.key === k.c.key ? taxiCar.get() : null);
     if (!entry) return;
-    if (++k.frames < 3) return;
     carried.current = null;
     const { c, world } = k;
     const path = c.pathAbuja ? c.pathAbuja.map(([X, Z]) => fromAbuja(area, X, Z)) : null;
     if (entry.world) { Object.assign(entry.world, world); settleOnGround(entry, fleetSpecOf(entry.type), 0); }
-    vehicleOccupancy.board(c.key, c.seat, performance.now(), false); // keeps the seat across the link: no boarding
+    vehicleOccupancy.board(c.key, c.seat, performance.now(), false); // keeps the seat, speed, input, and camera across the link
     if (c.motion) vehicleDriving.restore(c.key, c.motion, path);
   };
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DisposeOnLeave } from '../DisposeOnLeave';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
@@ -72,23 +72,32 @@ const LAYERS_ALL = { furniture: true, vegetation: true, compounds: true, commerc
 const KEEP = ['wuse2-car', 'fleet-vehicles', 'mission-convoy', 'traffic', 'wuse2-street-npcs'];
 const BOUTIQUE_CENTRE = ((f) => [f.reduce((t, q) => t + q[0], 0) / f.length, f.reduce((t, q) => t + q[1], 0) / f.length] as [number, number])(D.buildings.find((b) => b.osmId === BOUTIQUE_ID)!.footprint);
 
-/** Image-based sky light (procedural, as in the GEO viewer; ARTISTIC lighting). */
+/** Cached procedural sky PMREM environment so re-entering Wuse II never stalls on GPU mipmap generation. */
+let cachedSkyEnv: THREE.Texture | null = null;
 const Sky: React.FC = () => {
   const { gl, scene } = useThree();
   useEffect(() => {
-    const sky = new THREE.Scene();
-    const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vD; void main(){ float y = vD.y; vec3 zenith = vec3(0.32, 0.50, 0.80), horizon = vec3(0.86, 0.86, 0.84), ground = vec3(0.42, 0.33, 0.22); vec3 c = y > 0.0 ? mix(horizon, zenith, pow(y, 0.6)) : mix(horizon * 0.8, ground, pow(-y, 0.4)); gl_FragColor = vec4(c, 1.0); }',
-    });
-    sky.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), mat));
-    const pm = new THREE.PMREMGenerator(gl);
-    const rt = pm.fromScene(sky, 0.02);
+    if (!cachedSkyEnv) {
+      const sky = new THREE.Scene();
+      const mat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec3 vD; void main(){ float y = vD.y; vec3 zenith = vec3(0.32, 0.50, 0.80), horizon = vec3(0.86, 0.86, 0.84), ground = vec3(0.42, 0.33, 0.22); vec3 c = y > 0.0 ? mix(horizon, zenith, pow(y, 0.6)) : mix(horizon * 0.8, ground, pow(-y, 0.4)); gl_FragColor = vec4(c, 1.0); }',
+      });
+      const sphere = new THREE.SphereGeometry(100, 24, 12);
+      sky.add(new THREE.Mesh(sphere, mat));
+      const pm = new THREE.PMREMGenerator(gl);
+      const rt = pm.fromScene(sky, 0.02);
+      cachedSkyEnv = rt.texture;
+      cachedSkyEnv.userData.shared = true;
+      pm.dispose();
+      mat.dispose();
+      sphere.dispose();
+    }
     const prevEnv = scene.environment, prevBg = scene.background;
-    scene.environment = rt.texture;
+    scene.environment = cachedSkyEnv;
     scene.background = new THREE.Color('#cfd8e3');
-    return () => { scene.environment = prevEnv; scene.background = prevBg; rt.dispose(); pm.dispose(); mat.dispose(); };
+    return () => { scene.environment = prevEnv; scene.background = prevBg; };
   }, [gl, scene]);
   return null;
 };
@@ -264,11 +273,25 @@ const Places: React.FC<{ onOpenService: (placeId: string) => void }> = ({ onOpen
 
 const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, focusRef, onReady }) => {
   const [base, setBase] = useState(false);
-  // expansion tiles near where the player arrives are loaded before the player is placed
+  // Progressive mount stages eliminate multi-second frame freezes on entry:
+  // stage 0: Sky + Terrain + LinkRoad + GeoRoads + FleetVehicles + ConvoyVehicle (instant)
+  // stage 1: StyledBuildings (next frame)
+  // stage 2: Furniture + Vegetation + Landmarks + Street NPCs
+  // stage 3: GeoDistrict worker + StreetFeatures + GeoTiles + Traffic
+  const [mountStage, setMountStage] = useState(0);
+  // expansion tiles near where the player arrives stream in the background
   const [tilesReady, setTilesReady] = useState(false);
   const onTilesInitial = useCallback(() => setTilesReady(true), []);
-  // Base physics (ground, bounds, building prisms) and the Ajesa furniture and trees.
   useEffect(() => {
+    let alive = true;
+    const t1 = setTimeout(() => { if (alive) setMountStage(1); }, 32);
+    const t2 = setTimeout(() => { if (alive) setMountStage(2); }, 110);
+    const t3 = setTimeout(() => { if (alive) setMountStage(3); }, 220);
+    return () => { alive = false; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  }, []);
+  // Base physics (ground, bounds, building prisms) and the Ajesa furniture and trees.
+  // Registered in useLayoutEffect so collision & Estate Link ground are live before frame 1 paints.
+  useLayoutEffect(() => {
     registerWuse2Base();
     const args = { buildings: D.buildings, roads: D.roads, terrain: T, roadLayers: ROAD_LAYERS };
     const veg = ajesaVegetationPlan(args);
@@ -280,7 +303,8 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
     setBase(true);
     return () => { physicsWorld.clear(); setDrivableArea(null); vehicleOccupancy.reset(); districtMap.set(null); };
   }, []);
-  useEffect(() => { if (base && tilesReady) onReady?.(); }, [base, tilesReady, onReady]);
+  // Base physics + Estate Link collision are ready immediately; expansion GeoTiles stream in the background.
+  useEffect(() => { if (base) onReady?.(); }, [base, onReady]);
   // where traffic may pull out to pass a parked car: the asphalt
   useEffect(() => traffic.setCarriageway('wuse-2', onCarriageway), []);
   // District plan (worker): walls, gates, hedges, posts, trunks, parked cars; forecourts become drivable.
@@ -300,69 +324,109 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
       <GeoRoads groundY={groundY} show />
       <LinkRoad world="wuse" groundClipZ={BOUNDS.max[1] + 0.3} shadows={shadows} terrainAt={(x, z) => (z < BOUNDS.max[1] ? groundY(x, z) : null)} />
       <LinkWatcher world="wuse" />
-      <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={ALL_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail renderLabel={() => null} />
-      <GeoStreetFurniture show evidence={false} buildings={D.buildings} roads={D.roads} terrain={T} roadLayers={ROAD_LAYERS} />
-      <GeoVegetation show evidence={false} buildings={D.buildings} roads={D.roads} terrain={T} roadLayers={ROAD_LAYERS} />
-      <GeoDistrict show evidence={false} layers={LAYERS_ALL} terrain={T} boutique={BOUTIQUE_CENTRE} onPlan={onPlan} buildVehicles={VEHICLE_MODELS_ACTIVE} />
+      {mountStage >= 1 && (
+        <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={ALL_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail renderLabel={() => null} />
+      )}
+      {mountStage >= 2 && (
+        <>
+          <GeoStreetFurniture show evidence={false} buildings={D.buildings} roads={D.roads} terrain={T} roadLayers={ROAD_LAYERS} />
+          <GeoVegetation show evidence={false} buildings={D.buildings} roads={D.roads} terrain={T} roadLayers={ROAD_LAYERS} />
+        </>
+      )}
+      {mountStage >= 3 && (
+        <GeoDistrict show evidence={false} layers={LAYERS_ALL} terrain={T} boutique={BOUTIQUE_CENTRE} onPlan={onPlan} buildVehicles={VEHICLE_MODELS_ACTIVE} />
+      )}
       {base && VEHICLE_MODELS_ACTIVE && <Wuse2Cars />}
       {base && <Places onOpenService={() => undefined} />}
-      {base && <Wuse2Landmarks />}
+      {/* Isolate async GLTF/tile subtrees in local Suspense boundaries so nothing can ever suspend the base world */}
+      {base && mountStage >= 2 && <React.Suspense fallback={null}><Wuse2Landmarks /></React.Suspense>}
       {/* after the base physics (it clears the physics world when it registers) */}
-      {base && <FleetVehicles area="wuse-2" groundY={groundY} />}
-      {base && <ConvoyVehicle area="wuse-2" groundY={groundY} />}
+      {base && <React.Suspense fallback={null}><FleetVehicles area="wuse-2" groundY={groundY} /></React.Suspense>}
+      {base && <React.Suspense fallback={null}><ConvoyVehicle area="wuse-2" groundY={groundY} /></React.Suspense>}
       {/* traffic signals and bus stops mapped in OSM */}
-      {base && <StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" />}
+      {base && mountStage >= 3 && <React.Suspense fallback={null}><StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" /></React.Suspense>}
       {/* expansion tiles next to the window, streamed in and out as the player moves */}
-      {base && <GeoTiles onInitial={onTilesInitial} />}
+      {base && mountStage >= 3 && <React.Suspense fallback={null}><GeoTiles onInitial={onTilesInitial} /></React.Suspense>}
       {/* AI traffic on the roads of the area and its loaded tiles */}
-      {base && tilesReady && <TrafficLayer />}
-      {base && (
-        <group name="wuse2-street-npcs">
-          <GltfCharacter
-            position={{
-              x: DISTRICT.spawns[0].x + 4.5,
-              y: groundY(DISTRICT.spawns[0].x + 4.5, DISTRICT.spawns[0].z - 3.5),
-              z: DISTRICT.spawns[0].z - 3.5,
-            }}
-            rotationY={-0.8}
-            velocity={{ x: 0, y: 0, z: 0 }}
-            animation="idle"
-            displayName="Hauwa"
-            isLocalPlayer={false}
-            gender="female"
-            assetId="woman_muslim"
-            clothColor={null}
-          />
-          <GltfCharacter
-            position={{
-              x: DISTRICT.spawns[0].x - 5.2,
-              y: groundY(DISTRICT.spawns[0].x - 5.2, DISTRICT.spawns[0].z - 7.0),
-              z: DISTRICT.spawns[0].z - 7.0,
-            }}
-            rotationY={0.7}
-            velocity={{ x: 0, y: 0, z: 0 }}
-            animation="idle"
-            displayName="Fatima"
-            isLocalPlayer={false}
-            gender="female"
-            assetId="woman_muslim"
-            skinTone="#a66949"
-            clothColor="#6f1d2f"
-          />
-        </group>
+      {base && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
+      {base && mountStage >= 2 && (
+        <React.Suspense fallback={null}>
+          <Wuse2StreetNpcs />
+        </React.Suspense>
       )}
       <NairaSprayEffect />
-      <MusicBillboard
-        position={[
-          DISTRICT.spawns[0].x + 14,
-          groundY(DISTRICT.spawns[0].x + 14, DISTRICT.spawns[0].z - 12),
-          DISTRICT.spawns[0].z - 12,
-        ]}
-        rotationY={-0.6}
-      />
+      <React.Suspense fallback={null}>
+        <MusicBillboard
+          position={[
+            DISTRICT.spawns[0].x + 14,
+            groundY(DISTRICT.spawns[0].x + 14, DISTRICT.spawns[0].z - 12),
+            DISTRICT.spawns[0].z - 12,
+          ]}
+          rotationY={-0.6}
+        />
+      </React.Suspense>
     </DisposeOnLeave>
   );
 };
+const npcPoly = (x: number, z: number, r = 0.38): [number, number][] => [
+  [x - r, z - r],
+  [x + r, z - r],
+  [x + r, z + r],
+  [x - r, z + r],
+];
+
+/** Sidewalk street NPCs in Wuse II, nudged off any carriageway and given solid pedestrian colliders. */
+const Wuse2StreetNpcs: React.FC = () => {
+  const npcs = useMemo(() => {
+    const pickSidewalk = (bx: number, bz: number): [number, number] => {
+      if (!onCarriageway(bx, bz)) return [bx, bz];
+      for (let rad = 1.5; rad <= 10; rad += 1.5) {
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const x = bx + Math.cos(a) * rad, z = bz + Math.sin(a) * rad;
+          if (!onCarriageway(x, z)) return [x, z];
+        }
+      }
+      return [bx, bz];
+    };
+    const [hx, hz] = pickSidewalk(DISTRICT.spawns[0].x + 4.5, DISTRICT.spawns[0].z - 3.5);
+    const [fx, fz] = pickSidewalk(DISTRICT.spawns[0].x - 5.2, DISTRICT.spawns[0].z - 7.0);
+    return [
+      { id: 'npc_wuse2_hauwa', name: 'Hauwa', x: hx, y: groundY(hx, hz), z: hz, rotY: -0.8, skinTone: undefined as string | undefined, clothColor: null as string | null },
+      { id: 'npc_wuse2_fatima', name: 'Fatima', x: fx, y: groundY(fx, fz), z: fz, rotY: 0.7, skinTone: '#a66949', clothColor: '#6f1d2f' },
+    ];
+  }, []);
+
+  useEffect(() => {
+    for (const n of npcs) {
+      physicsWorld.setDynamicPolygon(n.id, npcPoly(n.x, n.z), n.y, n.y + 1.8, 'Pedestrian');
+    }
+    return () => {
+      for (const n of npcs) physicsWorld.removeDynamic(n.id);
+    };
+  }, [npcs]);
+
+  return (
+    <group name="wuse2-street-npcs">
+      {npcs.map((n) => (
+        <GltfCharacter
+          key={n.id}
+          position={{ x: n.x, y: n.y, z: n.z }}
+          rotationY={n.rotY}
+          velocity={{ x: 0, y: 0, z: 0 }}
+          animation="idle"
+          displayName={n.name}
+          isLocalPlayer={false}
+          gender="female"
+          assetId="woman_muslim"
+          skinTone={n.skinTone}
+          clothColor={n.clothColor}
+        />
+      ))}
+    </group>
+  );
+};
+
 export const Wuse2World = React.memo(Wuse2WorldImpl);
 export default Wuse2World;
 
