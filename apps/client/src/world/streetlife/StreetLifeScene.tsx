@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoadCorridor } from './RoadCorridor';
 import { StreetLifeLighting } from './StreetLifeLighting';
@@ -18,24 +18,14 @@ import { ConvoyVehicle } from '../vehicles/ConvoyVehicle';
 import { TrafficLayer } from '../vehicles/TrafficLayer';
 import { traffic } from '../../gameplay/traffic';
 import { abujaNet } from '../link/networkStore';
-import { setDrivableArea } from '../../gameplay/vehicleDriving';
+import { clearDrivableArea, setDrivableArea } from '../../gameplay/vehicleDriving';
 import { estateCarriageway, estateDrivable } from '../link/estateDriving';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
-import { GltfCharacter } from '../../character/GltfCharacter';
+import { StreetNpcLayer } from '../StreetNpcLayer';
+import type { GraphicsQuality } from '../../types';
 
 const estateGround = (x: number, z: number) => physicsWorld.getGroundHeight(x, z);
-const ESTATE_STREET_NPCS = [
-  { id: 'npc_estate_amina', name: 'Amina', x: -8.2, y: 0.2, z: 6.5, rotY: 0.9, skinTone: undefined as string | undefined, clothColor: null as string | null },
-  { id: 'npc_estate_zainab', name: 'Zainab', x: 4.5, y: 0.18, z: -4.5, rotY: -1.1, skinTone: '#824d35', clothColor: '#542c78' },
-];
-const npcPoly = (x: number, z: number, r = 0.38): [number, number][] => [
-  [x - r, z - r],
-  [x + r, z - r],
-  [x + r, z + r],
-  [x - r, z + r],
-];
-import type { GraphicsQuality } from '../../types';
 
 export interface StreetLifeSceneProps {
   shadows?: boolean;
@@ -63,16 +53,16 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
       },
       [registerPhysics]
     );
-    useEffect(() => () => {
-      if (registerPhysics) physicsWorld.clear();
+    useLayoutEffect(() => () => {
+      if (registerPhysics) physicsWorld.clearIfOwner('abuja-estate');
     }, [registerPhysics]);
     // cars of the approved collection drive on the street and the Estate Link
     useEffect(() => {
       if (!registerPhysics) return;
-      setDrivableArea(estateDrivable);
+      setDrivableArea(estateDrivable, 'abuja-estate');
       const offCarriage = traffic.setCarriageway('abuja-estate', estateCarriageway);
       void abujaNet.load().catch(() => undefined);
-      return () => { setDrivableArea(null); offCarriage(); };
+      return () => { clearDrivableArea('abuja-estate'); offCarriage(); };
     }, [registerPhysics]);
 
     return (
@@ -93,41 +83,10 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         {registerPhysics && <ConvoyVehicle area="abuja-estate" groundY={estateGround} />}
         {registerPhysics && <TrafficLayer />}
         {registerPhysics && <NairaSprayEffect />}
-        {registerPhysics && <EstateStreetNpcs />}
+        {registerPhysics && <StreetNpcLayer district="abuja-estate" quality={quality} />}
         <MusicBillboard position={[-11.5, 0, -28]} rotationY={0.45} />
       </group>
     );
   }
 );
 StreetLifeScene.displayName = 'StreetLifeScene';
-
-/** Sidewalk street NPCs in Abuja Estate with solid pedestrian colliders so vehicles and players never clip into them. */
-const EstateStreetNpcs: React.FC = () => {
-  useEffect(() => {
-    for (const n of ESTATE_STREET_NPCS) {
-      physicsWorld.setDynamicPolygon(n.id, npcPoly(n.x, n.z), n.y, n.y + 1.8, 'Pedestrian');
-    }
-    return () => {
-      for (const n of ESTATE_STREET_NPCS) physicsWorld.removeDynamic(n.id);
-    };
-  }, []);
-  return (
-    <group name="estate-street-npcs">
-      {ESTATE_STREET_NPCS.map((n) => (
-        <GltfCharacter
-          key={n.id}
-          position={{ x: n.x, y: n.y, z: n.z }}
-          rotationY={n.rotY}
-          velocity={{ x: 0, y: 0, z: 0 }}
-          animation="idle"
-          displayName={n.name}
-          isLocalPlayer={false}
-          gender="female"
-          assetId="woman_muslim"
-          skinTone={n.skinTone}
-          clothColor={n.clothColor}
-        />
-      ))}
-    </group>
-  );
-};

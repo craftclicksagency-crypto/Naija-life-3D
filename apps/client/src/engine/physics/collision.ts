@@ -285,8 +285,18 @@ export class PhysicsWorld {
 
   /** Incremented on every clear(): owners of colliders added later (moving cars) re-add theirs. */
   public generation = 0;
+  /** Active world owner of the shared physics state (prevents an unmounting world's cleanup from wiping the newly mounted world). */
+  public owner: string | null = null;
+  public claim(owner: string) {
+    this.clear();
+    this.owner = owner;
+  }
+  public clearIfOwner(owner: string) {
+    if (this.owner === owner) this.clear();
+  }
   public clear() {
     this.generation++;
+    this.owner = null;
     this.colliders = [];
     this.groundSampler = null;
     this.cameraFloor = null;

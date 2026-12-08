@@ -240,8 +240,19 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
   useFrame((state, dt) => {
     seatCarried();
     vehicleDriving.stepAI(dt, false);
-    // the area (re)registered its physics after the cars were placed: put their colliders back
-    if (gen.current !== physicsWorld.generation) { gen.current = physicsWorld.generation; for (const c of live.current.values()) setCollider(c.p); const t = taxiCar.get(); if (t && t.location === area) setCollider(t); }
+    // the area (re)registered its physics after the cars were placed: re-settle wheels on the authoritative surface and put colliders back
+    if (gen.current !== physicsWorld.generation) {
+      gen.current = physicsWorld.generation;
+      for (const c of live.current.values()) {
+        if (physicsWorld.groundSampler) settleOnGround(c.p, fleetSpecOf(c.p.type), 0);
+        setCollider(c.p);
+      }
+      const t = taxiCar.get();
+      if (t && t.location === area) {
+        if (physicsWorld.groundSampler) settleOnGround(t, fleetSpecOf(t.type), 0);
+        setCollider(t);
+      }
+    }
     if (state.clock.elapsedTime - saveT.current < 1) return;
     saveT.current = state.clock.elapsedTime;
     const occ = vehicleOccupancy.get().occupied;

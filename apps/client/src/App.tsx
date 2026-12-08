@@ -255,7 +255,6 @@ export const App: React.FC = () => {
         const spec = fleetSpecOf(id);
         if (spec?.files.far) useGLTF.preload(spec.files.far);
         if (spec?.files.mid) useGLTF.preload(spec.files.mid);
-        if (spec?.files.near) useGLTF.preload(spec.files.near);
       }
     }, 800);
 
@@ -401,8 +400,18 @@ export const App: React.FC = () => {
   }, [activeScreen, saveNow]);
   /** The destination registered its physics: place the player there. */
   const handleWorldReady = useCallback(() => {
-    // an arrival from another area without a known height: stand on the ground there
-    setRestorePoint((p) => (p?.snap ? { ...p, y: physicsWorld.getGroundHeight(p.x, p.z), snap: false } : p));
+    // Resolve outdoor spawn / restored coordinates against the authoritative ground surface
+    // while preserving valid indoor saves (e.g. Starter Home interior floor beneath a ceiling).
+    setRestorePoint((p) => {
+      if (!p || !physicsWorld.groundSampler) return p;
+      const ground = physicsWorld.getGroundHeight(p.x, p.z);
+      const ceil = physicsWorld.ceilingAt(p.x, p.z);
+      const isValidIndoor = Number.isFinite(ceil) && p.y >= ground - 0.2 && p.y <= ceil;
+      if (p.snap || (!isValidIndoor && Math.abs(p.y - ground) > 0.35)) {
+        return { ...p, y: ground, snap: false };
+      }
+      return p;
+    });
     activeLocation.set({ phase: 'ready' });
     setTravelTo(null);
     if (roadTravelRef.current && vehicleCarry.peek()) {

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { DisposeOnLeave } from '../DisposeOnLeave';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
-import { GltfCharacter } from '../../character/GltfCharacter';
+import { StreetNpcLayer } from '../StreetNpcLayer';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -39,7 +39,7 @@ import { VEHICLE_TYPES } from '../vehicles/vehicleRegistry';
 import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { registerDynamicPlacement, vehicleTransform, type VehiclePlacement } from '../vehicles/vehiclePlacements';
 import { accessPointsWorld, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
-import { drivingState, setDrivableArea } from '../../gameplay/vehicleDriving';
+import { clearDrivableArea, drivingState, setDrivableArea } from '../../gameplay/vehicleDriving';
 import { FleetVehicles } from '../vehicles/FleetVehicles';
 import { ConvoyVehicle } from '../vehicles/ConvoyVehicle';
 import { TrafficLayer } from '../vehicles/TrafficLayer';
@@ -258,7 +258,7 @@ const Places: React.FC<{ onOpenService: (placeId: string) => void }> = ({ onOpen
   return (
     <group name="wuse2-places">
       {sites.map((s) => {
-        const p = placeById(s.placeId)!, y = groundY(s.x, s.z);
+        const p = placeById(s.placeId)!, y = wuse2Ground(s.x, s.z);
         return (
           <group key={s.placeId} position={[s.x, y, s.z]}>
             <mesh position={[0, 1.2, 0]}><cylinderGeometry args={[0.04, 0.04, 2.4, 6]} /><meshStandardMaterial color="#e5e7eb" /></mesh>
@@ -271,38 +271,42 @@ const Places: React.FC<{ onOpenService: (placeId: string) => void }> = ({ onOpen
   );
 };
 
-const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, focusRef, onReady }) => {
+const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, quality, focusRef, onReady }) => {
   const [base, setBase] = useState(false);
   // Progressive mount stages eliminate multi-second frame freezes on entry:
   // stage 0: Sky + Terrain + LinkRoad + GeoRoads + FleetVehicles + ConvoyVehicle (instant)
-  // stage 1: StyledBuildings (next frame)
-  // stage 2: Furniture + Vegetation + Landmarks + Street NPCs
-  // stage 3: GeoDistrict worker + StreetFeatures + GeoTiles + Traffic
+  // stage 1 (180 ms): StyledBuildings (skip heavy nearDetail sub-meshes on Low preset)
+  // stage 2 (550 ms): Furniture + Vegetation + Ajesa colliders + Landmarks + Street NPCs
+  // stage 3 (1100 ms): GeoDistrict worker + StreetFeatures + GeoTiles + Traffic
   const [mountStage, setMountStage] = useState(0);
   // expansion tiles near where the player arrives stream in the background
   const [tilesReady, setTilesReady] = useState(false);
   const onTilesInitial = useCallback(() => setTilesReady(true), []);
   useEffect(() => {
     let alive = true;
-    const t1 = setTimeout(() => { if (alive) setMountStage(1); }, 32);
-    const t2 = setTimeout(() => { if (alive) setMountStage(2); }, 110);
-    const t3 = setTimeout(() => { if (alive) setMountStage(3); }, 220);
+    const t1 = setTimeout(() => { if (alive) setMountStage(1); }, 180);
+    const t2 = setTimeout(() => { if (alive) setMountStage(2); }, 550);
+    const t3 = setTimeout(() => { if (alive) setMountStage(3); }, 1100);
     return () => { alive = false; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, []);
-  // Base physics (ground, bounds, building prisms) and the Ajesa furniture and trees.
+  // Base physics (ground, bounds, building prisms) and Estate Link collision.
   // Registered in useLayoutEffect so collision & Estate Link ground are live before frame 1 paints.
   useLayoutEffect(() => {
     registerWuse2Base();
+    // the Estate Link (fictional road to Abuja Estate) leaves the data area at Dokolo Close
+    registerLinkWuse((x, z) => x < BOUNDS.min[0] || x > BOUNDS.max[0] || z < BOUNDS.min[1] || z > BOUNDS.max[1], groundY, onDrivableLayer);
+    setDrivableArea(withLinkRoad(onDrivableLayer), 'wuse-2');
+    publishMap();
+    setBase(true);
+    return () => { physicsWorld.clearIfOwner('wuse-2'); clearDrivableArea('wuse-2'); vehicleOccupancy.reset(); districtMap.set(null); };
+  }, []);
+  // Defer Ajesa furniture/tree collider planning out of Frame 1 (200 m away from Gate T)
+  useEffect(() => {
+    if (!base || mountStage < 2) return;
     const args = { buildings: D.buildings, roads: D.roads, terrain: T, roadLayers: ROAD_LAYERS };
     const veg = ajesaVegetationPlan(args);
     registerAjesaColliders(veg.furniture.p, veg.veg);
-    // the Estate Link (fictional road to Abuja Estate) leaves the data area at Dokolo Close
-    registerLinkWuse((x, z) => x < BOUNDS.min[0] || x > BOUNDS.max[0] || z < BOUNDS.min[1] || z > BOUNDS.max[1], groundY, onDrivableLayer);
-    setDrivableArea(withLinkRoad(onDrivableLayer));
-    publishMap();
-    setBase(true);
-    return () => { physicsWorld.clear(); setDrivableArea(null); vehicleOccupancy.reset(); districtMap.set(null); };
-  }, []);
+  }, [base, mountStage]);
   // Base physics + Estate Link collision are ready immediately; expansion GeoTiles stream in the background.
   useEffect(() => { if (base) onReady?.(); }, [base, onReady]);
   // where traffic may pull out to pass a parked car: the asphalt
@@ -311,21 +315,21 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
   const onPlan = useCallback((env: DistrictEnv) => {
     registerDistrictColliders(env);
     const paved = [...env.frontages.map((f) => f.paved), ...env.compounds.filter((c) => c.apron).map((c) => c.apron!)];
-    setDrivableArea(withLinkRoad((x, z) => onDrivableLayer(x, z) || paved.some((f) => distToRing([x, z], f) < 0)));
+    setDrivableArea(withLinkRoad((x, z) => onDrivableLayer(x, z) || paved.some((f) => distToRing([x, z], f) < 0)), 'wuse-2');
     markShadowsDirty();
   }, []);
   return (
     // leaving frees its GPU resources; the car model's materials are shared (cached GLB), so kept
     <DisposeOnLeave name="wuse2-world" keep={KEEP}>
       <Sky />
-      <hemisphereLight args={['#dfe9f5', '#a08a66', 0.35]} />
+      <hemisphereLight args={['#e8f1fa', '#b59a72', 0.52]} />
       <Sun shadows={shadows} size={shadowMapSize} focusRef={focusRef} />
       <Terrain />
       <GeoRoads groundY={groundY} show />
       <LinkRoad world="wuse" groundClipZ={BOUNDS.max[1] + 0.3} shadows={shadows} terrainAt={(x, z) => (z < BOUNDS.max[1] ? groundY(x, z) : null)} />
       <LinkWatcher world="wuse" />
       {mountStage >= 1 && (
-        <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={ALL_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail renderLabel={() => null} />
+        <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={ALL_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail={quality !== 'low'} renderLabel={() => null} />
       )}
       {mountStage >= 2 && (
         <>
@@ -341,8 +345,8 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
       {/* Isolate async GLTF/tile subtrees in local Suspense boundaries so nothing can ever suspend the base world */}
       {base && mountStage >= 2 && <React.Suspense fallback={null}><Wuse2Landmarks /></React.Suspense>}
       {/* after the base physics (it clears the physics world when it registers) */}
-      {base && <React.Suspense fallback={null}><FleetVehicles area="wuse-2" groundY={groundY} /></React.Suspense>}
-      {base && <React.Suspense fallback={null}><ConvoyVehicle area="wuse-2" groundY={groundY} /></React.Suspense>}
+      {base && <React.Suspense fallback={null}><FleetVehicles area="wuse-2" groundY={wuse2Ground} /></React.Suspense>}
+      {base && <React.Suspense fallback={null}><ConvoyVehicle area="wuse-2" groundY={wuse2Ground} /></React.Suspense>}
       {/* traffic signals and bus stops mapped in OSM */}
       {base && mountStage >= 3 && <React.Suspense fallback={null}><StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" /></React.Suspense>}
       {/* expansion tiles next to the window, streamed in and out as the player moves */}
@@ -351,7 +355,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
       {base && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
       {base && mountStage >= 2 && (
         <React.Suspense fallback={null}>
-          <Wuse2StreetNpcs />
+          <StreetNpcLayer district="wuse-2" quality={quality} />
         </React.Suspense>
       )}
       <NairaSprayEffect />
@@ -368,65 +372,6 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, foc
     </DisposeOnLeave>
   );
 };
-const npcPoly = (x: number, z: number, r = 0.38): [number, number][] => [
-  [x - r, z - r],
-  [x + r, z - r],
-  [x + r, z + r],
-  [x - r, z + r],
-];
-
-/** Sidewalk street NPCs in Wuse II, nudged off any carriageway and given solid pedestrian colliders. */
-const Wuse2StreetNpcs: React.FC = () => {
-  const npcs = useMemo(() => {
-    const pickSidewalk = (bx: number, bz: number): [number, number] => {
-      if (!onCarriageway(bx, bz)) return [bx, bz];
-      for (let rad = 1.5; rad <= 10; rad += 1.5) {
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          const x = bx + Math.cos(a) * rad, z = bz + Math.sin(a) * rad;
-          if (!onCarriageway(x, z)) return [x, z];
-        }
-      }
-      return [bx, bz];
-    };
-    const [hx, hz] = pickSidewalk(DISTRICT.spawns[0].x + 4.5, DISTRICT.spawns[0].z - 3.5);
-    const [fx, fz] = pickSidewalk(DISTRICT.spawns[0].x - 5.2, DISTRICT.spawns[0].z - 7.0);
-    return [
-      { id: 'npc_wuse2_hauwa', name: 'Hauwa', x: hx, y: groundY(hx, hz), z: hz, rotY: -0.8, skinTone: undefined as string | undefined, clothColor: null as string | null },
-      { id: 'npc_wuse2_fatima', name: 'Fatima', x: fx, y: groundY(fx, fz), z: fz, rotY: 0.7, skinTone: '#a66949', clothColor: '#6f1d2f' },
-    ];
-  }, []);
-
-  useEffect(() => {
-    for (const n of npcs) {
-      physicsWorld.setDynamicPolygon(n.id, npcPoly(n.x, n.z), n.y, n.y + 1.8, 'Pedestrian');
-    }
-    return () => {
-      for (const n of npcs) physicsWorld.removeDynamic(n.id);
-    };
-  }, [npcs]);
-
-  return (
-    <group name="wuse2-street-npcs">
-      {npcs.map((n) => (
-        <GltfCharacter
-          key={n.id}
-          position={{ x: n.x, y: n.y, z: n.z }}
-          rotationY={n.rotY}
-          velocity={{ x: 0, y: 0, z: 0 }}
-          animation="idle"
-          displayName={n.name}
-          isLocalPlayer={false}
-          gender="female"
-          assetId="woman_muslim"
-          skinTone={n.skinTone}
-          clothColor={n.clothColor}
-        />
-      ))}
-    </group>
-  );
-};
-
 export const Wuse2World = React.memo(Wuse2WorldImpl);
 export default Wuse2World;
 

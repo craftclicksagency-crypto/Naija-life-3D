@@ -36,11 +36,20 @@ type XZ = [number, number];
  * camera target and heading of the occupied car follow. The active world provides the road boundary.
  */
 let areaDrivable: (x: number, z: number) => boolean = () => true;
+let drivableOwner: string | null = null;
 let extraDrivable: ((x: number, z: number) => boolean) | null = null;
 const drivable = (x: number, z: number) => areaDrivable(x, z) || (!!extraDrivable && extraDrivable(x, z));
 /** Set by the active world (Wuse II: road layers, driveways, forecourts; Abuja Estate: its street and the link). */
-export function setDrivableArea(fn: ((x: number, z: number) => boolean) | null) {
+export function setDrivableArea(fn: ((x: number, z: number) => boolean) | null, owner: string | null = null) {
   areaDrivable = fn ?? (() => true);
+  drivableOwner = fn ? owner : null;
+}
+/** Clear the drivable area only if the caller still owns it (safe across synchronous world handoffs). */
+export function clearDrivableArea(owner: string) {
+  if (drivableOwner === owner) {
+    areaDrivable = () => true;
+    drivableOwner = null;
+  }
 }
 /** Roads of loaded expansion tiles (world/wuse2/tiles), drivable as well as the area's own. */
 export function setExtraDrivable(fn: ((x: number, z: number) => boolean) | null) { extraDrivable = fn; }

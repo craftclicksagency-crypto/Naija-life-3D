@@ -20,7 +20,7 @@ const trunkRadius = (t: { height: number; trunkScale: number }) => Math.max(0.18
 
 /** Base world: ground, bounds, camera floor and building prisms. Returns counts. */
 export function registerWuse2Base() {
-  physicsWorld.clear();
+  physicsWorld.claim('wuse-2');
   physicsWorld.groundSampler = wuse2Ground;
   physicsWorld.cameraFloor = (x, z) => groundY(x, z) + 0.45;
   physicsWorld.worldBounds = { minX: BOUNDS.min[0] + 2, maxX: BOUNDS.max[0] - 2, minZ: BOUNDS.min[1] + 2, maxZ: BOUNDS.max[1] - 2 };

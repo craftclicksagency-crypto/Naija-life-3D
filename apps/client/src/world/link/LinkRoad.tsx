@@ -16,8 +16,8 @@ import {
  * open ground beyond. A gate arch stands over the road at the transition (T).
  */
 const C = {
-  asphalt: '#474c52', line: '#e8e6df', kerb: '#d6d1c4', walk: '#b8b2a6', verge: '#5d7a3b', ground: '#6e7c4c',
-  wall: '#d9cdb4', coping: '#b9ab8f', pole: '#9aa0a4', trunk: '#6b4f35', crown: '#3f6b2e', crown2: '#4d7a35', arch: '#c8b78d',
+  asphalt: '#3a4047', line: '#f2f0e8', kerb: '#e2ddd0', walk: '#c4beb2', verge: '#557536', ground: '#6e7c4c',
+  wall: '#ddd2ba', coping: '#b9ab8f', pole: '#9aa0a4', trunk: '#6b4f35', crown: '#3f6b2e', crown2: '#4d7a35', arch: '#c8b78d',
 };
 const lin = (hex: string): [number, number, number] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const hash = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };

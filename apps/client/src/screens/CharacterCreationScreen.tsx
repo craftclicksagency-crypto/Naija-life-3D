@@ -95,9 +95,11 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
           </div>
           <div style={{ flex: 1, minHeight: 0 }}>
             <Canvas dpr={[1, 1.5]} camera={{ position: [0, 1.15, 3.1], fov: 40 }} gl={{ antialias: true }}>
-              <ambientLight intensity={0.65} />
-              <directionalLight position={[5, 8, 5]} intensity={1.5} color="#fff6e8" />
-              <directionalLight position={[-5, 4, -5]} intensity={0.6} color="#7098c2" />
+              <ambientLight intensity={0.62} />
+              <hemisphereLight args={['#dceaff', '#4c3f35', 0.55]} />
+              <directionalLight position={[4, 7, 5]} intensity={1.45} color="#fff6e8" />
+              <directionalLight position={[-4, 3.5, 2.5]} intensity={0.52} color="#dce8f8" />
+              <directionalLight position={[-4, 4, -5]} intensity={0.55} color="#ffdcb8" />
               <GltfCharacter
                 position={{ x: 0, y: 0, z: 0 }}
                 rotationY={0}

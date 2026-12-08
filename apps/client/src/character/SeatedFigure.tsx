@@ -159,11 +159,13 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       config.id === 'citizen_female' ||
       url.includes('/models/outfits/');
     if (usesAuthored) {
-      mats = prepareAuthoredOutfitMaterials(holder, {
-        roughness: 0.88,
-        metalness: 0.02,
-        envMapIntensity: 0.2,
-      });
+      const preservesPbr = config.id === 'woman_muslim' || config.id === 'citizen_female';
+      mats = prepareAuthoredOutfitMaterials(
+        holder,
+        preservesPbr
+          ? { preservePbrMaps: true, normalScale: 0.92, envMapIntensity: 0.32 }
+          : { roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 },
+      );
       holder.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
         if (!m.isMesh) return;

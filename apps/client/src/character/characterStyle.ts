@@ -378,11 +378,19 @@ interface AuthoredOutfitUniforms {
  */
 export function prepareAuthoredOutfitMaterials(
   root: THREE.Object3D,
-  opts?: { roughness?: number; metalness?: number; envMapIntensity?: number },
+  opts?: {
+    roughness?: number;
+    metalness?: number;
+    envMapIntensity?: number;
+    preservePbrMaps?: boolean;
+    normalScale?: number;
+  },
 ): THREE.MeshStandardMaterial[] {
-  const baseRoughness = opts?.roughness ?? 0.88;
-  const baseMetalness = opts?.metalness ?? 0.02;
-  const baseEnvMapIntensity = opts?.envMapIntensity ?? 0.20;
+  const preservePbrMaps = Boolean(opts?.preservePbrMaps);
+  const baseRoughness = preservePbrMaps ? 1.0 : (opts?.roughness ?? 0.88);
+  const baseMetalness = preservePbrMaps ? 1.0 : (opts?.metalness ?? 0.02);
+  const baseEnvMapIntensity = opts?.envMapIntensity ?? (preservePbrMaps ? 0.32 : 0.20);
+  const baseNormalScale = opts?.normalScale ?? (preservePbrMaps ? 0.92 : 0.35);
   const mats: THREE.MeshStandardMaterial[] = [];
   root.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -398,18 +406,20 @@ export function prepareAuthoredOutfitMaterials(
     for (const mat of list) {
       if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
       mat.color.set('#ffffff');
-      mat.side = THREE.FrontSide;
+      mat.side = preservePbrMaps ? THREE.DoubleSide : THREE.FrontSide;
       mat.metalness = baseMetalness;
       mat.roughness = baseRoughness;
       mat.envMapIntensity = baseEnvMapIntensity;
-      mat.metalnessMap = null;
-      mat.roughnessMap = null;
+      if (!preservePbrMaps) {
+        mat.metalnessMap = null;
+        mat.roughnessMap = null;
+      }
       if (mat.map) {
         mat.map.anisotropy = Math.max(mat.map.anisotropy ?? 1, 8);
       }
       if (mat.normalMap) {
         mat.normalMap.anisotropy = Math.max(mat.normalMap.anisotropy ?? 1, 8);
-        mat.normalScale.set(0.35, 0.35);
+        mat.normalScale.set(baseNormalScale, baseNormalScale);
       }
       const uniforms: AuthoredOutfitUniforms = {
         uSkinTone: { value: new THREE.Color('#5c3324') },
@@ -418,7 +428,8 @@ export function prepareAuthoredOutfitMaterials(
         uClothOverride: { value: 0.0 },
       };
       mat.userData.authoredUniforms = uniforms;
-      mat.customProgramCacheKey = () => 'naija_authored_outfit_pbr_v5';
+      mat.customProgramCacheKey = () =>
+        preservePbrMaps ? 'naija_authored_outfit_pbr_v6_maps' : 'naija_authored_outfit_pbr_v5';
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uSkinTone = uniforms.uSkinTone;
         shader.uniforms.uSkinOverride = uniforms.uSkinOverride;
@@ -427,6 +438,78 @@ export function prepareAuthoredOutfitMaterials(
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying float vAgbadaBindY;\nvarying float vAgbadaBindX;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAgbadaBindY = position.y;\nvAgbadaBindX = abs(position.x);');
+        if (preservePbrMaps) {
+          // Physically authored PBR maps (e.g. upgraded woman_muslim.glb):
+          // Keep authored 2K normalMap and calibrated metallicRoughnessMap intact while
+          // supporting independent live Skin Tone and Cloth Color swatches.
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+              uniform vec3 uSkinTone;
+              uniform float uSkinOverride;
+              uniform vec3 uClothColor;
+              uniform float uClothOverride;
+              varying float vAgbadaBindY;
+              varying float vAgbadaBindX;
+              float authoredSkinPixel;`,
+            )
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+              {
+                // Head/face, hands, and sandal feet zones
+                float headZone = smoothstep(1.38, 1.46, vAgbadaBindY);
+                float handZone = smoothstep(0.58, 0.66, vAgbadaBindX) * smoothstep(1.20, 1.28, vAgbadaBindY);
+                float footZone = 1.0 - smoothstep(0.08, 0.14, vAgbadaBindY);
+                float skinZone = clamp(max(max(headZone, handZone), footZone), 0.0, 1.0);
+
+                float luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                float maxC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+                float minC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+                float sat = maxC - minC;
+
+                // Warm melanin skin (R > G > B), strictly excluding emerald hijab, eye whites, pupils/lashes & gold
+                float notEmerald = 1.0 - smoothstep(0.005, 0.030, diffuseColor.g - diffuseColor.r);
+                float warmRG = smoothstep(0.012, 0.045, diffuseColor.r - diffuseColor.g);
+                float warmGB = smoothstep(0.006, 0.028, diffuseColor.g - diffuseColor.b);
+                float notEyeWhite = 1.0 - (smoothstep(0.28, 0.44, luma) * (1.0 - smoothstep(0.04, 0.14, sat)));
+                float notDarkEye = smoothstep(0.014, 0.038, luma);
+                float melaninChroma = notEmerald * warmRG * warmGB * notEyeWhite * notDarkEye;
+
+                authoredSkinPixel = clamp(skinZone * melaninChroma, 0.0, 1.0);
+
+                // Gold embroidery mask (warm yellow-gold, excludes skin and emerald)
+                float warmRB = smoothstep(0.06, 0.16, diffuseColor.r - diffuseColor.b);
+                float warmGoldGB = smoothstep(0.03, 0.10, diffuseColor.g - diffuseColor.b);
+                float goldMask = warmRB * warmGoldGB * smoothstep(0.16, 0.30, luma) * (1.0 - authoredSkinPixel) * notEmerald;
+
+                // Live Cloth/Outfit Color override (tints fabric only; preserves gold embroidery, skin, eyes & feet)
+                if (uClothOverride > 0.5) {
+                  float clothMask = clamp((1.0 - authoredSkinPixel) * (1.0 - footZone) * (1.0 - goldMask * 0.85), 0.0, 1.0);
+                  float shade = clamp(luma * 1.65 + 0.14, 0.16, 1.22);
+                  vec3 recoloredCloth = uClothColor * shade;
+                  diffuseColor.rgb = mix(diffuseColor.rgb, recoloredCloth, clothMask * 0.90);
+                }
+
+                // Live Melanin Skin Tone override (skin pixels only; preserves eyes, lashes & cloth)
+                if (uSkinOverride > 0.5 && authoredSkinPixel > 0.01) {
+                  float skinShade = clamp(pow(max(luma, 0.005) / 0.10, 0.68), 0.38, 1.48);
+                  vec3 targetSkin = uSkinTone * skinShade;
+                  diffuseColor.rgb = mix(diffuseColor.rgb, targetSkin, authoredSkinPixel * 0.82);
+                }
+              }`,
+            )
+            .replace(
+              '#include <emissivemap_fragment>',
+              `#include <emissivemap_fragment>
+              {
+                // Subtle warm shade readability bounce on melanin skin only (keeps daylight contrast intact)
+                totalEmissiveRadiance += diffuseColor.rgb * vec3(0.11, 0.085, 0.068) * authoredSkinPixel;
+              }`,
+            );
+          return;
+        }
         shader.fragmentShader = shader.fragmentShader
           .replace(
             '#include <common>',

@@ -6,7 +6,7 @@ import { fleetSpecOf, seatGeometry } from './fleet';
 import { vehicleTransform, type VehiclePlacement } from './vehiclePlacements';
 import { autoDrive, carMotion } from '../../gameplay/vehicleDriving';
 import { useVehicleOccupancy, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
-import { useCameraMode } from '../../engine/camera/cameraMode';
+import { cameraMode, useCameraMode } from '../../engine/camera/cameraMode';
 import { boarding } from '../../gameplay/boarding';
 import { SeatedFigure } from '../../character/SeatedFigure';
 import { resolveCharacterAsset } from '../../character/config/characterAssets';
@@ -53,6 +53,36 @@ function useModelLifetime(url: string) {
 
 const polishedMaterials = new WeakSet<THREE.Material>();
 
+let sharedCarShadowGeo: THREE.PlaneGeometry | null = null;
+let sharedCarShadowMat: THREE.MeshBasicMaterial | null = null;
+
+function getCarShadowResources() {
+  if (!sharedCarShadowGeo) {
+    sharedCarShadowGeo = new THREE.PlaneGeometry(1, 1);
+    sharedCarShadowGeo.rotateX(-Math.PI / 2);
+    sharedCarShadowGeo.userData.shared = true;
+  }
+  if (!sharedCarShadowMat) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(64, 64, 16, 64, 64, 60);
+      g.addColorStop(0, 'rgba(0,0,0,0.56)');
+      g.addColorStop(0.65, 'rgba(0,0,0,0.30)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.userData.shared = true;
+    sharedCarShadowMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    sharedCarShadowMat.userData.shared = true;
+  }
+  return { geo: sharedCarShadowGeo, mat: sharedCarShadowMat };
+}
+
 function polishVehicleMaterials(root: THREE.Object3D) {
   root.traverse((o) => {
     const m = (o as THREE.Mesh).material;
@@ -65,11 +95,11 @@ function polishVehicleMaterials(root: THREE.Object3D) {
         const name = mat.name.toLowerCase();
         const isGlass = mat.transparent || name.includes('glass') || name.includes('window') || name.includes('windshield');
         if (isGlass) {
-          mat.envMapIntensity = 1.35;
-          mat.roughness = Math.min(mat.roughness, 0.12);
+          mat.envMapIntensity = 1.45;
+          mat.roughness = Math.min(mat.roughness, 0.1);
         } else if (mat.roughness < 0.6) {
-          mat.envMapIntensity = 1.15;
-          mat.roughness = Math.min(mat.roughness, 0.35);
+          mat.envMapIntensity = 1.35;
+          mat.roughness = Math.min(mat.roughness, 0.28);
           if (mat.metalness > 0.85) mat.metalness = 0.82;
         }
         mat.needsUpdate = true;
@@ -126,8 +156,20 @@ const NearModel: React.FC<{ p: VehiclePlacement; url: string; shadows: boolean; 
     // seen from the driver along the column (pointing forward), a right turn is clockwise: +angle
     if (parts.steering && swAxis) parts.steering.quaternion.setFromAxisAngle(swAxis, Math.max(-2.6, Math.min(2.6, steer * STEERING_RATIO)));
   });
+  const carShadow = useMemo(() => getCarShadowResources(), []);
   if (!ready) return <>{fallback}</>;
-  return <primitive object={obj}>{children}</primitive>;
+  return (
+    <primitive object={obj}>
+      <mesh
+        geometry={carShadow.geo}
+        material={carShadow.mat}
+        position={[0, 0.03, 0]}
+        scale={[spec.size.width * 1.14, 1, spec.size.length * 1.06]}
+        renderOrder={1}
+      />
+      {children}
+    </primitive>
+  );
 };
 
 /**
@@ -236,9 +278,11 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
   const spec = fleetSpecOf(p.type);
   const { camera } = useThree();
   const isTraffic = p.key.startsWith('traffic_') || p.key.startsWith('traffic-');
-  const [level, setLevel] = useState<'near' | 'mid' | 'far'>(() =>
-    vehicleOccupancy.get().occupied?.instanceId === p.key ? 'near' : 'far',
-  );
+  const [level, setLevel] = useState<'near' | 'mid' | 'far'>(() => {
+    const inUse = vehicleOccupancy.get().occupied?.instanceId === p.key;
+    if (!inUse) return 'far';
+    return cameraMode.get() === 'first' || !spec?.files.mid ? 'near' : 'mid';
+  });
   const [showDriver, setShowDriver] = useState(() => !isTraffic);
   const last = useRef(-1);
   const wasInUse = useRef(false);
@@ -255,14 +299,20 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
     const nearOut = isTraffic ? TRAFFIC_NEAR_OUT : NEAR_OUT;
     const midIn = isTraffic ? TRAFFIC_MID_IN : MID_IN;
     const midOut = isTraffic ? TRAFFIC_MID_OUT : MID_OUT;
-    // Ambient AI traffic cars stay on mid/far LOD (never loading heavy interior near GLBs)
-    const want = inUse
+    // Use preloaded `mid` GLB (full exterior + spinning wheels, ~5x fewer tris) for third-person driving & close exterior;
+    // only load heavy interior `near` GLB when sitting in first-person cockpit view (eliminates boarding stall!).
+    const wantFirstPerson = inUse && cameraMode.get() === 'first';
+    const want = wantFirstPerson
       ? 'near'
-      : !isTraffic && d < (level === 'near' ? nearOut : nearIn)
-        ? 'near'
-        : spec?.files.mid && d < (level === 'far' ? midIn : midOut)
-          ? 'mid'
-          : 'far';
+      : inUse && spec?.files.mid
+        ? 'mid'
+        : inUse
+          ? 'near'
+          : !isTraffic && !spec?.files.mid && d < (level === 'near' ? nearOut : nearIn)
+            ? 'near'
+            : spec?.files.mid && d < (level === 'far' ? midIn : midOut)
+              ? 'mid'
+              : 'far';
     if (want !== level) setLevel(want);
     if (isTraffic) {
       const wantDriver = d < (showDriver ? TRAFFIC_DRIVER_OUT : TRAFFIC_DRIVER_IN);

@@ -12,6 +12,7 @@ import { dynamicPlacementList, registerDynamicPlacement, type VehiclePlacement }
 import { carMotion, externalMotion, isDrivable, settleOnGround } from './vehicleDriving';
 import { vehicleOccupancy } from './vehicleOccupancy';
 import { signalsWorld } from './signalsWorld';
+import { activeCrossingPedestrians } from './streetNpcs';
 import { extendTrafficCar, makeTrafficCar, routeJunctions, stepTraffic, trafficPose, trimTrafficCar, type TrafficCar, type TrafficObstacle } from './trafficCore';
 
 /**
@@ -121,6 +122,9 @@ function obstacles(): TrafficObstacle[] {
   const me = localPlayerMotion.position;
   if (!occ) out.push({ id: 'player', x: me.x, z: me.z, yaw: 0, length: 0.8, width: 0.8, speed: Math.hypot(localPlayerMotion.velocity.x, localPlayerMotion.velocity.z) });
   const here = activeLocationId();
+  for (const ped of activeCrossingPedestrians(here)) {
+    out.push({ id: ped.id, x: ped.x, z: ped.z, yaw: 0, length: 0.9, width: 0.9, speed: ped.speed });
+  }
   for (const p of dynamicPlacementList()) {
     if (!p.world || p.location !== here || p.key.startsWith('traffic_')) continue;
     if (p.key.startsWith('street-') && occ?.instanceId !== p.key) continue;

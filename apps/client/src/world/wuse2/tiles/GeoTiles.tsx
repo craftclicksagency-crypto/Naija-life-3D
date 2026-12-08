@@ -12,7 +12,7 @@ import { GeoDistrict } from '../GeoDistrict';
 import { TerrainMesh } from '../TerrainMesh';
 import { StreetFeatures } from '../StreetFeatures';
 import { registerDistrictColliders, registerTileBuildings } from '../wuse2Physics';
-import { groundY as wuse2GroundY } from '../wuse2Data';
+import { groundY as wuse2GroundY, wuse2Ground } from '../wuse2Data';
 import { markShadowsDirty } from '../geo/shadowDirty';
 import type { DistrictEnv } from '../geo/district';
 import type { XZ } from '../geo/buildingKit';
@@ -71,20 +71,28 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
 
   // the physics ground, camera floor and drivable area include the loaded tiles (and are restored after)
   useEffect(() => {
-    const baseGround = physicsWorld.groundSampler, baseFloor = physicsWorld.cameraFloor;
-    physicsWorld.groundSampler = (x, z) => {
-      if (onLink(x, z)) return baseGround ? baseGround(x, z) : 0;
+    const baseGround = physicsWorld.groundSampler ?? wuse2Ground;
+    const baseFloor = physicsWorld.cameraFloor;
+    const wrappedGround = (x: number, z: number) => {
+      if (onLink(x, z)) return baseGround(x, z);
       const t = tileAt(x, z);
-      return t ? t.ground(x, z) : baseGround ? baseGround(x, z) : 0;
+      return t ? t.ground(x, z) : baseGround(x, z);
     };
-    physicsWorld.cameraFloor = (x, z) => {
+    const wrappedFloor = (x: number, z: number) => {
       if (onLink(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
       const t = tileAt(x, z);
       return t ? t.groundY(x, z) + 0.45 : baseFloor ? baseFloor(x, z) : 0.4;
     };
+    physicsWorld.groundSampler = wrappedGround;
+    physicsWorld.cameraFloor = wrappedFloor;
     setExtraDrivable(tileDrivable);
     return () => {
-      physicsWorld.groundSampler = baseGround; physicsWorld.cameraFloor = baseFloor;
+      if (physicsWorld.owner === 'wuse-2' && physicsWorld.groundSampler === wrappedGround) {
+        physicsWorld.groundSampler = baseGround;
+      }
+      if (physicsWorld.owner === 'wuse-2' && physicsWorld.cameraFloor === wrappedFloor) {
+        physicsWorld.cameraFloor = baseFloor;
+      }
       setExtraDrivable(null);
       for (const t of tileStore.list()) physicsWorld.removeById(prefixOf(t.entry.id));
       physicsWorld.boundsExtensions = physicsWorld.boundsExtensions.filter((p) => ![...exts.current.values()].includes(p));

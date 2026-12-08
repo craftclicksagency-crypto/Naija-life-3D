@@ -140,8 +140,15 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
     // 1. Handle Reset Signal
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetSignalRef.current)) {
-      posRef.current.set(spawn.x, spawn.y, spawn.z);
-      lastSafeRef.current.set(spawn.x, spawn.y, spawn.z);
+      let spawnY = spawn.y;
+      if (physicsWorld.groundSampler) {
+        const ground = physicsWorld.getGroundHeight(spawn.x, spawn.z);
+        const ceil = physicsWorld.ceilingAt(spawn.x, spawn.z);
+        const isValidIndoor = Number.isFinite(ceil) && spawnY >= ground - 0.2 && spawnY <= ceil;
+        if (!isValidIndoor) spawnY = ground;
+      }
+      posRef.current.set(spawn.x, spawnY, spawn.z);
+      lastSafeRef.current.set(spawn.x, spawnY, spawn.z);
       if (stuckNotifiedRef.current) playerEvents.emit({ type: 'unstuck' });
       stuckNotifiedRef.current = false;
       velRef.current.set(0, 0, 0);
@@ -304,23 +311,27 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       pos.x += currentVel.x * delta;
       pos.z += currentVel.z * delta;
 
-      // Ground detection and vertical physics (smooth small kerb/slope steps so running never snaps)
-      const groundElevation = physicsWorld.getGroundHeight(pos.x, pos.z);
-      const stepDiff = pos.y - groundElevation;
-      if (stepDiff > 0.35) {
-        currentVel.y -= GRAVITY * delta;
-        pos.y += currentVel.y * delta;
-        if (pos.y <= groundElevation) {
-          pos.y = groundElevation;
+      // Ground detection and vertical physics (smooth small kerb/slope steps so running never snaps).
+      // Never snap or recover against the fallback y=0 when no world groundSampler is registered yet.
+      const hasGround = Boolean(physicsWorld.groundSampler);
+      if (hasGround) {
+        const groundElevation = physicsWorld.getGroundHeight(pos.x, pos.z);
+        const stepDiff = pos.y - groundElevation;
+        if (stepDiff > 0.35) {
+          currentVel.y -= GRAVITY * delta;
+          pos.y += currentVel.y * delta;
+          if (pos.y <= groundElevation) {
+            pos.y = groundElevation;
+            currentVel.y = 0;
+            isGroundedRef.current = true;
+          } else {
+            isGroundedRef.current = false;
+          }
+        } else {
+          pos.y = THREE.MathUtils.lerp(pos.y, groundElevation, 1 - Math.exp(-24 * delta));
           currentVel.y = 0;
           isGroundedRef.current = true;
-        } else {
-          isGroundedRef.current = false;
         }
-      } else {
-        pos.y = THREE.MathUtils.lerp(pos.y, groundElevation, 1 - Math.exp(-24 * delta));
-        currentVel.y = 0;
-        isGroundedRef.current = true;
       }
 
       // Resolve obstacle collision with wall sliding
@@ -328,10 +339,10 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
       // Recovery: restore the last safe position if the state is ever invalid
       // (non-finite, fell below the walking surface, or escaped the safe bounds).
-      const ground = physicsWorld.getGroundHeight(pos.x, pos.z);
+      const ground = hasGround ? physicsWorld.getGroundHeight(pos.x, pos.z) : pos.y;
       const invalid = !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z);
-      const fell = !invalid && pos.y < ground - 1.5;
-      const outside = !invalid && !physicsWorld.isInsideBounds(pos.x, pos.z, 1.0);
+      const fell = !invalid && hasGround && pos.y < ground - 1.5;
+      const outside = !invalid && hasGround && !physicsWorld.isInsideBounds(pos.x, pos.z, 1.0);
       if (invalid || fell || outside) {
         pos.copy(lastSafeRef.current);
         currentVel.set(0, 0, 0);
@@ -422,7 +433,7 @@ let sharedContactShadowMat: THREE.MeshBasicMaterial | null = null;
 
 function getContactShadowResources() {
   if (!sharedContactShadowGeo) {
-    sharedContactShadowGeo = new THREE.CircleGeometry(0.36, 20);
+    sharedContactShadowGeo = new THREE.CircleGeometry(0.44, 20);
     sharedContactShadowGeo.rotateX(-Math.PI / 2);
     sharedContactShadowGeo.userData.shared = true;
   }
@@ -433,8 +444,8 @@ function getContactShadowResources() {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-      g.addColorStop(0, 'rgba(0,0,0,0.42)');
-      g.addColorStop(0.65, 'rgba(0,0,0,0.18)');
+      g.addColorStop(0, 'rgba(0,0,0,0.52)');
+      g.addColorStop(0.62, 'rgba(0,0,0,0.24)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 64, 64);

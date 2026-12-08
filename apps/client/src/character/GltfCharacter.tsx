@@ -47,6 +47,8 @@ export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'>
    * character never needs a React re-render to move.
    */
   motion?: CharacterMotion;
+  /** Optional per-frame LOD state (visibility + animation update stride) for NPCs. */
+  lodRef?: React.MutableRefObject<{ visible: boolean; animStride: number }>;
   /** Opacity 0..1 read every frame (getting into or out of a car); this character's materials are its own then. */
   fade?: () => number;
   /** Optional explicit overrides (e.g. during character creation preview or NPC variety). */
@@ -59,11 +61,19 @@ export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'>
 }
 
 /** Places its children from a motion object every frame (no React state involved). */
-const MotionGroup: React.FC<{ motion: CharacterMotion; children: ReactNode }> = ({ motion, children }) => {
+const MotionGroup: React.FC<{
+  motion: CharacterMotion;
+  lodRef?: React.MutableRefObject<{ visible: boolean; animStride: number }>;
+  children: ReactNode;
+}> = ({ motion, lodRef, children }) => {
   const ref = useRef<THREE.Group>(null);
   useFrame(() => {
     const g = ref.current;
     if (!g) return;
+    if (lodRef) {
+      g.visible = lodRef.current.visible;
+      if (!g.visible) return;
+    }
     g.position.copy(motion.position);
     g.rotation.y = motion.rotationY;
   });
@@ -180,7 +190,7 @@ export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
     </GltfErrorBoundary>
   );
   // With a motion object the children render at the origin and the wrapper moves them.
-  return props.motion ? <MotionGroup motion={props.motion}>{body}</MotionGroup> : body;
+  return props.motion ? <MotionGroup motion={props.motion} lodRef={props.lodRef}>{body}</MotionGroup> : body;
 };
 
 // ---------------------------------------------------------------------------
@@ -657,18 +667,26 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     assetConfig.id === 'woman_muslim' ||
     assetConfig.id === 'citizen_female' ||
     glbUrl.includes('/models/outfits/');
+  const preservesAuthoredPbr =
+    assetConfig.id === 'woman_muslim' || assetConfig.id === 'citizen_female';
   const needsOwnMats = Boolean(fade || props.isLocalPlayer || usesAuthoredOutfitTextures);
   const ownedMats = useMemo(() => {
     if (!needsOwnMats) return [];
     if (usesAuthoredOutfitTextures) {
-      return prepareAuthoredOutfitMaterials(rig.root, {
-        roughness: 0.88,
-        metalness: 0.02,
-        envMapIntensity: 0.2,
-      });
+      return prepareAuthoredOutfitMaterials(rig.root, preservesAuthoredPbr
+        ? {
+            preservePbrMaps: true,
+            normalScale: 0.92,
+            envMapIntensity: 0.32,
+          }
+        : {
+            roughness: 0.88,
+            metalness: 0.02,
+            envMapIntensity: 0.2,
+          });
     }
     return prepareCharacterDripMaterials(rig.root);
-  }, [rig, needsOwnMats, usesAuthoredOutfitTextures]);
+  }, [rig, needsOwnMats, usesAuthoredOutfitTextures, preservesAuthoredPbr]);
   useEffect(() => () => ownedMats.forEach((m) => m.dispose()), [ownedMats]);
 
   const activeOutfitId = props.outfitId !== undefined ? props.outfitId : (props.isLocalPlayer ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId) : null);
@@ -761,8 +779,26 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const inputRef = useRef({ animation, velocity, playbackRate });
   inputRef.current = { animation, velocity, playbackRate };
   const motion = props.motion;
+  const lodRef = props.lodRef;
+  const lodFrameRef = useRef(0);
+  const lodAccumRef = useRef(0);
 
   useFrame((_, delta) => {
+    if (lodRef) {
+      const { visible, animStride } = lodRef.current;
+      if (!visible || animStride <= 0) {
+        lodAccumRef.current = 0;
+        return;
+      }
+      if (animStride > 1) {
+        lodAccumRef.current += delta;
+        lodFrameRef.current = (lodFrameRef.current + 1) % animStride;
+        if (lodFrameRef.current !== 0) return;
+      }
+    }
+    const stepDelta = lodRef && lodRef.current.animStride > 1 ? Math.min(lodAccumRef.current, 0.2) : Math.min(delta, 0.1);
+    lodAccumRef.current = 0;
+
     if (fade && ownedMats.length) {
       const a = Math.max(0, Math.min(1, fade()));
       for (const m of ownedMats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
@@ -770,11 +806,11 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     const spraying = Boolean(props.isLocalPlayer && assetConfig.clipBindings.spray_cash && activeNairaBurst());
     if (motion) {
       const animState = spraying ? 'spray_cash' : motion.animation;
-      animator.update(animState, Math.hypot(motion.velocity.x, motion.velocity.z), Math.min(delta, 0.1), motion.playbackRate);
+      animator.update(animState, Math.hypot(motion.velocity.x, motion.velocity.z), stepDelta, motion.playbackRate);
       return;
     }
     const { animation: state, velocity: v, playbackRate: rate } = inputRef.current;
-    animator.update(spraying ? 'spray_cash' : state, Math.hypot(v.x, v.z), Math.min(delta, 0.1), rate);
+    animator.update(spraying ? 'spray_cash' : state, Math.hypot(v.x, v.z), stepDelta, rate);
   });
 
   const { rotationOffset, scale } = assetConfig;
@@ -789,20 +825,20 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       <primitive object={rig.root} />
       {props.isLocalPlayer && usesAuthoredOutfitTextures && (
         <>
-          {/* Soft front fill for smooth face, eye, and skin readability */}
+          {/* Soft front-3/4 fill so eyes, nose, lips, and hijab folds read cleanly in daylight and shade */}
           <pointLight
-            position={[0, 1.58, 0.72]}
-            intensity={0.55}
-            distance={2.2}
+            position={[0.26, 1.56, 0.78]}
+            intensity={0.72}
+            distance={2.6}
             decay={2}
-            color="#fff2e2"
+            color="#fff4e6"
             castShadow={false}
           />
-          {/* Subtle back-side rim to separate contours without harsh specular seams */}
+          {/* Subtle back-side rim to separate hijab & shoulder contours without harsh specular seams */}
           <pointLight
             position={[-0.55, 1.78, -0.55]}
-            intensity={0.28}
-            distance={2.2}
+            intensity={0.34}
+            distance={2.4}
             decay={2}
             color="#ffe9cf"
             castShadow={false}

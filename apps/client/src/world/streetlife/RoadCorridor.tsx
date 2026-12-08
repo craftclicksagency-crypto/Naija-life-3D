@@ -136,6 +136,12 @@ export const RoadCorridor: React.FC<{ quality: 'low' | 'medium' | 'high' }> = ({
 
     const dashes: Placement[] = [];
     for (let s = start; s < end; s += 9) dashes.push({ s: s + 1.5, u: SECTION.centreLineU, y: 0.006 });
+    // Designated pedestrian zebra crossings (s = -16.5 near Mama Chidi's, s = 24.0 at Iya Bisi's aisle)
+    for (const crossS of [-16.5, 24.0]) {
+      for (let u = -4.2; u <= 1.8; u += 0.95) {
+        dashes.push({ s: crossS, u, y: 0.008, scale: [3.4, 1, 0.75] });
+      }
+    }
 
     const bays: Placement[] = [];
     for (let s = -24; s < 58; s += 2.7) bays.push({ s, u: 11.2, y: HEIGHTS.apron + 0.006, yaw: Math.PI / 2, scale: [1, 1, 4.6] });

@@ -17,6 +17,7 @@ import { localPlayerMotion } from '../engine/playerMotion';
 import { cameraMode } from '../engine/camera/cameraMode';
 import { vehicleDriving } from '../gameplay/vehicleDriving';
 import { refreshFleetColliders } from '../world/vehicles/FleetVehicles';
+import { getStreetNpcSnapshots } from '../gameplay/streetNpcs';
 
 type R3FState = { camera: THREE.Camera; gl: THREE.WebGLRenderer };
 const w = window as unknown as {
@@ -75,6 +76,8 @@ const hooks = {
   vehiclesAvailable: () => VEHICLE_MODELS_ACTIVE,
   vehicleTransitions: () => ({ ...vehicleTransitions }),
   economy: () => economy.get(),
+  /** Live street NPCs (read-only snapshot for diagnostics and automated playtests). */
+  streetNpcs: () => getStreetNpcSnapshots(),
   /** Renderer counters for the last frame. */
   renderInfo: () => {
     const info = w.__r3fGame!.gl.info;

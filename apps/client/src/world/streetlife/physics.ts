@@ -47,7 +47,7 @@ export function subscribeStreetLayout(l: () => void) {
 }
 
 export function registerStreetPhysics(colliders: StreetColliders) {
-  physicsWorld.clear();
+  physicsWorld.claim('abuja-estate');
   streetLayout = colliders;
   layoutListeners.forEach((l) => l());
 
