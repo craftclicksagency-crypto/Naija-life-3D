@@ -12,7 +12,7 @@ const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({
   status: 'ready',
   url:
     bodyTypeId === 'female'
-      ? `/models/outfits/woman_muslim.glb#${bodyTypeId}`
+      ? `/models/outfits/woman_muslim_candidate.glb#${bodyTypeId}`
       : `/models/outfits/politician_agbada.glb#${bodyTypeId}`,
   skeleton: BODY_TYPES[bodyTypeId].skeleton,
 });

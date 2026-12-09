@@ -470,12 +470,16 @@ export function stepNpc(rt: NpcRuntime, spec: NpcSpec, dt: number, env: StepNpcE
     moved = true;
   } else {
     // Try gentle lateral sidestep around a transient obstacle (tree, post, pedestrian)
-    // without stepping onto a carriageway unless currently on a crossing.
+    // without stepping onto a carriageway unless currently on a crossing, keeping step length <= walkSpeed * dt.
     const perpX = -dirZ;
     const perpZ = dirX;
     for (const offset of [0.42, -0.42, 0.78, -0.78]) {
-      const tx = nx + perpX * offset;
-      const tz = nz + perpZ * offset;
+      const rawDx = dirX * stepDist + perpX * offset * clampedDt * 2.2;
+      const rawDz = dirZ * stepDist + perpZ * offset * clampedDt * 2.2;
+      const rawLen = Math.hypot(rawDx, rawDz) || 1;
+      const scale = Math.min(1, stepDist / rawLen);
+      const tx = rt.x + rawDx * scale;
+      const tz = rt.z + rawDz * scale;
       if (!rt.onCrossing && env.isCarriageway?.(tx, tz)) continue;
       const ty = env.groundY(tx, tz);
       if (env.canStand(spec.id, tx, ty, tz)) {
@@ -499,16 +503,21 @@ export function stepNpc(rt: NpcRuntime, spec: NpcSpec, dt: number, env: StepNpcE
 
   const moveDx = nx - rt.x;
   const moveDz = nz - rt.z;
-  const actualSpeed = Math.hypot(moveDx, moveDz) / clampedDt;
+  const moveLen = Math.hypot(moveDx, moveDz);
+  const actualSpeed = moveLen / clampedDt;
   rt.x = nx;
   rt.y = ny;
   rt.z = nz;
-  rt.vx = moveDx / clampedDt;
-  rt.vz = moveDz / clampedDt;
   rt.blockedSec = 0;
 
   if (actualSpeed > 0.15) {
-    rt.yaw = stepYaw(rt.yaw, Math.atan2(moveDx, moveDz), TURN_RATE * clampedDt);
+    const ux = moveDx / (moveLen || 1);
+    const uz = moveDz / (moveLen || 1);
+    // Keep stride velocity locked to walkSpeed while actively walking so 1-frame waypoint snaps never cause foot sliding
+    const animSpeed = Math.min(spec.walkSpeed, Math.max(actualSpeed, spec.walkSpeed * 0.92));
+    rt.vx = ux * animSpeed;
+    rt.vz = uz * animSpeed;
+    rt.yaw = stepYaw(rt.yaw, Math.atan2(ux, uz), TURN_RATE * clampedDt);
     rt.animation = 'walk';
     rt.playbackRate = 1;
   } else {

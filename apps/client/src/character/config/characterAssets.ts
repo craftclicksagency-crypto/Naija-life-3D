@@ -99,7 +99,7 @@ export interface CharacterAssetConfig {
 export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
-export const WOMAN_MUSLIM_URL = '/models/outfits/woman_muslim.glb';
+export const WOMAN_MUSLIM_URL = '/models/outfits/woman_muslim_candidate.glb';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
   glbUrl: POLITICIAN_AGBADA_URL,

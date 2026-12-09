@@ -3,18 +3,19 @@ import { DisposeOnLeave } from '../DisposeOnLeave';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
 import { StreetNpcLayer } from '../StreetNpcLayer';
+import { buildWuse2NpcSpecs } from './wuse2Npcs';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { districtById, placeById, roadExits, streamDecision, type PlaceRecord } from '@naija-life/shared';
 import { districtMap, type MapRoad } from '../mapData';
 import { physicsWorld } from '../../engine/physics/collision';
-import { GeoRoads } from './GeoRoads';
-import { StyledBuildings } from './GeoBuildings';
+import { GeoRoads, ensureWuse2RoadParts } from './GeoRoads';
+import { StyledBuildings, prewarmWuse2BuildingsAsync } from './GeoBuildings';
 import { GeoStreetFurniture } from './GeoStreetFurniture';
 import { GeoVegetation, ajesaVegetationPlan } from './GeoVegetation';
 import { GeoDistrict } from './GeoDistrict';
-import { TerrainMesh } from './TerrainMesh';
+import { TerrainMesh, ensureWuse2TerrainResources } from './TerrainMesh';
 import { StreetFeatures } from './StreetFeatures';
 import { GeoTiles } from './tiles/GeoTiles';
 import { tileStore } from './tiles/tileStore';
@@ -24,7 +25,7 @@ import type { DistrictEnv } from './geo/district';
 import { distToRing } from './geo/streetFurniture';
 import { markShadowsDirty, takeShadowsDirty } from './geo/shadowDirty';
 import { ALL_IDS, BOUNDS, BOUTIQUE_ID, D, DETAIL_IDS, OBSTACLES, ROAD_GRAPH, ROAD_LAYERS, ROAD_META, STYLED_BUILDINGS, T, groundY, onDrivableLayer, onLayer, onRoadSurface, roadDistance, wuse2Ground } from './wuse2Data';
-import { registerAjesaColliders, registerDistrictColliders, registerWuse2Base, vehicleFootprint } from './wuse2Physics';
+import { ensureWuse2BuildingPrisms, registerAjesaColliders, registerDistrictColliders, registerWuse2Base, vehicleFootprint } from './wuse2Physics';
 import { FLAGSHIP_VENUES, wuse2PlaceSites } from './wuse2Places';
 import { Wuse2Landmarks } from './Wuse2Landmarks';
 import { laneSpawns, nearestEdge } from './geo/roadGraph';
@@ -74,28 +75,100 @@ const BOUTIQUE_CENTRE = ((f) => [f.reduce((t, q) => t + q[0], 0) / f.length, f.r
 
 /** Cached procedural sky PMREM environment so re-entering Wuse II never stalls on GPU mipmap generation. */
 let cachedSkyEnv: THREE.Texture | null = null;
+export function ensureWuse2SkyEnv(gl: THREE.WebGLRenderer): THREE.Texture {
+  if (!cachedSkyEnv) {
+    const sky = new THREE.Scene();
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 vD; void main(){ float y = vD.y; vec3 zenith = vec3(0.32, 0.50, 0.80), horizon = vec3(0.86, 0.86, 0.84), ground = vec3(0.42, 0.33, 0.22); vec3 c = y > 0.0 ? mix(horizon, zenith, pow(y, 0.6)) : mix(horizon * 0.8, ground, pow(-y, 0.4)); gl_FragColor = vec4(c, 1.0); }',
+    });
+    const sphere = new THREE.SphereGeometry(100, 24, 12);
+    sky.add(new THREE.Mesh(sphere, mat));
+    const pm = new THREE.PMREMGenerator(gl);
+    const rt = pm.fromScene(sky, 0.02);
+    cachedSkyEnv = rt.texture;
+    cachedSkyEnv.userData.shared = true;
+    pm.dispose();
+    mat.dispose();
+    sphere.dispose();
+  }
+  return cachedSkyEnv;
+}
+
+let prewarmWuse2Promise: Promise<void> | null = null;
+/**
+ * Moves Wuse II's blocking setup ahead of Gate T, split across frame slices:
+ *  1. Sky PMREM environment
+ *  2. Base building collider prisms (registerWuse2Base becomes <1 ms)
+ *  3. Terrain & GeoRoads geometry + procedural textures
+ *  4. Terrain & GeoRoads shader pre-compilation against a Wuse-II-matching warmScene
+ *  5. StyledBuildings chunked geometry + wall/roof shader pre-compilation
+ */
+export function prewarmWuse2(gl?: THREE.WebGLRenderer, camera?: THREE.Camera, shadows = false): Promise<void> {
+  if (prewarmWuse2Promise) return prewarmWuse2Promise;
+  const yieldFrame = () => new Promise<void>((r) => setTimeout(r, 24));
+  prewarmWuse2Promise = (async () => {
+    const skyEnv = gl ? ensureWuse2SkyEnv(gl) : null;
+    await yieldFrame();
+
+    ensureWuse2BuildingPrisms();
+    await yieldFrame();
+
+    const terrain = ensureWuse2TerrainResources(T, groundY);
+    await yieldFrame();
+
+    const roadParts = ensureWuse2RoadParts(groundY);
+    await yieldFrame();
+
+    let warmScene: THREE.Scene | undefined;
+    if (gl && camera) {
+      warmScene = new THREE.Scene();
+      if (skyEnv) warmScene.environment = skyEnv;
+      const hemi = new THREE.HemisphereLight('#e8f1fa', '#b59a72', 0.52);
+      const sun = new THREE.DirectionalLight('#fff4e2', 2.8);
+      sun.castShadow = shadows;
+      warmScene.add(hemi, sun);
+
+      // Compile terrain + road materials in tiny batches (2 per frame)
+      const stage0Pairs: [THREE.BufferGeometry, THREE.Material][] = [
+        [terrain.geo, terrain.mat],
+        ...roadParts.map((p): [THREE.BufferGeometry, THREE.Material] => [p.geo, p.mat]),
+      ];
+      for (let i = 0; i < stage0Pairs.length; i += 2) {
+        const sc = new THREE.Scene();
+        for (const [geo, mat] of stage0Pairs.slice(i, i + 2)) {
+          const m = new THREE.Mesh(geo, mat);
+          m.frustumCulled = false;
+          m.receiveShadow = true;
+          sc.add(m);
+        }
+        await gl.compileAsync(sc, camera, warmScene).catch(() => undefined);
+        await yieldFrame();
+      }
+    }
+
+    await prewarmWuse2BuildingsAsync({
+      buildings: STYLED_BUILDINGS,
+      ids: ALL_IDS,
+      detailIds: DETAIL_IDS,
+      groundY,
+      roadDistance,
+      onRoadSurface,
+      gl,
+      camera,
+      warmScene,
+    });
+  })();
+  return prewarmWuse2Promise;
+}
+
 const Sky: React.FC = () => {
   const { gl, scene } = useThree();
   useEffect(() => {
-    if (!cachedSkyEnv) {
-      const sky = new THREE.Scene();
-      const mat = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec3 vD; void main(){ float y = vD.y; vec3 zenith = vec3(0.32, 0.50, 0.80), horizon = vec3(0.86, 0.86, 0.84), ground = vec3(0.42, 0.33, 0.22); vec3 c = y > 0.0 ? mix(horizon, zenith, pow(y, 0.6)) : mix(horizon * 0.8, ground, pow(-y, 0.4)); gl_FragColor = vec4(c, 1.0); }',
-      });
-      const sphere = new THREE.SphereGeometry(100, 24, 12);
-      sky.add(new THREE.Mesh(sphere, mat));
-      const pm = new THREE.PMREMGenerator(gl);
-      const rt = pm.fromScene(sky, 0.02);
-      cachedSkyEnv = rt.texture;
-      cachedSkyEnv.userData.shared = true;
-      pm.dispose();
-      mat.dispose();
-      sphere.dispose();
-    }
+    const env = ensureWuse2SkyEnv(gl);
     const prevEnv = scene.environment, prevBg = scene.background;
-    scene.environment = cachedSkyEnv;
+    scene.environment = env;
     scene.background = new THREE.Color('#cfd8e3');
     return () => { scene.environment = prevEnv; scene.background = prevBg; };
   }, [gl, scene]);
@@ -355,7 +428,13 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       {base && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
       {base && mountStage >= 2 && (
         <React.Suspense fallback={null}>
-          <StreetNpcLayer district="wuse-2" quality={quality} />
+          <StreetNpcLayer
+            district="wuse-2"
+            quality={quality}
+            buildSpecs={buildWuse2NpcSpecs}
+            groundY={wuse2Ground}
+            isCarriageway={onCarriageway}
+          />
         </React.Suspense>
       )}
       <NairaSprayEffect />

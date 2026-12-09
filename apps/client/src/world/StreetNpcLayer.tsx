@@ -6,12 +6,7 @@ import { physicsWorld } from '../engine/physics/collision';
 import { registerInteractable } from '../gameplay/interactions';
 import { missions } from '../gameplay/missions';
 import { vehicleOccupancy } from '../gameplay/vehicleOccupancy';
-import {
-  buildEstateNpcSpecs,
-  buildWuse2NpcSpecs,
-  collectVehicleObstacles,
-  registerLiveNpc,
-} from '../gameplay/streetNpcs';
+import { collectVehicleObstacles, registerLiveNpc } from '../gameplay/streetNpcs';
 import {
   computeNpcLod,
   createNpcRuntime,
@@ -22,12 +17,13 @@ import {
   type NpcSpec,
   type VehicleObstacle,
 } from '../gameplay/streetNpcsCore';
-import { estateCarriageway } from './link/estateDriving';
-import { onLayer, wuse2Ground } from './wuse2/wuse2Data';
 
 interface StreetNpcLayerProps {
   district: 'abuja-estate' | 'wuse-2';
   quality: CrowdQuality;
+  buildSpecs: () => NpcSpec[];
+  groundY: (x: number, z: number) => number;
+  isCarriageway: (x: number, z: number) => boolean;
 }
 
 interface NpcInstance {
@@ -60,26 +56,11 @@ function updatePoly(poly: [number, number][], x: number, z: number) {
  * - Applies Low-preset crowd caps and distance-based simulation/animation throttling.
  * - Cleans up all colliders, interactables, and live records on unmount (no Estate Link duplicates).
  */
-export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(({ district, quality }) => {
-  const groundY = useMemo(
-    () =>
-      district === 'abuja-estate'
-        ? (x: number, z: number) => physicsWorld.getGroundHeight(x, z)
-        : (x: number, z: number) => wuse2Ground(x, z),
-    [district],
-  );
-
-  const isCarriageway = useMemo(
-    () =>
-      district === 'abuja-estate'
-        ? estateCarriageway
-        : (x: number, z: number) => onLayer('asphalt', x, z),
-    [district],
-  );
-
-  const instances = useMemo<NpcInstance[]>(() => {
-    const specs = district === 'abuja-estate' ? buildEstateNpcSpecs() : buildWuse2NpcSpecs();
-    return specs.map((spec) => {
+export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
+  ({ district, quality, buildSpecs, groundY, isCarriageway }) => {
+    const instances = useMemo<NpcInstance[]>(() => {
+      const specs = buildSpecs();
+      return specs.map((spec) => {
       const runtime = createNpcRuntime(spec, groundY);
       const motion = createCharacterMotion({ x: runtime.x, y: runtime.y, z: runtime.z }, runtime.yaw);
       const poly: [number, number][] = [
@@ -100,7 +81,7 @@ export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(({ distr
         lastPolyZ: NaN,
       };
     });
-  }, [district, groundY]);
+  }, [buildSpecs, groundY]);
 
   const qualityRef = useRef<CrowdQuality>(quality);
   qualityRef.current = quality;

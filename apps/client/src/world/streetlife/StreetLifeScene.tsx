@@ -23,6 +23,7 @@ import { estateCarriageway, estateDrivable } from '../link/estateDriving';
 import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
 import { StreetNpcLayer } from '../StreetNpcLayer';
+import { buildEstateNpcSpecs } from '../../gameplay/streetNpcs';
 import type { GraphicsQuality } from '../../types';
 
 const estateGround = (x: number, z: number) => physicsWorld.getGroundHeight(x, z);
@@ -83,7 +84,15 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         {registerPhysics && <ConvoyVehicle area="abuja-estate" groundY={estateGround} />}
         {registerPhysics && <TrafficLayer />}
         {registerPhysics && <NairaSprayEffect />}
-        {registerPhysics && <StreetNpcLayer district="abuja-estate" quality={quality} />}
+        {registerPhysics && (
+          <StreetNpcLayer
+            district="abuja-estate"
+            quality={quality}
+            buildSpecs={buildEstateNpcSpecs}
+            groundY={estateGround}
+            isCarriageway={estateCarriageway}
+          />
+        )}
         <MusicBillboard position={[-11.5, 0, -28]} rotationY={0.45} />
       </group>
     );
