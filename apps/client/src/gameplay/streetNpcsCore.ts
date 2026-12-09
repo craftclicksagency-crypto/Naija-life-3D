@@ -19,6 +19,7 @@ export type NpcPhase =
 
 export type NpcAssetId =
   | 'woman_muslim'
+  | 'woman_ankara'
   | 'politician_agbada'
   | 'business_mogul'
   | 'musician_star';

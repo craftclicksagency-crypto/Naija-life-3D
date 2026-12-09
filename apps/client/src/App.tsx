@@ -248,6 +248,7 @@ export const App: React.FC = () => {
         CHARACTER_ASSETS.musician_star.glbUrl,
         CHARACTER_ASSETS.business_mogul.glbUrl,
         CHARACTER_ASSETS.woman_muslim.glbUrl,
+        CHARACTER_ASSETS.woman_ankara.glbUrl,
       ]) {
         if (url) useGLTF.preload(url);
       }
@@ -498,6 +499,7 @@ export const App: React.FC = () => {
       CHARACTER_ASSETS.musician_star.glbUrl,
       CHARACTER_ASSETS.business_mogul.glbUrl,
       CHARACTER_ASSETS.woman_muslim.glbUrl,
+      CHARACTER_ASSETS.woman_ankara.glbUrl,
     ]) {
       if (url) {
         useGLTF.clear(url);
@@ -554,6 +556,7 @@ export const App: React.FC = () => {
     profile.appearance.assetId === 'musician_star' ||
     profile.appearance.assetId === 'business_mogul' ||
     profile.appearance.assetId === 'woman_muslim' ||
+    profile.appearance.assetId === 'woman_ankara' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
     : playerGender === 'female'

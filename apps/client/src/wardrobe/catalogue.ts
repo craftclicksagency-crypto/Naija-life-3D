@@ -1,6 +1,6 @@
 import type { BodyTypeId, GarmentAssetRef, OutfitDefinition } from '@naija-life/shared';
 import { BODY_TYPES } from '../character/bodyTypes';
-import { WOMAN_MUSLIM_URL } from '../character/config/characterAssets';
+import { WOMAN_ANKARA_URL, WOMAN_MUSLIM_URL } from '../character/config/characterAssets';
 
 /**
  * Outfit catalogue: three free starters per body type plus items for sale.
@@ -72,6 +72,7 @@ export const OUTFIT_MATERIAL_STYLES: Record<string, OutfitMaterialStyle> = {
   musician_star: { topColor: '#1e1b2e', bottomColor: '#d4af37', footwearColor: '#f5f5f5', roughness: 0.88, metalness: 0.02 },
   business_mogul: { topColor: '#1a2234', bottomColor: '#111622', footwearColor: '#1a1410', roughness: 0.88, metalness: 0.02 },
   woman_muslim: { topColor: '#0f6a46', bottomColor: '#0d4e34', footwearColor: '#2a221d', roughness: 0.88, metalness: 0.02 },
+  woman_ankara: { topColor: '#f3ead2', bottomColor: '#1b3b8c', footwearColor: '#1a1e36', roughness: 0.88, metalness: 0.02 },
   u_tracksuit_green_m: { topColor: '#008751', bottomColor: '#ffffff', footwearColor: '#1e293b', roughness: 0.50, metalness: 0.08 },
   f_iro_buba: { topColor: '#2b6cb0', bottomColor: '#f6e05e', footwearColor: '#9b2c2c', roughness: 0.42, metalness: 0.15 },
   f_kaftan_gown: { topColor: '#c05621', bottomColor: '#fbd38d', footwearColor: '#2c5282', roughness: 0.45, metalness: 0.12 },
@@ -156,14 +157,14 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
   {
     id: 'f_starter_ankara',
     name: 'Ankara dress or set',
-    description: 'Wax-print dress or a coordinated top and skirt.',
+    description: 'Regal Ankara wax-print gown on the full-quality female citizen model.',
     bodyTypeId: 'female',
     starter: true,
     price: 0,
     forSale: false,
     slots: ['full', 'footwear'],
     swatch: ['#7b2d8b', '#f2a33a', '#1f8a70'],
-    asset: ready('female'),
+    asset: { status: 'ready', url: WOMAN_ANKARA_URL, skeleton: 'Mixamo' },
   },
   {
     id: 'f_starter_long',
@@ -289,6 +290,18 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
     slots: ['full', 'footwear'],
     swatch: ['#0f6a46', '#d4af37', '#2a221d'],
     asset: { status: 'ready', url: WOMAN_MUSLIM_URL, skeleton: 'Mixamo' },
+  },
+  {
+    id: 'woman_ankara',
+    name: 'Regal Ankara Grace (Abuja Elegance)',
+    description: 'Full-quality Regal Ankara gown on the rigged female citizen model.',
+    bodyTypeId: 'female',
+    starter: false,
+    price: 18000,
+    forSale: true,
+    slots: ['full', 'footwear'],
+    swatch: ['#7b2d8b', '#f2a33a', '#1f8a70'],
+    asset: { status: 'ready', url: WOMAN_ANKARA_URL, skeleton: 'Mixamo' },
   },
   {
     id: 'u_tracksuit_green_f',

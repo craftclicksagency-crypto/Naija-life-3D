@@ -28,6 +28,7 @@ interface CharacterCreationScreenProps {
 export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = ({ onConfirmCharacter, onCancel }) => {
   const [name, setName] = useState('Chidi Okonkwo');
   const [bodyTypeId, setBodyTypeId] = useState<BodyTypeId>('male');
+  const [femaleVariant, setFemaleVariant] = useState<'muslim' | 'christian'>('muslim');
   const [skinTone, setSkinTone] = useState<string | null>(null);
   const [clothColor, setClothColor] = useState<string | null>(null);
   const [pillar, setPillar] = useState<CareerPillar>('celebrity');
@@ -55,7 +56,9 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
     const style = outfitStyleFor(starterId);
     const resolvedAssetId =
       bodyTypeId === 'female'
-        ? 'woman_muslim'
+        ? femaleVariant === 'christian' || starterId === 'f_starter_ankara'
+          ? 'woman_ankara'
+          : 'woman_muslim'
         : pillar === 'celebrity'
           ? 'musician_star'
           : pillar === 'mogul'
@@ -109,7 +112,9 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 isLocalPlayer={true}
                 assetId={
                   bodyTypeId === 'female'
-                    ? 'woman_muslim'
+                    ? femaleVariant === 'christian' || starterId === 'f_starter_ankara'
+                      ? 'woman_ankara'
+                      : 'woman_muslim'
                     : pillar === 'celebrity'
                       ? 'musician_star'
                       : pillar === 'mogul'
@@ -160,7 +165,11 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                       }
                       setBodyError(null);
                       setBodyTypeId(bt.id);
-                      setStarterId(starterOutfits(bt.id)[0]?.id ?? '');
+                      if (bt.id === 'female') {
+                        setStarterId(femaleVariant === 'christian' ? 'f_starter_ankara' : 'f_starter_long');
+                      } else {
+                        setStarterId(starterOutfits(bt.id)[0]?.id ?? '');
+                      }
                     }}
                   >
                     <strong>{bt.label}</strong>
@@ -169,6 +178,39 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                 );
               })}
             </div>
+            {bodyTypeId === 'female' && (
+              <div style={{ marginTop: 10 }}>
+                <div className="creator-hint" style={{ marginBottom: 6 }}>Female character style</div>
+                <div className="creator-grid-2">
+                  <button
+                    type="button"
+                    data-testid="female-variant-muslim"
+                    className={`creator-choice${femaleVariant === 'muslim' ? ' selected' : ''}`}
+                    aria-pressed={femaleVariant === 'muslim'}
+                    onClick={() => {
+                      setFemaleVariant('muslim');
+                      if (starterId === 'f_starter_ankara') setStarterId('f_starter_long');
+                    }}
+                  >
+                    <strong>Muslim</strong>
+                    <span className="creator-hint">Emerald Grace · Modest gown &amp; hijab</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="female-variant-christian"
+                    className={`creator-choice${femaleVariant === 'christian' ? ' selected' : ''}`}
+                    aria-pressed={femaleVariant === 'christian'}
+                    onClick={() => {
+                      setFemaleVariant('christian');
+                      setStarterId('f_starter_ankara');
+                    }}
+                  >
+                    <strong>Christian</strong>
+                    <span className="creator-hint">Regal Ankara Grace · Ankara &amp; gele</span>
+                  </button>
+                </div>
+              </div>
+            )}
             {bodyError && (
               <div className="creator-status warn" role="alert" style={{ marginTop: 8 }}>
                 {bodyError}
@@ -295,7 +337,18 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
             </p>
             <div className="creator-outfits">
               {starters.map((o) => (
-                <OutfitCard key={o.id} outfit={o} selected={starterId === o.id} tag="Free" onSelect={() => setStarterId(o.id)} />
+                <OutfitCard
+                  key={o.id}
+                  outfit={o}
+                  selected={starterId === o.id}
+                  tag="Free"
+                  onSelect={() => {
+                    setStarterId(o.id);
+                    if (bodyTypeId === 'female') {
+                      setFemaleVariant(o.id === 'f_starter_ankara' ? 'christian' : 'muslim');
+                    }
+                  }}
+                />
               ))}
             </div>
           </section>

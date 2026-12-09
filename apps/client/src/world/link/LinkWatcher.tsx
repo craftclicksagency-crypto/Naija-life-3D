@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { localPlayerMotion } from '../../engine/playerMotion';
 import { getLoadedWorld, preloadWorld, prewarmLoadedWorld } from '../worldLoaders';
-import { WOMAN_MUSLIM_URL } from '../../character/config/characterAssets';
+import { WOMAN_ANKARA_URL, WOMAN_MUSLIM_URL } from '../../character/config/characterAssets';
 import * as link from './abujaLink';
 import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord } from './abujaLink';
 
@@ -29,6 +29,7 @@ export function preloadWuse2(): Promise<unknown> {
   if (!assetsWarmed) {
     assetsWarmed = true;
     useGLTF.preload(WOMAN_MUSLIM_URL);
+    useGLTF.preload(WOMAN_ANKARA_URL);
   }
   return preloadWorld('wuse-2');
 }

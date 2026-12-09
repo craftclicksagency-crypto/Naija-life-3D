@@ -156,10 +156,14 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       config.id === 'musician_star' ||
       config.id === 'business_mogul' ||
       config.id === 'woman_muslim' ||
+      config.id === 'woman_ankara' ||
       config.id === 'citizen_female' ||
       url.includes('/models/outfits/');
     if (usesAuthored) {
-      const preservesPbr = config.id === 'woman_muslim' || config.id === 'citizen_female';
+      const preservesPbr =
+        config.id === 'woman_muslim' ||
+        config.id === 'woman_ankara' ||
+        config.id === 'citizen_female';
       mats = prepareAuthoredOutfitMaterials(
         holder,
         preservesPbr

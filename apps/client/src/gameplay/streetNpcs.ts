@@ -253,10 +253,10 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
       {
         id: 'npc_estate_zainab',
         name: 'Zainab',
-        assetId: 'woman_muslim',
+        assetId: 'woman_ankara',
         gender: 'female',
-        skinTone: '#824d35',
-        clothColor: '#542c78',
+        skinTone: undefined,
+        clothColor: null,
         walkSpeed: 1.82,
         startDelaySec: 2.0,
         greetingLine: 'Zainab: "Sannu! Iya Bisi\'s jollof smells amazing today."',

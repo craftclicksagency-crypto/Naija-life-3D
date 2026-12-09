@@ -265,14 +265,25 @@ export function cloneCharacterRig(gltf: GLTF, config: CharacterAssetConfig) {
   model.updateMatrixWorld(true);
 
   let hips: THREE.Bone | null = null;
+  let hasSkinned = false;
+  model.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) hasSkinned = true;
+  });
+  const strayCubes: THREE.Object3D[] = [];
   model.traverse((o) => {
     if (!hips && (o as THREE.Bone).isBone && !(o.parent as THREE.Bone | null)?.isBone) hips = o as THREE.Bone;
     const mesh = o as THREE.Mesh;
     if (mesh.isMesh) {
+      // Strip stray unskinned Blender default Cube helper meshes if the GLB has a real skinned rig
+      if (hasSkinned && !(mesh as THREE.SkinnedMesh).isSkinnedMesh && /^cube(\.\d+)?$/i.test(mesh.name)) {
+        strayCubes.push(mesh);
+        return;
+      }
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     }
   });
+  for (const c of strayCubes) c.parent?.remove(c);
 
   const hipsWorld = hips ? (hips as THREE.Bone).getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
   model.position.set(-hipsWorld.x, config.groundOffset, -hipsWorld.z);
@@ -665,10 +676,13 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     assetConfig.id === 'musician_star' ||
     assetConfig.id === 'business_mogul' ||
     assetConfig.id === 'woman_muslim' ||
+    assetConfig.id === 'woman_ankara' ||
     assetConfig.id === 'citizen_female' ||
     glbUrl.includes('/models/outfits/');
   const preservesAuthoredPbr =
-    assetConfig.id === 'woman_muslim' || assetConfig.id === 'citizen_female';
+    assetConfig.id === 'woman_muslim' ||
+    assetConfig.id === 'woman_ankara' ||
+    assetConfig.id === 'citizen_female';
   const needsOwnMats = Boolean(fade || props.isLocalPlayer || usesAuthoredOutfitTextures);
   const ownedMats = useMemo(() => {
     if (!needsOwnMats) return [];
@@ -854,3 +868,4 @@ useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl!);
 useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl!);
 useGLTF.preload(CHARACTER_ASSETS.business_mogul.glbUrl!);
 useGLTF.preload(CHARACTER_ASSETS.woman_muslim.glbUrl!);
+useGLTF.preload(CHARACTER_ASSETS.woman_ankara.glbUrl!);

@@ -6,7 +6,8 @@ export type CharacterAssetId =
   | 'politician_agbada'
   | 'musician_star'
   | 'business_mogul'
-  | 'woman_muslim';
+  | 'woman_muslim'
+  | 'woman_ankara';
 
 /**
  * Character Asset Configuration and Pipeline Contracts
@@ -100,6 +101,7 @@ export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
 export const WOMAN_MUSLIM_URL = '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb';
+export const WOMAN_ANKARA_URL = '/models/characters/Meshy_AI_Regal_Ankara_Grace_20261209_animate.glb';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
   glbUrl: POLITICIAN_AGBADA_URL,
@@ -350,6 +352,63 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
       sourceNotes: 'Playable and NPC female citizen model (Emerald Grace, untouched full quality 35.88 MB, 1.70m).',
     },
   },
+  /** Dedicated playable & NPC female citizen model (Regal Ankara Grace, full-quality 1.70m). */
+  woman_ankara: {
+    id: 'woman_ankara',
+    displayName: 'Female Citizen · Regal Ankara Grace',
+    gender: 'female',
+    glbUrl: WOMAN_ANKARA_URL,
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
+      walk: { clip: 'Walking_Woman', clipMatch: ['walking_woman', 'walk'], groundSpeed: 2.2, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.6, minTimeScale: 0.9, maxTimeScale: 1.45 },
+      turn: { clip: 'Walking_Woman', clipMatch: ['walking_woman', 'walk'], timeScale: 0.7 },
+      wave: { clip: 'Dance', clipMatch: ['dance'] },
+      dance: { clip: 'Dance', clipMatch: ['dance'] },
+      spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      sit_down: { clip: 'Sit', clipMatch: ['sit'] },
+      seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
+      stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
+    },
+    stateFallbacks: {
+      wave: ['dance', 'idle'],
+      dance: ['wave', 'idle'],
+      spray_cash: ['dance', 'idle'],
+      action: ['dance', 'idle'],
+      sit_down: ['seated_idle', 'idle'],
+      seated_idle: ['sit_down', 'idle'],
+      stand_up: ['idle'],
+      run: ['walk', 'idle'],
+      turn: ['walk', 'idle'],
+    },
+    fallbackClip: 'Walking_Woman',
+    crossFadeSeconds: 0.2,
+    locomotion: {
+      walkSpeed: 2.2,
+      sprintSpeed: 6.0,
+    },
+    clothingAudit: {
+      topType: 'Regal Ankara wax-print gown & headwear (full-quality PBR)',
+      bottomType: 'Full-length Regal Ankara gown',
+      headwearType: 'Supports mixamorig:Head attachments',
+      footwearType: 'Flat shoes',
+      deformationNotes:
+        'Rigged on Mixamo skeleton (mixamorig:*, 66 joints) with embedded Walking_Woman, Walking, and Running clips (198 channels) and upright derived standing idle.',
+      clippingRiskNotes: 'In-place locomotion; horizontal hips drift stripped by clipPipeline.',
+    },
+    metadata: {
+      status: 'ready',
+      expectedSkeleton: 'Mixamo (mixamorig:Head, mixamorig:RightHand)',
+      license: 'Project Asset',
+      referenceSource: '/models/characters/Meshy_AI_Regal_Ankara_Grace_20261209_animate.glb',
+      referenceCoverage: 'full_body',
+      sourceNotes: 'Playable and NPC female citizen model (Regal Ankara Grace, untouched full quality 14.82 MB, 1.70m).',
+    },
+  },
   // Legacy female alias mapped directly to woman_muslim so it always loads cleanly.
   citizen_female: {
     ...POLITICIAN_AGBADA_BASE,
@@ -436,12 +495,17 @@ export function resolveCharacterAsset(
   const explicitlyMusicianOutfit = outfitId === 'musician_star';
   const explicitlyMogulOutfit = outfitId === 'business_mogul';
   const explicitlyWomanMuslim = outfitId === 'woman_muslim';
+  const explicitlyWomanAnkara = outfitId === 'woman_ankara' || outfitId === 'f_starter_ankara';
 
+  if (explicitlyWomanAnkara) return CHARACTER_ASSETS.woman_ankara;
   if (explicitlyWomanMuslim) return CHARACTER_ASSETS.woman_muslim;
   if (explicitlyMogulOutfit) return CHARACTER_ASSETS.business_mogul;
   if (explicitlyMusicianOutfit) return CHARACTER_ASSETS.musician_star;
   if (explicitlyAgbada) return CHARACTER_ASSETS.politician_agbada;
 
+  if (assetId === 'woman_ankara') {
+    return CHARACTER_ASSETS.woman_ankara;
+  }
   if (assetId === 'woman_muslim' || assetId === 'citizen_female' || gender === 'female') {
     return CHARACTER_ASSETS.woman_muslim;
   }
