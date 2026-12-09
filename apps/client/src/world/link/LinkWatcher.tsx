@@ -1,8 +1,9 @@
-import React, { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import React, { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { localPlayerMotion } from '../../engine/playerMotion';
-import { getLoadedWorld, preloadWorld } from '../worldLoaders';
+import { getLoadedWorld, preloadWorld, prewarmLoadedWorld } from '../worldLoaders';
+import { WOMAN_MUSLIM_URL } from '../../character/config/characterAssets';
 import * as link from './abujaLink';
 import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord } from './abujaLink';
 
@@ -27,7 +28,7 @@ let assetsWarmed = false;
 export function preloadWuse2(): Promise<unknown> {
   if (!assetsWarmed) {
     assetsWarmed = true;
-    useGLTF.preload('/models/outfits/woman_muslim.glb');
+    useGLTF.preload(WOMAN_MUSLIM_URL);
   }
   return preloadWorld('wuse-2');
 }
@@ -36,13 +37,33 @@ export const isWuse2Preloaded = () => getLoadedWorld('wuse-2') !== null;
 
 export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) => {
   const fired = useRef(false);
+  const prewarmStarted = useRef(false);
+  const { gl, camera } = useThree();
+  // Gently pre-warm Wuse II geometry, textures, and shaders in frame slices while in Abuja Estate
+  // so crossing Gate T cold has zero shader/geometry stall.
+  useEffect(() => {
+    if (world !== 'estate') return;
+    const t = setTimeout(() => {
+      if (prewarmStarted.current) return;
+      prewarmStarted.current = true;
+      void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, gl.shadowMap.enabled));
+    }, 1800);
+    return () => clearTimeout(t);
+  }, [world, gl, camera]);
   useFrame(() => {
     if (fired.current) return;
     const p = localPlayerMotion.position, yaw = localPlayerMotion.rotationY;
     const [X, Z] = world === 'wuse' ? [p.x, p.z] : estateToAbuja(p.x, p.z);
     const g = gateCoord(X, Z);
     if (g == null) return;
-    if (world === 'estate' && g < PRELOAD_DIST) void preloadWuse2();
+    if (world === 'estate' && g < PRELOAD_DIST) {
+      if (!prewarmStarted.current) {
+        prewarmStarted.current = true;
+        void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, gl.shadowMap.enabled));
+      } else {
+        void preloadWuse2();
+      }
+    }
     if (world === 'wuse' && g > GATE_MARGIN) {
       const [x, z] = abujaToEstate(X, Z);
       fired.current = true;

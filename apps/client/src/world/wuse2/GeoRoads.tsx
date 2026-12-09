@@ -45,7 +45,7 @@ function makeTextures() {
   const asphalt = canvasTexture(512, (ctx, s) => {
     ctx.fillStyle = '#23262b'; // rich dark tarmac
     ctx.fillRect(0, 0, s, s);
-    speckle(ctx, s, 9000, ['#1b1e23', '#30343b', '#3a3e46', '#16181c'], 1.3, 7);
+    speckle(ctx, s, 3200, ['#1b1e23', '#30343b', '#3a3e46', '#16181c'], 1.6, 7);
     // Faint patches of wear and old repairs.
     const r = rng(11);
     for (let i = 0; i < 14; i++) {
@@ -77,7 +77,7 @@ function makeTextures() {
         const off = j % 2 ? s / cols / 2 : 0;
         for (const dx of [0, -s]) ctx.fillRect(((i * s) / cols + off + dx), (j * s) / rows, s / cols, s / rows);
       }
-    speckle(ctx, s, 3500, ['rgba(60,40,20,0.22)', 'rgba(255,255,255,0.15)'], 1, 9);
+    speckle(ctx, s, 1400, ['rgba(60,40,20,0.22)', 'rgba(255,255,255,0.15)'], 1.2, 9);
     ctx.strokeStyle = 'rgba(90,72,50,0.65)';
     ctx.lineWidth = 3;
     for (let j = 0; j <= rows; j++) { ctx.beginPath(); ctx.moveTo(0, (j * s) / rows); ctx.lineTo(s, (j * s) / rows); ctx.stroke(); }
@@ -151,18 +151,41 @@ function walls(layer: Layer, groundY: (x: number, z: number) => number, uPerM: n
 
 let cachedBaseWuse2RoadParts: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }[] | null = null;
 
+/** Pre-build and cache base Wuse II road geometries, textures, and materials ahead of Gate T. */
+export function ensureWuse2RoadParts(groundY: (x: number, z: number) => number) {
+  if (cachedBaseWuse2RoadParts) return cachedBaseWuse2RoadParts;
+  const t = makeTextures();
+  for (const tex of Object.values(t)) tex.userData.shared = true;
+  const L = R.layers;
+  const std = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, ...extra });
+  const built = [
+    { geo: surface(L.asphalt, groundY, t.asphalt.userData.repeatM), mat: std(t.asphalt, 0.78, { envMapIntensity: 0.45 }) },
+    { geo: surface(L.markings, groundY, t.paint.userData.repeatM), mat: std(t.paint, 0.7, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) },
+    { geo: surface(L.edgeKerb, groundY, t.edgeKerb.userData.repeatM), mat: std(t.edgeKerb, 0.85) },
+    { geo: walls(L.edgeKerb, groundY, 0.5), mat: std(t.kerbFace, 0.8, { side: THREE.DoubleSide }) },
+    { geo: surface(L.gutter, groundY, t.gutter.userData.repeatM), mat: std(t.gutter, 0.95) },
+    { geo: surface(L.drain, groundY, t.drain.userData.repeatM), mat: std(t.drain, 0.9) },
+    { geo: surface(L.stoneKerb, groundY, t.stoneKerb.userData.repeatM), mat: std(t.stoneKerb, 0.8) },
+    { geo: walls(L.stoneKerb, groundY, 0.5), mat: std(t.stoneKerb, 0.8, { side: THREE.DoubleSide }) },
+    { geo: surface(L.sidewalk, groundY, t.pavers.userData.repeatM), mat: std(t.pavers, 0.9) },
+    { geo: walls(L.sidewalk, groundY, 0.5), mat: std(t.wall, 0.9, { side: THREE.DoubleSide }) },
+  ];
+  for (const p of built) {
+    p.geo.userData.shared = true;
+    p.mat.userData.shared = true;
+  }
+  cachedBaseWuse2RoadParts = built;
+  return built;
+}
+
 /** `layers`: another area's road surfaces (an expansion tile's roads.json); Wuse II's by default. */
 export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; show: boolean; layers?: typeof R.layers }> = ({ groundY, show, layers }) => {
   const parts = useMemo(() => {
-    const isBaseWuse2 = !layers;
-    if (isBaseWuse2 && cachedBaseWuse2RoadParts) return cachedBaseWuse2RoadParts;
+    if (!layers) return ensureWuse2RoadParts(groundY);
     const t = makeTextures();
-    if (isBaseWuse2) {
-      for (const tex of Object.values(t)) tex.userData.shared = true;
-    }
-    const L = layers ?? R.layers;
+    const L = layers;
     const std = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, ...extra });
-    const built = [
+    return [
       { geo: surface(L.asphalt, groundY, t.asphalt.userData.repeatM), mat: std(t.asphalt, 0.78, { envMapIntensity: 0.45 }) },
       // Paint sits 12 mm above the asphalt; polygonOffset prevents shimmer at grazing angles.
       { geo: surface(L.markings, groundY, t.paint.userData.repeatM), mat: std(t.paint, 0.7, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) },
@@ -175,14 +198,6 @@ export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; sho
       { geo: surface(L.sidewalk, groundY, t.pavers.userData.repeatM), mat: std(t.pavers, 0.9) },
       { geo: walls(L.sidewalk, groundY, 0.5), mat: std(t.wall, 0.9, { side: THREE.DoubleSide }) },
     ];
-    if (isBaseWuse2) {
-      for (const p of built) {
-        p.geo.userData.shared = true;
-        p.mat.userData.shared = true;
-      }
-      cachedBaseWuse2RoadParts = built;
-    }
-    return built;
   }, [groundY, layers]);
   if (!show) return null;
   return (

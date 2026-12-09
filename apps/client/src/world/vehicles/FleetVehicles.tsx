@@ -152,7 +152,8 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     let changed = false;
     for (const v of want) {
       if (live.current.has(v.id)) continue;
-      const p: VehiclePlacement = { key: v.id, type: v.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: v.x, y: groundY(v.x, v.z), z: v.z, yaw: v.yaw }, drivable: true, location: area };
+      const physY = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(v.x, v.z) : NaN;
+      const p: VehiclePlacement = { key: v.id, type: v.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: v.x, y: Number.isFinite(physY) ? physY : groundY(v.x, v.z), z: v.z, yaw: v.yaw }, drivable: true, location: area };
       settleOnGround(p, fleetSpecOf(v.typeId), 0);
       const offPlacement = registerDynamicPlacement(p);
       setCollider(p);
@@ -190,7 +191,8 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     if (!c) return;
     const [x, z] = fromAbuja(area, c.X, c.Z);
     const yaw = area === 'abuja-estate' ? abujaYawToEstate(c.yaw) : c.yaw;
-    const world = { x, y: groundY(x, z), z, yaw };
+    const physY = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(x, z) : NaN;
+    const world = { x, y: Number.isFinite(physY) ? physY : groundY(x, z), z, yaw };
     if (c.kind === 'owned') {
       if (isStreetCarKey(c.key)) {
         const s = streetCarPoses.get(c.key)!;

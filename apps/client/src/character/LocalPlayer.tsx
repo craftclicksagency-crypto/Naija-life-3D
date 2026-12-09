@@ -165,7 +165,9 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     // 1b. Vehicles. Getting out: place the character once at the safe spot chosen by the store.
     const exitPlacement = vehicleOccupancy.takePlacement() ?? playerPlacement.take();
     if (exitPlacement) {
-      posRef.current.set(exitPlacement.x, exitPlacement.y, exitPlacement.z);
+      const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(exitPlacement.x, exitPlacement.z) : NaN;
+      const groundedY = Number.isFinite(gy) ? gy : exitPlacement.y;
+      posRef.current.set(exitPlacement.x, groundedY, exitPlacement.z);
       lastSafeRef.current.copy(posRef.current);
       velRef.current.set(0, 0, 0);
       rotationYRef.current = exitPlacement.yaw;
@@ -405,7 +407,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     <group ref={groupRef}>
     {/* First child, so the step runs before the character and camera read the motion. */}
     <FrameDriver step={step} />
-    <ContactShadow />
+    <ContactShadow motion={motion} />
     <GltfCharacter
       motion={motion}
       position={ORIGIN}
@@ -462,9 +464,19 @@ function getContactShadowResources() {
   return { geo: sharedContactShadowGeo, mat: sharedContactShadowMat };
 }
 
-const ContactShadow: React.FC = React.memo(() => {
+const ContactShadow: React.FC<{ motion: CharacterMotion }> = React.memo(({ motion }) => {
   const { geo, mat } = useMemo(() => getContactShadowResources(), []);
-  return <mesh geometry={geo} material={mat} position={[0, 0.015, 0]} renderOrder={1} />;
+  const meshRef = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const m = meshRef.current;
+    if (!m) return;
+    const p = motion.position;
+    const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(p.x, p.z) : NaN;
+    const ground = Number.isFinite(gy) ? gy : p.y;
+    m.position.set(p.x, ground + 0.015, p.z);
+    m.visible = !motion.isSeated && Math.max(0, p.y - ground) < 1.5;
+  });
+  return <mesh ref={meshRef} geometry={geo} material={mat} position={[0, 0.015, 0]} renderOrder={1} />;
 });
 
 /**

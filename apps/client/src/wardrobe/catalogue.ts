@@ -1,5 +1,6 @@
 import type { BodyTypeId, GarmentAssetRef, OutfitDefinition } from '@naija-life/shared';
 import { BODY_TYPES } from '../character/bodyTypes';
+import { WOMAN_MUSLIM_URL } from '../character/config/characterAssets';
 
 /**
  * Outfit catalogue: three free starters per body type plus items for sale.
@@ -12,7 +13,7 @@ const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({
   status: 'ready',
   url:
     bodyTypeId === 'female'
-      ? `/models/outfits/woman_muslim_candidate.glb#${bodyTypeId}`
+      ? `${WOMAN_MUSLIM_URL}#${bodyTypeId}`
       : `/models/outfits/politician_agbada.glb#${bodyTypeId}`,
   skeleton: BODY_TYPES[bodyTypeId].skeleton,
 });
@@ -279,15 +280,15 @@ export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
   },
   {
     id: 'woman_muslim',
-    name: 'Modest Hijab & Gown (Abuja Elegance)',
-    description: 'Flowing modest gown with draped hijab on the rigged female citizen model.',
+    name: 'Emerald Grace (Abuja Elegance)',
+    description: 'Full-quality Emerald Grace gown on the rigged female citizen model.',
     bodyTypeId: 'female',
     starter: false,
     price: 18000,
     forSale: true,
     slots: ['full', 'footwear'],
     swatch: ['#0f6a46', '#d4af37', '#2a221d'],
-    asset: { status: 'ready', url: '/models/outfits/woman_muslim.glb', skeleton: 'SmartRigArmature' },
+    asset: { status: 'ready', url: WOMAN_MUSLIM_URL, skeleton: 'Mixamo' },
   },
   {
     id: 'u_tracksuit_green_f',

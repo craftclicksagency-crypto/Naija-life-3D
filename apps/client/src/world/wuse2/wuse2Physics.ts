@@ -18,21 +18,36 @@ import { BOUNDS, D, groundY, roadDistance, wuse2Ground } from './wuse2Data';
 
 const trunkRadius = (t: { height: number; trunkScale: number }) => Math.max(0.18, (0.035 * t.height + 0.06) * t.trunkScale * 1.15);
 
+let cachedBuildingPrisms: Array<{ id: string; poly: [number, number][]; minY: number; maxY: number }> | null = null;
+
+/** Pre-compute the 193 Wuse II building collider prisms so Gate T crossing registers them in <1 ms. */
+export function ensureWuse2BuildingPrisms() {
+  if (cachedBuildingPrisms) return cachedBuildingPrisms;
+  const opt = { groundY, roadDistance };
+  cachedBuildingPrisms = D.buildings.map((b) => {
+    const m = buildMassing(b, opt, emptyMesh(), emptyMesh());
+    const top = b.height == null ? PLACEHOLDER_HEIGHT : m.top;
+    return {
+      id: `w2b_${b.osmId}`,
+      poly: b.footprint.map((p) => [p[0], p[1]] as [number, number]),
+      minY: m.floor0 - 3,
+      maxY: m.floor0 + top + 1,
+    };
+  });
+  return cachedBuildingPrisms;
+}
+
 /** Base world: ground, bounds, camera floor and building prisms. Returns counts. */
 export function registerWuse2Base() {
   physicsWorld.claim('wuse-2');
   physicsWorld.groundSampler = wuse2Ground;
   physicsWorld.cameraFloor = (x, z) => groundY(x, z) + 0.45;
   physicsWorld.worldBounds = { minX: BOUNDS.min[0] + 2, maxX: BOUNDS.max[0] - 2, minZ: BOUNDS.min[1] + 2, maxZ: BOUNDS.max[1] - 2 };
-  let n = 0;
-  const opt = { groundY, roadDistance };
-  for (const b of D.buildings) {
-    const m = buildMassing(b, opt, emptyMesh(), emptyMesh());
-    const top = b.height == null ? PLACEHOLDER_HEIGHT : m.top;
-    physicsWorld.addPolygon(`w2b_${b.osmId}`, b.footprint.map((p) => [p[0], p[1]] as [number, number]), m.floor0 - 3, m.floor0 + top + 1, 'Building');
-    n++;
+  const prisms = ensureWuse2BuildingPrisms();
+  for (const p of prisms) {
+    physicsWorld.addPolygon(p.id, p.poly, p.minY, p.maxY, 'Building');
   }
-  return { buildings: n };
+  return { buildings: prisms.length };
 }
 
 /** An expansion tile's building prisms (ids `<prefix>b<osm>`, removed with the prefix when it unloads). */

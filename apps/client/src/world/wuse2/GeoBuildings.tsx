@@ -751,7 +751,7 @@ function fromPacked(p: Record<string, Float32Array | Uint32Array>, kit: boolean)
 }
 
 // Module-level cache for base wuse-2 static building geometry so crossing Estate Link <-> Wuse II is zero-stall.
-let cachedBaseWuse2Built: {
+type BaseBuiltCache = {
   shared: boolean;
   items: { b: StyledBuildingsProps['buildings'][number]; m: ReturnType<typeof buildMassing>; isDetail: boolean; isGlb: boolean; cx: number; cz: number }[];
   lines: THREE.BufferGeometry;
@@ -763,7 +763,229 @@ let cachedBaseWuse2Built: {
   trimChunks: { min: XZ; max: XZ; geometry: THREE.BufferGeometry; near: boolean; on: number; off: number; name: string }[];
   farChunks: { min: XZ; max: XZ; geometry: THREE.BufferGeometry }[];
   triangles: { walls: number; wallsFar: number; trim: number; roofs: number };
-} | null = null;
+};
+let cachedBaseWuse2Built: BaseBuiltCache | null = null;
+
+function createBuildingUniforms() {
+  const d = new Float32Array(16 * 4);
+  (licences as { textures: { realWorldSizeMm: number[] }[] }).textures.forEach((t, i) => {
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 1;
+    d[i * 4 + 3] = t.realWorldSizeMm[0] / 1000;
+  });
+  const layerInfo = new THREE.DataTexture(d, 16, 1, THREE.RGBAFormat, THREE.FloatType);
+  layerInfo.needsUpdate = true;
+  const nearCells = new THREE.DataTexture(new Uint8Array(256 * 4), 256, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+  nearCells.needsUpdate = true;
+  return {
+    uAlb: { value: null as THREE.Texture | null },
+    uNor: { value: null as THREE.Texture | null },
+    uRgh: { value: null as THREE.Texture | null },
+    uLayerInfo: { value: layerInfo },
+    uEvidence: { value: 0 },
+    uTexReady: { value: 0 },
+    uNearCells: { value: nearCells },
+  };
+}
+
+function createBuildingMaterials(uniforms: ReturnType<typeof createBuildingUniforms>) {
+  const glass = new THREE.MeshStandardMaterial({ color: '#2a363c', vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 1.25 });
+  glass.blending = THREE.CustomBlending;
+  glass.blendSrc = THREE.OneFactor;
+  glass.blendDst = THREE.OneMinusSrcAlphaFactor;
+  return {
+    wall: kitMaterial(WALL_FRAG, 'kit-wall', uniforms, THREE.FrontSide, true),
+    trimLite: kitMaterial(TRIM_FRAG, 'kit-trim-lite', uniforms, THREE.FrontSide),
+    roof: kitMaterial(ROOF_FRAG, 'kit-roof', uniforms, THREE.DoubleSide),
+    metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 }),
+    glass: glassMaterial(glass),
+    interior: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    evidenceTypical: new THREE.MeshBasicMaterial({ color: '#3b82c4' }),
+    evidenceArtistic: new THREE.MeshBasicMaterial({ color: '#8c5cf5' }),
+    contact: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  };
+}
+
+type ShaderBundle = {
+  uniforms: ReturnType<typeof createBuildingUniforms>;
+  materials: ReturnType<typeof createBuildingMaterials>;
+  compiled: boolean;
+  texturesBound: boolean;
+};
+let cachedBaseWuse2Shaders: ShaderBundle | null = null;
+function getBaseWuse2Shaders(): ShaderBundle {
+  if (!cachedBaseWuse2Shaders) {
+    const uniforms = createBuildingUniforms();
+    uniforms.uLayerInfo.value.userData.shared = true;
+    uniforms.uNearCells.value.userData.shared = true;
+    const materials = createBuildingMaterials(uniforms);
+    for (const m of Object.values(materials)) m.userData.shared = true;
+    cachedBaseWuse2Shaders = { uniforms, materials, compiled: false, texturesBound: false };
+  }
+  return cachedBaseWuse2Shaders;
+}
+
+const nextFrameYield = () => new Promise<void>((r) => setTimeout(r, 16));
+
+let prewarmBuildingsPromise: Promise<void> | null = null;
+/**
+ * Builds base Wuse II styled building geometry in 35-building frame slices and compiles its
+ * wall/roof shaders asynchronously ahead of Gate T so crossing into Wuse II has zero stall.
+ */
+export function prewarmWuse2BuildingsAsync(opts: {
+  buildings: StyledBuildingsProps['buildings'];
+  ids: number[];
+  detailIds: number[];
+  groundY: (x: number, z: number) => number;
+  roadDistance: StyledBuildingsProps['roadDistance'];
+  onRoadSurface: StyledBuildingsProps['onRoadSurface'];
+  gl?: THREE.WebGLRenderer;
+  camera?: THREE.Camera;
+  warmScene?: THREE.Scene;
+}): Promise<void> {
+  if (prewarmBuildingsPromise) return prewarmBuildingsPromise;
+  prewarmBuildingsPromise = (async () => {
+    // 1. Kick off off-thread facade texture array decode immediately
+    const texPromise = getFacadeArrays().catch(() => null);
+    // 2. Build building geometry in 35-building batches across frames
+    if (!cachedBaseWuse2Built) {
+      const { buildings, ids, detailIds, groundY, roadDistance, onRoadSurface } = opts;
+      const byId = new Map(buildings.map((b) => [b.osmId, b]));
+      const detailSet = new Set(detailIds);
+      const walls = emptyMesh(), roofs = emptyMesh();
+      const trimChunks = new Map<string, { arrays: MeshArrays; thin: MeshArrays; min: XZ; max: XZ }>();
+      const farChunks = new Map<string, { arrays: MeshArrays; cells: number[]; min: XZ; max: XZ }>();
+      const cellIndex = new Map<string, number>();
+      const opt = { groundY, roadDistance, onRoadSurface };
+      const tri = (a: { index: number[] }) => a.index.length / 3;
+      const t0 = performance.now();
+      const items: BaseBuiltCache['items'] = [];
+      for (let i = 0; i < ids.length; i++) {
+        const b = byId.get(ids[i]);
+        if (!b) continue;
+        const isGlb = isGlbBuilding(b);
+        const isDetail = detailSet.has(b.osmId) && b.height != null && !isGlb;
+        const f0 = b.footprint;
+        const ccx = f0.reduce((s2, p) => s2 + p[0], 0) / f0.length, ccz = f0.reduce((s2, p) => s2 + p[1], 0) / f0.length;
+        const ck = `${Math.floor(ccx / CHUNK)},${Math.floor(ccz / CHUNK)}`;
+        let chunk = farChunks.get(ck);
+        if (isDetail && !chunk) { chunk = { arrays: emptyMesh(), cells: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; farChunks.set(ck, chunk); }
+        const cellKey = `${Math.floor(ccx / CELL)},${Math.floor(ccz / CELL)}`;
+        if (isDetail && !cellIndex.has(cellKey)) cellIndex.set(cellKey, cellIndex.size);
+        const v0 = isDetail ? chunk!.arrays.position.length / 3 : 0;
+        if (isDetail && chunk) for (const [x, z] of f0) { chunk.min = [Math.min(chunk.min[0], x), Math.min(chunk.min[1], z)]; chunk.max = [Math.max(chunk.max[0], x), Math.max(chunk.max[1], z)]; }
+        const m = isGlb ? buildMassing(b, opt, emptyMesh(), emptyMesh()) : buildMassing(b, opt, isDetail ? chunk!.arrays : walls, roofs);
+        if (isDetail) for (let k = v0; k < chunk!.arrays.position.length / 3; k++) chunk!.cells.push(cellIndex.get(cellKey)!);
+        if (isDetail) {
+          const d = emptyDetail();
+          buildNearDetail(b, m, opt, d, { near: false, always: true });
+          if (d.trim.index.length || d.trimThin.index.length) {
+            const tk = `${Math.floor(ccx / TRIM_CHUNK)},${Math.floor(ccz / TRIM_CHUNK)}`;
+            let tc = trimChunks.get(tk);
+            if (!tc) { tc = { arrays: emptyMesh(), thin: emptyMesh(), min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; trimChunks.set(tk, tc); }
+            appendMesh(tc.arrays, d.trim);
+            appendMesh(tc.thin, d.trimThin);
+            for (const [x, z] of f0) { tc.min = [Math.min(tc.min[0], x), Math.min(tc.min[1], z)]; tc.max = [Math.max(tc.max[0], x), Math.max(tc.max[1], z)]; }
+          }
+          appendMesh(roofs, d.roofs);
+        }
+        items.push({ b, m, isDetail, isGlb, cx: ccx, cz: ccz });
+        if ((i + 1) % 35 === 0) await nextFrameYield();
+      }
+      const loadMs = performance.now() - t0;
+      const cells = new Map<string, CellState>();
+      for (const it of items) {
+        if (!it.isDetail) continue;
+        const key = `${Math.floor(it.cx / CELL)},${Math.floor(it.cz / CELL)}`;
+        let c = cells.get(key);
+        if (!c) { c = { key, index: cellIndex.get(key)!, near: false, ids: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity], state: 'none', group: null, triangles: 0, lastNeeded: 0, buildMs: 0 }; cells.set(key, c); }
+        c.ids.push(it.b.osmId);
+        for (const [x, z] of it.b.footprint) { c.min = [Math.min(c.min[0], x), Math.min(c.min[1], z)]; c.max = [Math.max(c.max[0], x), Math.max(c.max[1], z)]; }
+      }
+      const pos: number[] = [], col: number[] = [];
+      for (const { b, m } of items) {
+        const f = b.footprint;
+        for (let k = 0; k < f.length; k++) {
+          const [ax, az] = f[k], [bx, bz] = f[(k + 1) % f.length];
+          pos.push(ax, groundY(ax, az) + 0.08, az, bx, groundY(bx, bz) + 0.08, bz);
+          col.push(0.13, 0.62, 0.35, 0.13, 0.62, 0.35);
+          if (!m.classification.heightPlaceholder) {
+            pos.push(ax, m.floor0 + m.eave + 0.03, az, bx, m.floor0 + m.eave + 0.03, bz);
+            col.push(0.79, 0.6, 0.18, 0.79, 0.6, 0.18);
+          }
+        }
+      }
+      const cPos: number[] = [], cCol: number[] = [], cIdx: number[] = [];
+      for (const { b, isDetail, isGlb } of items) {
+        if (!isDetail && !isGlb) continue;
+        const f = orient(b.footprint), out = offsetRing(f, 1.4);
+        for (let k = 0; k < f.length; k++) {
+          const j = (k + 1) % f.length, base = cPos.length / 3;
+          for (const [p, a] of [[f[k], 0.4], [f[j], 0.4], [out[j], 0], [out[k], 0]] as [XZ, number][]) {
+            cPos.push(p[0], groundY(p[0], p[1]) + 0.18, p[1]);
+            cCol.push(0.05, 0.04, 0.03, a);
+          }
+          cIdx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+        }
+      }
+      const contact = new THREE.BufferGeometry();
+      contact.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
+      contact.setAttribute('color', new THREE.Float32BufferAttribute(cCol, 4));
+      contact.setIndex(cIdx);
+      const lines = new THREE.BufferGeometry();
+      lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      lines.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const result: BaseBuiltCache = {
+        shared: true,
+        items, lines, contact, cells, loadMs,
+        walls: toGeometry(walls), roofs: toGeometry(roofs),
+        trimChunks: [...trimChunks.values()].flatMap((c) => [
+          { min: c.min, max: c.max, geometry: toGeometry(c.arrays), near: true, on: TRIM_ON, off: TRIM_OFF, name: 'kit-trim' },
+          ...(c.thin.index.length ? [{ min: c.min, max: c.max, geometry: toGeometry(c.thin), near: true, on: THIN_ON, off: THIN_OFF, name: 'kit-trim-thin' }] : []),
+        ]),
+        farChunks: [...farChunks.values()].map((c) => { const g = toGeometry(c.arrays); g.setAttribute('aCell', new THREE.Float32BufferAttribute(c.cells.map((k) => k + 1), 1)); return { min: c.min, max: c.max, geometry: g }; }),
+        triangles: { walls: tri(walls), wallsFar: [...farChunks.values()].reduce((a, c) => a + tri(c.arrays), 0), trim: [...trimChunks.values()].reduce((a, c) => a + tri(c.arrays) + tri(c.thin), 0), roofs: tri(roofs) },
+      };
+      result.walls.userData.shared = true;
+      result.roofs.userData.shared = true;
+      result.contact.userData.shared = true;
+      result.lines.userData.shared = true;
+      for (const ch of result.trimChunks) ch.geometry.userData.shared = true;
+      for (const ch of result.farChunks) ch.geometry.userData.shared = true;
+      cachedBaseWuse2Built = result;
+    }
+
+    // 3. Pre-compile wall & roof shaders one-per-frame against a Wuse-II-matching warmScene
+    const bundle = getBaseWuse2Shaders();
+    const arrays = await texPromise;
+    if (arrays && !bundle.texturesBound && opts.gl) {
+      bundle.uniforms.uAlb.value = arrays.alb.tex;
+      bundle.uniforms.uNor.value = arrays.nor.tex;
+      bundle.uniforms.uRgh.value = arrays.rgh.tex;
+      const info = bundle.uniforms.uLayerInfo.value.image.data as Float32Array;
+      arrays.alb.means.forEach((mv, i) => { info[i * 4] = mv.x; info[i * 4 + 1] = mv.y; info[i * 4 + 2] = mv.z; });
+      bundle.uniforms.uLayerInfo.value.needsUpdate = true;
+      for (const t of [arrays.alb.tex, arrays.nor.tex, arrays.rgh.tex]) opts.gl.initTexture(t);
+      bundle.uniforms.uTexReady.value = 1;
+      bundle.texturesBound = true;
+    }
+    if (!bundle.compiled && opts.gl && opts.camera && opts.warmScene && cachedBaseWuse2Built) {
+      const pairs: [THREE.BufferGeometry, THREE.Material][] = [
+        [cachedBaseWuse2Built.walls, bundle.materials.wall],
+        [cachedBaseWuse2Built.roofs, bundle.materials.roof],
+      ];
+      for (const [geo, mat] of pairs) {
+        const sc = new THREE.Scene();
+        const m = new THREE.Mesh(geo, mat);
+        m.frustumCulled = false;
+        sc.add(m);
+        await opts.gl.compileAsync(sc, opts.camera, opts.warmScene).catch(() => undefined);
+        await nextFrameYield();
+      }
+      bundle.compiled = true;
+    }
+  })();
+  return prewarmBuildingsPromise;
+}
 
 export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids, detailIds, groundY, roadDistance, onRoadSurface, roadLayers, obstacles, show, evidence, nearDetail, renderLabel, terrain, roads }) => {
   const isBaseWuse2 = terrain.origin[0] === -2040 && terrain.origin[1] === -1620;
@@ -885,77 +1107,57 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
     return result;
   }, [isBaseWuse2, buildings, ids, detailIds, groundY, roadDistance, onRoadSurface]);
 
-  const uniforms = useMemo(() => ({
-    uAlb: { value: null as THREE.Texture | null }, uNor: { value: null as THREE.Texture | null }, uRgh: { value: null as THREE.Texture | null },
-    uLayerInfo: { value: (() => {
-      const d = new Float32Array(16 * 4);
-      (licences as { textures: { realWorldSizeMm: number[] }[] }).textures.forEach((t, i) => { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 1; d[i * 4 + 3] = t.realWorldSizeMm[0] / 1000; });
-      const tex = new THREE.DataTexture(d, 16, 1, THREE.RGBAFormat, THREE.FloatType);
-      tex.needsUpdate = true;
-      return tex;
-    })() },
-    uEvidence: { value: 0 }, uTexReady: { value: 0 },
-    // Per near-detail cell: 1 while its near geometry is shown (the far facade is then culled).
-    uNearCells: { value: (() => { const t = new THREE.DataTexture(new Uint8Array(256 * 4), 256, 1, THREE.RGBAFormat, THREE.UnsignedByteType); t.needsUpdate = true; return t; })() },
-  }), []);
-  const materials = useMemo(() => {
-    const glass = new THREE.MeshStandardMaterial({ color: '#2a363c', vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 1.25 });
-    glass.blending = THREE.CustomBlending;
-    glass.blendSrc = THREE.OneFactor;
-    glass.blendDst = THREE.OneMinusSrcAlphaFactor;
-    return {
-      // One wall program for every wall mesh (far chunks, placeholders, trim, near walls).
-      wall: kitMaterial(WALL_FRAG, 'kit-wall', uniforms, THREE.FrontSide, true),
-      // Lightweight program for the trim meshes (window.__geoTrimShader('lite' | 'full') for A/B).
-      trimLite: kitMaterial(TRIM_FRAG, 'kit-trim-lite', uniforms, THREE.FrontSide),
-      roof: kitMaterial(ROOF_FRAG, 'kit-roof', uniforms, THREE.DoubleSide),
-      // Painted aluminium frames, steel bars and doors: semi-matt, slightly metallic.
-      metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 }),
-      glass: glassMaterial(glass),
-      // Interiors seen through the glass: unlit, fixed dim colours (rooms, shelves, lights, curtains).
-      interior: new THREE.MeshBasicMaterial({ vertexColors: true }),
-      evidenceTypical: new THREE.MeshBasicMaterial({ color: '#3b82c4' }),
-      // GLB-assembled parts in the Evidence view: ARTISTIC (purple), as the design-family trim.
-      evidenceArtistic: new THREE.MeshBasicMaterial({ color: '#8c5cf5' }),
-      contact: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    };
-  }, [uniforms]);
-  const [ready, setReady] = useState(false);
-  // Shader warm-up for the near-detail materials (frames, glass, interiors, evidence colour): they
-  // were compiled on first use, a measured 591 ms stall when the camera first came near a
-  // building. They are small, so they are compiled in the background right after load. The large
-  // facade and roof shaders are compiled when first drawn at startup (a one-time loading cost: on
-  // ANGLE/Direct3D 11 they compile synchronously either way, measured).
-  const [shadersReady, setShadersReady] = useState(false);
+  const shaderBundle = useMemo(() => {
+    if (isBaseWuse2) return getBaseWuse2Shaders();
+    const uniforms = createBuildingUniforms();
+    const materials = createBuildingMaterials(uniforms);
+    return { uniforms, materials, compiled: false, texturesBound: false };
+  }, [isBaseWuse2]);
+  const { uniforms, materials } = shaderBundle;
+  const [ready, setReady] = useState(() => shaderBundle.texturesBound);
+  const [shadersReady, setShadersReady] = useState(() => shaderBundle.compiled);
   const gl = useThree((st) => st.gl);
   const mainScene = useThree((st) => st.scene);
   const mainCamera = useThree((st) => st.camera);
   useEffect(() => {
+    if (shaderBundle.compiled) { setShadersReady(true); return; }
     let live = true;
     const t0 = performance.now();
-    const warm = new THREE.Scene();
-    const tiny = new THREE.BufferGeometry();
-    tiny.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3));
-    tiny.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    tiny.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
-    // The facade and roof programs are large (seconds to compile on ANGLE/Direct3D 11); they are
-    // compiled in parallel too, and the building meshes are drawn once they are ready, so the
-    // compile never blocks a frame.
-    const kit: [THREE.BufferGeometry, THREE.Material, boolean][] = [[built.walls, materials.wall, true], [built.roofs, materials.roof, true], [built.walls, materials.trimLite, true]];
-    for (const [geo, mat, shadow] of [...kit, ...([[tiny, materials.metal, true], [tiny, materials.glass, false], [tiny, materials.interior, false], [tiny, materials.evidenceTypical, false], [tiny, materials.evidenceArtistic, false]] as [THREE.BufferGeometry, THREE.Material, boolean][])]) {
-      const m = new THREE.Mesh(geo, mat);
-      m.frustumCulled = false;
-      m.castShadow = shadow; m.receiveShadow = shadow;
-      warm.add(m);
+    // Compile only the materials actually used (wall + roof, plus nearDetail mats only when enabled),
+    // staggered one material per frame so ANGLE/D3D11 never stalls a single frame on all shaders at once.
+    const queue: [THREE.BufferGeometry, THREE.Material, boolean][] = [
+      [built.walls, materials.wall, true],
+      [built.roofs, materials.roof, true],
+    ];
+    let tiny: THREE.BufferGeometry | null = null;
+    if (nearDetail || evidence) {
+      tiny = new THREE.BufferGeometry();
+      tiny.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3));
+      tiny.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+      tiny.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
+      if (nearDetail) queue.push([tiny, materials.metal, true], [tiny, materials.glass, false], [tiny, materials.interior, false]);
+      if (evidence) queue.push([tiny, materials.evidenceTypical, false], [tiny, materials.evidenceArtistic, false]);
     }
-    gl.compileAsync(warm, mainCamera, mainScene).then(() => {
+    (async () => {
+      for (const [geo, mat, shadow] of queue) {
+        if (!live) return;
+        const warm = new THREE.Scene();
+        const m = new THREE.Mesh(geo, mat);
+        m.frustumCulled = false;
+        m.castShadow = shadow;
+        m.receiveShadow = shadow;
+        warm.add(m);
+        await gl.compileAsync(warm, mainCamera, mainScene).catch(() => undefined);
+        await nextFrameYield();
+      }
       if (!live) return;
+      shaderBundle.compiled = true;
       rec.event('shaderWarmup', performance.now() - t0);
       performance.measure('geo:shaderWarmup', { start: t0, end: performance.now() });
       setShadersReady(true);
-    }).catch(() => live && setShadersReady(true));
-    return () => { live = false; tiny.dispose(); };
-  }, [gl, mainScene, mainCamera, materials, built]);
+    })();
+    return () => { live = false; tiny?.dispose(); };
+  }, [gl, mainScene, mainCamera, materials, built, nearDetail, evidence, shaderBundle]);
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
@@ -963,9 +1165,11 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
       mountedRef.current = false;
       setTimeout(() => {
         if (mountedRef.current) return;
-        uniforms.uLayerInfo.value.dispose();
-        uniforms.uNearCells.value.dispose();
-        for (const m of Object.values(materials)) m.dispose();
+        if (!isBaseWuse2) {
+          uniforms.uLayerInfo.value.dispose();
+          uniforms.uNearCells.value.dispose();
+          for (const m of Object.values(materials)) m.dispose();
+        }
         if (!built.shared) {
           built.walls.dispose();
           built.roofs.dispose();
@@ -976,7 +1180,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
         }
       }, 0);
     };
-  }, [built, uniforms, materials]);
+  }, [isBaseWuse2, built, uniforms, materials]);
   useEffect(() => {
     let live = true;
     const tTex = performance.now();
@@ -1076,6 +1280,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
   evidenceRef.current = evidence;
   const nearMats = (ev: boolean) => (ev ? [materials.wall, materials.evidenceTypical, materials.evidenceTypical, materials.evidenceTypical] : [materials.wall, materials.metal, materials.interior, materials.glass]);
   useEffect(() => {
+    if (!nearDetail) return;
     const w = new Worker(new URL('./geo/nearDetail.worker.ts', import.meta.url), { type: 'module' });
     const detailBuildings = built.items.filter((i) => i.isDetail).map(({ b }) => ({ osmId: b.osmId, footprint: b.footprint, height: b.height, heightSource: b.heightSource, heightStatus: b.heightStatus, kind: b.kind, design: b.design, vary: b.vary, look: b.look }));
     w.postMessage({ type: 'init', buildings: detailBuildings, terrain, roads, roadLayers });
@@ -1116,7 +1321,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
       pendingRef.current = 0;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [built, nearRoot]);
+  }, [built, nearRoot, nearDetail]);
   // Evidence view: swap the near materials of built cells.
   useEffect(() => {
     const mats = nearMats(evidence);

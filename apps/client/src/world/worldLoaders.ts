@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import type * as THREE from 'three';
 import type { Wuse2WorldProps } from './wuse2/Wuse2World';
 
 /**
@@ -12,6 +13,7 @@ import type { Wuse2WorldProps } from './wuse2/Wuse2World';
 type WorldComponent = ComponentType<Wuse2WorldProps>;
 
 const loadedWorlds = new Map<string, WorldComponent>();
+const loadedPrewarmers = new Map<string, (gl?: THREE.WebGLRenderer, camera?: THREE.Camera, shadows?: boolean) => Promise<void>>();
 const pendingLoads = new Map<string, Promise<WorldComponent | null>>();
 
 export function preloadWorld(id: LoadableWorld): Promise<WorldComponent | null> {
@@ -22,6 +24,7 @@ export function preloadWorld(id: LoadableWorld): Promise<WorldComponent | null> 
   const p = import('./wuse2/Wuse2World')
     .then((m) => {
       loadedWorlds.set(id, m.default);
+      if (typeof m.prewarmWuse2 === 'function') loadedPrewarmers.set(id, m.prewarmWuse2);
       return m.default;
     })
     .catch(() => {
@@ -30,6 +33,12 @@ export function preloadWorld(id: LoadableWorld): Promise<WorldComponent | null> 
     });
   pendingLoads.set(id, p);
   return p;
+}
+
+export function prewarmLoadedWorld(id: LoadableWorld, gl?: THREE.WebGLRenderer, camera?: THREE.Camera, shadows = false): Promise<void> {
+  const fn = loadedPrewarmers.get(id);
+  if (fn) return fn(gl, camera, shadows);
+  return preloadWorld(id).then(() => loadedPrewarmers.get(id)?.(gl, camera, shadows));
 }
 
 export function getLoadedWorld(id: string): WorldComponent | null {

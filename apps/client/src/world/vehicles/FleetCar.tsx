@@ -102,7 +102,6 @@ function polishVehicleMaterials(root: THREE.Object3D) {
           mat.roughness = Math.min(mat.roughness, 0.28);
           if (mat.metalness > 0.85) mat.metalness = 0.82;
         }
-        mat.needsUpdate = true;
       }
     }
   });
@@ -125,12 +124,41 @@ const NearModel: React.FC<{ p: VehiclePlacement; url: string; shadows: boolean; 
     const wheel = (id: string) => obj.getObjectByName(`wheel_${id}`) ?? null;
     return { FL: wheel('FL'), FR: wheel('FR'), RL: wheel('RL'), RR: wheel('RR'), steering: obj.getObjectByName('steering_wheel') ?? null };
   }, [obj]);
-  // compile shaders off the frame (a car's first draw otherwise stalls the page)
+  // Compile unique materials staggered across frames (2 meshes per frame) so ANGLE/D3D11
+  // never freezes a single frame compiling all 15-30 interior PBR shaders at once.
   const [ready, setReady] = useState(() => warmed.has(url));
   useEffect(() => {
     if (warmed.has(url)) { setReady(true); return; }
     let live = true;
-    gl.compileAsync(obj, camera, world).catch(() => undefined).then(() => { warmed.add(url); if (live) setReady(true); });
+    const meshes: THREE.Mesh[] = [];
+    const seenMats = new Set<THREE.Material>();
+    obj.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.material) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      if (mats.some((x) => !seenMats.has(x))) {
+        mats.forEach((x) => seenMats.add(x));
+        meshes.push(m);
+      }
+    });
+    (async () => {
+      for (let i = 0; i < meshes.length; i += 2) {
+        if (!live) return;
+        const batch = new THREE.Scene();
+        for (const m of meshes.slice(i, i + 2)) {
+          const proxy = new THREE.Mesh(m.geometry, m.material);
+          proxy.frustumCulled = false;
+          proxy.castShadow = m.castShadow;
+          proxy.receiveShadow = m.receiveShadow;
+          batch.add(proxy);
+        }
+        await gl.compileAsync(batch, camera, world).catch(() => undefined);
+        await new Promise<void>((r) => setTimeout(r, 16));
+      }
+      if (!live) return;
+      warmed.add(url);
+      setReady(true);
+    })();
     return () => { live = false; };
   }, [url, obj, gl, camera, world]);
   const spin = useRef(0);
@@ -163,7 +191,7 @@ const NearModel: React.FC<{ p: VehiclePlacement; url: string; shadows: boolean; 
       <mesh
         geometry={carShadow.geo}
         material={carShadow.mat}
-        position={[0, 0.03, 0]}
+        position={[0, 0.015, 0]}
         scale={[spec.size.width * 1.14, 1, spec.size.length * 1.06]}
         renderOrder={1}
       />
@@ -208,13 +236,12 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
       : playerSeat;
   const driver = seatGeometry(p.type, 'driver');
   const mine = effectivePlayerSeat ? seatGeometry(p.type, effectivePlayerSeat) : null;
-  const inTransition = boarding.active() && boarding.get()?.key === p.key;
   return (
     <Suspense fallback={null}>
       {showNpcDriver && driver && (
         <SeatedFigure name={`driver-${p.key}`} assetId="citizen_male" {...driver} role="driver" wheelAngle={wheel} />
       )}
-      {mine && (mode !== 'first' || inTransition) && (
+      {mine && mode !== 'first' && (
         <SeatedFigure
           name={`player-in-${p.key}`}
           assetId={playerAssetId}
@@ -299,9 +326,13 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
     const nearOut = isTraffic ? TRAFFIC_NEAR_OUT : NEAR_OUT;
     const midIn = isTraffic ? TRAFFIC_MID_IN : MID_IN;
     const midOut = isTraffic ? TRAFFIC_MID_OUT : MID_OUT;
+    // Preload `near` GLB lazily as the player walks up to a drivable car (ahead of boarding)
+    if (!isTraffic && spec?.files.near && d < 14) {
+      useGLTF.preload(spec.files.near);
+    }
     // Use preloaded `mid` GLB (full exterior + spinning wheels, ~5x fewer tris) for third-person driving & close exterior;
     // only load heavy interior `near` GLB when sitting in first-person cockpit view (eliminates boarding stall!).
-    const wantFirstPerson = inUse && cameraMode.get() === 'first';
+    const wantFirstPerson = inUse && cameraMode.get() === 'first' && !boarding.active();
     const want = wantFirstPerson
       ? 'near'
       : inUse && spec?.files.mid

@@ -222,8 +222,9 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
     }
     if (opacity) {
       const a = Math.max(0, Math.min(1, opacity()));
-      built.holder.visible = a > 0.01;
-      for (const m of built.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
+      // Use visibility threshold instead of toggling mat.transparent + mat.needsUpdate,
+      // which previously triggered synchronous SkinnedMesh shader recompiles during boarding.
+      built.holder.visible = a > 0.35;
     } else if (!built.holder.visible) {
       built.holder.visible = true;
     }

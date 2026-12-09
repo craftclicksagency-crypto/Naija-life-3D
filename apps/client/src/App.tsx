@@ -335,9 +335,11 @@ export const App: React.FC = () => {
   const saveNow = useCallback(() => {
     if (activeLocation.get().phase !== 'ready') return;
     const m = localPlayerMotion;
+    const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(m.position.x, m.position.z) : NaN;
+    const savedY = vehicleOccupancy.get().occupied && Number.isFinite(gy) ? gy : m.position.y;
     if (writeSave({
       location: activeLocation.get().id,
-      player: { x: m.position.x, y: m.position.y, z: m.position.z, yaw: m.rotationY },
+      player: { x: m.position.x, y: savedY, z: m.position.z, yaw: m.rotationY },
       displayName: profile.displayName,
       appearance: profile.appearance,
       roleTitle: profile.roleTitle,
@@ -407,21 +409,15 @@ export const App: React.FC = () => {
       const ground = physicsWorld.getGroundHeight(p.x, p.z);
       const ceil = physicsWorld.ceilingAt(p.x, p.z);
       const isValidIndoor = Number.isFinite(ceil) && p.y >= ground - 0.2 && p.y <= ceil;
-      if (p.snap || (!isValidIndoor && Math.abs(p.y - ground) > 0.35)) {
+      if (p.snap || !isValidIndoor) {
         return { ...p, y: ground, snap: false };
       }
       return p;
     });
     activeLocation.set({ phase: 'ready' });
     setTravelTo(null);
-    if (roadTravelRef.current && vehicleCarry.peek()) {
-      // Seamless in-car road crossing: FleetVehicles seats the carried car at once without
-      // clearing held driving inputs or snapping the camera distance.
-      setResetCounter((c) => c + 1);
-    } else {
-      setResetCounter((c) => c + 1);
-      inputManager.resetRequested = true;
-    }
+    // Use resetCounter (committed alongside the updated spawn prop) instead of racy synchronous resetRequested.
+    setResetCounter((c) => c + 1);
   }, []);
   // The Estate Link: crossing its gate hands over to the other area by road.
   useEffect(() => {
@@ -468,7 +464,9 @@ export const App: React.FC = () => {
     }));
     savedVehiclePoses.set(s.vehicles);
     const sameLocation = s.location === activeLocation.get().id;
-    travel(s.location, s.player);
+    const gy = sameLocation && physicsWorld.groundSampler ? physicsWorld.getGroundHeight(s.player.x, s.player.z) : NaN;
+    const restoredPlayer = { ...s.player, y: Number.isFinite(gy) ? gy : s.player.y, snap: true };
+    travel(s.location, restoredPlayer);
     if (sameLocation) {
       setResetCounter((c) => c + 1);
     }

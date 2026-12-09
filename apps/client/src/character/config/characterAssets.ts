@@ -99,7 +99,7 @@ export interface CharacterAssetConfig {
 export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
-export const WOMAN_MUSLIM_URL = '/models/outfits/woman_muslim_candidate.glb';
+export const WOMAN_MUSLIM_URL = '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
   glbUrl: POLITICIAN_AGBADA_URL,
@@ -293,27 +293,27 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
       sourceNotes: 'Dedicated Business Mogul pillar character model (1.21 MB).',
     },
   },
-  /** Dedicated playable & NPC female citizen model (Modest Hijab & Gown, 1.70m). */
+  /** Dedicated playable & NPC female citizen model (Emerald Grace, full-quality 1.70m). */
   woman_muslim: {
     id: 'woman_muslim',
-    displayName: 'Female Citizen · Modest Hijab & Gown',
+    displayName: 'Female Citizen · Emerald Grace',
     gender: 'female',
     glbUrl: WOMAN_MUSLIM_URL,
     scale: [1, 1, 1],
     rotationOffset: [0, 0, 0],
     groundOffset: 0,
     clipBindings: {
-      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
-      walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 2.2, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
+      walk: { clip: 'Walking_Woman', clipMatch: ['walking_woman', 'walk'], groundSpeed: 2.2, minTimeScale: 0.75, maxTimeScale: 1.35 },
       run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.6, minTimeScale: 0.9, maxTimeScale: 1.45 },
-      turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
+      turn: { clip: 'Walking_Woman', clipMatch: ['walking_woman', 'walk'], timeScale: 0.7 },
       wave: { clip: 'Dance', clipMatch: ['dance'] },
       dance: { clip: 'Dance', clipMatch: ['dance'] },
       spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
       action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
       sit_down: { clip: 'Sit', clipMatch: ['sit'] },
       seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
-      stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+      stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
     },
     stateFallbacks: {
       wave: ['dance', 'idle'],
@@ -326,28 +326,28 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
       run: ['walk', 'idle'],
       turn: ['walk', 'idle'],
     },
-    fallbackClip: 'Walking',
+    fallbackClip: 'Walking_Woman',
     crossFadeSeconds: 0.2,
     locomotion: {
       walkSpeed: 2.2,
       sprintSpeed: 6.0,
     },
     clothingAudit: {
-      topType: 'Modest long-sleeve Nigerian gown & matching draped hijab',
-      bottomType: 'Full-length modest skirt/gown',
-      headwearType: 'Integrated draped hijab (supports mixamorig:Head attachments)',
-      footwearType: 'Modest flat shoes',
+      topType: 'Emerald Grace full-length gown (full-quality PBR)',
+      bottomType: 'Full-length gown',
+      headwearType: 'Supports mixamorig:Head attachments',
+      footwearType: 'Flat shoes',
       deformationNotes:
-        'Rigged on SmartRigArmature (Mesh_0 / mixamorig:*) with embedded Walking and Running clips (72 channels) and upright derived standing idle.',
+        'Rigged on Mixamo skeleton (mixamorig:*, 34 joints) with embedded Walking_Woman, Walking, and Running clips (72 channels) and upright derived standing idle.',
       clippingRiskNotes: 'In-place locomotion; horizontal hips drift stripped by clipPipeline.',
     },
     metadata: {
       status: 'ready',
-      expectedSkeleton: 'SmartRigArmature (mixamorig:Head, mixamorig:RightHand)',
+      expectedSkeleton: 'Mixamo (mixamorig:Head, mixamorig:RightHand)',
       license: 'Project Asset',
-      referenceSource: '/models/outfits/woman_muslim.glb',
+      referenceSource: '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Playable and NPC female citizen model (0.85 MB, 1.70m).',
+      sourceNotes: 'Playable and NPC female citizen model (Emerald Grace, untouched full quality 35.88 MB, 1.70m).',
     },
   },
   // Legacy female alias mapped directly to woman_muslim so it always loads cleanly.
@@ -355,15 +355,15 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
     ...POLITICIAN_AGBADA_BASE,
     id: 'citizen_female',
     gender: 'female',
-    displayName: 'Female Citizen · Modest Hijab & Gown',
+    displayName: 'Female Citizen · Emerald Grace',
     glbUrl: WOMAN_MUSLIM_URL,
     metadata: {
       status: 'ready',
-      expectedSkeleton: 'SmartRigArmature (mixamorig:Head, mixamorig:RightHand)',
+      expectedSkeleton: 'Mixamo (mixamorig:Head, mixamorig:RightHand)',
       license: 'Project Asset',
-      referenceSource: '/models/outfits/woman_muslim.glb',
+      referenceSource: '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Alias to woman_muslim.glb.',
+      sourceNotes: 'Alias to Meshy_AI_Emerald_Grace_20261208_animate.glb.',
     },
   },
 };
