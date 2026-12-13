@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -21,8 +22,8 @@ test('Wuse II load breakdown', async ({ page }) => {
       try { new PerformanceObserver((l) => { for (const e of l.getEntries()) (window as W).__longTasks.push({ start: Math.round(e.startTime), ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch { /* unsupported */ }
     });
     await page.goto('/');
-    await page.getByText('I confirm I am 18 or older').click();
-    await page.getByRole('button', { name: /^▶ Play$/ }).click();
+    await startCharacterCreation(page);
+    await advanceCreator(page);
     const cont = page.getByRole('button', { name: /Continue to Enter World/ });
     await cont.scrollIntoViewIfNeeded();
     await cont.click();

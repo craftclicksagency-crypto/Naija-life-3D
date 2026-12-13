@@ -36,6 +36,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>⚙️ Settings</h3>
         <button
           onClick={onClose}
+          aria-label="Close settings"
           style={{
             background: 'none',
             border: 'none',

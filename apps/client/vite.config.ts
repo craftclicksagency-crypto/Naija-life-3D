@@ -1,9 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import cityFleet from './src/world/vehicles/cityFleet.json';
+import { createAccountHandler } from '../server/accounts.mjs';
 
 import fs from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
+
+const accounts = createAccountHandler({
+  dbPath: process.env.NAIJA_ACCOUNT_DB || path.resolve(__dirname, '../../.local/accounts.sqlite'),
+  allowedOrigins: (process.env.NAIJA_ACCOUNT_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean),
+});
 
 /**
  * Dev-only endpoints that write files are restricted to this machine, so running the
@@ -21,6 +28,29 @@ function localOnly(req: IncomingMessage, res: ServerResponse): boolean {
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'naija-accounts',
+      configureServer(server) { server.middlewares.use(accounts); },
+      configurePreviewServer(server) { server.middlewares.use(accounts); },
+    },
+    {
+      // Ship the optimised models only. The original uploads remain in the workspace.
+      name: 'mobile-public-assets',
+      apply: 'build',
+      writeBundle({ dir }) {
+        if (!dir) return;
+        const source = path.resolve(__dirname, 'public');
+        const originals = new Set(Object.values(cityFleet).map(vehicle =>
+          path.join(source, 'models', 'vehicles', vehicle.source)));
+        for(const name of ['Cloth 1','Cloth 2','Cloth 3','Street Dressing (Cloth) 4','Hoody dress 5','Street Ware 6','Out fit 7','bike cloth','Cloth 9',...Array.from({length:9},(_,i)=>'look'+(i+1))])
+          originals.add(path.join(source,'models','outfits',name+'.glb'));
+        fs.cpSync(source, dir, {
+          recursive: true,
+          force: false,
+          filter: file => !originals.has(file),
+        });
+      },
+    },
     {
       name: 'save-glb-plugin',
       configureServer(server) {
@@ -123,10 +153,14 @@ export default defineConfig({
     },
   },
   build: {
+    copyPublicDir: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
+        manualChunks(id) {
+          const modulePath = id.replace(/\\/g, '/');
+          // The title needs React, so keep it out of the renderer's chunk.
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(modulePath)) return 'react-vendor';
+          if (/\/node_modules\/(three|@react-three\/(fiber|drei))\//.test(modulePath)) return 'three-vendor';
         },
       },
     },

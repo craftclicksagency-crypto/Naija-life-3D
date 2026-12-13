@@ -1,17 +1,23 @@
-import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { CharacterAppearanceContext } from './character/CharacterAppearance';
+import { EstateBus, BusPanel, busSavePoint } from './world/vehicles/EstateBus';
+import { BUS_KEY } from './gameplay/busService';
+import { StreetCast } from './world/StreetNpcLayer';
+import { FamilyHud } from './screens/FamilyHud';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { DEFAULT_DISTRICT, districtById } from '@naija-life/shared';
+import type { AccountDetails, GameAccount } from './accounts/accountClient';
 import { activeLocation, useActiveLocation } from './world/activeLocation';
 import { WORLD_LOADERS, Wuse2HudLazy, getLoadedWorld, isLoadableWorld } from './world/worldLoaders';
-import { readSave, writeSave, applySaveEconomy, savedVehiclePoses, type SaveV1 } from './gameplay/saveGame';
+import { readCurrentSave, writeSave, applySaveEconomy, resetGameProgress, savedVehiclePoses, type SaveV1 } from './gameplay/saveGame';
+import { storeAccountSave } from './gameplay/saveStorage';
 import { ServicePanel } from './ui/ServicePanel';
-import { LandmarkPanel } from './ui/LandmarkPanel';
 import { TravelOverlay } from './ui/TravelUI';
-import { FullMap } from './ui/map/FullMap';
+import { LoadingOverlay } from './ui/LoadingOverlay';
 import { TaxiPanel } from './ui/map/TaxiPanel';
 import { DrivingHUD } from './ui/DrivingHUD';
 import { journeyTravel, taxiService } from './gameplay/localTransport';
 import { physicsWorld } from './engine/physics/collision';
-import { linkTransit, preloadWuse2 } from './world/link/LinkWatcher';
+import { linkTransit } from './world/link/LinkWatcher';
 import { MissionWatcher } from './world/link/MissionWatcher';
 import { DisposeOnLeave } from './world/DisposeOnLeave';
 import { cameraMode as viewMode } from './engine/camera/cameraMode';
@@ -25,8 +31,9 @@ import { inputManager } from './engine/input/InputManager';
 import { useVehicleOccupancy, vehicleOccupancy } from './gameplay/vehicleOccupancy';
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
-import { CHARACTER_ASSETS, type CharacterAssetId, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
-import { useGLTF } from '@react-three/drei';
+import { CHARACTER_ASSETS, isNewResident, isChild, CHILD_HEIGHTS, type CharacterAssetId, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
+import { useGLTF, useProgress } from '@react-three/drei';
+import { streetLayout } from './world/streetlife/physics';
 import { StreetLifeScene } from './world/streetlife/StreetLifeScene';
 import { ReferenceCamera } from './world/streetlife/ReferenceCamera';
 import { spawnPoint } from './world/streetlife/layout';
@@ -48,7 +55,6 @@ import { HelpPanel } from './ui/HelpPanel';
 import { SettingsModal } from './ui/SettingsModal';
 import { PerfStats } from './ui/PerfStats';
 import { MobileControls } from './ui/MobileControls';
-import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PauseMenu } from './ui/PauseMenu';
 import { JobMarkers, RouteMarkers } from './world/streetlife/RouteMarkers';
 import { CheckoutPanel, ShelfPanel } from './ui/ShopPanels';
@@ -56,7 +62,7 @@ import { RestaurantOrderPanel, RestaurantTablePanel } from './ui/RestaurantPanel
 import { BedroomPanel, StoragePanel } from './ui/HomePanels';
 import type { OpenPanel } from './gameplay/interactions';
 import { InteractionPrompt } from './ui/GameplayHUD';
-import { useEconomy } from './gameplay/demoEconomy';
+import { economy, useEconomy } from './gameplay/demoEconomy';
 import { testRoute } from './world/streetlife/testRoute';
 import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { ReferencesModal } from './ui/ReferencesModal';
@@ -67,8 +73,15 @@ import { vehicleCarry } from './gameplay/vehicleCarry';
 import { TAXI_KEY } from './gameplay/taxiCar';
 import { vehicleOwnership } from './gameplay/vehicleOwnership';
 import { isStreetCarKey } from './world/vehicles/FleetVehicles';
-import { fleetSpecOf } from './world/vehicles/fleet';
-import { abujaNet } from './world/link/networkStore';
+
+const FullMap = lazy(() => import('./ui/map/FullMap').then(module => ({ default: module.FullMap })));
+const LandmarkPanel = lazy(() => import('./ui/LandmarkPanel').then(module => ({ default: module.LandmarkPanel })));
+
+if (import.meta.env.DEV) {
+  void import('./dev/canvasRecorder');
+  void import('./dev/hudRecorder');
+  void import('./dev/testHooks');
+}
 
 /**
  * In-scene monitor to capture live FPS and performance metrics
@@ -99,16 +112,51 @@ const FrameStatsMonitorImpl: React.FC<{
 };
 const FrameStatsMonitor = React.memo(FrameStatsMonitorImpl);
 
-export const App: React.FC = () => {
+function OpeningReadiness({ estate, ready, onReady }: { estate: boolean; ready: boolean; onReady: () => void }) {
+  const framesReady = useRef(0);
+  useFrame(() => {
+    if (!ready || (estate && !streetLayout) || useProgress.getState().active) {
+      framesReady.current = 0;
+      return;
+    }
+    // Leave the cover up through the first complete frame of the starting environment.
+    if (++framesReady.current === 2) onReady();
+  });
+  return null;
+}
+
+interface AppProps {
+  account: GameAccount;
+  openingSave: SaveV1 | null;
+  syncSave: (save: SaveV1) => void;
+  onUpdateAccount: (details: AccountDetails) => Promise<void>;
+  onSignOut: () => Promise<void>;
+}
+
+export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpdateAccount, onSignOut }) => {
   // Navigation Screens ('world' keeps movement scene accessible; 'welcome', 'creator', 'world-entry' provide flows)
   // Normal launch flow: Welcome → Character → Enter World → Gameplay
   const [activeScreen, setActiveScreen] = useState<AppActiveScreen>('welcome');
+  const [opening, setOpening] = useState(true);
+  const [wuseViewReady, setWuseViewReady] = useState(false);
+  const openingSpawnPrepared = useRef(false);
+  const showWorld = opening || activeScreen === 'world-entry' || activeScreen === 'world';
+  const [worldOpened, setWorldOpened] = useState(false);
+  useEffect(() => {
+    if (!showWorld || worldOpened) return;
+    // Paint the arrival screen before initialising the renderer and city assets.
+    let mountFrame = 0;
+    const paintFrame = requestAnimationFrame(() => {
+      mountFrame = requestAnimationFrame(() => setWorldOpened(true));
+    });
+    return () => { cancelAnimationFrame(paintFrame); cancelAnimationFrame(mountFrame); };
+  }, [showWorld, worldOpened]);
   const [isPauseOpen, setIsPauseOpen] = useState(false);
 
   // Citizen Profile (Saved in state)
   const [profile, setProfile] = useState<CharacterProfile>({
     id: 'char_chidi_01',
-    accountId: 'acc_demo_01',
+    accountId: account.id,
     displayName: 'Chidi Okonkwo',
     appearance: {
       gender: 'male',
@@ -122,6 +170,9 @@ export const App: React.FC = () => {
     isNpc: false,
     roleTitle: 'Wuse 2 Resident',
   });
+
+  const initialProfile = useRef(profile);
+  const childPlayer = account.age < 18 || isChild(profile.appearance.assetId);
 
   // Fictional Prototype Economy (₦25,000 starting wallet per specification)
   // Wallet, delivery job, shop and inventory live in the local demo economy store.
@@ -138,7 +189,10 @@ export const App: React.FC = () => {
   const [roadBanner, setRoadBanner] = useState<string | null>(null);
   const roadBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spawn = useMemo((): { x: number; y: number; z: number; yaw?: number } => restorePoint ?? spawnOf(location.id), [restorePoint, location.id]);
-  const [saved, setSaved] = useState<SaveV1 | null>(() => readSave());
+  const [saved, setSaved] = useState<SaveV1 | null>(openingSave);
+  const [editingCharacter, setEditingCharacter] = useState<CharacterProfile | null>(null);
+  const [localSave] = useState(readCurrentSave);
+  const [profileOnMenu, setProfileOnMenu] = useState(false);
   // Shop shelf / counter panel (blocks movement while open)
   const [shopPanel, setShopPanel] = useState<OpenPanel | null>(null);
   const isShopOpen = shopPanel !== null;
@@ -157,7 +211,6 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isStatsOpen] = useState(true); // perf overlay shows whenever dev tools are on
   const [isReferencesOpen, setIsReferencesOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [resetCounter, setResetCounter] = useState(0);
   const [devMode, setDevMode] = useState(false);
   // Dev hook for automated preset/performance checks.
@@ -185,12 +238,20 @@ export const App: React.FC = () => {
   // Graphics Settings (default 'high' on desktop, 'medium' on touch/mobile)
   const [settings, setSettings] = useState<GraphicsSettings>(() => {
     const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    const preset = GRAPHICS_PRESETS[isTouch ? 'medium' : 'high'];
+    let quality: GraphicsQuality = isTouch ? 'medium' : 'high';
+    try {
+      const preferred = localStorage.getItem('naija-life-3d.graphics.' + account.id);
+      if (preferred === 'low' || preferred === 'medium' || preferred === 'high') quality = preferred;
+    } catch { /* Use the device default. */ }
+    const preset = GRAPHICS_PRESETS[quality];
     return {
       ...preset,
       dpr: Math.min(window.devicePixelRatio || 1, preset.dpr, 1.5),
     };
   });
+  useEffect(() => {
+    try { localStorage.setItem('naija-life-3d.graphics.' + account.id, settings.quality); } catch { /* Apply for this session. */ }
+  }, [account.id, settings.quality]);
 
   // Player position for the HUD, minimap and panels: each reads a throttled snapshot through
   // <WithPlayer> (≤10 Hz, only when it changes), so moving re-renders those, not the whole app and
@@ -230,43 +291,10 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Initialize Input Manager & background pre-warming on App boot
+  // Input is available immediately. The world loads after entering or continuing a game.
   useEffect(() => {
     inputManager.init();
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 600);
-
-    // Asynchronously pre-warm Wuse II geo JSON, citizen rig, and active fleet GLBs after Welcome screen paints
-    const warmTimer = setTimeout(() => {
-      void abujaNet.load().catch(() => undefined);
-      for (const u of ['/geo/wuse-2.json', '/geo/streets/wuse-2.json', '/geo/features/wuse-2.json', '/geo/tiles/index.json']) {
-        void fetch(u).catch(() => undefined);
-      }
-      for (const url of [
-        CHARACTER_ASSETS.politician_agbada.glbUrl,
-        CHARACTER_ASSETS.musician_star.glbUrl,
-        CHARACTER_ASSETS.business_mogul.glbUrl,
-        CHARACTER_ASSETS.woman_muslim.glbUrl,
-        CHARACTER_ASSETS.woman_ankara.glbUrl,
-      ]) {
-        if (url) useGLTF.preload(url);
-      }
-      for (const id of ['w201_1982', 'm3_e36', 'gr_corolla_2023', 'firebird_1970']) {
-        const spec = fleetSpecOf(id);
-        if (spec?.files.far) useGLTF.preload(spec.files.far);
-        if (spec?.files.mid) useGLTF.preload(spec.files.mid);
-      }
-    }, 800);
-
-    const chunkTimer = setTimeout(() => {
-      void preloadWuse2();
-    }, 1200);
-
     return () => {
-      clearTimeout(timer);
-      clearTimeout(warmTimer);
-      clearTimeout(chunkTimer);
       if (roadBannerTimerRef.current) clearTimeout(roadBannerTimerRef.current);
       inputManager.destroy();
     };
@@ -309,18 +337,15 @@ export const App: React.FC = () => {
     }));
   }, []);
 
-  // Taxi passenger boarding: automatically switch to third-person exterior camera so the player
-  // sees the character approach, board, and sit in the rear seat. Drivers keep their camera mode
-  // (starting in first-person cockpit view by default; toggleable anytime via V).
+  // Always board in chase view. Restore the walking preference after the ride.
   const occupiedVehicle = useVehicleOccupancy();
-  const prevOccupiedKeyRef = useRef<string | null>(null);
+  const seated = !!occupiedVehicle;
   useEffect(() => {
-    const key = occupiedVehicle ? `${occupiedVehicle.instanceId}:${occupiedVehicle.seat}` : null;
-    if (key && key !== prevOccupiedKeyRef.current && occupiedVehicle && !occupiedVehicle.driver) {
-      viewMode.set('third');
-    }
-    prevOccupiedKeyRef.current = key;
-  }, [occupiedVehicle]);
+    if (!seated) return;
+    const walkingMode = viewMode.get();
+    viewMode.set('third');
+    return () => viewMode.set(walkingMode);
+  }, [seated]);
   const vehicleView = useMemo(
     () => (occupiedVehicle ? { target: occupiedVehicle.cameraTarget, distance: occupiedVehicle.cameraDistance, heading: occupiedVehicle.heading, live: occupiedVehicle } : null),
     [occupiedVehicle]
@@ -338,14 +363,19 @@ export const App: React.FC = () => {
     const m = localPlayerMotion;
     const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(m.position.x, m.position.z) : NaN;
     const savedY = vehicleOccupancy.get().occupied && Number.isFinite(gy) ? gy : m.position.y;
-    if (writeSave({
+    const platform = busSavePoint();
+    const next = writeSave({
       location: activeLocation.get().id,
-      player: { x: m.position.x, y: savedY, z: m.position.z, yaw: m.rotationY },
+      player: { x: platform?.x ?? m.position.x, y: platform?.y ?? savedY, z: platform?.z ?? m.position.z, yaw: m.rotationY },
       displayName: profile.displayName,
       appearance: profile.appearance,
       roleTitle: profile.roleTitle,
-    })) setSaved(readSave());
-  }, [profile.displayName, profile.appearance, profile.roleTitle]);
+    }, account.id);
+    if (next) {
+      setSaved(next);
+      syncSave(next);
+    }
+  }, [profile.displayName, profile.appearance, profile.roleTitle, account.id, syncSave]);
   // Autosave while playing (every 10 s, on pagehide / beforeunload / tab hidden).
   useEffect(() => {
     if (activeScreen !== 'world') return;
@@ -455,15 +485,19 @@ export const App: React.FC = () => {
   }, [location, handleWorldReady]);
   /** Continue a saved game: restore the economy, name, appearance, and roleTitle, go to the saved location and position. */
   const handleContinue = useCallback(() => {
-    const s = readSave();
+    const s = saved;
     if (!s || !applySaveEconomy(s)) { setSaved(null); return; }
-    setProfile((p) => ({
-      ...p,
+    const appearance = s.appearance?.assetId === 'rider'
+      ? { ...s.appearance, assetId: 'red_rider', likeness: undefined }
+      : s.appearance;
+    const defaults = initialProfile.current;
+    setProfile({
+      ...defaults,
       ...(s.displayName ? { displayName: s.displayName } : {}),
-      ...(s.appearance ? { appearance: { ...p.appearance, ...s.appearance } } : {}),
+      ...(appearance ? { appearance: { ...defaults.appearance, ...appearance } } : {}),
       ...(s.roleTitle ? { roleTitle: s.roleTitle } : {}),
-    }));
-    savedVehiclePoses.set(s.vehicles);
+    });
+    savedVehiclePoses.set(s.vehicles ?? {});
     const sameLocation = s.location === activeLocation.get().id;
     const gy = sameLocation && physicsWorld.groundSampler ? physicsWorld.getGroundHeight(s.player.x, s.player.z) : NaN;
     const restoredPlayer = { ...s.player, y: Number.isFinite(gy) ? gy : s.player.y, snap: true };
@@ -472,7 +506,37 @@ export const App: React.FC = () => {
       setResetCounter((c) => c + 1);
     }
     setActiveScreen('world');
-  }, [travel]);
+  }, [saved, travel]);
+
+  function useAccountSave(save: SaveV1) {
+    const next = { ...save, savedAt: Date.now() };
+    storeAccountSave(account.id, next);
+    setSaved(next);
+    syncSave(next);
+  }
+
+  function manageCharacter() {
+    if (!saved) {
+      resetGameProgress();
+    } else {
+      if (!applySaveEconomy(saved)) return;
+      const original = saved.appearance ?? initialProfile.current.appearance;
+      const appearance = original.assetId === 'rider' ? { ...original, assetId: 'red_rider', likeness: undefined } : original;
+      setEditingCharacter({ ...initialProfile.current, displayName: saved.displayName ?? account.username, appearance, roleTitle: saved.roleTitle });
+    }
+    setActiveScreen('creator');
+  }
+
+  useLayoutEffect(() => {
+    if (openingSpawnPrepared.current) return;
+    openingSpawnPrepared.current = true;
+    const point = openingSave?.player ?? spawnOf(DEFAULT_DISTRICT);
+    localPlayerMotion.position.set(point.x, point.y, point.z);
+    if (openingSave) {
+      savedVehiclePoses.set(openingSave.vehicles ?? {});
+      travel(openingSave.location, { ...openingSave.player, snap: true });
+    }
+  }, [openingSave, travel]);
 
   // Leave World cleanly disconnects to Welcome Screen (Main Menu)
   const handleLeaveWorld = useCallback(() => {
@@ -500,6 +564,9 @@ export const App: React.FC = () => {
       CHARACTER_ASSETS.business_mogul.glbUrl,
       CHARACTER_ASSETS.woman_muslim.glbUrl,
       CHARACTER_ASSETS.woman_ankara.glbUrl,
+      CHARACTER_ASSETS.amara.glbUrl,
+      CHARACTER_ASSETS.zara.glbUrl,
+      ...Object.values(CHARACTER_ASSETS).filter(a => isNewResident(a.id)).map(a => a.glbUrl),
     ]) {
       if (url) {
         useGLTF.clear(url);
@@ -552,24 +619,25 @@ export const App: React.FC = () => {
 
   // Active character: gameplay, mobile controls and help all read its supported actions
   const playerGender = profile.appearance.gender || (profile.roleTitle?.toLowerCase().includes('female') ? 'female' : 'male');
-  const playerAssetId = (profile.appearance.assetId === 'politician_agbada' ||
+  const playerAssetId = (isNewResident(profile.appearance.assetId) ||
+    profile.appearance.assetId === 'politician_agbada' ||
     profile.appearance.assetId === 'musician_star' ||
     profile.appearance.assetId === 'business_mogul' ||
     profile.appearance.assetId === 'woman_muslim' ||
+    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'ankara_elegance' ||
     profile.appearance.assetId === 'woman_ankara' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
     : playerGender === 'female'
       ? 'woman_muslim'
       : 'politician_agbada') as CharacterAssetId;
+  const streetCast = useMemo(() => activeScreen === 'world' ? { family: childPlayer, player: playerAssetId } : null,
+    [activeScreen, childPlayer, playerAssetId]);
   const supportedActions = getSupportedActions(resolveCharacterAsset(playerAssetId, playerGender));
 
   return (
     <ErrorBoundary>
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-        {/* Loading Overlay */}
-        <LoadingOverlay isLoading={isLoading} />
-
         {/* Persistent Dev Navigation Bar for UI Preview Mode (Disabled in production) */}
         {import.meta.env.DEV && devMode && (
           <DevNavToolbar
@@ -584,10 +652,9 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* 3D WebGL Canvas (Active when in 'world' or under menu overlays) */}
-        <div className="webgl-container">
+        {worldOpened && <div className="webgl-container">
           <Canvas
-            frameloop={isMapOpen ? 'never' : 'always'}
+            frameloop={!showWorld || isMapOpen ? 'never' : 'always'}
             shadows={settings.shadows}
             // Cap GPU fill-rate to [1, 1.5] (and 1 on Low) so mobile stays 30–60 FPS without overheating.
             dpr={settings.quality === 'low' ? 1 : [1, Math.min(1.5, settings.dpr)]}
@@ -612,6 +679,7 @@ export const App: React.FC = () => {
               scene.background = null; // let sky dome handle the background
             }}
           >
+            <CharacterAppearanceContext.Provider value={profile.appearance}><StreetCast.Provider value={streetCast}>
             {/* One location at a time: Abuja Estate (street reconstruction) or a geographic district (lazy chunk). */}
             {location.id === DEFAULT_DISTRICT ? (
               // Abuja Estate unchanged; its GPU resources are freed only when the player travels away
@@ -622,6 +690,7 @@ export const App: React.FC = () => {
                   quality={settings.quality}
                   focusRef={shadowFocusRef}
                   registerPhysics
+                  playActive={activeScreen === 'world'}
                 />
               </DisposeOnLeave>
             ) : isLoadableWorld(location.id) ? (() => {
@@ -632,6 +701,8 @@ export const App: React.FC = () => {
                 quality: settings.quality,
                 focusRef: shadowFocusRef,
                 onReady: handleWorldReady,
+                onInitialViewReady: opening ? setWuseViewReady : undefined,
+                playActive: activeScreen === 'world',
               };
               return SyncWorld ? (
                 <SyncWorld {...worldProps} />
@@ -643,7 +714,9 @@ export const App: React.FC = () => {
             })() : null}
 
             {/* Local Player Character & Controller (halting input when menus are open) */}
-            <LocalPlayer
+            {activeScreen === 'world' && location.id === DEFAULT_DISTRICT && <EstateBus paused={isMenuOpen} />}
+            {activeScreen !== 'welcome' && <LocalPlayer
+              family={childPlayer}
               key={assetAttempt}
               motion={localPlayerMotion}
               resetSignal={resetCounter}
@@ -655,47 +728,82 @@ export const App: React.FC = () => {
               assetId={playerAssetId}
               spawn={spawn}
 
-            />
+            />}
 
             {/* Third-person gameplay camera, or the fixed reference-photo camera (V key / dev toolbar) */}
             {cameraMode === 'reference' ? (
               <ReferenceCamera />
             ) : (
-              <ThirdPersonCamera targetPosition={localPlayerMotion.position} resetSignal={resetCounter} vehicleView={vehicleView} resetYaw={spawn.yaw ?? Math.PI} keepPitchOnReset={roadTravel} />
+              <ThirdPersonCamera bodyScale={isChild(playerAssetId) ? CHILD_HEIGHTS[playerAssetId] / 1.8 : 1} targetPosition={localPlayerMotion.position} resetSignal={resetCounter} vehicleView={vehicleView} resetYaw={spawn.yaw ?? Math.PI} keepPitchOnReset={roadTravel} />
             )}
 
             {/* Optional exploration test route: beacon + position checks */}
             {location.id === DEFAULT_DISTRICT && <RouteMarkers playerRef={shadowFocusRef} />}
             {/* Delivery job beacon (pickup / drop-off) */}
-            {location.id === DEFAULT_DISTRICT && <JobMarkers />}
+            {location.id === DEFAULT_DISTRICT && !childPlayer && <JobMarkers />}
 
             {/* Performance Sampling Monitor & Cinematic Lighting/PBR Enhancer */}
             <GraphicsEnhancer quality={settings.quality} />
+            {opening && <OpeningReadiness estate={location.id === DEFAULT_DISTRICT}
+              ready={location.phase === 'ready' && (location.id === DEFAULT_DISTRICT || wuseViewReady)}
+              onReady={() => setOpening(false)} />}
             <FrameStatsMonitor onMetricsUpdate={handleMetricsUpdate} />
+            </StreetCast.Provider></CharacterAppearanceContext.Provider>
           </Canvas>
-        </div>
+        </div>}
 
         {/* 1. Fullscreen Screen Flows */}
-        {activeScreen === 'welcome' && (
+        {opening && <LoadingOverlay message={'Preparing ' + (districtById(location.id)?.displayName ?? 'the city')} offerReloadOnDelay />}
+        {!opening && activeScreen === 'welcome' && (
           <WelcomeScreen
-            onSignInSuccess={(username) => {
-              setProfile((p) => ({ ...p, displayName: username }));
-              setActiveScreen('world-entry');
-            }}
-            onGoToCharacterCreator={() => setActiveScreen('creator')}
+            account={account}
+            saved={saved}
+            localSave={localSave}
+            startInProfile={profileOnMenu}
+            onPlay={() => { resetGameProgress(); setActiveScreen('creator'); }}
+            onContinue={handleContinue}
+            onManageCharacter={manageCharacter}
+            onSettings={() => setIsSettingsOpen(true)}
+            onUpdateAccount={onUpdateAccount}
+            onSignOut={onSignOut}
+            onImportSave={() => { if (!saved && localSave) useAccountSave(localSave); }}
           />
         )}
 
         {activeScreen === 'creator' && (
           <CharacterCreationScreen
+            accountId={account.id}
+            defaultName={account.username}
+            ageRestricted={account.age < 18}
+            editing={editingCharacter}
             onConfirmCharacter={(newProfile) => {
-              setRestorePoint(null);
+              if (editingCharacter && saved) {
+                useAccountSave({ ...saved, displayName: newProfile.displayName, appearance: newProfile.appearance,
+                  roleTitle: newProfile.roleTitle, economy: economy.snapshot() });
+                setProfile(newProfile);
+                setEditingCharacter(null);
+                setProfileOnMenu(true);
+                setActiveScreen('welcome');
+                return;
+              }
+              const point = spawnOf(DEFAULT_DISTRICT);
+              const next = writeSave({ location: DEFAULT_DISTRICT, player: { ...point, yaw: Math.PI },
+                displayName: newProfile.displayName, appearance: newProfile.appearance, roleTitle: newProfile.roleTitle }, account.id);
+              if (next) {
+                setSaved(next);
+                syncSave(next);
+              }
+              travel(DEFAULT_DISTRICT);
               setProfile(newProfile);
               setActiveScreen('world-entry');
             }}
-            onCancel={() => setActiveScreen('welcome')}
+            onCancel={() => { setEditingCharacter(null); setActiveScreen('welcome'); }}
           />
         )}
+
+        {activeScreen === 'welcome' && isSettingsOpen && <div className="account-settings">
+          <SettingsModal isOpen onClose={() => setIsSettingsOpen(false)} settings={settings} onUpdateSettings={setSettings} />
+        </div>}
 
         {activeScreen === 'world-entry' && (
           <WorldEntryScreen
@@ -703,8 +811,6 @@ export const App: React.FC = () => {
             location={location.id}
             onSelectLocation={(id) => travel(id)}
             locationReady={location.phase === 'ready'}
-            saved={saved ? { location: saved.location, savedAt: saved.savedAt } : null}
-            onContinue={handleContinue}
             onEnterWorld={handleEnterWorld}
             onRetry={handleRetryAssets}
             retryCount={assetAttempt}
@@ -712,13 +818,19 @@ export const App: React.FC = () => {
           />
         )}
 
+        {!isMenuOpen && location.id === DEFAULT_DISTRICT && <BusPanel />}
         {/* 2. In-World Interactive Experience (when activeScreen === 'world') */}
-        {activeScreen === 'world' && (
+        {activeScreen === 'world' && childPlayer && <>
+          {!isMenuOpen && <MobileControls supportedActions={supportedActions} walkingEnabled={occupiedVehicle?.instanceId !== BUS_KEY} />}
+          <FamilyHud location={location.id} paused={isPauseOpen} pause={setIsPauseOpen}
+            travel={travel} leave={handleLeaveWorld} reset={handleResetPosition} />
+        </>}
+        {activeScreen === 'world' && !childPlayer && (
           <>
             <MissionWatcher />
             {/* Mobile Touch Layer */}
             {/* the stick walks, or drives your car; a passenger (taxi) has no controls */}
-            <MobileControls supportedActions={supportedActions} walkingEnabled={!occupiedVehicle || (occupiedVehicle.drivable && occupiedVehicle.driver)} />
+            <MobileControls supportedActions={supportedActions} driving={Boolean(occupiedVehicle?.drivable && occupiedVehicle.driver)} walkingEnabled={!occupiedVehicle || (occupiedVehicle.drivable && occupiedVehicle.driver)} />
 
             {/* HUD Overlay */}
             <div className="ui-overlay">
@@ -815,11 +927,13 @@ export const App: React.FC = () => {
               <DrivingHUD touch={typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches} />
               {shopPanel?.kind === 'service' && <ServicePanel placeId={shopPanel.placeId} onClose={() => setShopPanel(null)} onTravel={(to) => travel(to)} />}
               {shopPanel?.kind === 'landmark' && (
-                <LandmarkPanel
-                  venueId={shopPanel.venueId}
-                  onClose={() => setShopPanel(null)}
-                  onOpenPhoneApp={handleOpenPhoneWithApp}
-                />
+                <Suspense fallback={<LoadingOverlay message="Loading this location" onBack={() => setShopPanel(null)} />}>
+                  <LandmarkPanel
+                    venueId={shopPanel.venueId}
+                    onClose={() => setShopPanel(null)}
+                    onOpenPhoneApp={handleOpenPhoneWithApp}
+                  />
+                </Suspense>
               )}
               {shopPanel?.kind === 'restaurant_table' && (
                 <WithPlayer>{(t) => <RestaurantTablePanel playerX={t.position.x} playerZ={t.position.z} onClose={() => setShopPanel(null)} />}</WithPlayer>
@@ -859,6 +973,8 @@ export const App: React.FC = () => {
             <WithPlayer>{(playerTransform) => (<PhoneShell
               isOpen={isPhoneOpen}
               onClose={() => setIsPhoneOpen(false)}
+              onManageAccount={() => { setProfileOnMenu(true); handleLeaveWorld(); }}
+              username={account.username}
               profile={profile}
               initialApp={phoneInitialApp}
               here={{ districtId: location.id, x: playerTransform.position.x, z: playerTransform.position.z, rotationY: playerTransform.rotationY }}
@@ -887,7 +1003,11 @@ export const App: React.FC = () => {
 
         {/* Loading transition while a location loads (travel in the world) */}
         <TravelOverlay to={activeScreen === 'world' ? travelTo : null} road={roadTravel} />
-        {activeScreen === 'world' && isMapOpen && <FullMap initialQuery={mapQuery} onClose={() => setIsMapOpen(false)} onGoToDistrict={(id) => { setIsMapOpen(false); travel(id); }} />}
+        {activeScreen === 'world' && !childPlayer && isMapOpen && (
+          <Suspense fallback={<LoadingOverlay message="Opening the map" onBack={() => setIsMapOpen(false)} />}>
+            <FullMap initialQuery={mapQuery} onClose={() => setIsMapOpen(false)} onGoToDistrict={(id) => { setIsMapOpen(false); travel(id); }} />
+          </Suspense>
+        )}
 
         {/* Realistic Visual References Modal */}
         <ReferencesModal

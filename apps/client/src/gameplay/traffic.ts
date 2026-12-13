@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { BUS_KEY } from './busService';
+import { formation, fitsFormation, VIP_ORDER, type MotorcadeMember } from './motorcade';
 import { physicsWorld } from '../engine/physics/collision';
 import { localPlayerMotion } from '../engine/playerMotion';
 import { startHorn, stopHorn } from '../engine/audio/horn';
@@ -24,15 +26,14 @@ import { extendTrafficCar, makeTrafficCar, routeJunctions, stepTraffic, trafficP
  *    out of their sight when closer than 150 m, clear of every other car and the player; so a car is never
  *    seen to appear, and never in front of the player.
  *  - Route: a planned road route (right-hand lanes, leaving the way the car faces), extended before it ends.
- *  - Remove: out of sight and over 280 m away (or over 380 m in any case), or stuck out of sight: never seen
- *    to vanish nearby.
+ *  - Remove off-camera cars only when distant or stuck outside the player's immediate vicinity.
  *  - It is an obstacle for everything else (a moving-car collider): the player on foot, the player's car, Auto
  *    Drive and the ride-hailing car, which wait behind it and never pass it (gameplay/autoDrive.ts `soft`).
  *  - Density: a small number (6 on desktop, 4 on touch devices), lowered while the frame rate is poor and
  *    raised again when it recovers. Not saved: traffic is made afresh around the player.
  */
 type XZ = [number, number];
-const TYPES = ['w201_1982', 'gr_corolla_2023', 'm3_e36', 'firebird_1970'];
+const TYPES = ['city_car', 'car_4k', 'bike_city', 'city_jeep', 'w201_1982', 'bike_sport', 'gr_corolla_2023', 'm3_e36', 'firebird_1970'];
 const SPAWN_MIN = 70, SPAWN_MAX = 230, HIDDEN_WITHIN = 150, DESPAWN = 280, HARD_DESPAWN = 380;
 const CLEAR = 14; // metres from any other car or the player at spawn
 const EXTEND_WHEN = 90; // metres of path left
@@ -127,10 +128,9 @@ function obstacles(): TrafficObstacle[] {
   }
   for (const p of dynamicPlacementList()) {
     if (!p.world || p.location !== here || p.key.startsWith('traffic_')) continue;
-    if (p.key.startsWith('street-') && occ?.instanceId !== p.key) continue;
     const f = fleetSpecOf(p.type);
     if (!f) continue;
-    out.push({ id: p.key, x: p.world.x, z: p.world.z, yaw: p.world.yaw, length: f.collision.length, width: f.collision.width, speed: Math.abs(carMotion(p.key)?.speed ?? 0) });
+    out.push({ id: p.key, keepLane: p.key === BUS_KEY, x: p.world.x, z: p.world.z, yaw: p.world.yaw, length: f.collision.length, width: f.collision.width, speed: Math.abs(carMotion(p.key)?.speed ?? 0) });
   }
   return out;
 }
@@ -140,17 +140,18 @@ function crowded(x: number, z: number, d: number) {
   const me = localPlayerMotion.position;
   if (Math.hypot(me.x - x, me.z - z) < d) return true;
   if (live.some((l) => Math.hypot(l.p.world!.x - x, l.p.world!.z - z) < d)) return true;
-  const occId = vehicleOccupancy.get().occupied?.instanceId;
-  return dynamicPlacementList().some((p) => p.world && (!p.key.startsWith('street-') || occId === p.key) && Math.hypot(p.world.x - x, p.world.z - z) < d);
+  return dynamicPlacementList().some((p) => p.world && p.location === activeLocationId() && Math.hypot(p.world.x - x, p.world.z - z) < d);
 }
 
 /** Create a traffic car on a planned lane (spawnOne after its checks; tests directly). */
-function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: string, cruise: number, v: number): Live | null {
+function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: string, cruise: number, v: number, member?: MotorcadeMember): Live | null {
   const spec = fleetSpecOf(type);
   if (!spec) return null;
   const car = makeTrafficCar(`traffic_${++seq}`, { length: spec.collision.length, width: spec.collision.width, wheelBase: spec.wheelBase, maxSteer: spec.driving.maxSteer }, lane, junctions, cruise, v);
+  if (member) car.s = member.start;
   const pose = trafficPose(car);
   const p: VehiclePlacement = { key: car.id, type, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: pose.x, y: physicsWorld.getGroundHeight(pose.x, pose.z), z: pose.z, yaw: pose.yaw }, drivable: false, location: activeLocationId() };
+  p.motorcade = member;
   settleOnGround(p, spec, 0);
   const off = registerDynamicPlacement(p);
   const l: Live = { car, p, type, pitch: 0, noMore: false, off };
@@ -158,7 +159,8 @@ function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: 
   return l;
 }
 
-function spawnOne(): boolean {
+let rotation = 0, convoyAge = 0, nextConvoy = 5;
+function spawnOne(procession = false, view?: THREE.Frustum): boolean {
   const net = abujaNet.get();
   const here = activeLocationId();
   if (!net || !isConnectedArea(here)) return false;
@@ -194,6 +196,19 @@ function spawnOne(): boolean {
     const [sx, sz] = plan.lane[0];
     if (!isDrivable(sx, sz) || crowded(sx, sz, CLEAR) || inView(sx, sz, hideD)) continue;
     if (!isEstate && !plan.lane.slice(0, 12).every(([lx, lz]) => Math.hypot(lx - me.x, lz - me.z) >= 68)) continue;
+    if (procession) {
+      const members = formation(VIP_ORDER[rotation % VIP_ORDER.length]);
+      if (!members.every(m => fleetSpecOf(m.type))) return false;
+      if (!fitsFormation(plan.lane, members, (px,pz) => {
+        if (Math.hypot(px-me.x,pz-me.z) < (isEstate ? 30 : 72) || crowded(px,pz,10)) return false;
+        carBounds.center.set(px, physicsWorld.getGroundHeight(px,pz)+0.8, pz);
+        return !view?.intersectsSphere(carBounds);
+      })) continue;
+      for (const member of members) create(plan.lane, plan.junctions.map(j => ({...j})), member.type, member.index ? 8.4 : 7, 4, member);
+      rotation++;
+      convoyAge = 0;
+      return true;
+    }
     const type = TYPES[Math.floor(rand() * TYPES.length)];
     const cruise = (isEstate ? 6.5 : 8) + rand() * (isEstate ? 2.0 : 2.5); // 23–31 km/h in estate, 29–38 km/h in Wuse II
     if (create(plan.lane, plan.junctions, type, cruise, cruise * 0.6)) return true;
@@ -255,17 +270,19 @@ function remove(l: Live) {
   for (const j of l.car.holds) holders.get(j)?.delete(l.car);
 }
 
+const carBounds = new THREE.Sphere(new THREE.Vector3(), 4);
 let spawnT = 0, checkT = 0, emaDt = 1 / 60, rateT = 0;
 export const traffic = {
   /** One frame (called by TrafficLayer in Wuse II and Abuja Estate). */
-  step(dt: number) {
+  step(dt: number, view?: THREE.Frustum) {
     const here = activeLocationId();
     if (here !== lastArea) {
       if (live.length) traffic.clear();
       lastArea = here;
       if (customTarget === null) target = baseTargetFor(here);
     }
-    if (!enabled || !isConnectedArea(here) || activeLocation.get().phase !== 'ready' || !abujaNet.get()) { if (live.length) traffic.clear(); return; }
+    if (!enabled || !isConnectedArea(here)) { if (live.length) traffic.clear(); return; }
+    if (activeLocation.get().phase !== 'ready' || !abujaNet.get()) return;
     const h = Math.min(dt, 0.1);
     // density follows the frame rate: fewer cars while it is poor (below ~30 fps), back up when it recovers
     emaDt += (dt - emaDt) * 0.03;
@@ -287,12 +304,25 @@ export const traffic = {
         if (l.car.honk) startHorn(l.p.key, w.x, w.y + 0.8, w.z, { ai: true, pattern: [0.22, 0.12, 0.32], pitch: 0.92 + (Number(l.p.key.split('_')[1]) % 5) * 0.04 });
         // more road before this route ends
         const left = l.car.cum[l.car.cum.length - 1] - l.car.s;
-        if (left < EXTEND_WHEN && !l.noMore) {
+        if (left < EXTEND_WHEN && !l.noMore && !l.p.motorcade?.index) {
           const end = l.car.path[l.car.path.length - 1], prev = l.car.path[Math.max(0, l.car.path.length - 4)];
           // a route on from where this one ends (tried hard: a car that runs out of route stops in its lane)
           const more = laneFrom(end[0], end[1], Math.atan2(end[0] - prev[0], end[1] - prev[1]), 24, 80);
-          if (more) { extendTrafficCar(l.car, more.lane, more.junctions); trimTrafficCar(l.car); } else l.noMore = true;
+          const group = l.p.motorcade ? live.filter(other => other.p.motorcade) : [l];
+          for (const member of group) {
+            if (more) {
+              extendTrafficCar(member.car, more.lane, more.junctions);
+              trimTrafficCar(member.car);
+            } else member.noMore = true;
+          }
         }
+      }
+    }
+    if (!frozen && customTarget === null) {
+      convoyAge += h;
+      if (!live.some(l => l.p.motorcade) && (nextConvoy -= h) <= 0) {
+        nextConvoy = 2;
+        if (spawnOne(true, view)) changed();
       }
     }
     // spawn and remove (a few times a second)
@@ -300,20 +330,30 @@ export const traffic = {
       checkT = 0;
       const me = localPlayerMotion.position;
       const keep: Live[] = [];
+      const group = live.filter(l => l.p.motorcade);
+      const retire = group.length > 0 && (convoyAge > 50 || group[0].car.stoppedFor > 15) && group.every(({p}) => {
+        const w = p.world!;
+        carBounds.center.set(w.x,w.y+.8,w.z);
+        return Math.hypot(w.x-me.x,w.z-me.z) > 32 && !view?.intersectsSphere(carBounds);
+      });
+      if (retire) nextConvoy = 7;
       for (const l of live) {
         const w = l.p.world!, d = Math.hypot(w.x - me.x, w.z - me.z);
         const atEnd = l.car.cum[l.car.cum.length - 1] - l.car.s < 1 && l.car.v < 0.1;
-        const gone = d > HARD_DESPAWN
-          || (here === 'abuja-estate' && (atEnd || l.car.stoppedFor > 18))
-          || (!inView(w.x, w.z, DESPAWN) && (d > DESPAWN || atEnd || l.car.stoppedFor > 25));
-        if (gone) remove(l); else keep.push(l);
+        // The player's eye ray can hit the car itself. Check the whole car against
+        // the actual camera, including when looking backwards or riding in a taxi.
+        carBounds.center.set(w.x, w.y + 0.8, w.z);
+        const onScreen = view ? view.intersectsSphere(carBounds) : inView(w.x, w.z, HARD_DESPAWN);
+        const stuck = atEnd || l.car.stoppedFor > (here === 'abuja-estate' ? 18 : 25);
+        const gone = !onScreen && (d > DESPAWN || (stuck && d > CLEAR));
+        if (l.p.motorcade ? retire : gone) remove(l); else keep.push(l);
       }
       if (keep.length !== live.length) { live = keep; changed(); }
     }
     if (live.length === 0 && target > 0 && !frozen) {
       if (seedInitialTraffic()) changed();
     }
-    if ((spawnT += dt) > 0.8 && live.length < target) {
+    if ((spawnT += dt) > 0.8 && live.filter(l => !l.p.motorcade).length < target) {
       spawnT = 0;
       if (spawnOne()) changed();
     }
@@ -321,14 +361,14 @@ export const traffic = {
   /** Register the carriageway of an area or tile (by source); returns the unregister function. */
   setCarriageway(source: string, fn: (x: number, z: number) => boolean) { carriageways.set(source, fn); return () => { if (carriageways.get(source) === fn) carriageways.delete(source); }; },
   /** All traffic gone (leaving the area, tests). */
-  clear() { for (const l of live) remove(l); live = []; holders.clear(); changed(); },
+  clear() { for (const l of live) remove(l); live = []; nextConvoy = 5; holders.clear(); changed(); },
   setEnabled(v: boolean) { enabled = v; if (!v) traffic.clear(); },
   /** Placements of the traffic cars now (drawn by world/vehicles/TrafficLayer.tsx). */
   placements: () => live.map((l) => l.p),
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
   version: () => version,
   /** Diagnostics and tests. */
-  state: () => ({ target, enabled, cars: live.map((l) => ({ id: l.p.key, type: l.type, x: l.p.world!.x, z: l.p.world!.z, yaw: l.p.world!.yaw, v: l.car.v, reason: l.car.reason, s: l.car.s, holds: [...l.car.holds] })) }),
+  state: () => ({ target, enabled, cars: live.map((l) => ({ id: l.p.key, motorcade: l.p.motorcade, type: l.type, x: l.p.world!.x, z: l.p.world!.z, yaw: l.p.world!.yaw, v: l.car.v, reason: l.car.reason, s: l.car.s, holds: [...l.car.holds] })) }),
   /**
    * TEST SETUP ONLY: a traffic car on the lane from (x, z) heading `yaw` (e.g. on a signal's approach),
    * without the out-of-sight and distance checks a normal spawn makes. Returns its id, or null.

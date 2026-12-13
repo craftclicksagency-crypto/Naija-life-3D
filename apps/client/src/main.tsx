@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
-import { App } from './App';
+import { GameLauncher } from './GameLauncher';
+import { LoadingOverlay } from './ui/LoadingOverlay';
 import './index.css';
 import { installViewportTracking } from './engine/viewport';
 
@@ -23,36 +24,30 @@ const showFleetPreview = import.meta.env.DEV && new URLSearchParams(window.locat
 const GeoGreyboxScreen = import.meta.env.DEV ? lazy(() => import('./dev/GeoGreyboxScreen').then((m) => ({ default: m.GeoGreyboxScreen }))) : null;
 const showGeoGreybox = import.meta.env.DEV && new URLSearchParams(window.location.search).has('geoGreybox');
 
-if (import.meta.env.DEV) {
-  void import('./dev/canvasRecorder');
-  void import('./dev/hudRecorder');
-  void import('./dev/testHooks'); // automated browser tests (tests/mobile)
-}
-
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {showGeoGreybox && GeoGreyboxScreen ? (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
         <GeoGreyboxScreen />
       </Suspense>
     ) : showFleetPreview && FleetPreviewScreen ? (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
         <FleetPreviewScreen />
       </Suspense>
     ) : showVehiclePreview ? (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
         <VehiclePreviewScreen />
       </Suspense>
     ) : showReferenceView ? (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
         <ReferenceViewScreen />
       </Suspense>
     ) : showClipPreview ? (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
         <ClipPreviewScreen />
       </Suspense>
     ) : (
-      <App />
+      <GameLauncher />
     )}
   </React.StrictMode>
 );

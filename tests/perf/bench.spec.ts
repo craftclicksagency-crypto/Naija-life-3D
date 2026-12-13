@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { TouchDriver, centre } from '../mobile/helpers';
 import { initScript, installDevTimers, sceneInventory } from './instrument';
@@ -25,8 +26,8 @@ const SCENARIOS: Scenario[] = ['idle', 'walk', 'sprint', 'rotate'];
 
 async function enter(page: Page) {
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();

@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -22,7 +23,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
     // Trigger pagehide so App's saveNow() writes the live localPlayerMotion.position to localStorage
     return page.evaluate(() => {
       window.dispatchEvent(new Event('pagehide'));
-      const raw = localStorage.getItem('naija-life-3d.save');
+      const raw = localStorage.getItem(sessionStorage.getItem('naija-test.save-key')!);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       return { location: parsed.location, player: parsed.player };
@@ -34,10 +35,10 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   await page.reload();
 
   // 1. Fresh entry directly into Wuse II (Ajesa Street)
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
@@ -58,16 +59,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
 
   // 2. Reload -> Continue into Wuse II
   await page.reload();
-  const age2 = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age2.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  const toEntry = page.getByRole('button', { name: /Continue to Enter World/ });
-  await toEntry.scrollIntoViewIfNeeded();
-  await toEntry.click();
-  const contSaved = page.getByRole('button', { name: /Continue saved game/i });
-  await expect(contSaved).toBeVisible({ timeout: 20_000 });
-  await contSaved.click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
   await page.waitForTimeout(2500);
 
@@ -79,24 +71,16 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
 
   // 3. Inject a stale floating save (y = 0 at Ajesa Street) -> Reload -> Continue -> must snap to -7.973
   await page.evaluate(() => {
-    const raw = localStorage.getItem('naija-life-3d.save');
+    const raw = localStorage.getItem(sessionStorage.getItem('naija-test.save-key')!);
     if (raw) {
       const s = JSON.parse(raw);
       s.player = { x: -1802.25, y: 0, z: -1020.27, yaw: 0 };
-      localStorage.setItem('naija-life-3d.save', JSON.stringify(s));
+      s.savedAt = Date.now() + 1;
+      localStorage.setItem(sessionStorage.getItem('naija-test.save-key')!, JSON.stringify(s));
     }
   });
   await page.reload();
-  const age3 = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age3.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  const toEntry3 = page.getByRole('button', { name: /Continue to Enter World/ });
-  await toEntry3.scrollIntoViewIfNeeded();
-  await toEntry3.click();
-  const contSaved3 = page.getByRole('button', { name: /Continue saved game/i });
-  await expect(contSaved3).toBeVisible({ timeout: 20_000 });
-  await contSaved3.click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
   await page.waitForTimeout(2500);
 

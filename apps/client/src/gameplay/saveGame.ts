@@ -1,4 +1,5 @@
-import { districtById, playableDistricts, type CharacterAppearance } from '@naija-life/shared';
+import { BUS_KEY } from './busService';
+import type { CharacterAppearance } from '@naija-life/shared';
 import { economy } from './demoEconomy';
 import { dynamicPlacementList } from '../world/vehicles/vehiclePlacements';
 import { vehicleOwnership } from './vehicleOwnership';
@@ -9,75 +10,10 @@ import { armory } from './armory';
 import { underworld } from './underworld';
 import { romance } from './romance';
 
-/**
- * Versioned local save (this device, localStorage): active location, player position and heading,
- * the whole demo economy (wallet, transactions, inventory, wardrobe, job, home, receipts), the
- * player's display name, appearance, roleTitle, and the pose of each drivable vehicle in its location.
- *
- * Safety: every load is validated (version, shape, playable location, finite coordinates); an
- * unreadable or outdated save is never applied and is kept aside under BACKUP_KEY instead of being
- * overwritten. Older versions are migrated in `migrate` (only v1 exists).
- */
-export const SAVE_KEY = 'naija-life-3d.save';
-export const BACKUP_KEY = 'naija-life-3d.save.unreadable';
-export const SAVE_VERSION = 1;
+import { finite, SAVE_KEY, SAVE_VERSION, saveStorage, storeAccountSave, type SaveV1 } from './saveStorage';
+export { readSave, readCurrentSave, SAVE_KEY, SAVE_VERSION, FAMILY_SAVE_KEY, BACKUP_KEY, type SaveV1 } from './saveStorage';
 
-export interface SaveV1 {
-  version: 1;
-  savedAt: number;
-  location: string;
-  player: { x: number; y: number; z: number; yaw: number };
-  displayName: string | null;
-  appearance?: CharacterAppearance;
-  roleTitle?: string;
-  economy: unknown;
-  vehicles: Record<string, { x: number; y: number; z: number; yaw: number }>;
-  /** Owned vehicles (added later in v1; absent in older saves = none owned). */
-  owned?: unknown;
-  /** Player-created/uploaded NaijaBeats tracks & unclaimed royalties. */
-  music?: unknown;
-  /** Federal Government & Aso Rock Presidency state. */
-  government?: unknown;
-  /** Player crew roster & custom missions. */
-  missions?: unknown;
-  /** Firearm license, owned & equipped weapons. */
-  armory?: unknown;
-  /** Active street threat & encounter log. */
-  underworld?: unknown;
-  /** Companions, marriage & Family Dynasty. */
-  romance?: unknown;
-}
-
-const finite = (...n: number[]) => n.every((v) => Number.isFinite(v));
-const storage = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
-
-function migrate(raw: unknown): SaveV1 | null {
-  const s = raw as Partial<SaveV1> | null;
-  if (!s || typeof s !== 'object') return null;
-  if (s.version === 1) return s as SaveV1;
-  return null; // unknown (future or corrupt) versions are not applied
-}
-
-/** Read and validate the save; null when there is none or it can't be used. */
-export function readSave(): SaveV1 | null {
-  const st = storage();
-  let text: string | null | undefined;
-  try { text = st?.getItem(SAVE_KEY); } catch { return null; }
-  if (!text) return null;
-  let parsed: unknown;
-  try { parsed = JSON.parse(text); } catch { parsed = null; }
-  const s = migrate(parsed);
-  const ok = !!s && typeof s.location === 'string' && !!districtById(s.location) && playableDistricts().some((d) => d.id === s.location)
-    && !!s.player && finite(s.player.x, s.player.y, s.player.z, s.player.yaw) && typeof s.economy === 'object' && s.economy !== null
-    && (s.appearance === undefined || (typeof s.appearance === 'object' && s.appearance !== null))
-    && (s.roleTitle === undefined || typeof s.roleTitle === 'string');
-  if (!ok) {
-    // keep the unreadable save aside (never silently lose progress), then clear the slot
-    try { st?.setItem(BACKUP_KEY, text); st?.removeItem(SAVE_KEY); } catch { /* storage full or blocked */ }
-    return null;
-  }
-  return s;
-}
+const startingEconomy = economy.snapshot();
 
 export function writeSave(input: {
   location: string;
@@ -85,11 +21,10 @@ export function writeSave(input: {
   displayName: string | null;
   appearance?: CharacterAppearance;
   roleTitle?: string;
-}): boolean {
-  const st = storage();
-  if (!st || !finite(input.player.x, input.player.y, input.player.z, input.player.yaw)) return false;
+}, accountId: string): SaveV1 | null {
+  if (!finite(input.player.x, input.player.y, input.player.z, input.player.yaw)) return null;
   const vehicles: SaveV1['vehicles'] = {};
-  for (const p of dynamicPlacementList()) if (p.world && p.location === input.location) vehicles[p.key] = { ...p.world };
+  for (const p of dynamicPlacementList()) if (p.key !== BUS_KEY && p.world && p.location === input.location) vehicles[p.key] = { ...p.world };
   const save: SaveV1 = {
     version: SAVE_VERSION,
     savedAt: Date.now(),
@@ -108,11 +43,12 @@ export function writeSave(input: {
     underworld: underworld.snapshot(),
     romance: romance.snapshot(),
   };
-  try { st.setItem(SAVE_KEY, JSON.stringify(save)); return true; } catch { return false; }
+  storeAccountSave(accountId, save);
+  return save;
 }
 
 /** Apply a validated save's economy; returns false (state unchanged) if the economy part is invalid. */
-export function applySaveEconomy(s: SaveV1): boolean {
+export function applySaveEconomy(s: Pick<SaveV1, 'economy' | 'owned' | 'music' | 'government' | 'missions' | 'armory' | 'underworld' | 'romance'>): boolean {
   if (!economy.hydrate(s.economy).ok) return false;
   vehicleOwnership.hydrate(s.owned);
   naijaBeats.hydrate(s.music);
@@ -124,8 +60,13 @@ export function applySaveEconomy(s: SaveV1): boolean {
   return true;
 }
 
+export function resetGameProgress() {
+  applySaveEconomy({ economy: startingEconomy });
+  savedVehiclePoses.set({});
+}
+
 export function clearSave() {
-  try { storage()?.removeItem(SAVE_KEY); } catch { /* ignore */ }
+  try { saveStorage()?.removeItem(SAVE_KEY); } catch { /* ignore */ }
 }
 
 /** Saved vehicle poses for a location (applied by the world when it creates its vehicles). */

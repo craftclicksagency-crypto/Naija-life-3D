@@ -52,7 +52,9 @@ export function validateVehicleSpec(s: VehicleModelSpec): string[] {
   const e: string[] = [];
   if (!s.typeId || !/^[a-z0-9_]+$/.test(s.typeId)) e.push('typeId: lower-case letters, digits and _');
   if (!s.files?.near) e.push('files.near missing');
-  if (!s.licence?.id || !ACCEPTED_LICENCES.test(s.licence.id)) e.push(`licence "${s.licence?.id}" not accepted (CC0, CC-BY, or commercial:<ref>)`);
+  const uploaded = s.licence?.id === 'user-supplied' && s.licence.source?.startsWith('/models/vehicles/') &&
+    s.files?.near?.startsWith('/models/vehicles/collection/');
+  if (!uploaded && (!s.licence?.id || !ACCEPTED_LICENCES.test(s.licence.id))) e.push(`licence "${s.licence?.id}" not accepted (CC0, CC-BY, or commercial:<ref>)`);
   if (!s.licence?.author || !s.licence?.source) e.push('licence author and source required');
   const { length, width, height } = s.size ?? {};
   if (!(length > 1 && length < 20 && width > 0.5 && width < 3.5 && height > 0.8 && height < 5)) e.push('size out of range (metres)');
@@ -61,9 +63,11 @@ export function validateVehicleSpec(s: VehicleModelSpec): string[] {
   if (!s.access?.length) e.push('at least one door access point');
   for (const a of s.access ?? []) if (!s.seats?.some((x) => x.id === a.seat)) e.push(`access ${a.id}: unknown seat ${a.seat}`);
   if (!s.roles?.length) e.push('at least one role');
-  // driving setup: four measured wheels at the corners, plausible handling, a collision box and exits
+  // Bikes have centreline contacts. Other vehicles use the four corner contacts.
   const ids = new Set((s.wheels ?? []).map((w) => w.id));
-  if (s.wheels?.length !== 4 || !['FL', 'FR', 'RL', 'RR'].every((i) => ids.has(i as WheelId))) e.push('four wheels (FL, FR, RL, RR) required');
+  if (s.vehicleClass === 'motorcycle') {
+    if (s.wheels?.length !== 2 || !ids.has('FL') || !ids.has('RL')) e.push('front and rear wheel required');
+  } else if (s.wheels?.length !== 4 || !['FL', 'FR', 'RL', 'RR'].every((i) => ids.has(i as WheelId))) e.push('four wheels (FL, FR, RL, RR) required');
   for (const w of s.wheels ?? []) if (!(w.radius > 0.15 && w.radius < 0.6) || Math.abs(w.hub[2]) > (length ?? 0) / 2 || Math.abs(w.hub[0]) > (width ?? 0) / 2) e.push('wheel ' + w.id + ': hub or radius out of range');
   const d = s.driving;
   if (!d || !(d.maxSpeed > 3 && d.maxSpeed < 45 && d.maxReverse > 0 && d.accel > 0.5 && d.brake > d.accel && d.maxSteer > 0.2 && d.maxSteer < 0.9)) e.push('driving setup incomplete or implausible');

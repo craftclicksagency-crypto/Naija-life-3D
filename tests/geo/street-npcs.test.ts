@@ -192,3 +192,32 @@ test('Low preset caps active crowd at 4 and throttles distant NPCs', () => {
   // Beyond Low activeRadius (55m), hidden & paused
   assert.deepEqual(computeNpcLod(60, 'low', 0), { visible: false, animStride: 0, simInterval: 0.5 });
 });
+
+test('a resident clears a flat obstacle without walking in place or entering the road', () => {
+  const spec = makeTestSpec({ startDelaySec: 0, legPaths: [[{x:4.9,z:6.5}],[]] });
+  const rt = createNpcRuntime(spec, () => 0);
+  const env = baseEnv({
+    canStand: (_id,x,_y,z) => x < -7.5 || x > -7 || Math.abs(z-6.5) > 0.42,
+    isCarriageway: (_x,z) => z < 6,
+  });
+  for (let i=0;i<70;i++) {
+    stepNpc(rt,spec,0.05,env);
+    assert.ok(rt.z >= 6);
+    assert.ok(env.canStand(rt.id,rt.x,rt.y,rt.z));
+  }
+  assert.ok(rt.x > -5);
+});
+
+test('arrival does not snap a pedestrian into an occupied stop', () => {
+  const spec = makeTestSpec({startDelaySec:0});
+  const rt = createNpcRuntime(spec,()=> .2);
+  const destination = spec.stops[1];
+  rt.waypointIndex = spec.legPaths[0].length - 1;
+  rt.x = destination.x - .2;
+  rt.z = destination.z;
+  stepNpc(rt,spec,.05,baseEnv({
+    canStand: (_,x,_y,z)=>Math.hypot(x-destination.x,z-destination.z) > .1,
+  }));
+  assert.equal(rt.x, destination.x - .2);
+  assert.equal(rt.phase,'activity');
+});

@@ -1,0 +1,69 @@
+import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
+import { realpath, stat } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createAccountHandler } from './accounts.mjs';
+
+const dist = fileURLToPath(new URL('../client/dist/', import.meta.url));
+const accountHandler = createAccountHandler({
+  dbPath: process.env.NAIJA_ACCOUNT_DB || fileURLToPath(new URL('../../.local/accounts.sqlite', import.meta.url)),
+  allowedOrigins: (process.env.NAIJA_ACCOUNT_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean),
+});
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.webp': 'image/webp',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.webm': 'video/webm',
+  '.m4a': 'audio/mp4', '.woff2': 'font/woff2',
+};
+
+async function serveGame(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405).end();
+    return;
+  }
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const root = await realpath(dist);
+    const file = await realpath(resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname)));
+    if (!file.startsWith(root + sep)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const info = await stat(file);
+    if (!info.isFile()) {
+      res.writeHead(404).end();
+      return;
+    }
+    const headers = {
+      'Content-Type': mimeTypes[extname(file)] ?? 'application/octet-stream',
+      'Content-Length': info.size,
+      'Cache-Control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'Accept-Ranges': 'bytes',
+    };
+    let range;
+    if (req.headers.range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      const start = match?.[1] ? Number(match[1]) : Math.max(0, info.size - Number(match?.[2]));
+      const end = match?.[1] && match[2] ? Math.min(Number(match[2]), info.size - 1) : info.size - 1;
+      if (!match || !Number.isSafeInteger(start) || start > end) {
+        res.writeHead(416, { 'Content-Range': 'bytes */' + info.size }).end();
+        return;
+      }
+      range = { start, end };
+      headers['Content-Length'] = end - start + 1;
+      headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + info.size;
+    }
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD') res.end();
+    else createReadStream(file, range).on('error', () => res.destroy()).pipe(res);
+  } catch {
+    res.writeHead(404).end('Game file not found.');
+  }
+}
+
+const host = process.env.HOST ?? '127.0.0.1';
+const port = Number(process.env.PORT ?? '5173');
+createServer((req, res) => accountHandler(req, res, () => { void serveGame(req, res); }))
+  .listen(port, host, () => console.log('Naija Life is listening on ' + host + ':' + port));

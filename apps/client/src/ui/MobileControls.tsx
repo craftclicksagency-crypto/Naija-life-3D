@@ -9,11 +9,12 @@ interface MobileControlsProps {
   supportedActions?: SupportedActions;
   /** False while seated in a vehicle: joystick and walking buttons are hidden (camera drag stays). */
   walkingEnabled?: boolean;
+  driving?: boolean;
 }
 
-export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions = { wave: false, sit: false }, walkingEnabled = true }) => {
+export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions = { wave: false, sit: false }, driving = false, walkingEnabled = true }) => {
   const camMode = useCameraMode();
-  const hasGestures = supportedActions.wave || supportedActions.sit;
+  const hasGestures = !driving && (supportedActions.wave || supportedActions.sit);
   const joystickBaseRef = useRef<HTMLDivElement>(null);
   const joystickKnobRef = useRef<HTMLDivElement>(null);
 
@@ -245,7 +246,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
               color: '#ffffff',
             }}
           >
-            MOVE
+            {driving ? 'DRIVE' : 'MOVE'}
           </div>
         </div>
       </div>
@@ -352,7 +353,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         </button>
 
         {/* Sprint Toggle */}
-        <button
+        {!driving && <button
           className={`action-circle-btn ${isRunning ? 'active' : ''}`}
           {...tapProps(toggleRun)}
           data-testid="sprint-toggle"
@@ -363,7 +364,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         >
           <span style={{ fontSize: '18px' }}>⚡</span>
           <span style={{ fontSize: '9px', marginTop: '2px' }}>{isRunning ? 'SPRINT' : 'WALK'}</span>
-        </button>
+        </button>}
 
         {/* Action Button (only when the character has an action to perform) */}
         {hasGestures && (

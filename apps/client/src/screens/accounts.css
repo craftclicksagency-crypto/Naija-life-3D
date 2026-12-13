@@ -1,0 +1,61 @@
+.account-opening .opening-content {
+  justify-content: space-between;
+  flex-direction: row;
+  align-items: safe center;
+  gap: 20px;
+}
+
+.account-panel {
+  width: min(100%, 390px);
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--color-card-solid);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.account-form { display: grid; gap: 10px; }
+.account-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+.account-form label { display: grid; gap: 5px; min-width: 0; font-size: 14px; }
+.account-form input {
+  width: 100%;
+  min-height: 44px;
+  font: 400 16px var(--font-body);
+  padding: 8px 11px;
+  background: #090f15;
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  outline-color: var(--color-naija-green-bright);
+  user-select: auto;
+  -webkit-user-select: auto;
+  touch-action: manipulation;
+}
+.account-panel .account-error { color: #ffd2d2; }
+.account-panel button:disabled { opacity: .6; cursor: wait; }
+
+.account-settings {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: #080b0fd9;
+}
+.account-settings > .glass-panel {
+  top: calc(var(--safe-top) + 16px) !important;
+  right: max(16px, var(--safe-right)) !important;
+  max-height: calc(var(--screen-height) - var(--safe-top) - var(--safe-bottom) - 32px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+@media (orientation: portrait), (max-width: 680px) {
+  .account-opening .opening-content { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+  .account-opening .opening-content header { margin-top: auto; flex-shrink: 0; }
+  .account-opening .opening-content h1 { font-size: clamp(42px, 12vw, 80px); }
+  .account-opening .opening-content h1 em { display: inline; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .account-opening .opening-content { align-items: flex-start; }
+  .account-opening .opening-content header { position: sticky; top: 0; padding-block: 8px; }
+}
+.account-profile-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }

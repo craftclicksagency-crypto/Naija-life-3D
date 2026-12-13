@@ -69,4 +69,5 @@ export interface CharacterLikeness {
   mode: LikenessMode;
   status: 'none' | 'photo_only' | 'generated';
   generatedAvatarId?: string;
+  features?: { width: number; jaw: number; eyes: number; nose: number; mouth: number; chin: number };
 }

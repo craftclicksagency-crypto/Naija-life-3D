@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 async function enterFreshWorld(page: Page) {
@@ -5,10 +6,10 @@ async function enterFreshWorld(page: Page) {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 20_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 20_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
 
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
@@ -183,19 +184,10 @@ test('MVP-03: Presidential Candidate Escort (fac_pol_escort) full convoy route, 
   await expect(page.getByTestId('hud-active-op')).toContainText('Step 4/4', { timeout: 10_000 });
   await expect(page.getByTestId('hud-convoy-status')).toContainText(/Candidate arrived/i, { timeout: 8_000 });
 
-  // Wait for save flush, reload, pass Welcome -> CharacterCreation -> Continue saved game
+  // Wait for save flush, reload, continue from the title screen
   await page.waitForTimeout(1500);
   await page.reload();
-  const age2 = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 20_000 });
-  if (!(await age2.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  const toEntry = page.getByRole('button', { name: /Continue to Enter World/i });
-  await toEntry.scrollIntoViewIfNeeded();
-  await toEntry.click();
-  const contBtn = page.getByRole('button', { name: /Continue saved game/i });
-  await expect(contBtn).toBeVisible({ timeout: 20_000 });
-  await contBtn.click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByTestId('hud-active-op')).toContainText('Step 4/4', { timeout: 30_000 });
   await expect(page.getByTestId('wuse2-hud')).toBeVisible({ timeout: 30_000 });
   // Wait for Wuse2World base physics and ConvoyVehicle to finish mounting after Continue

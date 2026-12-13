@@ -1,311 +1,107 @@
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { districtById } from '@naija-life/shared';
+import type { AccountDetails, GameAccount } from '../accounts/accountClient';
+import type { SaveV1 } from '../gameplay/saveStorage';
+import { OpeningArtwork, OpeningTitle, StateSuggestions } from './AccountScreen';
 
 interface WelcomeScreenProps {
-  onSignInSuccess: (username: string) => void;
-  onGoToCharacterCreator: () => void;
+  account: GameAccount;
+  saved: SaveV1 | null;
+  localSave: SaveV1 | null;
+  startInProfile?: boolean;
+  onPlay: () => void;
+  onContinue: () => void;
+  onManageCharacter: () => void;
+  onSettings: () => void;
+  onUpdateAccount: (details: AccountDetails) => Promise<void>;
+  onImportSave: () => void;
+  onSignOut: () => Promise<void>;
 }
 
-export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
-  onSignInSuccess,
-  onGoToCharacterCreator,
-}) => {
-  const [tab, setTab] = useState<'signin' | 'register' | 'recover'>('signin');
-  const [username, setUsername] = useState('Chidi_Wuse2');
-  const [password, setPassword] = useState('••••••••');
-  const [email, setEmail] = useState('chidi@naijalife.ng');
-  const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+export function WelcomeScreen({
+  account, saved, localSave, startInProfile, onPlay, onContinue, onManageCharacter, onSettings, onUpdateAccount, onImportSave, onSignOut,
+}: WelcomeScreenProps) {
+  const [view, setView] = useState<'menu' | 'new' | 'profile' | 'import'>(startInProfile ? 'profile' : 'menu');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isAdultConfirmed) {
-      setErrorMsg('You must certify that you are 18 years or older to access NAIJA Life.');
-      return;
+  async function updateProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      await onUpdateAccount({
+        fullName: String(fields.get('fullName') ?? ''),
+        location: String(fields.get('location') ?? ''),
+        state: String(fields.get('state') ?? ''),
+      });
+      setMessage('Profile saved.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not save your profile.');
+    } finally {
+      setBusy(false);
     }
-    setErrorMsg('');
-
-    if (tab === 'register') {
-      onGoToCharacterCreator();
-    } else if (tab === 'signin') {
-      onSignInSuccess(username || 'Chidi_Wuse2');
-    } else {
-      alert('Online accounts are coming soon. Your game is saved on this device.');
-      setTab('signin');
-    }
-  };
-
-  const handlePlayDemo = () => {
-    if (!isAdultConfirmed) {
-      setErrorMsg('Please confirm you are 18 or older to play.');
-      return;
-    }
-    onGoToCharacterCreator();
-  };
+  }
 
   return (
-    <div className="fullscreen-screen">
-      <div
-        className="glass-panel"
-        style={{
-          width: '100%',
-          maxWidth: '520px',
-          padding: '28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '18px',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Realistic Wuse 2 Street Visual Backdrop Header */}
-        <div
-          style={{
-            height: '140px',
-            margin: '-28px -28px 4px -28px',
-            position: 'relative',
-            overflow: 'hidden',
-            borderBottom: '2px solid rgba(0, 214, 125, 0.4)',
-          }}
-        >
-          <img
-            src="/references/ref_wuse2_street.jpg"
-            alt="Wuse 2 Abuja Reference"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              filter: 'brightness(0.65)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              background: 'linear-gradient(to bottom, rgba(8,11,15,0.2) 0%, rgba(8,11,15,0.95) 100%)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end',
-              padding: '16px 24px',
-            }}
-          >
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '4px' }}>
-              <span className="adult-badge">🔞 18+ Adults Only</span>
-              <span className="naija-badge">Abuja FCT</span>
+    <main className={view === 'profile' ? 'game-opening welcome-city account-opening' : 'game-opening welcome-city'}>
+      <OpeningArtwork />
+      <div className="opening-content">
+        <OpeningTitle />
+        {view === 'profile' ? (
+          <section className="account-panel opening-actions" aria-labelledby="profile-title">
+            <h2 id="profile-title">Your profile</h2>
+            <p>@{account.username} · Age {account.age}</p>
+            {saved?.displayName && <p>Character · {saved.displayName}</p>}
+            <button type="button" className="opening-primary" onClick={onManageCharacter}>{saved ? 'Manage character' : 'Create character'}</button>
+            <button type="button" onClick={onSettings}>Game settings</button>
+            {!saved && localSave && <button type="button" onClick={() => setView('import')}>Import a save from this device</button>}
+            <form className="account-form" onSubmit={updateProfile}>
+              <label>Full name<input name="fullName" defaultValue={account.fullName} autoComplete="name" required minLength={2} maxLength={100} /></label>
+              <label>City or town<input name="location" defaultValue={account.location} autoComplete="address-level2" required maxLength={80} /></label>
+              <label>State<input name="state" list="nigerian-states" defaultValue={account.state} autoComplete="address-level1" required maxLength={80} /></label>
+              <StateSuggestions />
+              <button type="submit" disabled={busy}>Save profile</button>
+              {message && <p role="status">{message}</p>}
+              {error && <p className="account-error" role="alert">{error}</p>}
+            </form>
+            <div className="account-profile-actions">
+              <button type="button" onClick={() => setView('menu')}>Back</button>
+              <button type="button" disabled={busy} onClick={() => {
+                setBusy(true);
+                void onSignOut().catch(error => {
+                  setError(error.message ?? 'Could not sign out.');
+                  setBusy(false);
+                });
+              }}>Sign out</button>
             </div>
-            <h1
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '1.85rem',
-                fontWeight: 800,
-                color: '#fff',
-                letterSpacing: '-0.02em',
-                lineHeight: 1.1,
-              }}
-            >
-              NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
-            </h1>
-            <p style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
-              Adults-Only Nigerian Multiplayer Society Simulator
+          </section>
+        ) : view === 'new' || view === 'import' ? (
+          <section className="opening-actions" aria-labelledby="confirmation-heading">
+            <h2 id="confirmation-heading">{view === 'new' ? 'Start a new game?' : 'Import your local save?'}</h2>
+            <p>{view === 'new' ? 'Your current save will be replaced when you finish creating the character.' : 'A copy of this device’s save will be linked to your account.'}</p>
+            <button type="button" className="opening-primary" onClick={view === 'new' ? onPlay : () => { onImportSave(); setView('profile'); }}>
+              {view === 'new' ? 'Start new game' : 'Import save'}
+            </button>
+            <button type="button" autoFocus onClick={() => setView(view === 'new' ? 'menu' : 'profile')}>Cancel</button>
+          </section>
+        ) : (
+          <nav className="opening-actions" aria-label="Main menu">
+            <p className="opening-save">
+              {saved ? [saved.displayName, districtById(saved.location)?.displayName].filter(Boolean).join(' · ') : '@' + account.username}
             </p>
-          </div>
-        </div>
-
-        {/* Play Demo: the primary path for testers */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.8rem', color: '#e2e8f0', minHeight: '44px', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={isAdultConfirmed}
-              onChange={(e) => {
-                setIsAdultConfirmed(e.target.checked);
-                setErrorMsg('');
-              }}
-              style={{ width: '22px', height: '22px', accentColor: '#00d67d' }}
-            />
-            I confirm I am 18 or older
-          </label>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handlePlayDemo}
-            style={{ width: '100%', minHeight: '56px', fontSize: '1.15rem', fontWeight: 800 }}
-          >
-            ▶ Play
-          </button>
-          {errorMsg && (
-            <div role="alert" style={{ fontSize: '0.76rem', color: '#f87171' }}>
-              {errorMsg}
-            </div>
-          )}
-          <p style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', textAlign: 'center' }}>
-            Live your life in Abuja: walk the real streets of Wuse II, shop, work and make a home. Single-player for now — your progress is saved on this device.
-          </p>
-        </div>
-
-        <details className="demo-account">
-          <summary style={{ cursor: 'pointer', fontSize: '0.76rem', color: '#94a3b8', minHeight: '44px', display: 'flex', alignItems: 'center' }}>
-            Online account (coming soon)
-          </summary>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
-          {/* Auth Tabs */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '6px',
-              background: 'rgba(0,0,0,0.3)',
-              padding: '4px',
-              borderRadius: '8px',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => { setTab('signin'); setErrorMsg(''); }}
-              style={{
-                padding: '7px',
-                minHeight: '44px',
-                borderRadius: '6px',
-                border: 'none',
-                background: tab === 'signin' ? 'var(--color-naija-green)' : 'transparent',
-                color: '#fff',
-                fontSize: '0.78rem',
-                fontWeight: tab === 'signin' ? 700 : 500,
-                cursor: 'pointer',
-              }}
-            >
-              Sign In
+            <button type="button" className="opening-primary" onClick={saved ? onContinue : onPlay}>
+              <span className="opening-play-icon" aria-hidden="true" />
+              {saved ? 'Continue' : 'Play'}
             </button>
-            <button
-              type="button"
-              onClick={() => { setTab('register'); setErrorMsg(''); }}
-              style={{
-                padding: '7px',
-                minHeight: '44px',
-                borderRadius: '6px',
-                border: 'none',
-                background: tab === 'register' ? 'var(--color-naija-green)' : 'transparent',
-                color: '#fff',
-                fontSize: '0.78rem',
-                fontWeight: tab === 'register' ? 700 : 500,
-                cursor: 'pointer',
-              }}
-            >
-              Register
-            </button>
-            <button
-              type="button"
-              onClick={() => { setTab('recover'); setErrorMsg(''); }}
-              style={{
-                padding: '7px',
-                minHeight: '44px',
-                borderRadius: '6px',
-                border: 'none',
-                background: tab === 'recover' ? 'var(--color-naija-green)' : 'transparent',
-                color: '#fff',
-                fontSize: '0.78rem',
-                fontWeight: tab === 'recover' ? 700 : 500,
-                cursor: 'pointer',
-              }}
-            >
-              Recover
-            </button>
-          </div>
-
-          {errorMsg && (
-            <div style={{ color: 'var(--color-danger)', fontSize: '0.76rem', textAlign: 'center' }}>
-              ⚠️ {errorMsg}
-            </div>
-          )}
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {tab !== 'recover' && (
-              <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                  Citizen Username / Phone
-                </label>
-                <input
-                  className="form-input"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. Chidi_Wuse2"
-                  required
-                />
-              </div>
-            )}
-
-            {tab === 'register' && (
-              <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                  Email Address
-                </label>
-                <input
-                  className="form-input"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@domain.ng"
-                  required
-                />
-              </div>
-            )}
-
-            {tab === 'recover' && (
-              <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                  Account Email
-                </label>
-                <input
-                  className="form-input"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Registered email address"
-                  required
-                />
-              </div>
-            )}
-
-            {tab !== 'recover' && (
-              <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
-                  Access Password
-                </label>
-                <input
-                  className="form-input"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-            )}
-
-            {/* Age Gate Requirement */}
-            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--color-text-main)' }}>
-              <input
-                type="checkbox"
-                checked={isAdultConfirmed}
-                onChange={(e) => setIsAdultConfirmed(e.target.checked)}
-                style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--color-naija-green-bright)' }}
-              />
-              <span>
-                I certify that I am <b>18 years of age or older</b>, and agree to the Adults-Only Nigerian Society guidelines.
-              </span>
-            </label>
-
-            <button type="submit" className="btn-primary" style={{ width: '100%', padding: '12px', minHeight: '48px', marginTop: '4px' }}>
-              {tab === 'signin' ? 'Sign In & Enter Abuja' : tab === 'register' ? 'Continue to Character Creation →' : 'Send Recovery Link'}
-            </button>
-          </form>
-          </div>
-        </details>
+            <button type="button" onClick={() => setView('profile')}>Profile</button>
+            {saved && <button type="button" onClick={() => setView('new')}>New game</button>}
+          </nav>
+        )}
       </div>
-    </div>
+    </main>
   );
-};
+}

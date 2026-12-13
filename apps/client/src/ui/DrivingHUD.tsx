@@ -1,3 +1,4 @@
+import { BUS_KEY } from '../gameplay/busService';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { autoDrive, drivingState } from '../gameplay/vehicleDriving';
 import { useVehicleOccupancy, vehicleName } from '../gameplay/vehicleOccupancy';
@@ -26,10 +27,10 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); playerHorn.release(); };
   }, [occ?.driver]);
-  if (!occ) return null;
+  if (!occ || occ.instanceId === BUS_KEY) return null;
   const isDriving = Boolean(occ.driver && occ.drivable);
   const track = naijaBeats.currentTrack();
-  const radioTop = isDriving ? 'calc(var(--safe-top) + var(--hud-top-height) + 84px)' : 'calc(var(--safe-top) + var(--hud-top-height) + 10px)';
+  const radioTop = 'calc(var(--safe-top) + var(--hud-top-height) + 10px)';
 
   const radioPill = (
     <div
@@ -37,10 +38,10 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
       data-testid="car-radio-bar"
       style={{
         position: 'absolute',
-        left: 'calc(12px + env(safe-area-inset-left))',
+        left: isDriving ? 'calc(90px + env(safe-area-inset-left))' : 'calc(12px + env(safe-area-inset-left))',
         top: radioTop,
         zIndex: 25,
-        padding: '4px 8px',
+        padding: isDriving ? '3px' : '4px 8px',
         color: '#fff',
         display: 'flex',
         alignItems: 'center',
@@ -50,12 +51,14 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
         border: '1px solid rgba(0, 214, 125, 0.35)',
       }}
     >
+      {!isDriving && <>
       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#86efac', whiteSpace: 'nowrap' }}>
         📻 {beats.isPlaying ? 'FM' : 'FM (Paused)'}
       </span>
       <span style={{ fontSize: '0.72rem', color: '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: touch ? 64 : 140 }}>
         {track.title} — {track.artist}
       </span>
+      </>}
       <button
         type="button"
         className="btn-secondary"
@@ -85,28 +88,23 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
   const doing = a?.status === 'driving' ? (a.activity === 'turning' ? 'turning round' : a.activity === 'signal' ? 'waiting at a red light' : a.activity === 'waiting' ? 'waiting: the road ahead is blocked' : a.activity === 'passing' ? 'passing an obstruction' : null) : null;
   return (
     <>
-    {radioPill}
+    {!a && !drivingState.stuck && !recovery && radioPill}
     <div className="glass-panel ui-interactive" data-testid="driving-hud" role="status"
-      style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)', zIndex: 25, padding: '8px 14px', color: '#fff', display: 'flex', alignItems: 'center', gap: 14, maxWidth: 'calc(100vw - 24px)' }}>
-      <div style={{ textAlign: 'center', minWidth: 64 }}>
+      style={{ position: 'absolute', left: 'calc(10px + env(safe-area-inset-left))', top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)', zIndex: 25, padding: '7px 4px', borderRadius: 16, color: '#fff', display: 'flex', alignItems: 'center', gap: 14, maxWidth: 'calc(100vw - 116px)', flexWrap: 'wrap' }}>
+      <div title={vehicleName(occ.type)} style={{ textAlign: 'center', minWidth: 60 }}>
         <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1 }} data-testid="driving-speed">{v < -0.3 ? 'R ' : ''}{kmh}</div>
         <div style={{ fontSize: 10, color: '#94a3b8', letterSpacing: '0.08em' }}>KM/H</div>
       </div>
-      <div style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.35 }}>
-        <div style={{ fontWeight: 700, color: '#fff' }}>{vehicleName(occ.type)}</div>
+      {(a || drivingState.stuck || recovery) && <div style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.35, maxWidth: 170 }}>
         {a && a.status === 'driving' ? (
           <span data-testid="auto-drive-status">Auto drive · {Math.round(a.progress * 100)}%{doing ? ` · ${doing}` : ''} · steer or brake to take over{a.note && a.progress < 0.15 ? <><br />{a.note}</> : null}</span>
         ) : a ? (
           <span data-testid="auto-drive-status">{a.message}</span>
         ) : drivingState.stuck || recovery ? (
           <span data-testid="stuck-hint">{recovery ?? (touch ? 'Stuck? Pull the stick down to reverse out.' : 'Stuck? Hold S to reverse out.')}</span>
-        ) : touch ? (
-          <span>Stick: up to drive, down to brake and reverse, left/right to steer</span>
-        ) : (
-          <span>W / S drive and brake (hold S to reverse) · A / D steer · H horn · E get out when stopped</span>
-        )}
-      </div>
-      {drivingState.stuck && !a && <button type="button" className="btn-secondary" style={{ minHeight: 44, padding: '0 12px' }} onClick={() => { const r = recoverCar(); setRecovery(r.message); setTimeout(() => setRecovery(null), 4000); }} data-testid="recover-car">Move car back onto the road</button>}
+        ) : null}
+      </div>}
+      {drivingState.stuck && !a && <button type="button" className="btn-secondary" style={{ minHeight: 44, padding: '0 12px' }} onClick={() => { const r = recoverCar(); setRecovery(r.message); setTimeout(() => setRecovery(null), 4000); }} data-testid="recover-car">Recover car</button>}
       {a?.status === 'driving' && <button type="button" className="btn-secondary" style={{ minHeight: 44, padding: '0 12px' }} onClick={() => autoDrive.cancel()} data-testid="auto-drive-cancel">Cancel</button>}
     </div>
       {touch && (

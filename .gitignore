@@ -26,6 +26,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+/.local/
 
 # Original source models (large; kept locally, see docs/asset-register.md).
 # The optimized runtime models in apps/client/public/models are tracked.

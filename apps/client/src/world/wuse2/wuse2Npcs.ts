@@ -1,5 +1,5 @@
 import { districtById } from '@naija-life/shared';
-import { BOUNDS, D, ROAD_GRAPH, onLayer } from './wuse2Data';
+import { BOUNDS, D, ROAD_GRAPH, ROAD_META, onLayer } from './wuse2Data';
 import { routeBetween } from './geo/routing';
 import { distToRing } from './geo/streetFurniture';
 import { wuse2PlaceSites } from './wuse2Places';
@@ -124,6 +124,68 @@ function buildWuse2Leg(from: NpcStop, to: NpcStop): NpcWaypoint[] {
   return out;
 }
 
+const prints = [
+  ['Grace', '#116555', '#ffd662'], ['Adaeze', '#842256', '#ffcad4'],
+  ['Esther', '#39266f', '#64f1cf'], ['Ngozi', '#ac3028', '#ffe69a'],
+  ['Blessing', '#146fa4', '#f5faff'], ['Joy', '#ea9940', '#4a1636'],
+  ['Chidinma', '#583390', '#f99f55'], ['Faith', '#087880', '#f8bece'],
+  ['Ruth', '#b53168', '#ffdf55'], ['Mercy', '#213729', '#acde65'],
+  ['Deborah', '#81221d', '#82deed'], ['Amaka', '#b283db', '#301952'],
+  ['Gloria', '#202335', '#f4ddba'], ['Ifeoma', '#e16b54', '#184253'],
+  ['Mary', '#51823e', '#fff2bf'], ['Eunice', '#313582', '#ee76ad'],
+  ['Miracle', '#efd6ae', '#782630'], ['Chiamaka', '#932882', '#7cecb9'],
+  ['Rose', '#88cbc1', '#482758'], ['Victoria', '#502822', '#ffa459'],
+] as const;
+
+// Start on distinct sidewalks and continue to errands along the walking graph.
+function ankaraWalkers(spawn: { x: number; z: number }, destinations: Omit<NpcStop, "id">[]): NpcSpec[] {
+  const widths = new Map(ROAD_META.map(r => [r.osmId, r.widthM]));
+  const candidates = [];
+  for (const road of D.roads) {
+    const width = widths.get(road.osmId);
+    if (!width) continue;
+    for (let j = 1; j < road.points.length; j++) {
+      const [x, z] = road.points[j - 1];
+      const [endX, endZ] = road.points[j];
+      const length = Math.hypot(endX - x, endZ - z);
+      const dx = (endX - x) / length, dz = (endZ - z) / length;
+      for (let t = 10; t <= length - 10; t += 26) {
+        for (const side of [-1, 1]) {
+          const offset = side * (width / 2 + 2);
+          const cx = x + dx * t - dz * offset, cz = z + dz * t + dx * offset;
+          const distance = Math.hypot(cx - spawn.x, cz - spawn.z);
+          if (distance > 25) candidates.push({ cx, cz, dx, dz, distance });
+        }
+      }
+    }
+  }
+  const walkers: NpcSpec[] = [];
+  for (const { cx, cz, dx, dz } of candidates.sort((a, b) => a.distance - b.distance)) {
+    if (walkers.some(w => Math.hypot(w.stops[0].x - cx, w.stops[0].z - cz) < 22)) continue;
+    const path = Array.from({ length: 17 }, (_, k) => ({ x: cx + dx * (k - 8), z: cz + dz * (k - 8) }));
+    if (!path.every(p => onLayer('sidewalk', p.x, p.z) && !onLayer('asphalt', p.x, p.z))) continue;
+    if (!path.every(p => isClearOfWuse2Buildings(p.x, p.z))) continue;
+    const i = walkers.length;
+    const [name, clothColor, accent] = prints[i];
+    const id = 'npc_wuse2_' + name.toLowerCase();
+    const stops: NpcStop[] = [path[0], path[16]].map((point, k) => ({
+      ...point, id: id + '_' + k, label: 'Wuse II sidewalk', activity: 'stroll_pause',
+      faceYaw: Math.atan2(dx, dz) + k * Math.PI, pauseSec: 2 + (i + k) % 4,
+    }));
+    const target = destinations[i % destinations.length];
+    stops.push({ ...target, id: id + '_errand', pauseSec: target.pauseSec + (i % 4) });
+    walkers.push({
+      id, name, district: 'wuse-2', gender: 'female', assetId: 'ankara_elegance',
+      clothColor, print: { accent, pattern: i % 5 },
+      walkSpeed: 1.76 + (i % 6) * 0.04, startDelaySec: i * 0.27,
+      greetingLine: name + ': ' + ['Good afternoon!', 'How far?', 'How is your day going?', 'Welcome to Wuse II!', 'Nice to meet you!'][i % 5],
+      stops, legPaths: [[path[16]], buildWuse2Leg(stops[1], stops[2]), buildWuse2Leg(stops[2], stops[0])],
+    });
+    if (walkers.length === prints.length) break;
+  }
+  return walkers;
+}
+
 /** Builds active street NPCs in Wuse II using real POIs, sidewalks, and OSM road-graph routing. */
 export function buildWuse2NpcSpecs(): NpcSpec[] {
   const spawn = districtById('wuse-2')!.spawns[0];
@@ -182,27 +244,26 @@ export function buildWuse2NpcSpecs(): NpcSpec[] {
     ),
     makeWuse2Npc(
       {
-        id: 'npc_wuse2_fatima',
-        name: 'Fatima',
-        assetId: 'woman_ankara',
+        id: 'npc_wuse2_chioma',
+        name: 'Chioma',
+        assetId: 'ankara_elegance',
         gender: 'female',
-        skinTone: '#a66949',
-        clothColor: '#b5541a',
+        clothColor: null,
         walkSpeed: 1.82,
         startDelaySec: 2.1,
-        greetingLine: 'Fatima: "Good afternoon! Best suya in Wuse II is just down this sidewalk."',
+        greetingLine: 'Chioma: "Good afternoon! Best suya in Wuse II is just down this sidewalk."',
       },
       [
-        { id: 'fatima_spawn', label: 'Wuse II sidewalk', x: spawnWestX, z: spawnWestZ, faceYaw: 0.7, activity: 'greet_npc', pauseSec: 3.4 },
-        { id: 'fatima_suya', label: 'Suya Grill Stall', x: suyaX, z: suyaZ, faceYaw: -0.5, activity: 'browse_shop', pauseSec: 5.2 },
-        { id: 'fatima_north', label: 'Wuse II promenade', x: spawnNorthX, z: spawnNorthZ, faceYaw: 1.1, activity: 'stroll_pause', pauseSec: 4.0 },
+        { id: 'chioma_spawn', label: 'Wuse II sidewalk', x: spawnWestX, z: spawnWestZ, faceYaw: 0.7, activity: 'greet_npc', pauseSec: 3.4 },
+        { id: 'chioma_suya', label: 'Suya Grill Stall', x: suyaX, z: suyaZ, faceYaw: -0.5, activity: 'browse_shop', pauseSec: 5.2 },
+        { id: 'chioma_north', label: 'Wuse II promenade', x: spawnNorthX, z: spawnNorthZ, faceYaw: 1.1, activity: 'stroll_pause', pauseSec: 4.0 },
       ],
     ),
     makeWuse2Npc(
       {
         id: 'npc_wuse2_musa',
         name: 'Musa',
-        assetId: 'business_mogul',
+        assetId: 'street_resident',
         gender: 'male',
         skinTone: '#5c3324',
         clothColor: '#34495e',
@@ -220,7 +281,7 @@ export function buildWuse2NpcSpecs(): NpcSpec[] {
       {
         id: 'npc_wuse2_ibrahim',
         name: 'Ibrahim',
-        assetId: 'politician_agbada',
+        assetId: 'street_resident',
         gender: 'male',
         skinTone: '#6b3e26',
         clothColor: '#dfd8c8',
@@ -238,7 +299,7 @@ export function buildWuse2NpcSpecs(): NpcSpec[] {
       {
         id: 'npc_wuse2_yusuf',
         name: 'Yusuf',
-        assetId: 'musician_star',
+        assetId: 'street_resident',
         gender: 'male',
         skinTone: '#7a4930',
         clothColor: '#2e6b5e',
@@ -252,5 +313,12 @@ export function buildWuse2NpcSpecs(): NpcSpec[] {
         { id: 'yusuf_west', label: 'West sidewalk', x: spawnWestX, z: spawnWestZ, faceYaw: 0.9, activity: 'stroll_pause', pauseSec: 3.5 },
       ],
     ),
+    ...ankaraWalkers(spawn, [
+      { label: 'Taxi rank', x: taxiX, z: taxiZ, activity: 'wait_ride', faceYaw: -1.2, pauseSec: 13 },
+      { label: 'Kiosk', x: kioskX, z: kioskZ, activity: 'browse_shop', faceYaw: 0.6, pauseSec: 6 },
+      { label: 'Suya stall', x: suyaX, z: suyaZ, activity: 'check_menu', faceYaw: -0.5, pauseSec: 8 },
+      { label: 'Pharmacy', x: pharmX, z: pharmZ, activity: 'browse_shop', faceYaw: -0.9, pauseSec: 9 },
+      { label: 'ATM', x: atmX, z: atmZ, activity: 'stroll_pause', faceYaw: 0.4, pauseSec: 7 },
+    ]),
   ];
 }

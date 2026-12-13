@@ -30,6 +30,8 @@ interface PhoneShellProps {
   onGoToDistrict: (districtId: string) => void;
   /** Open the full-screen map (optionally with a search). */
   onOpenMap: (query?: string) => void;
+  onManageAccount: () => void;
+  username: string;
 }
 
 export const PhoneShell: React.FC<PhoneShellProps> = ({
@@ -40,6 +42,8 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   here,
   onGoToDistrict,
   onOpenMap,
+  onManageAccount,
+  username,
 }) => {
   const [activeApp, setActiveApp] = useState<string | null>(initialApp);
   const econ = useEconomy();
@@ -63,6 +67,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
     { id: 'wallet', name: 'Wallet', icon: '💳', color: '#008751', badge: `₦${walletBalance >= 1000 ? (walletBalance / 1000).toFixed(0) + 'k' : walletBalance}` },
     { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
     { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
+    { id: 'clothes-shop', name: 'Clothes Shop', icon: '\u{1f6cd}\ufe0f', color: '#835522' },
     { id: 'wardrobe', name: 'Wardrobe', icon: '👕', color: '#be185d' },
     { id: 'gist', name: 'NaijaGist', icon: '📰', color: '#e11d48', badge: `${econ.gistFeed.length}` },
     { id: 'beats', name: 'NaijaBeats', icon: '🎵', color: '#10b981' },
@@ -229,7 +234,8 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
               <JobsApp />
             )}
             {activeApp === 'bag' && <BagApp />}
-            {activeApp === 'wardrobe' && <WardrobeApp />}
+            {activeApp === 'wardrobe' && <WardrobeApp key="wardrobe" />}
+            {activeApp === 'clothes-shop' && <WardrobeApp key="clothes-shop" startInShop />}
             {activeApp === 'gist' && <GistApp />}
             {activeApp === 'beats' && <NaijaBeatsApp />}
             {activeApp === 'asorock' && <AsoRockApp citizenName={profile.displayName} />}
@@ -237,7 +243,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
             {activeApp === 'events' && <EventsApp />}
             {activeApp === 'messages' && <MessagesApp />}
             {activeApp === 'home' && <HomeApp />}
-            {activeApp === 'profile' && <ProfileApp profile={profile} />}
+            {activeApp === 'profile' && <ProfileApp profile={profile} username={username} onManageAccount={onManageAccount} />}
             {activeApp === 'locations' && <LocationsApp here={here} onGoTo={onGoToDistrict} onOpenMap={onOpenMap} />}
             {activeApp === 'garage' && <GarageApp districtId={here.districtId} onOpenMap={() => onOpenMap()} onOpenDealer={() => setActiveApp('dealer')} />}
             {activeApp === 'dealer' && <DealershipApp onDone={() => setActiveApp('garage')} />}

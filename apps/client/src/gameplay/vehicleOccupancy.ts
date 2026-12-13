@@ -1,3 +1,4 @@
+import { BUS_KEY } from './busService';
 import * as THREE from 'three';
 import { useSyncExternalStore } from 'react';
 import { physicsWorld } from '../engine/physics/collision';
@@ -227,7 +228,7 @@ export const vehicleOccupancy = {
     if (state.occupied && state.occupied.instanceId !== instanceId) return { ok: false, reason: 'occupied', message: 'You are already in a vehicle.' };
     const p = placementById(instanceId);
     const cfg = p && interactionOf(p.type);
-    if (!p || !cfg || !usable(p)) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
+    if (!p || !cfg || (!usable(p) && !(p.key === BUS_KEY && seat === 'front_passenger'))) return { ok: false, reason: 'not_enterable', message: "This car can't be entered." };
     if (transition) {
       inputManager.clearAllInputs();
       if (seat !== 'driver') cameraMode.set('third');

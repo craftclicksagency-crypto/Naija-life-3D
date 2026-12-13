@@ -1,3 +1,4 @@
+import cityFleet from './cityFleet.json';
 import manifest from './fleetManifest.json';
 import { vehicleModels, type VehicleModelSpec } from './vehicleAdapter';
 import { fleetSpec, type FleetManifestEntry } from './fleetSpecs';
@@ -9,7 +10,7 @@ import type { SeatGeometry } from '../../character/SeatedFigure';
  * wheels, driving setup). The withdrawn models (vehicleRegistry.ts) are never registered; the Buick
  * Riviera, Toyota Corolla and Toyota Hiace files were dropped and are not built.
  */
-export const FLEET_MANIFEST = manifest as unknown as Record<string, FleetManifestEntry>;
+export const FLEET_MANIFEST = { ...manifest, ...cityFleet } as unknown as Record<string, FleetManifestEntry>;
 
 /** Registration results (the readiness report and tests read them). */
 export const fleetRegistration: Record<string, { ok: boolean; errors: string[] }> = {};
@@ -45,7 +46,8 @@ export function seatGeometry(type: string, seat: string): SeatGeometry | null {
   const s = f?.seats.find((x) => x.id === seat);
   const g: SeatGeometry | null = f && s ? {
     seat: s.local,
-    roof: f.size.height,
+    roof: f.vehicleClass === 'motorcycle' ? 2.2 : f.size.height,
+    motorcycle: f.vehicleClass === 'motorcycle',
     floor: Math.min(...f.wheels.map((w) => w.hub[1])) - 0.02,
     wheel: seat === 'driver' && m?.steering ? { centre: m.steering.centre, axis: m.steering.axis, radius: m.steering.radius } : null,
   } : null;

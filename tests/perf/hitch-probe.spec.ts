@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -9,8 +10,8 @@ test('walk hitch probe', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'desktop only');
   test.setTimeout(400_000);
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
   const enterBtn = page.getByRole('button', { name: /Enter World/ });
   await expect(enterBtn).toBeEnabled({ timeout: 120_000 });

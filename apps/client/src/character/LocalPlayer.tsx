@@ -30,6 +30,7 @@ interface LocalPlayerProps {
   shirtColor?: string;
   skinTone?: string;
   assetId?: CharacterAssetId;
+  family?: boolean;
   /** Spawn / reset point provided by the active scene. */
   spawn?: { x: number; y: number; z: number; yaw?: number };
 }
@@ -43,6 +44,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   shirtColor,
   skinTone,
   assetId,
+  family = false,
   spawn = DEFAULT_SPAWN,
 }) => {
   const { camera } = useThree();
@@ -76,9 +78,8 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
   // Character-specific locomotion and the actions it has real clips for
   const econ = useEconomy();
-  const activeOutfitId = econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId;
+
   const assetConfig = resolveCharacterAsset(assetId, gender, {
-    outfitId: activeOutfitId,
     pillar: econ.pillar,
   });
   const { walkSpeed, sprintSpeed } = assetConfig.locomotion;
@@ -186,8 +187,8 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     if (occupied) {
       // Walking input is consumed; a drivable vehicle (geographic worlds) uses it to drive
       // (not while getting in: the car waits).
-      const carInput = inputManager.sampleInput();
-      vehicleDriving.step(entering ? { moveX: 0, moveZ: 0 } : carInput, delta, isPaused);
+      const carInput = inputManager.sampleInput(true);
+      vehicleDriving.step(entering ? { moveX: 0, moveZ: 0 } : carInput, Math.min(rawDelta, 0.125), isPaused);
       if (entering) {
         // getting in: standing at the door, turning to face it, fading out (gameplay/boarding.ts)
         const want = Math.atan2(occupied.seatWorld.x - posRef.current.x, occupied.seatWorld.z - posRef.current.z);
@@ -415,7 +416,8 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       velocity={ORIGIN}
       animation={animView.animation}
       displayName={displayName}
-      isLocalPlayer={true}
+      isLocalPlayer={!family}
+      clothingEnabled={!family}
       gender={gender}
       shirtColor={shirtColor}
       skinTone={skinTone}
@@ -485,7 +487,8 @@ const ContactShadow: React.FC<{ motion: CharacterMotion }> = React.memo(({ motio
  * motion wrapper and before the camera (a later sibling): no one-frame lag between them.
  */
 const FrameDriver: React.FC<{ step: (state: unknown, delta: number) => void }> = ({ step }) => {
-  useFrame(step);
+  // Step before fleet meshes and the camera, regardless of mount order.
+  useFrame(step, -1);
   return null;
 };
 

@@ -39,8 +39,9 @@ naija-life-3d/
 ## Getting Started
 
 ### Prerequisites
-- Node.js >= 18 (Tested on v24.18)
+- Node.js 24 LTS for the game and its SQLite account service (tested on v24.18)
 - npm >= 9 (Tested on v11.16)
+- Git LFS for large 3D assets. Run `git lfs install` before cloning, or `git lfs pull` in an existing clone to fetch the assets.
 
 ### Installation
 Run the following from the root directory:
@@ -59,6 +60,14 @@ cd apps/client
 npm run dev
 ```
 Open your browser at `http://localhost:5173`.
+
+### Accounts and mobile builds
+
+The development server includes the account API. It stores users and game saves in `.local/accounts.sqlite` by default. Sign-up reserves usernames case-insensitively on that server, and each account has its own save. Players with a save from before accounts can import it from **Profile**.
+
+After `npm run build`, run `npm start` to serve the game and API together. Use `HOST` and `PORT` to configure the listener and `NAIJA_ACCOUNT_DB` for the database path on a persistent volume. Serve the public game over HTTPS. For iPhone and Android builds, set `VITE_ACCOUNT_API_URL` to the same HTTPS game server before building the web bundle and copying it with Capacitor. Add the native WebView origins used by the builds to `NAIJA_ACCOUNT_ORIGINS` on the server, for example `capacitor://localhost,https://localhost`. Keep one account database behind the shared service so the same username cannot be registered twice.
+
+Take selfie uses the live camera and analyses the photo locally. Camera access works from HTTPS or a localhost development URL. Native builds also need the camera permissions declared in the iOS and Android projects.
 
 ### Production Build
 To check TypeScript types and compile the client bundle:

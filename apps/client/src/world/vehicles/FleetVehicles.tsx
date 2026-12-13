@@ -4,7 +4,7 @@ import { physicsWorld } from '../../engine/physics/collision';
 import { registerInteractable } from '../../gameplay/interactions';
 import { useOwnedVehicles, vehicleOwnership } from '../../gameplay/vehicleOwnership';
 import { accessPointsWorld, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
-import { drivingState, settleOnGround, vehicleDriving } from '../../gameplay/vehicleDriving';
+import { drivingState, isDrivable, settleOnGround, vehicleDriving } from '../../gameplay/vehicleDriving';
 import { vehicleCarry, type CarriedCar } from '../../gameplay/vehicleCarry';
 import { activeLocation } from '../activeLocation';
 import { inputManager } from '../../engine/input/InputManager';
@@ -15,7 +15,7 @@ import { fromAbuja, type AreaId } from '../link/networkStore';
 import { abujaYawToEstate } from '../link/abujaLink';
 import { streetPoint, streetYaw } from '../streetlife/layout';
 import { fleetSpecOf } from './fleet';
-import { footprint } from './vehicleFootprint';
+import { footprint, footprintOnSurface } from './vehicleFootprint';
 import { FleetCar } from './FleetCar';
 import { registerDynamicPlacement, type VehiclePlacement } from './vehiclePlacements';
 
@@ -49,6 +49,35 @@ export const STREET_CAR_SEEDS: StreetCarSeed[] = [
 
 const streetCarPoses = new Map<string, StreetCarSeed>(STREET_CAR_SEEDS.map((s) => [s.id, { ...s }]));
 const drivenStreetCars = new Set<string>();
+
+// Resolve authored street parking against the loaded district, including narrow posts.
+function clearParkingSpot(p: VehiclePlacement) {
+  const w = p.world, f = fleetSpecOf(p.type);
+  if (!w || !f || drivenStreetCars.has(p.key) || !streetCarPoses.has(p.key)) return;
+  const r = f.collision.width / 2, end = f.collision.length / 2 - r;
+  const count = Math.max(2, Math.ceil(2 * end / r));
+  const dx = Math.sin(w.yaw), dz = Math.cos(w.yaw);
+  physicsWorld.withoutDynamic('fleet_' + p.key, () => {
+    // Initial street cars can only shift to a clear bay or a flat piece of carriageway.
+    // Abuja Estate's authored seeding uses the parking apron, whose curb is separate.
+    const surfaces = p.location === 'wuse-2' ? [0,.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2,2.75,-2.75,3.3,-3.3] : [0];
+    for (const side of surfaces) {
+      for (let i = 0; i <= 32; i++) {
+        const shift = Math.ceil(i / 2) * (i % 2 ? .5 : -.5);
+        const x = w.x + dx * shift + dz * side;
+        const z = w.z + dz * shift - dx * side;
+        const y = physicsWorld.getGroundHeight(x,z);
+        if (p.location === 'wuse-2' && !footprintOnSurface(x,z,w.yaw,f.collision.length,f.collision.width,isDrivable)) continue;
+        let free = true;
+        for (let j = 0; j <= count; j++) {
+          const t = end * (1 - 2 * j / count);
+          if (!physicsWorld.isSpaceFree(x + dx * t,y,z + dz * t,r + .1,1.5)) { free = false; break; }
+        }
+        if (free) { Object.assign(w,{x,y,z}); return; }
+      }
+    }
+  });
+}
 export const isStreetCarKey = (key: string) => streetCarPoses.has(key);
 
 /**
@@ -134,7 +163,7 @@ function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'str
   return () => offs.forEach((o) => o());
 }
 
-export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: number) => number }> = ({ area, groundY }) => {
+export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: number) => number; proxiesOnly?: boolean }> = ({ area, groundY, proxiesOnly }) => {
   const owned = useOwnedVehicles();
   const taxi = useTaxiCar();
   // placements are stable objects per car while this area is loaded (their pose is the live truth)
@@ -154,6 +183,7 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
       if (live.current.has(v.id)) continue;
       const physY = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(v.x, v.z) : NaN;
       const p: VehiclePlacement = { key: v.id, type: v.typeId, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: v.x, y: Number.isFinite(physY) ? physY : groundY(v.x, v.z), z: v.z, yaw: v.yaw }, drivable: true, location: area };
+      clearParkingSpot(p);
       settleOnGround(p, fleetSpecOf(v.typeId), 0);
       const offPlacement = registerDynamicPlacement(p);
       setCollider(p);
@@ -246,6 +276,7 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
     if (gen.current !== physicsWorld.generation) {
       gen.current = physicsWorld.generation;
       for (const c of live.current.values()) {
+        clearParkingSpot(c.p);
         if (physicsWorld.groundSampler) settleOnGround(c.p, fleetSpecOf(c.p.type), 0);
         setCollider(c.p);
       }
@@ -271,8 +302,8 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
 
   return (
     <group name="fleet-vehicles">
-      {cars.map((p) => <FleetCar key={p.key} p={p} />)}
-      {taxiHere && <FleetCar key={TAXI_KEY} p={taxiHere} npcDriver />}
+      {cars.map((p) => <FleetCar key={p.key} p={p} proxiesOnly={proxiesOnly} />)}
+      {taxiHere && <FleetCar key={TAXI_KEY} p={taxiHere} npcDriver proxiesOnly={proxiesOnly} />}
     </group>
   );
 };

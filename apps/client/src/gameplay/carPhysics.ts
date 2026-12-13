@@ -82,13 +82,16 @@ function subStep(c: CarState, input: CarInput, h: number, spec: CarSpec, env: Ca
   c.yaw -= yawRate * h; // yaw: 0 = +z; positive steer (right) turns clockwise seen from above
   c.x += Math.sin(c.yaw) * c.speed * h;
   c.z += Math.cos(c.yaw) * c.speed * h;
-  // collisions: front and rear circles, pushed out; the loss depends on how square the hit is
+  // collisions: overlapping circles along the chassis, pushed out; the loss depends on how square the hit is
   const r = spec.width / 2, off = spec.length / 2 - r;
   let collided = false, px = 0, pz = 0;
-  for (const k of [1, -1]) {
-    const p = { x: c.x + Math.sin(c.yaw) * off * k, z: c.z + Math.cos(c.yaw) * off * k };
-    const before = { ...p };
-    if (env.resolve(p, r)) { collided = true; const dx = p.x - before.x, dz = p.z - before.z; c.x += dx; c.z += dz; px += dx; pz += dz; }
+  const intervals = Math.max(2, Math.ceil(2 * off / r));
+  const sx = Math.sin(c.yaw) * off, sz = Math.cos(c.yaw) * off;
+  for (let i = 0; i <= intervals; i++) {
+    const k = 1 - 2 * i / intervals;
+    const p = { x: c.x + sx * k, z: c.z + sz * k };
+    const bx = p.x, bz = p.z;
+    if (env.resolve(p, r)) { collided = true; const dx = p.x - bx, dz = p.z - bz; c.x += dx; c.z += dz; px += dx; pz += dz; }
   }
   if (collided) {
     const pl = Math.hypot(px, pz);

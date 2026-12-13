@@ -152,7 +152,7 @@ export class InputManager {
   /**
    * Samples movement input normalized in range [-1, 1]
    */
-  public sampleInput(): MovementInput {
+  public sampleInput(driving = false): MovementInput {
     let moveX = 0;
     let moveZ = 0;
 
@@ -163,7 +163,7 @@ export class InputManager {
     if (this.keys['d'] || this.keys['arrowright']) moveX += 1;
 
     // Normalise keyboard diagonal input
-    if (moveX !== 0 && moveZ !== 0) {
+    if (!driving && moveX !== 0 && moveZ !== 0) {
       const invLen = 1 / Math.SQRT2;
       moveX *= invLen;
       moveZ *= invLen;
@@ -172,6 +172,11 @@ export class InputManager {
     // 2. Touch joystick (takes precedence if active)
     if (this.isTouchActive) {
       moveX = this.joystickVector.x;
+      if (driving) {
+        // Ignore tiny thumb drift and soften small corrections near centre.
+        const turn = Math.max(0, (Math.abs(moveX) - 0.07) / 0.93);
+        moveX = Math.sign(moveX) * turn * (0.58 + 0.42 * turn);
+      }
       moveZ = -this.joystickVector.y; // Positive Y on joystick is forward
     }
 

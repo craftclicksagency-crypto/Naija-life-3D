@@ -1,7 +1,8 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Estate) and Hauwa/Fatima (Wuse II)', async ({ page }) => {
+test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Estate) and Hauwa/Chioma (Wuse II)', async ({ page }) => {
   test.setTimeout(240_000);
   fs.mkdirSync('test-results/npc-outfits', { recursive: true });
 
@@ -9,10 +10,10 @@ test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Es
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
 
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
@@ -32,14 +33,15 @@ test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Es
   await page.waitForTimeout(2500);
   await page.screenshot({ path: 'test-results/npc-outfits/2-estate-amina-zainab-walking.png' });
 
-  // 2. Travel to Wuse II (via Leave World -> Wuse II) to capture Hauwa (Deep Burgundy) and Fatima (Warm Terracotta Ankara)
+  // 2. Travel to Wuse II (via Leave World -> Wuse II) to capture Hauwa (Deep Burgundy) and Chioma (Blue and orange Ankara)
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Leave World/i }).click();
   await page.getByRole('button', { name: /^Leave World$/ }).click();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 15_000 });
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 15_000 });
 
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont2 = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont2.scrollIntoViewIfNeeded();
   await cont2.click();
@@ -50,7 +52,7 @@ test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Es
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
   await page.waitForTimeout(3000);
-  await page.screenshot({ path: 'test-results/npc-outfits/3-wuse2-hauwa-fatima-t0.png' });
+  await page.screenshot({ path: 'test-results/npc-outfits/3-wuse2-hauwa-chioma-t0.png' });
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: 'test-results/npc-outfits/4-wuse2-hauwa-fatima-walking.png' });
+  await page.screenshot({ path: 'test-results/npc-outfits/4-wuse2-hauwa-chioma-walking.png' });
 });

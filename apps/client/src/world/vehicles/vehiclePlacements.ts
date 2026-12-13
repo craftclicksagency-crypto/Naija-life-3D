@@ -14,6 +14,7 @@ import { VEHICLE_TYPES, type VehicleTypeId } from './vehicleRegistry';
  * arcade), -π/2 = nose toward -u (the road).
  */
 export interface VehiclePlacement {
+  motorcade?: import('../../gameplay/motorcade').MotorcadeMember;
   /** Stable instance id (deterministic placement order), e.g. "p11" = 12th parked car. */
   key: string;
   type: string;

@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -199,10 +200,10 @@ async function selectWuse2Fresh(page: Page) {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
@@ -235,17 +236,10 @@ test('Repro Ajesa Street floating: 1) Fresh character, 2) Continue, 3) Drive acr
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Leave World/i }).click();
   await page.getByRole('button', { name: /^Leave World$/ }).click();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 15_000 });
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 15_000 });
   await page.reload();
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  const cont = page.getByRole('button', { name: /Continue to Enter World/ });
-  await cont.scrollIntoViewIfNeeded();
-  await cont.click();
-  await expect(page.getByTestId('continue-saved')).toBeVisible({ timeout: 25_000 });
-  await page.getByTestId('continue-saved').click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
   await page.waitForTimeout(1500);
@@ -260,24 +254,21 @@ test('Repro Ajesa Street floating: 1) Fresh character, 2) Continue, 3) Drive acr
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Leave World/i }).click();
   await page.getByRole('button', { name: /^Leave World$/ }).click();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 15_000 });
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 15_000 });
 
   // Place player in Abuja Estate near Estate Link with a car ready (street-estate-2 at s=-22, u=10.6 -> z=22, x=10.6)
   await page.evaluate(() => {
-    const raw = localStorage.getItem('naija-life-3d.save');
+    const raw = localStorage.getItem(sessionStorage.getItem('naija-test.save-key')!);
     if (!raw) throw new Error('No save');
     const s = JSON.parse(raw);
     s.location = 'abuja-estate';
     s.player = { x: -1.19, y: 0, z: 120, yaw: 0 };
-    localStorage.setItem('naija-life-3d.save', JSON.stringify(s));
+    s.savedAt = Date.now() + 1;
+    localStorage.setItem(sessionStorage.getItem('naija-test.save-key')!, JSON.stringify(s));
   });
   await page.reload();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  await cont.scrollIntoViewIfNeeded();
-  await cont.click();
-  await page.getByTestId('continue-saved').click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
 

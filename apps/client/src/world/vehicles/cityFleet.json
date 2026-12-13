@@ -1,0 +1,1585 @@
+{
+  "bus_city": {
+    "id": "bus_city",
+    "name": "Abuja City Bus",
+    "source": "Public Bus.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "51adeeea3a7258f5d07425cdeb424b5ad2d9a87bb9916447407da5c09ad434ab",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Public Bus.glb",
+    "size": {
+      "length": 10.49925,
+      "width": 2.56258,
+      "height": 2.74616
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.94,
+          0.48,
+          2.55
+        ],
+        "radius": 0.48,
+        "width": 0.3
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.94,
+          0.48,
+          2.55
+        ],
+        "radius": 0.48,
+        "width": 0.3
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.94,
+          0.465,
+          -1.43
+        ],
+        "radius": 0.465,
+        "width": 0.32
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.94,
+          0.465,
+          -1.43
+        ],
+        "radius": 0.465,
+        "width": 0.32
+      }
+    ],
+    "wheelBase": 3.98,
+    "track": 1.88,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/bus_city_near.glb",
+      "MB": 4.13678,
+      "triangles": 104998,
+      "sourceTriangles": 2115264,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 98917,
+        "wheel_FL": 1545,
+        "wheel_FR": 1695,
+        "wheel_RL": 698,
+        "wheel_RR": 2143
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/bus_city_far.glb",
+      "MB": 1.72482,
+      "triangles": 64004,
+      "sourceTriangles": 2115264,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 58352,
+        "wheel_FL": 1396,
+        "wheel_FR": 1575,
+        "wheel_RL": 655,
+        "wheel_RR": 2026
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/bus_city_near.glb",
+      "MB": 4.13678,
+      "triangles": 104998,
+      "sourceTriangles": 2115264,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 98917,
+        "wheel_FL": 1545,
+        "wheel_FR": 1695,
+        "wheel_RL": 698,
+        "wheel_RR": 2143
+      }
+    }
+  },
+  "star_limo": {
+    "id": "star_limo",
+    "name": "Celebrity Executive SUV",
+    "source": "Celebrity Car.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "8b43582a46ba4846353949fb1934959c5f872fd1ae58aa0beeb6e48847041f35",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Celebrity Car.glb",
+    "size": {
+      "length": 4.99966,
+      "width": 2.19001,
+      "height": 2.01575
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.85,
+          0.416,
+          1.65
+        ],
+        "radius": 0.416,
+        "width": 0.31
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.85,
+          0.416,
+          1.65
+        ],
+        "radius": 0.416,
+        "width": 0.31
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.85,
+          0.42,
+          -1.35
+        ],
+        "radius": 0.42,
+        "width": 0.31
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.85,
+          0.42,
+          -1.35
+        ],
+        "radius": 0.42,
+        "width": 0.31
+      }
+    ],
+    "wheelBase": 3,
+    "track": 1.7,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/star_limo_near.glb",
+      "MB": 2.7465,
+      "triangles": 102994,
+      "sourceTriangles": 1437340,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 73161,
+        "wheel_FL": 7663,
+        "wheel_FR": 8104,
+        "wheel_RL": 7464,
+        "wheel_RR": 6602
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/star_limo_far.glb",
+      "MB": 0.97972,
+      "triangles": 40521,
+      "sourceTriangles": 1437340,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 28028,
+        "wheel_FL": 3171,
+        "wheel_FR": 3316,
+        "wheel_RL": 3203,
+        "wheel_RR": 2803
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/star_limo_near.glb",
+      "MB": 2.7465,
+      "triangles": 102994,
+      "sourceTriangles": 1437340,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 73161,
+        "wheel_FL": 7663,
+        "wheel_FR": 8104,
+        "wheel_RL": 7464,
+        "wheel_RR": 6602
+      }
+    }
+  },
+  "sport_porsche": {
+    "id": "sport_porsche",
+    "name": "Porsche GT",
+    "source": "porsche_Car.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "7093695c3d8c17687745a4ff9b59c86331744e25478d898602dd0d03b68119a1",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/porsche_Car.glb",
+    "size": {
+      "length": 4.56994,
+      "width": 2.00998,
+      "height": 1.34526
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.777,
+          0.374,
+          1.223
+        ],
+        "radius": 0.374,
+        "width": 0.349
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.777,
+          0.374,
+          1.223
+        ],
+        "radius": 0.374,
+        "width": 0.349
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.79,
+          0.39,
+          -1.24
+        ],
+        "radius": 0.39,
+        "width": 0.38
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.79,
+          0.39,
+          -1.24
+        ],
+        "radius": 0.39,
+        "width": 0.38
+      }
+    ],
+    "wheelBase": 2.463,
+    "track": 1.554,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/sport_porsche_near.glb",
+      "MB": 3.15078,
+      "triangles": 102986,
+      "sourceTriangles": 2044090,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 51235,
+        "wheel_FL": 14294,
+        "wheel_FR": 12574,
+        "wheel_RL": 13175,
+        "wheel_RR": 11708
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/sport_porsche_far.glb",
+      "MB": 0.83542,
+      "triangles": 30224,
+      "sourceTriangles": 2044090,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 13832,
+        "wheel_FL": 3886,
+        "wheel_FR": 3712,
+        "wheel_RL": 4517,
+        "wheel_RR": 4277
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/sport_porsche_near.glb",
+      "MB": 3.15078,
+      "triangles": 102986,
+      "sourceTriangles": 2044090,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 51235,
+        "wheel_FL": 14294,
+        "wheel_FR": 12574,
+        "wheel_RL": 13175,
+        "wheel_RR": 11708
+      }
+    }
+  },
+  "car_two": {
+    "id": "car_two",
+    "name": "Capital SUV",
+    "source": "Car 2.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "cc6999e3160c9444f5daba49d1c1aada2205a84c9da40333e421c02a540bf533",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Car 2.glb",
+    "size": {
+      "length": 4.92906,
+      "width": 2.15636,
+      "height": 2.11464
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.855,
+          0.42,
+          1.65
+        ],
+        "radius": 0.42,
+        "width": 0.31
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.855,
+          0.42,
+          1.65
+        ],
+        "radius": 0.42,
+        "width": 0.31
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.855,
+          0.415,
+          -1.27
+        ],
+        "radius": 0.415,
+        "width": 0.31
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.855,
+          0.415,
+          -1.27
+        ],
+        "radius": 0.415,
+        "width": 0.31
+      }
+    ],
+    "wheelBase": 2.92,
+    "track": 1.71,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/car_two_near.glb",
+      "MB": 3.4929,
+      "triangles": 102996,
+      "sourceTriangles": 1927934,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 64596,
+        "wheel_FL": 10445,
+        "wheel_FR": 10052,
+        "wheel_RL": 8844,
+        "wheel_RR": 9059
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/car_two_far.glb",
+      "MB": 0.86793,
+      "triangles": 31031,
+      "sourceTriangles": 1927934,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 17439,
+        "wheel_FL": 3514,
+        "wheel_FR": 3396,
+        "wheel_RL": 3209,
+        "wheel_RR": 3473
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/car_two_near.glb",
+      "MB": 3.4929,
+      "triangles": 102996,
+      "sourceTriangles": 1927934,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 64596,
+        "wheel_FL": 10445,
+        "wheel_FR": 10052,
+        "wheel_RL": 8844,
+        "wheel_RR": 9059
+      }
+    }
+  },
+  "police_one": {
+    "id": "police_one",
+    "name": "Police Response",
+    "source": "Police Car.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "a4269457cf269b699a44edf12700ba2e2775100e53c1c0a47fc98c229a770fdc",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Police Car.glb",
+    "size": {
+      "length": 5.09902,
+      "width": 2.41526,
+      "height": 2.55491
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.87,
+          0.44,
+          1.6
+        ],
+        "radius": 0.44,
+        "width": 0.3
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.87,
+          0.44,
+          1.6
+        ],
+        "radius": 0.44,
+        "width": 0.3
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.87,
+          0.445,
+          -1.32
+        ],
+        "radius": 0.445,
+        "width": 0.3
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.87,
+          0.445,
+          -1.32
+        ],
+        "radius": 0.445,
+        "width": 0.3
+      }
+    ],
+    "wheelBase": 2.92,
+    "track": 1.74,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/police_one_near.glb",
+      "MB": 3.06192,
+      "triangles": 107470,
+      "sourceTriangles": 3105440,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 86152,
+        "wheel_FL": 5166,
+        "wheel_FR": 5532,
+        "wheel_RL": 5418,
+        "wheel_RR": 5202
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/police_one_far.glb",
+      "MB": 1.0831,
+      "triangles": 54430,
+      "sourceTriangles": 3105440,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 38427,
+        "wheel_FL": 3940,
+        "wheel_FR": 4319,
+        "wheel_RL": 3899,
+        "wheel_RR": 3845
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/police_one_near.glb",
+      "MB": 3.06192,
+      "triangles": 107470,
+      "sourceTriangles": 3105440,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 86152,
+        "wheel_FL": 5166,
+        "wheel_FR": 5532,
+        "wheel_RL": 5418,
+        "wheel_RR": 5202
+      }
+    }
+  },
+  "patrol": {
+    "id": "patrol",
+    "name": "Police Patrol",
+    "source": "Police Patrol car.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "c3d74b24e0cef953a5f4dfbd80b6ac334076378e87e5dbd31d08fd38eb5cd82e",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Police Patrol car.glb",
+    "size": {
+      "length": 4.94912,
+      "width": 2.16001,
+      "height": 1.47361
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.8119,
+          0.36986,
+          1.48491
+        ],
+        "radius": 0.36874,
+        "width": 0.33826
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.80527,
+          0.37066,
+          1.48524
+        ],
+        "radius": 0.36951,
+        "width": 0.3372
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.81493,
+          0.36815,
+          -1.38859
+        ],
+        "radius": 0.36883,
+        "width": 0.32573
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.8078,
+          0.36852,
+          -1.38874
+        ],
+        "radius": 0.36936,
+        "width": 0.32554
+      }
+    ],
+    "wheelBase": 2.87366,
+    "track": 1.61717,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/patrol_near.glb",
+      "MB": 2.3782,
+      "triangles": 102988,
+      "sourceTriangles": 971968,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 59822,
+        "wheel_FL": 11934,
+        "wheel_FR": 10980,
+        "wheel_RL": 10172,
+        "wheel_RR": 10080
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/patrol_far.glb",
+      "MB": 0.7063,
+      "triangles": 28692,
+      "sourceTriangles": 971968,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 16150,
+        "wheel_FL": 3222,
+        "wheel_FR": 3042,
+        "wheel_RL": 3074,
+        "wheel_RR": 3204
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/patrol_near.glb",
+      "MB": 2.3782,
+      "triangles": 102988,
+      "sourceTriangles": 971968,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 59822,
+        "wheel_FL": 11934,
+        "wheel_FR": 10980,
+        "wheel_RL": 10172,
+        "wheel_RR": 10080
+      }
+    }
+  },
+  "police_two": {
+    "id": "police_two",
+    "name": "Security Interceptor",
+    "source": "pulice car 2.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "6310797642d46fc63b78e6cb37050df34de42fdd311a0b57ae04056ea6bf17a3",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/pulice car 2.glb",
+    "size": {
+      "length": 5.02964,
+      "width": 2.23557,
+      "height": 2.09378
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.795,
+          0.384,
+          1.65
+        ],
+        "radius": 0.384,
+        "width": 0.3
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.795,
+          0.384,
+          1.65
+        ],
+        "radius": 0.384,
+        "width": 0.3
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.795,
+          0.387,
+          -1.246
+        ],
+        "radius": 0.387,
+        "width": 0.3
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.795,
+          0.387,
+          -1.246
+        ],
+        "radius": 0.387,
+        "width": 0.3
+      }
+    ],
+    "wheelBase": 2.896,
+    "track": 1.59,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/police_two_near.glb",
+      "MB": 3.51814,
+      "triangles": 182786,
+      "sourceTriangles": 5357618,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 149557,
+        "wheel_FL": 8127,
+        "wheel_FR": 8122,
+        "wheel_RL": 8785,
+        "wheel_RR": 8195
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/police_two_far.glb",
+      "MB": 2.03523,
+      "triangles": 115543,
+      "sourceTriangles": 5357618,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 88184,
+        "wheel_FL": 6710,
+        "wheel_FR": 6745,
+        "wheel_RL": 7167,
+        "wheel_RR": 6737
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/police_two_near.glb",
+      "MB": 3.51814,
+      "triangles": 182786,
+      "sourceTriangles": 5357618,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 149557,
+        "wheel_FL": 8127,
+        "wheel_FR": 8122,
+        "wheel_RL": 8785,
+        "wheel_RR": 8195
+      }
+    }
+  },
+  "bike_city": {
+    "id": "bike_city",
+    "name": "Midnight Rider",
+    "source": "Bike.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "addfc8028136ab6723651ab148dc3f2bb7c7c7c0b4bbe4bd1db199890497f610",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Bike.glb",
+    "size": {
+      "length": 2.15842,
+      "width": 0.8333,
+      "height": 1.25629
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          -0.051,
+          0.296,
+          0.788
+        ],
+        "radius": 0.296,
+        "width": 0.218
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.016,
+          0.321,
+          -0.695
+        ],
+        "radius": 0.321,
+        "width": 0.259
+      }
+    ],
+    "wheelBase": 1.483,
+    "track": 0,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/bike_city_near.glb",
+      "MB": 3.68384,
+      "triangles": 125994,
+      "sourceTriangles": 2677460,
+      "textures": 3,
+      "primitives": 4,
+      "materials": 1,
+      "partTriangles": {
+        "body": 97453,
+        "steer_FL": 23727,
+        "wheel_RL": 4814
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/bike_city_far.glb",
+      "MB": 1.14644,
+      "triangles": 42649,
+      "sourceTriangles": 2677460,
+      "textures": 3,
+      "primitives": 4,
+      "materials": 1,
+      "partTriangles": {
+        "body": 30887,
+        "steer_FL": 9443,
+        "wheel_RL": 2319
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/bike_city_near.glb",
+      "MB": 3.68384,
+      "triangles": 125994,
+      "sourceTriangles": 2677460,
+      "textures": 3,
+      "primitives": 4,
+      "materials": 1,
+      "partTriangles": {
+        "body": 97453,
+        "steer_FL": 23727,
+        "wheel_RL": 4814
+      }
+    }
+  },
+  "bike_sport": {
+    "id": "bike_sport",
+    "name": "Circuit Sport Bike",
+    "source": "Bike 2.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "bd18664ceba97eb00f2c0898e198a3df4dcd82e13dccbadac00f3fb38daad1b4",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Bike 2.glb",
+    "size": {
+      "length": 2.0989,
+      "width": 0.87734,
+      "height": 1.17707
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0,
+          0.302,
+          0.733
+        ],
+        "radius": 0.302,
+        "width": 0.183
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0,
+          0.313,
+          -0.724
+        ],
+        "radius": 0.313,
+        "width": 0.247
+      }
+    ],
+    "wheelBase": 1.457,
+    "track": 0,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/bike_sport_near.glb",
+      "MB": 4.51951,
+      "triangles": 168790,
+      "sourceTriangles": 3438962,
+      "textures": 3,
+      "primitives": 4,
+      "materials": 1,
+      "partTriangles": {
+        "body": 145235,
+        "steer_FL": 20185,
+        "wheel_RL": 3370
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/bike_sport_far.glb",
+      "MB": 2.03039,
+      "triangles": 92478,
+      "sourceTriangles": 3438962,
+      "textures": 3,
+      "primitives": 4,
+      "materials": 1,
+      "partTriangles": {
+        "body": 77931,
+        "steer_FL": 12165,
+        "wheel_RL": 2382
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/bike_sport_near.glb",
+      "MB": 4.51951,
+      "triangles": 168790,
+      "sourceTriangles": 3438962,
+      "textures": 3,
+      "primitives": 4,
+      "materials": 1,
+      "partTriangles": {
+        "body": 145235,
+        "steer_FL": 20185,
+        "wheel_RL": 3370
+      }
+    }
+  },
+  "city_jeep": {
+    "id": "city_jeep",
+    "name": "Jeep Overland",
+    "source": "Jeep CAR.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "2b5ec4b5b7ad0d663263d139173535970932d4467577fceddebf73e9c47d051c",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Jeep CAR.glb",
+    "size": {
+      "length": 4.9321,
+      "width": 2.16771,
+      "height": 2.49625
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.897,
+          0.452,
+          1.65
+        ],
+        "radius": 0.452,
+        "width": 0.359
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.897,
+          0.452,
+          1.65
+        ],
+        "radius": 0.452,
+        "width": 0.359
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.893,
+          0.448,
+          -1.23
+        ],
+        "radius": 0.448,
+        "width": 0.359
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.893,
+          0.448,
+          -1.23
+        ],
+        "radius": 0.448,
+        "width": 0.359
+      }
+    ],
+    "wheelBase": 2.88,
+    "track": 1.794,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/city_jeep_near.glb",
+      "MB": 4.86121,
+      "triangles": 164054,
+      "sourceTriangles": 4921020,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 139780,
+        "wheel_FL": 6277,
+        "wheel_FR": 6197,
+        "wheel_RL": 5966,
+        "wheel_RR": 5834
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/city_jeep_far.glb",
+      "MB": 2.11545,
+      "triangles": 101365,
+      "sourceTriangles": 4921020,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 82481,
+        "wheel_FL": 4917,
+        "wheel_FR": 4734,
+        "wheel_RL": 4695,
+        "wheel_RR": 4538
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/city_jeep_near.glb",
+      "MB": 4.86121,
+      "triangles": 164054,
+      "sourceTriangles": 4921020,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 139780,
+        "wheel_FL": 6277,
+        "wheel_FR": 6197,
+        "wheel_RL": 5966,
+        "wheel_RR": 5834
+      }
+    }
+  },
+  "city_car": {
+    "id": "city_car",
+    "name": "City Hatch",
+    "source": "Car.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "6d63873ead6af6623f30ccc3b66951d6e74fb8f9de62a5b00681160e2a6c2eea",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Car.glb",
+    "size": {
+      "length": 4.32,
+      "width": 1.96184,
+      "height": 1.41195
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.751,
+          0.34,
+          1.296
+        ],
+        "radius": 0.34,
+        "width": 0.32
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.751,
+          0.34,
+          1.296
+        ],
+        "radius": 0.34,
+        "width": 0.32
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.732,
+          0.346,
+          -1.36
+        ],
+        "radius": 0.346,
+        "width": 0.29
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.732,
+          0.346,
+          -1.36
+        ],
+        "radius": 0.346,
+        "width": 0.29
+      }
+    ],
+    "wheelBase": 2.656,
+    "track": 1.502,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/city_car_near.glb",
+      "MB": 3.21007,
+      "triangles": 93770,
+      "sourceTriangles": 93770,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 48751,
+        "wheel_FL": 12038,
+        "wheel_FR": 11629,
+        "wheel_RL": 10305,
+        "wheel_RR": 11047
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/city_car_far.glb",
+      "MB": 1.16574,
+      "triangles": 37564,
+      "sourceTriangles": 93770,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 14565,
+        "wheel_FL": 6373,
+        "wheel_FR": 6134,
+        "wheel_RL": 4876,
+        "wheel_RR": 5616
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/city_car_near.glb",
+      "MB": 3.21007,
+      "triangles": 93770,
+      "sourceTriangles": 93770,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 48751,
+        "wheel_FL": 12038,
+        "wheel_FR": 11629,
+        "wheel_RL": 10305,
+        "wheel_RR": 11047
+      }
+    }
+  },
+  "puch": {
+    "id": "puch",
+    "name": "Puch RS",
+    "source": "puch 2.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "79fc018b62cb3c919630967cd007d7c54d7e732ae1f99c05c96d133314d08d22",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/puch 2.glb",
+    "size": {
+      "length": 4.57801,
+      "width": 2.07536,
+      "height": 1.32946
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.825,
+          0.373,
+          1.222
+        ],
+        "radius": 0.373,
+        "width": 0.328
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.825,
+          0.373,
+          1.222
+        ],
+        "radius": 0.373,
+        "width": 0.328
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.833,
+          0.38,
+          -1.183
+        ],
+        "radius": 0.38,
+        "width": 0.378
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.833,
+          0.38,
+          -1.183
+        ],
+        "radius": 0.38,
+        "width": 0.378
+      }
+    ],
+    "wheelBase": 2.405,
+    "track": 1.65,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/puch_near.glb",
+      "MB": 4.26797,
+      "triangles": 162590,
+      "sourceTriangles": 5628034,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 129040,
+        "wheel_FL": 8817,
+        "wheel_FR": 8315,
+        "wheel_RL": 8413,
+        "wheel_RR": 8005
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/puch_far.glb",
+      "MB": 2.14676,
+      "triangles": 103819,
+      "sourceTriangles": 5628034,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 75434,
+        "wheel_FL": 7603,
+        "wheel_FR": 6995,
+        "wheel_RL": 7043,
+        "wheel_RR": 6744
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/puch_near.glb",
+      "MB": 4.26797,
+      "triangles": 162590,
+      "sourceTriangles": 5628034,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 129040,
+        "wheel_FL": 8817,
+        "wheel_FR": 8315,
+        "wheel_RL": 8413,
+        "wheel_RR": 8005
+      }
+    }
+  },
+  "sport_gt": {
+    "id": "sport_gt",
+    "name": "Crimson GT",
+    "source": "Sport Car.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "40646882b0deeadc5df3c413cb9b157fb19ccc08d20991e5a4bf0c482bb0353a",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Sport Car.glb",
+    "size": {
+      "length": 4.54885,
+      "width": 2.14195,
+      "height": 1.17722
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.845,
+          0.373,
+          1.25
+        ],
+        "radius": 0.373,
+        "width": 0.36
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.845,
+          0.373,
+          1.25
+        ],
+        "radius": 0.373,
+        "width": 0.36
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.855,
+          0.371,
+          -1.42
+        ],
+        "radius": 0.371,
+        "width": 0.35
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.855,
+          0.371,
+          -1.42
+        ],
+        "radius": 0.371,
+        "width": 0.35
+      }
+    ],
+    "wheelBase": 2.67,
+    "track": 1.69,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/sport_gt_near.glb",
+      "MB": 3.15082,
+      "triangles": 102980,
+      "sourceTriangles": 1397324,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 50153,
+        "wheel_FL": 13717,
+        "wheel_FR": 13169,
+        "wheel_RL": 13049,
+        "wheel_RR": 12892
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/sport_gt_far.glb",
+      "MB": 0.97144,
+      "triangles": 34670,
+      "sourceTriangles": 1397324,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 13540,
+        "wheel_FL": 4862,
+        "wheel_FR": 4922,
+        "wheel_RL": 5732,
+        "wheel_RR": 5614
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/sport_gt_near.glb",
+      "MB": 3.15082,
+      "triangles": 102980,
+      "sourceTriangles": 1397324,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 50153,
+        "wheel_FL": 13717,
+        "wheel_FR": 13169,
+        "wheel_RL": 13049,
+        "wheel_RR": 12892
+      }
+    }
+  },
+  "car_4k": {
+    "id": "car_4k",
+    "name": "Onyx Touring",
+    "source": "Car 4k.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "5174de722fafc6765c0bdb4d97d92828ba16639b190b7963bc1e26956980c205",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Car 4k.glb",
+    "size": {
+      "length": 4.85929,
+      "width": 2.19561,
+      "height": 1.65262
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.823,
+          0.377,
+          1.527
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.823,
+          0.377,
+          1.527
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.825,
+          0.377,
+          -1.432
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.825,
+          0.377,
+          -1.432
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      }
+    ],
+    "wheelBase": 2.959,
+    "track": 1.646,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/car_4k_near.glb",
+      "MB": 2.51571,
+      "triangles": 103000,
+      "sourceTriangles": 1212780,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 60182,
+        "wheel_FL": 11646,
+        "wheel_FR": 11498,
+        "wheel_RL": 9868,
+        "wheel_RR": 9806
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/car_4k_far.glb",
+      "MB": 0.73467,
+      "triangles": 27830,
+      "sourceTriangles": 1212780,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 16249,
+        "wheel_FL": 3144,
+        "wheel_FR": 3104,
+        "wheel_RL": 2664,
+        "wheel_RR": 2669
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/car_4k_near.glb",
+      "MB": 2.51571,
+      "triangles": 103000,
+      "sourceTriangles": 1212780,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 60182,
+        "wheel_FL": 11646,
+        "wheel_FR": 11498,
+        "wheel_RL": 9868,
+        "wheel_RR": 9806
+      }
+    }
+  },
+  "car_d": {
+    "id": "car_d",
+    "name": "Copper Touring",
+    "source": "Car D.glb",
+    "suppliedFrom": "User upload",
+    "sha256": "5174de722fafc6765c0bdb4d97d92828ba16639b190b7963bc1e26956980c205",
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "/models/vehicles/Car D.glb",
+    "size": {
+      "length": 4.85694,
+      "width": 2.1937,
+      "height": 1.65179
+    },
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.823,
+          0.377,
+          1.527
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.823,
+          0.377,
+          1.527
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.825,
+          0.377,
+          -1.432
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.825,
+          0.377,
+          -1.432
+        ],
+        "radius": 0.377,
+        "width": 0.29
+      }
+    ],
+    "wheelBase": 2.959,
+    "track": 1.646,
+    "steering": null,
+    "drive": "unknown",
+    "near": {
+      "file": "/models/vehicles/collection/car_d_near.glb",
+      "MB": 2.51607,
+      "triangles": 103000,
+      "sourceTriangles": 1212780,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 60143,
+        "wheel_FL": 11812,
+        "wheel_FR": 11548,
+        "wheel_RL": 9761,
+        "wheel_RR": 9736
+      }
+    },
+    "far": {
+      "file": "/models/vehicles/collection/car_d_far.glb",
+      "MB": 0.73548,
+      "triangles": 27876,
+      "sourceTriangles": 1212780,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 16237,
+        "wheel_FL": 3188,
+        "wheel_FR": 3116,
+        "wheel_RL": 2635,
+        "wheel_RR": 2700
+      }
+    },
+    "mid": {
+      "file": "/models/vehicles/collection/car_d_near.glb",
+      "MB": 2.51607,
+      "triangles": 103000,
+      "sourceTriangles": 1212780,
+      "textures": 3,
+      "primitives": 5,
+      "materials": 1,
+      "partTriangles": {
+        "body": 60143,
+        "wheel_FL": 11812,
+        "wheel_FR": 11548,
+        "wheel_RL": 9761,
+        "wheel_RR": 9736
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -117,8 +118,8 @@ async function record(page: Page, ms: number, during: () => Promise<void>) {
 async function enterWuse(page: Page) {
   const t0 = Date.now();
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();

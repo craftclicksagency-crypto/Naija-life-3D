@@ -123,9 +123,9 @@
     },
     "far": {
       "file": "/models/fleet/m3_e36_far.glb",
-      "MB": 0.029,
-      "triangles": 3837,
-      "sourceTriangles": 66788,
+      "MB": 0.032,
+      "triangles": 3839,
+      "sourceTriangles": 35166,
       "primitives": 1,
       "materials": 1
     }
@@ -252,9 +252,9 @@
     },
     "far": {
       "file": "/models/fleet/w201_1982_far.glb",
-      "MB": 0.04,
-      "triangles": 4044,
-      "sourceTriangles": 128810,
+      "MB": 0.042,
+      "triangles": 3948,
+      "sourceTriangles": 95405,
       "primitives": 1,
       "materials": 1
     }
@@ -383,9 +383,9 @@
     },
     "far": {
       "file": "/models/fleet/century_1997_far.glb",
-      "MB": 0.04,
-      "triangles": 3965,
-      "sourceTriangles": 198646,
+      "MB": 0.032,
+      "triangles": 3952,
+      "sourceTriangles": 100815,
       "primitives": 1,
       "materials": 1
     }
@@ -517,9 +517,9 @@
     },
     "far": {
       "file": "/models/fleet/gr_corolla_2023_far.glb",
-      "MB": 0.039,
-      "triangles": 3950,
-      "sourceTriangles": 395399,
+      "MB": 0.04,
+      "triangles": 3992,
+      "sourceTriangles": 63666,
       "primitives": 1,
       "materials": 1
     }
@@ -646,9 +646,9 @@
     },
     "far": {
       "file": "/models/fleet/supra_1987_far.glb",
-      "MB": 0.033,
-      "triangles": 3481,
-      "sourceTriangles": 78701,
+      "MB": 0.034,
+      "triangles": 3977,
+      "sourceTriangles": 61651,
       "primitives": 1,
       "materials": 1
     }
@@ -777,9 +777,9 @@
     },
     "far": {
       "file": "/models/fleet/firebird_1970_far.glb",
-      "MB": 0.053,
-      "triangles": 4000,
-      "sourceTriangles": 468920,
+      "MB": 0.04,
+      "triangles": 3978,
+      "sourceTriangles": 124394,
       "primitives": 1,
       "materials": 1
     }

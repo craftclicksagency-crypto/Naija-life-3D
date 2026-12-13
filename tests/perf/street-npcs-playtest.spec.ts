@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -61,10 +62,10 @@ test('Street NPC playtest (Low preset): Abuja Estate & Wuse II on foot and in Co
   });
   await page.reload();
 
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await age.check({ force: true });
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
 
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();

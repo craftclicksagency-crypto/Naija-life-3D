@@ -1,3 +1,5 @@
+import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
+import { toStreet } from '../world/buildings/enterable';
 import { streetPoint, streetYaw } from '../world/streetlife/layout';
 import { PARKING_AISLES, dynamicPlacementList } from '../world/vehicles/vehiclePlacements';
 import { fleetSpecOf } from '../world/vehicles/fleet';
@@ -64,6 +66,7 @@ export function getStreetNpcSnapshots() {
     animation: runtime.animation,
     stopId: spec.stops[runtime.stopIndex]?.id ?? null,
     stopLabel: spec.stops[runtime.stopIndex]?.label ?? null,
+    destination: spec.stops[(runtime.stopIndex + 1) % spec.stops.length]?.label,
     activity: spec.stops[runtime.stopIndex]?.activity ?? null,
     onCrossing: runtime.onCrossing,
     visible,
@@ -97,6 +100,7 @@ export function collectVehicleObstacles(district: string, out: VehicleObstacle[]
 
 type EstateZone = 'left' | 'right' | 'arcade';
 interface EstateStopDef {
+  insideShop?: boolean;
   id: string;
   label: string;
   s: number;
@@ -145,7 +149,11 @@ function nearestAisle(s: number): number {
  */
 function buildEstateLeg(from: EstateStopDef, to: EstateStopDef): NpcWaypoint[] {
   const pts: NpcWaypoint[] = [];
-  let curS = from.s;
+  // Keep both approaches centred in the opening, clear of the open door leaf.
+  const door = toStreet(MAMA_CHIDI, -MAMA_CHIDI.width / 2, 1.72);
+  const passage = [estateWp(door.s, LEFT_WALK_U), estateWp(door.s, door.u), estateWp(door.s, door.u - 1.9)];
+  if (from.insideShop) pts.push(...passage.slice().reverse());
+  let curS = from.insideShop ? door.s : from.s;
   let curZone: EstateZone = from.zone;
 
   // 1. If starting on the commercial arcade, exit through the nearest parking aisle to right sidewalk
@@ -196,6 +204,7 @@ function buildEstateLeg(from: EstateStopDef, to: EstateStopDef): NpcWaypoint[] {
       pts.push(estateWp(curS + (deltaS * i) / steps, corridorU));
     }
   }
+  if (to.insideShop) pts.push(...passage);
   pts.push(estateWp(to.s, to.u));
   return pts;
 }
@@ -222,10 +231,30 @@ function makeEstateNpc(
 
 /** Builds the Abuja Estate active street NPCs (Amina, Zainab, + small group near the shops). */
 export function buildEstateNpcSpecs(): NpcSpec[] {
+  const snacks = SHOP_STATIONS.shelves[0];
+  const shopping = { ...toStreet(MAMA_CHIDI, snacks.x, snacks.z), insideShop: true };
   const mamaAnchor = streetPoint(-24.0, LEFT_WALK_U, 0);
   const plazaAnchor = streetPoint(24.0, RIGHT_WALK_U, 0);
 
   return [
+    makeEstateNpc(
+      { id: 'npc_estate_amara', name: 'Amara', assetId: 'amara', gender: 'female',
+        walkSpeed: 1.72, startDelaySec: 0.4, greetingLine: 'Amara: Just picking up a few things!' },
+      [
+        { id: 'amara_close', label: 'Estate Close', s: 1.5, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: 0, activity: 'stroll_pause', pauseSec: 1.5 },
+        { id: 'amara_shop', label: "Mama Chidi's Provisions", ...shopping, zone: 'left', faceOffsetYaw: -Math.PI / 2, activity: 'browse_shop', pauseSec: 5 },
+        { id: 'amara_gate', label: 'Estate gate', s: 14, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI / 2, activity: 'stroll_pause', pauseSec: 3 },
+      ],
+    ),
+    makeEstateNpc(
+      { id: 'npc_estate_zara', name: 'Zara', assetId: 'zara', gender: 'female',
+        walkSpeed: 1.84, startDelaySec: 1.2, greetingLine: 'Zara: Good afternoon! Waiting for my ride.' },
+      [
+        { id: 'zara_plaza', label: 'Plaza sidewalk', s: 17, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: 0, activity: 'stroll_pause', pauseSec: 2 },
+        { id: 'zara_ride', label: 'Estate kerbside', s: -4, u: 4.6, zone: 'right', faceOffsetYaw: -Math.PI / 2, activity: 'wait_ride', pauseSec: 7 },
+        { id: 'zara_shops', label: 'North shops', s: 31, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: Math.PI / 2, activity: 'browse_shop', pauseSec: 4 },
+      ],
+    ),
     // 1. Amina: starts near her classic Estate sidewalk spot, browses Mama Chidi's, crosses at zebra crossing to greet Zainab
     makeEstateNpc(
       {
@@ -242,7 +271,7 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
       },
       [
         { id: 'amina_home_walk', label: 'Estate Close sidewalk', s: -6.5, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI * 0.5, activity: 'stroll_pause', pauseSec: 2.2 },
-        { id: 'amina_mama_chidi', label: "Mama Chidi's Provisions", s: -22.2, u: -8.6, zone: 'left', faceOffsetYaw: -Math.PI * 0.5, activity: 'browse_shop', pauseSec: 5.0 },
+        { id: 'amina_mama_chidi', label: "Mama Chidi's Provisions", ...shopping, zone: 'left', faceOffsetYaw: -Math.PI * 0.5, activity: 'browse_shop', pauseSec: 5.0 },
         { id: 'amina_greet_zainab', label: 'Shops sidewalk', s: 4.0, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: Math.PI * 0.15, activity: 'greet_npc', pauseSec: 4.5 },
         { id: 'amina_estate_gate', label: 'No. 12 Estate Close', s: 8.5, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: -Math.PI * 0.4, activity: 'stroll_pause', pauseSec: 3.5 },
       ],
@@ -273,17 +302,17 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
       {
         id: 'npc_estate_chidi',
         name: 'Chidi',
-        assetId: 'business_mogul',
+        assetId: 'street_resident',
         gender: 'male',
         skinTone: '#6b3e26',
         clothColor: '#2c3e50',
         walkSpeed: 1.92,
         startDelaySec: 1.4,
-        greetingLine: 'Chidi: "How far! Checking stock outside Mama Chidi\'s before my ride arrives."',
+        greetingLine: 'Chidi: "How far! Checking stock inside Mama Chidi\'s before my ride arrives."',
         missionZone: { placeIds: ['mama-chidi'], anchorX: mamaAnchor.x, anchorZ: mamaAnchor.z, maxRadius: 10 },
       },
       [
-        { id: 'chidi_mama_chidi', label: "Mama Chidi's window", s: -26.2, u: -8.6, zone: 'left', faceOffsetYaw: -Math.PI * 0.5, activity: 'browse_shop', pauseSec: 4.8 },
+        { id: 'chidi_mama_chidi', label: "Mama Chidi's snack shelf", ...shopping, zone: 'left', faceOffsetYaw: -Math.PI * 0.5, activity: 'browse_shop', pauseSec: 4.8 },
         { id: 'chidi_mid_walk', label: 'Estate sidewalk', s: -11.5, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI * 0.45, activity: 'stroll_pause', pauseSec: 3.2 },
         { id: 'chidi_wait_ride', label: 'Left kerbside pickup', s: -2.0, u: -7.6, zone: 'left', faceOffsetYaw: Math.PI * 0.5, activity: 'wait_ride', pauseSec: 5.8 },
       ],
@@ -294,7 +323,7 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
       {
         id: 'npc_estate_tunde',
         name: 'Tunde',
-        assetId: 'politician_agbada',
+        assetId: 'street_resident',
         gender: 'male',
         skinTone: '#5c3324',
         clothColor: '#d9d2c5',
@@ -315,19 +344,57 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
       {
         id: 'npc_estate_sadiq',
         name: 'Sadiq',
-        assetId: 'musician_star',
+        assetId: 'street_resident',
         gender: 'male',
         skinTone: '#70412b',
         clothColor: '#2b5876',
         walkSpeed: 1.95,
-        startDelaySec: 4.0,
+        startDelaySec: 8.0,
         greetingLine: 'Sadiq: "Respect! Just waiting on a cab to Wuse II for a studio session."',
       },
       [
         { id: 'sadiq_south_wait', label: 'South shops kerbside', s: -8.0, u: 4.6, zone: 'right', faceOffsetYaw: -Math.PI * 0.5, activity: 'wait_ride', pauseSec: 5.4 },
-        { id: 'sadiq_mama_chidi', label: "Mama Chidi's Provisions", s: -21.2, u: -8.5, zone: 'left', faceOffsetYaw: -Math.PI * 0.5, activity: 'browse_shop', pauseSec: 4.5 },
+        { id: 'sadiq_mama_chidi', label: "Mama Chidi's Provisions", ...shopping, zone: 'left', faceOffsetYaw: -Math.PI * 0.5, activity: 'browse_shop', pauseSec: 4.5 },
         { id: 'sadiq_south_stroll', label: 'South commercial walk', s: -2.5, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: Math.PI * 0.5, activity: 'stroll_pause', pauseSec: 3.6 },
       ],
     ),
   ];
+}
+
+export function nearestNeighbour(district: string, x: number, z: number): string | null {
+  let best = 3, name: string | null = null;
+  for (const { visible, spec, runtime } of liveNpcs.values()) {
+    if (!visible || spec.district !== district) continue;
+    const distance = Math.hypot(runtime.x - x, runtime.z - z);
+    if (distance < best) { best = distance; name = spec.name; }
+  }
+  return name;
+}
+
+export function greetNeighbour(district: string, name: string, x: number, z: number): boolean {
+  for (const npc of liveNpcs.values()) {
+    if (npc.visible && npc.spec.name === name && npc.spec.district === district &&
+        Math.hypot(npc.runtime.x - x, npc.runtime.z - z) <= 3.5) {
+      npc.greet(x, z);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Short walks along a single pavement, clear of driveways and road crossings. */
+export function estatePromenade(assetId: NpcSpec['assetId'], name: string, gender: NpcSpec['gender'], walkSpeed: number, index: number) {
+  const id = 'npc_estate_' + assetId;
+  const left = index % 2 === 0;
+  const start = [-12, 9, 3, -14, 22][index];
+  const end = [13, 32, -18, 7, 5][index];
+  return makeEstateNpc({
+    id, name, gender, assetId, walkSpeed, startDelaySec: 0.55 * index,
+    greetingLine: name + ': ' + (assetId === 'street_guy' ? 'Heading to the plaza with my board.' : 'Hello! See you around the estate!'),
+  }, [start, end].map((s, i) => ({
+    id: id + '_' + i, label: left ? 'Estate Close' : 'Shops sidewalk', s,
+    u: (left ? LEFT_WALK_U : RIGHT_WALK_U) + (index % 3 - 1) * 0.45,
+    zone: left ? 'left' : 'right', faceOffsetYaw: (left ? 1 : -1) * Math.PI / 2,
+    activity: i ? 'greet_npc' : 'stroll_pause', pauseSec: 2 + index * 0.5,
+  })));
 }

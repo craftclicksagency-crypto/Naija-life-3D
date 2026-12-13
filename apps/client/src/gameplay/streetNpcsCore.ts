@@ -18,8 +18,14 @@ export type NpcPhase =
   | 'greeting_player';
 
 export type NpcAssetId =
+  | 'street_guy'
+  | 'boy9' | 'boy10' | 'boy13' | 'girl7' | 'girl9' | 'girl12'
   | 'woman_muslim'
   | 'woman_ankara'
+  | 'amara'
+  | 'zara'
+  | 'ankara_elegance'
+  | 'street_resident'
   | 'politician_agbada'
   | 'business_mogul'
   | 'musician_star';
@@ -58,6 +64,7 @@ export interface NpcSpec {
   assetId: NpcAssetId;
   gender: 'female' | 'male';
   skinTone?: string;
+  print?: { accent: string; pattern: number };
   clothColor?: string | null;
   /** Steady walk speed (m/s), matched to GLB walk clip stride (~1.75–2.05 m/s) to prevent foot sliding. */
   walkSpeed: number;
@@ -99,6 +106,7 @@ export interface NpcRuntime {
   activityElapsed: number;
   clearTimer: number;
   blockedSec: number;
+  detour?: { x: number; z: number };
   greetTargetX: number;
   greetTargetZ: number;
   animation: 'idle' | 'walk' | 'turn';
@@ -357,7 +365,7 @@ export function stepNpc(rt: NpcRuntime, spec: NpcSpec, dt: number, env: StepNpcE
     return;
   }
 
-  const wp = leg[Math.min(rt.waypointIndex, leg.length - 1)];
+  const wp: NpcWaypoint = rt.detour ?? leg[Math.min(rt.waypointIndex, leg.length - 1)];
   const nextWp = rt.waypointIndex + 1 < leg.length ? leg[rt.waypointIndex + 1] : null;
   const dx = wp.x - rt.x;
   const dz = wp.z - rt.z;
@@ -365,6 +373,7 @@ export function stepNpc(rt: NpcRuntime, spec: NpcSpec, dt: number, env: StepNpcE
 
   // Advance waypoint if reached
   if (dist <= ARRIVE_EPS) {
+    if (rt.detour) { rt.detour = undefined; return; }
     if (rt.waypointIndex + 1 < leg.length) {
       rt.waypointIndex++;
       const arrivedWp = wp;
@@ -377,9 +386,13 @@ export function stepNpc(rt: NpcRuntime, spec: NpcSpec, dt: number, env: StepNpcE
     // Reached destination stop
     const nextStopIdx = (rt.stopIndex + 1) % spec.stops.length;
     const nextStop = spec.stops[nextStopIdx];
-    rt.x = nextStop.x;
-    rt.z = nextStop.z;
-    rt.y = env.groundY(rt.x, rt.z);
+    // A destination can become occupied between arrival and the activity.
+    const ground = env.groundY(nextStop.x, nextStop.z);
+    if (env.canStand(spec.id, nextStop.x, ground, nextStop.z)) {
+      rt.x = nextStop.x;
+      rt.z = nextStop.z;
+      rt.y = ground;
+    }
     rt.stopIndex = nextStopIdx;
     rt.waypointIndex = 0;
     rt.phase = 'activity';
@@ -499,6 +512,20 @@ export function stepNpc(rt: NpcRuntime, spec: NpcSpec, dt: number, env: StepNpcE
     rt.animation = 'idle';
     rt.playbackRate = 1;
     rt.blockedSec += clampedDt;
+    // A diagonal step cannot clear a flat obstruction. Commit to a short
+    // lateral waypoint instead of steering straight back into it next frame.
+    if (!rt.onCrossing && rt.blockedSec >= 0.45) {
+      rt.blockedSec = 0;
+      if (rt.detour) { rt.detour = undefined; return; }
+      for (const sign of [1, -1]) {
+        const x = rt.x - sign * dirZ * 1.1, z = rt.z + sign * dirX * 1.1;
+        const clear = (x: number, z: number) => !env.isCarriageway?.(x, z) && env.canStand(spec.id, x, env.groundY(x, z), z);
+        if (clear(x, z) && clear((x + rt.x)/2, (z + rt.z)/2) && clear(x + dirX*.5, z + dirZ*.5)) {
+          rt.detour = { x, z };
+          break;
+        }
+      }
+    }
     return;
   }
 

@@ -19,6 +19,15 @@ import { makeLayerTest } from '../../apps/client/src/world/wuse2/geo/streetFurni
 
 type XZ = [number, number];
 const SPEC = { length: 4.5, width: 1.75, wheelBase: 2.7, maxSteer: 0.6 };
+test('heading stays continuous across metre markers on a bend', () => {
+  const car = makeTrafficCar('bend', SPEC, [[0, 0], [0, 10], [10, 20]], [], 7, 4);
+  car.s = 9 - 0.001;
+  const before = trafficPose(car);
+  car.s = 9 + 0.001;
+  const after = trafficPose(car);
+  assert.ok(Math.abs(after.yaw - before.yaw) < 0.002);
+  assert.ok(after.yaw > 0 && after.yaw < Math.PI / 4);
+});
 const straight = (len: number, x = 0): XZ[] => Array.from({ length: Math.round(len / 2) + 1 }, (_, i) => [x, i * 2] as XZ);
 const run = (cars: TrafficCar[], seconds: number, env: TrafficEnv = { obstacles: [] }, each?: (t: number) => void) => {
   const holders = new Map();
@@ -275,4 +284,18 @@ test('a traffic car stopped at the end of its route is a parked car to the other
   assert.equal(A.reason, 'end');
   assert.equal(touch, 0);
   assert.ok(trafficPose(B).z > 150, `B went past it (z ${trafficPose(B).z.toFixed(0)})`);
+});
+
+test('traffic queues behind a stopped bus and resumes once it moves away', () => {
+  const bus: TrafficObstacle = { id: 'estate_public_bus', keepLane: true, x: 0, z: 80,
+    yaw: 0, length: 10.5, width: 2.56, speed: 0 };
+  const car = makeTrafficCar('traffic-1', SPEC, straight(300), [], 9);
+  run([car], 35, { obstacles: [bus], drivable: x => Math.abs(x) < 5.5 }, () => {
+    const pose = trafficPose(car);
+    assert.equal(car.pass, null);
+    assert.ok(!overlap(pose, bus, SPEC.length, SPEC.width));
+  });
+  assert.ok(trafficPose(car).z < 80 - (bus.length + SPEC.length) / 2);
+  run([car], 18);
+  assert.ok(trafficPose(car).z > 100);
 });

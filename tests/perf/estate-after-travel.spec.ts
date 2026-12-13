@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
 
@@ -20,9 +21,8 @@ test('Abuja Estate after travel', async ({ page }) => {
   page.on('console', (m) => { if (/disposed/.test(m.text()) || m.type() === 'error') console.log('CONSOLE', m.type(), m.text().slice(0, 300)); });
   page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 400)));
   await page.goto('/');
-  const age = page.getByRole('checkbox').first();
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 120_000 });
   await page.getByRole('button', { name: /Enter World/ }).click();

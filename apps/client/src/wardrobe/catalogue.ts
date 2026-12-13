@@ -1,22 +1,11 @@
-import type { BodyTypeId, GarmentAssetRef, OutfitDefinition } from '@naija-life/shared';
+import type { BodyTypeId, OutfitDefinition } from '@naija-life/shared';
 import { BODY_TYPES } from '../character/bodyTypes';
-import { WOMAN_ANKARA_URL, WOMAN_MUSLIM_URL } from '../character/config/characterAssets';
+import { CHARACTER_ASSETS, STARTER_MODELS } from '../character/config/characterAssets';
 
 /**
- * Outfit catalogue: three free starters per body type plus items for sale.
- * Every garment asset is currently MISSING (docs/asset-register.md), so 3D previews
- * stay disabled and the UI shows flat swatches. Clothes are filtered only by body
- * type (a technical fit), never by heritage, tribe or religion.
+ * Outfit catalogue: free starter looks plus items for sale.
+ * Starter previews use the same complete rigged models as the world.
  */
-
-const ready = (bodyTypeId: BodyTypeId): GarmentAssetRef => ({
-  status: 'ready',
-  url:
-    bodyTypeId === 'female'
-      ? `${WOMAN_MUSLIM_URL}#${bodyTypeId}`
-      : `/models/outfits/politician_agbada.glb#${bodyTypeId}`,
-  skeleton: BODY_TYPES[bodyTypeId].skeleton,
-});
 
 export interface MelaninSwatch {
   id: string;
@@ -32,25 +21,6 @@ export const MELANIN_SWATCHES: MelaninSwatch[] = [
   { id: 'caramel', label: 'Caramel', hex: '#c68863' },
 ];
 
-export interface ClothColorSwatch {
-  id: string;
-  label: string;
-  /** null keeps the GLB's original baked fabric colors untouched. */
-  hex: string | null;
-}
-
-export const CLOTH_COLOR_SWATCHES: ClothColorSwatch[] = [
-  { id: 'original', label: 'Original', hex: null },
-  { id: 'ivory', label: 'Ivory White', hex: '#f4f0e6' },
-  { id: 'emerald', label: 'Naija Emerald', hex: '#0f6a46' },
-  { id: 'navy', label: 'Abuja Navy', hex: '#1d3258' },
-  { id: 'gold', label: 'Royal Gold', hex: '#c89b3c' },
-  { id: 'burgundy', label: 'Wine Burgundy', hex: '#6f1d2f' },
-  { id: 'purple', label: 'Royal Purple', hex: '#542c78' },
-  { id: 'terracotta', label: 'Ankara Terracotta', hex: '#b84c24' },
-  { id: 'charcoal', label: 'Midnight Charcoal', hex: '#262b34' },
-];
-
 export interface OutfitMaterialStyle {
   topColor: string;
   bottomColor: string;
@@ -60,12 +30,22 @@ export interface OutfitMaterialStyle {
 }
 
 export const OUTFIT_MATERIAL_STYLES: Record<string, OutfitMaterialStyle> = {
-  m_starter_casual: { topColor: '#2f6f9f', bottomColor: '#3b3f46', footwearColor: '#f1f1f1', roughness: 0.72, metalness: 0.04 },
-  m_starter_ankara: { topColor: '#e0662a', bottomColor: '#1f6f5c', footwearColor: '#f2c14e', roughness: 0.55, metalness: 0.08 },
-  m_starter_kaftan: { topColor: '#e9e2d0', bottomColor: '#c9bfa6', footwearColor: '#5a4632', roughness: 0.48, metalness: 0.06 },
-  f_starter_casual: { topColor: '#ece5d8', bottomColor: '#1a2a46', footwearColor: '#f1f1f1', roughness: 0.68, metalness: 0.04 },
-  f_starter_ankara: { topColor: '#7b2d8b', bottomColor: '#f2a33a', footwearColor: '#1f8a70', roughness: 0.52, metalness: 0.10 },
-  f_starter_long: { topColor: '#3e5c4a', bottomColor: '#8a9a7b', footwearColor: '#2b2b2b', roughness: 0.60, metalness: 0.05 },
+  m_starter_rider: { topColor: '#962626', bottomColor: '#962626', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  m_starter_street_guy: { topColor: '#325337', bottomColor: '#262429', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  m_starter_boy9: { topColor: '#56553e', bottomColor: '#beaa8b', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  m_starter_boy10: { topColor: '#cd2128', bottomColor: '#254663', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  m_starter_boy13: { topColor: '#282828', bottomColor: '#171719', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  f_starter_girl7: { topColor: '#ffd457', bottomColor: '#527597', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  f_starter_girl9: { topColor: '#667f96', bottomColor: '#24242b', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  f_starter_girl12: { topColor: '#85c7ac', bottomColor: '#c1a481', footwearColor: '#292929', roughness: 0.75, metalness: 0.02 },
+  m_starter_casual: { topColor: '#116341', bottomColor: '#171819', footwearColor: '#f1f1f1', roughness: 0.72, metalness: 0.04 },
+  m_starter_ankara: { topColor: '#f8f5ec', bottomColor: '#d4af37', footwearColor: '#f2c14e', roughness: 0.55, metalness: 0.08 },
+  m_starter_kaftan: { topColor: '#293556', bottomColor: '#202c49', footwearColor: '#5a4632', roughness: 0.48, metalness: 0.06 },
+  f_starter_amara: { topColor: '#154b3d', bottomColor: '#154b3d', footwearColor: '#352622', roughness: 0.46, metalness: 0.03 },
+  f_starter_zara: { topColor: '#722334', bottomColor: '#722334', footwearColor: '#321720', roughness: 0.45, metalness: 0.03 },
+  f_starter_casual: { topColor: '#ef8426', bottomColor: '#192879', footwearColor: '#f1f1f1', roughness: 0.68, metalness: 0.04 },
+  f_starter_ankara: { topColor: '#edd6ae', bottomColor: '#223876', footwearColor: '#1f8a70', roughness: 0.52, metalness: 0.10 },
+  f_starter_long: { topColor: '#0f6a46', bottomColor: '#0d4e34', footwearColor: '#2b2b2b', roughness: 0.60, metalness: 0.05 },
   m_senator_suit: { topColor: '#1c2a48', bottomColor: '#121a2e', footwearColor: '#3a2a1e', roughness: 0.38, metalness: 0.14 },
   m_agbada_set: { topColor: '#f3ead2', bottomColor: '#c8a24a', footwearColor: '#6b5a3a', roughness: 0.34, metalness: 0.18 },
   agbada_white_gold: { topColor: '#f8f5ec', bottomColor: '#d4af37', footwearColor: '#5a4632', roughness: 0.32, metalness: 0.22 },
@@ -102,234 +82,109 @@ export function outfitStyleFor(outfitId: string | null | undefined, fallbackTop 
   };
 }
 
-export const OUTFIT_CATALOGUE: OutfitDefinition[] = [
-  // Male starters
-  {
-    id: 'm_starter_casual',
-    name: 'Casual shirt & trousers',
-    description: 'Short-sleeve shirt, chinos and trainers for everyday errands.',
-    bodyTypeId: 'male',
-    starter: true,
-    price: 0,
-    forSale: false,
-    slots: ['top', 'bottom', 'footwear'],
-    swatch: ['#2f6f9f', '#3b3f46', '#f1f1f1'],
-    asset: ready('male'),
-  },
-  {
-    id: 'm_starter_ankara',
-    name: 'Ankara outfit',
-    description: 'Bold wax-print shirt with matching trousers.',
-    bodyTypeId: 'male',
-    starter: true,
-    price: 0,
-    forSale: false,
-    slots: ['top', 'bottom', 'footwear'],
-    swatch: ['#e0662a', '#1f6f5c', '#f2c14e'],
-    asset: ready('male'),
-  },
-  {
-    id: 'm_starter_kaftan',
-    name: 'Kaftan',
-    description: 'Long-sleeve kaftan with trousers. Cap optional.',
-    bodyTypeId: 'male',
-    starter: true,
-    price: 0,
-    forSale: false,
-    slots: ['full', 'footwear'],
-    swatch: ['#e9e2d0', '#c9bfa6', '#5a4632'],
-    asset: ready('male'),
-    optionalPieces: [{ id: 'cap', name: 'Cap', slot: 'headwear', asset: ready('male') }],
-  },
-  // Female starters
-  {
-    id: 'f_starter_casual',
-    name: 'Casual blouse & trousers',
-    description: 'Light blouse, straight trousers and trainers.',
-    bodyTypeId: 'female',
-    starter: true,
-    price: 0,
-    forSale: false,
-    slots: ['top', 'bottom', 'footwear'],
-    swatch: ['#ece5d8', '#1a2a46', '#f1f1f1'],
-    asset: ready('female'),
-  },
-  {
-    id: 'f_starter_ankara',
-    name: 'Ankara dress or set',
-    description: 'Regal Ankara wax-print gown on the full-quality female citizen model.',
-    bodyTypeId: 'female',
-    starter: true,
-    price: 0,
-    forSale: false,
-    slots: ['full', 'footwear'],
-    swatch: ['#7b2d8b', '#f2a33a', '#1f8a70'],
-    asset: { status: 'ready', url: WOMAN_ANKARA_URL, skeleton: 'Mixamo' },
-  },
-  {
-    id: 'f_starter_long',
-    name: 'Modest long outfit',
-    description: 'Long-sleeve, ankle-length outfit. Hijab optional.',
-    bodyTypeId: 'female',
-    starter: true,
-    price: 0,
-    forSale: false,
-    slots: ['full', 'footwear'],
-    swatch: ['#3e5c4a', '#8a9a7b', '#2b2b2b'],
-    asset: ready('female'),
-    optionalPieces: [{ id: 'hijab', name: 'Hijab', slot: 'headwear', asset: ready('female') }],
-  },
-  // For sale (fictional game money)
-  {
-    id: 'm_senator_suit',
-    name: 'Senator suit',
-    description: 'Tailored long top and trousers in deep navy.',
-    bodyTypeId: 'male',
-    starter: false,
-    price: 9500,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#1c2a48', '#121a2e', '#3a2a1e'],
-    asset: ready('male'),
-  },
-  {
-    id: 'm_agbada_set',
-    name: 'Agbada set',
-    description: 'Flowing embroidered robe over a matching top and trousers.',
-    bodyTypeId: 'male',
-    starter: false,
-    price: 18000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#f3ead2', '#c8a24a', '#6b5a3a'],
-    asset: ready('male'),
-  },
-  {
-    id: 'agbada_white_gold',
-    name: 'White & Gold Agbada (Politician)',
-    description: 'Regal white embroidered agbada with gold trim on the rigged Politician model.',
-    bodyTypeId: 'male',
-    starter: false,
-    price: 25000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#f8f5ec', '#d4af37', '#5a4632'],
-    asset: { status: 'ready', url: '/models/outfits/politician_agbada.glb', skeleton: 'SmartRigArmature' },
-    optionalPieces: [
-      { id: 'cap', name: 'Fila Cap', slot: 'headwear', asset: { status: 'ready', url: '/models/outfits/politician_agbada.glb', skeleton: 'SmartRigArmature' } },
-    ],
-  },
-  {
-    id: 'musician_star',
-    name: 'Afrobeats Star Fit (Musician)',
-    description: 'Dedicated stage-ready streetwear and performance fit on the rigged Musician / Celebrity model.',
-    bodyTypeId: 'male',
-    starter: false,
-    price: 22000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#1e1b2e', '#d4af37', '#f5f5f5'],
-    asset: { status: 'ready', url: '/models/outfits/musician_star.glb', skeleton: 'Armature' },
-  },
-  {
-    id: 'business_mogul',
-    name: 'Executive Suit (Business Mogul)',
-    description: 'Tailored boardroom executive suit on the rigged Business Mogul model.',
-    bodyTypeId: 'male',
-    starter: false,
-    price: 24000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#1a2234', '#111622', '#1a1410'],
-    asset: { status: 'ready', url: '/models/outfits/business_mogul.glb', skeleton: 'Armature' },
-  },
-  {
-    id: 'u_tracksuit_green_m',
-    name: 'Green & white tracksuit',
-    description: 'Zip jacket and joggers in green and white.',
-    bodyTypeId: 'male',
-    starter: false,
-    price: 6500,
-    forSale: true,
-    slots: ['top', 'bottom', 'footwear'],
-    swatch: ['#008751', '#ffffff', '#1e293b'],
-    asset: ready('male'),
-  },
-  {
-    id: 'f_iro_buba',
-    name: 'Iro & buba',
-    description: 'Wrapper skirt with a loose blouse and matching gele.',
-    bodyTypeId: 'female',
-    starter: false,
-    price: 12000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#2b6cb0', '#f6e05e', '#9b2c2c'],
-    asset: ready('female'),
-  },
-  {
-    id: 'f_kaftan_gown',
-    name: 'Kaftan gown',
-    description: 'Flowing printed kaftan gown.',
-    bodyTypeId: 'female',
-    starter: false,
-    price: 9000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#c05621', '#fbd38d', '#2c5282'],
-    asset: ready('female'),
-  },
-  {
-    id: 'woman_muslim',
-    name: 'Emerald Grace (Abuja Elegance)',
-    description: 'Full-quality Emerald Grace gown on the rigged female citizen model.',
-    bodyTypeId: 'female',
-    starter: false,
-    price: 18000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#0f6a46', '#d4af37', '#2a221d'],
-    asset: { status: 'ready', url: WOMAN_MUSLIM_URL, skeleton: 'Mixamo' },
-  },
-  {
-    id: 'woman_ankara',
-    name: 'Regal Ankara Grace (Abuja Elegance)',
-    description: 'Full-quality Regal Ankara gown on the rigged female citizen model.',
-    bodyTypeId: 'female',
-    starter: false,
-    price: 18000,
-    forSale: true,
-    slots: ['full', 'footwear'],
-    swatch: ['#7b2d8b', '#f2a33a', '#1f8a70'],
-    asset: { status: 'ready', url: WOMAN_ANKARA_URL, skeleton: 'Mixamo' },
-  },
-  {
-    id: 'u_tracksuit_green_f',
-    name: 'Green & white tracksuit',
-    description: 'Zip jacket and joggers in green and white.',
-    bodyTypeId: 'female',
-    starter: false,
-    price: 6500,
-    forSale: true,
-    slots: ['top', 'bottom', 'footwear'],
-    swatch: ['#008751', '#ffffff', '#1e293b'],
-    asset: ready('female'),
-  },
+function starter(id: string, name: string, description: string, skeleton: string): OutfitDefinition {
+  const model = CHARACTER_ASSETS[STARTER_MODELS[id]];
+  const style = OUTFIT_MATERIAL_STYLES[id];
+  return {
+    id, name, description, bodyTypeId: model.gender,
+    starter: true, price: 0, forSale: false, slots: ['full', 'footwear'],
+    swatch: [style.topColor, style.bottomColor, style.footwearColor],
+    asset: { status: 'ready', url: model.glbUrl!, skeleton },
+  };
+}
+
+const CHILD_LOOKS = [
+  starter('m_starter_boy9', 'Tobi (9)', 'Olive jacket and chinos.', 'Mixamo'),
+  starter('m_starter_boy10', 'Emeka (10)', 'Red T-shirt and jeans.', 'Mixamo'),
+  starter('m_starter_boy13', 'Daniel (13)', 'Graphic tee and black jeans.', 'Mixamo'),
+  starter('f_starter_girl7', 'Ada (7)', 'Yellow tee and jeans.', 'Mixamo'),
+  starter('f_starter_girl9', 'Zainah (9)', 'Denim jacket and coral tee.', 'Mixamo'),
+  starter('f_starter_girl12', 'Ife (12)', 'Mint print blouse and shorts.', 'Mixamo'),
 ];
+
+const STARTER_LOOKS = [
+  starter('m_starter_casual', 'Varsity', 'Varsity jacket, cargo trousers and trainers.', 'Armature'),
+  starter('m_starter_kaftan', 'Senator', 'Tailored navy tunic with an embroidered collar.', 'Armature'),
+  starter('m_starter_ankara', 'Agbada', 'White agbada with gold embroidery.', 'SmartRigArmature'),
+  starter('m_starter_street_guy', 'Skater', 'Green hoodie, jacket and skateboard.', 'Custom humanoid'),
+  starter('m_starter_rider', 'Red Rider', 'Original red riding suit and black helmet.', 'Mixamo'),
+  starter('f_starter_long', 'Emerald', 'Embroidered gown with a matching hijab.', 'Mixamo'),
+  starter('f_starter_ankara', 'Regal lace', 'Lace blouse, Ankara wrapper and gele.', 'Mixamo'),
+  starter('f_starter_casual', 'Ankara', 'Matching wax-print top and trousers.', 'Mixamo'),
+  starter('f_starter_amara', 'Amara', 'Green wrap dress with layered gold necklaces.', 'Mixamo'),
+  starter('f_starter_zara', 'Zara', 'Burgundy draped dress with gold jewellery.', 'Mixamo'),
+];
+
+export type ClothingSlot = 'top' | 'bottom';
+export type EquippedClothes = Partial<Record<ClothingSlot, string>>;
+export interface StoreGarment extends OutfitDefinition {
+  slot: ClothingSlot;
+  slots: [ClothingSlot];
+  thumbnail: string;
+  shortSleeves?: boolean;
+  shorts?: boolean;
+}
+
+const samples = [
+  ['Midnight zip jacket', 'Midnight joggers', 8500, 6000],
+  ['Ivory track jacket', 'Ivory track pants', 10000, 8500],
+  ['Match day jersey', 'Match day joggers', 4500, 3500],
+  ['Off duty tee', 'Off duty cargo pants', 3500, 3000],
+  ['Cloud hoodie', 'Cloud shorts', 7000, 4500],
+  ['California tee', 'California jeans', 4500, 5000],
+  ['Expedition jacket', 'Expedition cargo pants', 12500, 8500],
+  ['Race day jacket', 'Race day pants', 14500, 9500],
+  ['Red thread tee', 'Red thread cargo pants', 6000, 6500],
+] as const;
+
+export const OUTFIT_CATALOGUE: StoreGarment[] = (['male', 'female'] as const).flatMap(bodyTypeId =>
+  samples.flatMap(([top, bottom, topPrice, bottomPrice], index) => (['top', 'bottom'] as const).map(slot => {
+    const sample = index + 1;
+    const name = slot === 'top' ? top : bottom;
+    const file = '/models/garments/' + sample + '-' + slot;
+    return {
+      id: bodyTypeId[0] + '_' + slot + '_' + sample,
+      name, description: slot === 'top' ? 'Top' : 'Bottom',
+      bodyTypeId, slot, slots: [slot],
+      starter: false, forSale: true, price: slot === 'top' ? topPrice : bottomPrice,
+      shortSleeves: slot === 'top' && [3, 4, 6, 9].includes(sample),
+      shorts: slot === 'bottom' && sample === 5,
+      swatch: [], thumbnail: file + '.webp',
+      asset: { status: 'ready', url: file + '.glb', skeleton: 'Fitted to character' },
+    };
+  })));
+
+export function ownedGarments(purchases: string[], body: BodyTypeId) {
+  const result = new Set<string>();
+  for (const receiptId of purchases) {
+    const outfit = findOutfit(receiptId);
+    if (outfit?.bodyTypeId === body) result.add(outfit.id);
+    // A paid full look from an older save grants both pieces. Free starter looks had no receipt.
+    const bundle = /^([mf])_wear([1-9])$/.exec(receiptId);
+    if (bundle && bundle[1] === body[0]) {
+      result.add(body[0] + '_top_' + bundle[2]);
+      result.add(body[0] + '_bottom_' + bundle[2]);
+    }
+  }
+  return [...result];
+}
 
 export const findOutfit = (id: string) => OUTFIT_CATALOGUE.find((o) => o.id === id);
 
-export const starterOutfits = (bodyTypeId: BodyTypeId) => OUTFIT_CATALOGUE.filter((o) => o.starter && o.bodyTypeId === bodyTypeId);
+export const starterOutfits = (bodyTypeId: BodyTypeId, includeChildren = false) => {
+  const adults = STARTER_LOOKS.filter(o => o.bodyTypeId === bodyTypeId);
+  return includeChildren ? [...adults, ...CHILD_LOOKS.filter(o => o.bodyTypeId === bodyTypeId)] : adults;
+};
 
 export const outfitsForSale = (bodyTypeId: BodyTypeId) => OUTFIT_CATALOGUE.filter((o) => o.forSale && o.bodyTypeId === bodyTypeId);
 
-/** A 3D preview uses live procedural material tinting on the rigged body model. */
+/** Only show previews for a ready asset and rig. */
 export function canPreview3D(outfit: OutfitDefinition): boolean {
   return outfit.asset.status === 'ready' && BODY_TYPES[outfit.bodyTypeId].status === 'ready';
 }
 
 /**
- * The outfit the 3D character really shows via procedural material tinting.
+ * Return the visible catalogue entry when its model is ready.
  */
 export function visibleOutfit(selectedId: string | null | undefined): OutfitDefinition | null {
   const outfit = selectedId ? findOutfit(selectedId) : undefined;
@@ -346,9 +201,9 @@ export function previewUnavailableReason(outfit: OutfitDefinition): string {
 }
 
 if (import.meta.env.DEV) {
-  // Catalogue invariant: exactly three starters per body type.
+  // Catalogue invariant: at least three starters per body type.
   for (const id of Object.keys(BODY_TYPES) as BodyTypeId[]) {
     const n = starterOutfits(id).length;
-    if (n !== 3) console.warn(`[wardrobe] ${id} has ${n} starter outfits (expected 3)`);
+    if (n < 3) console.warn(`[wardrobe] ${id} has ${n} starter outfits (expected at least 3)`);
   }
 }

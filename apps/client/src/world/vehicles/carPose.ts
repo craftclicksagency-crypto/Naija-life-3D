@@ -28,6 +28,10 @@ export function groundPose(x: number, z: number, yaw: number, wheels: WheelConta
     return Number.isFinite(g) ? g : NaN;
   });
   const ok = h.filter((v) => !Number.isNaN(v));
+  if (wheels.length === 2 && ok.length === 2) {
+    return { y: (h[0] + h[1]) / 2 - TYRE_SQUISH_M, roll: 0,
+      pitch: Math.max(-MAX_TILT, Math.min(MAX_TILT, -Math.atan2(h[0] - h[1], wheels[0].z - wheels[1].z))) };
+  }
   if (ok.length === 0 || wheels.length !== 4) { const g = ground(x, z); return { y: Number.isFinite(g) ? g : fallbackY, pitch: 0, roll: 0 }; }
   let cy = fallbackY;
   if (ok.length < 4) {

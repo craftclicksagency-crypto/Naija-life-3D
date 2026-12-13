@@ -382,13 +382,14 @@ export function prepareAuthoredOutfitMaterials(
     roughness?: number;
     metalness?: number;
     envMapIntensity?: number;
+    print?: { accent: string; pattern: number };
     preservePbrMaps?: boolean;
     normalScale?: number;
   },
 ): THREE.MeshStandardMaterial[] {
   const preservePbrMaps = Boolean(opts?.preservePbrMaps);
-  const baseRoughness = preservePbrMaps ? 1.0 : (opts?.roughness ?? 0.88);
-  const baseMetalness = preservePbrMaps ? 1.0 : (opts?.metalness ?? 0.02);
+  const baseRoughness = opts?.roughness ?? (preservePbrMaps ? 1 : 0.88);
+  const baseMetalness = opts?.metalness ?? (preservePbrMaps ? 1 : 0.02);
   const baseEnvMapIntensity = opts?.envMapIntensity ?? (preservePbrMaps ? 0.32 : 0.20);
   const baseNormalScale = opts?.normalScale ?? (preservePbrMaps ? 0.92 : 0.35);
   const mats: THREE.MeshStandardMaterial[] = [];
@@ -429,7 +430,7 @@ export function prepareAuthoredOutfitMaterials(
       };
       mat.userData.authoredUniforms = uniforms;
       mat.customProgramCacheKey = () =>
-        preservePbrMaps ? 'naija_authored_outfit_pbr_v6_maps' : 'naija_authored_outfit_pbr_v5';
+        opts?.print ? 'ankara_print_v1' : preservePbrMaps ? 'naija_authored_outfit_pbr_v6_maps' : 'naija_authored_outfit_pbr_v5';
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uSkinTone = uniforms.uSkinTone;
         shader.uniforms.uSkinOverride = uniforms.uSkinOverride;
@@ -438,6 +439,35 @@ export function prepareAuthoredOutfitMaterials(
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying float vAgbadaBindY;\nvarying float vAgbadaBindX;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAgbadaBindY = position.y;\nvAgbadaBindX = abs(position.x);');
+        if (opts?.print) {
+          // The Ankara atlas contains indigo and orange wax print alongside skin and hair.
+          // Select the two saturated dyes in linear colour space. Keep the baked shading.
+          shader.uniforms.uAccent = { value: new THREE.Color(opts.print.accent) };
+          shader.uniforms.uPattern = { value: opts.print.pattern };
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>
+              uniform vec3 uClothColor;
+              uniform vec3 uAccent;
+              uniform float uPattern;
+              varying float vAgbadaBindY;
+              varying float vAgbadaBindX;`)
+            .replace('#include <color_fragment>', `#include <color_fragment>
+              {
+                vec3 c = diffuseColor.rgb;
+                float blue = smoothstep(0.012, 0.065, c.b - max(c.r, c.g));
+                float orange = smoothstep(0.20, 0.42, c.r - c.g) * (1.0 - smoothstep(0.03, 0.09, c.b));
+                vec2 p = vec2(vAgbadaBindX, vAgbadaBindY) * (36.0 + 3.0 * uPattern);
+                float motif = sin(p.y);
+                if (uPattern > 0.5) motif = sin(p.y + p.x);
+                if (uPattern > 1.5) motif = cos(p.x) * cos(p.y);
+                if (uPattern > 2.5) motif = sin(p.y + 1.8 * sin(p.x));
+                if (uPattern > 3.5) motif = cos(p.x) + cos(p.y);
+                vec3 baseDye = mix(uClothColor, uAccent, 0.6 * smoothstep(0.68, 0.84, motif));
+                diffuseColor.rgb = mix(c, baseDye * clamp(c.b * 5.0, 0.18, 1.3), blue);
+                diffuseColor.rgb = mix(diffuseColor.rgb, uAccent * c.r, orange);
+              }`);
+          return;
+        }
         if (preservePbrMaps) {
           // Physically authored PBR maps (e.g. upgraded woman_muslim.glb):
           // Keep authored 2K normalMap and calibrated metallicRoughnessMap intact while

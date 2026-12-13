@@ -21,6 +21,7 @@ export interface VehicleCameraView {
 }
 
 interface ThirdPersonCameraProps {
+  bodyScale?: number;
   /** Followed point, read every frame (pass a vector that is updated in place, e.g. the player's motion position). */
   targetPosition: THREE.Vector3;
   resetSignal?: number;
@@ -36,8 +37,19 @@ const WALK_DISTANCE = { def: 4.8, min: 2.2, max: 8.0 };
 const EYE_HEIGHT = 1.62, EYE_SEATED = 1.15, FP_PITCH = { min: -1.2, max: 1.3 };
 const VEHICLE_DISTANCE = { min: 4.5, max: 10 };
 
-const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPosition, resetSignal, vehicleView = null, resetYaw = Math.PI, keepPitchOnReset = false }) => {
+const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1, targetPosition, resetSignal, vehicleView = null, resetYaw = Math.PI, keepPitchOnReset = false }) => {
   const { camera } = useThree();
+
+  const normalNear = useRef(camera.near);
+  const setNear = (near: number) => {
+    if (camera.near === near) return;
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  };
+  React.useEffect(() => () => {
+    camera.near = normalNear.current;
+    camera.updateProjectionMatrix();
+  }, [camera]);
 
   // Spherical camera coordinates
   const sphericalRef = useRef({
@@ -65,7 +77,7 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
 
   useFrame((_, rawDelta) => {
     // Clamp delta so frame spikes never snap or shake the chase camera.
-    const delta = Math.min(rawDelta, 0.05);
+    const delta = Math.min(rawDelta, vehicleView ? 0.125 : 0.05);
     // 0. Reset camera orientation if reset triggered
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetRef.current)) {
       sphericalRef.current.yaw = resetYaw - Math.PI; // yaw 0 faces a player heading of π
@@ -79,9 +91,9 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
       if (vehicleView && !lastVehicle.current) {
         // Entering: start behind the car at the vehicle distance.
         walkDistance.current = spherical.distance;
-        spherical.distance = vehicleView.distance;
+        spherical.distance = Math.max(8.3, vehicleView.distance + 1.2);
         spherical.yaw = vehicleView.heading + Math.PI;
-        spherical.pitch = 0.32;
+        spherical.pitch = 0.39;
       } else if (!vehicleView && lastVehicle.current) {
         // Leaving: back to the walking distance.
         spherical.distance = walkDistance.current;
@@ -100,15 +112,16 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
     const now = performance.now();
     if (yawDelta !== 0 || pitchDelta !== 0) lastLook.current = now;
     const live = vehicleView?.live;
-    if (live && cameraMode.get() !== 'first' && now - lastLook.current > 1500 && Math.abs(live.speed ?? 0) > 1) {
+    if (live && cameraMode.get() !== 'first' && now - lastLook.current > 850 && Math.abs(live.speed ?? 0) > 1) {
       const behind = live.heading + ((live.speed ?? 0) < -1 ? 0 : Math.PI);
       const err = Math.atan2(Math.sin(behind - spherical.yaw), Math.cos(behind - spherical.yaw));
-      spherical.yaw += err * (1 - Math.exp(-Math.min(3, 0.35 * Math.abs(live.speed ?? 0)) * delta));
+      spherical.yaw += err * (1 - Math.exp(-Math.min(8, 4 + 0.22 * Math.abs(live.speed ?? 0)) * delta));
     }
     // First person in a car with a measured cabin: the seated eye, looking along the car (look around
     // with drag / mouse, relative to the car, limited to what you can see from a seat). During the
     // boarding transition, stay on the third-person exterior camera so the player sees getting in.
     const carEye = cameraMode.get() === 'first' && !boarding.entering() ? vehicleView?.live?.eye : null;
+    if (!vehicleView || carEye) setNear(normalNear.current);
     if (carEye && vehicleView?.live) {
       const look = (carLook.current ??= { yaw: 0, pitch: -0.06 });
       look.yaw = THREE.MathUtils.clamp(look.yaw - yawDelta, -2.2, 2.2);
@@ -136,7 +149,7 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
       // offset, so switching views keeps the direction. The character is hidden in this mode
       // (LocalPlayer), so no head or hair blocks the view; the body keeps walls ≥ 0.35 m away
       // (beyond the 0.2 m near plane), and indoors the eye stays under the ceiling.
-      const eyeTarget = targetPosition.y + (localPlayerMotion.isSeated ? EYE_SEATED : EYE_HEIGHT);
+      const eyeTarget = targetPosition.y + (localPlayerMotion.isSeated ? EYE_SEATED : EYE_HEIGHT) * bodyScale;
       eyeY.current = eyeY.current === null || Math.abs(eyeY.current - eyeTarget) > 1.5 ? eyeTarget : THREE.MathUtils.lerp(eyeY.current, eyeTarget, 1 - Math.exp(-14 * delta));
       let y = eyeY.current;
       const ceil = physicsWorld.ceilingAt(targetPosition.x, targetPosition.z);
@@ -146,7 +159,7 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
       fpDir.set(-Math.sin(spherical.yaw) * cp, -Math.sin(spherical.pitch), -Math.cos(spherical.yaw) * cp);
       camera.lookAt(camera.position.x + fpDir.x, camera.position.y + fpDir.y, camera.position.z + fpDir.z);
       // keep the third-person follow point current, so switching back is smooth
-      smoothedLookTarget.current.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
+      smoothedLookTarget.current.set(targetPosition.x, targetPosition.y + 1.3 * bodyScale, targetPosition.z);
       return;
     }
     eyeY.current = null;
@@ -165,6 +178,12 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
       smoothedLookTarget.current.copy(targetOffset);
     } else {
       smoothedLookTarget.current.lerp(targetOffset, followFactor);
+    }
+
+    // Match the rendered chassis exactly on the road plane. Only damp suspension height.
+    if (vehicleView) {
+      smoothedLookTarget.current.x = targetOffset.x;
+      smoothedLookTarget.current.z = targetOffset.z;
     }
 
     // 3. Compute camera eye position from spherical coordinates
@@ -211,13 +230,23 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ targetPositio
     // 4. Single-stage smooth placement (eliminates double-lag shake when moving fast in a vehicle)
     if (vehicleView) {
       camera.position.copy(desiredCamPos.current);
+      // Clip foliage and thin poles between the chase camera and rear bumper.
+      // Keep the whole vehicle when a wall shortens the boom or the user zooms.
+      const clearance = Math.max(3.2, vehicleView.distance / 2);
+      const depth = camera.position.distanceTo(smoothedLookTarget.current);
+      setNear(Math.max(normalNear.current, Math.floor((depth - clearance) * 10) / 10));
     } else {
       const camFactor = 1.0 - Math.exp(-18 * delta);
       camera.position.lerp(desiredCamPos.current, camFactor);
     }
 
     // 5. Look at the smoothed target
-    camera.lookAt(smoothedLookTarget.current);
+    if (vehicleView) {
+      // Aim beyond the roof to leave the approaching road visible above the car.
+      const lead = Math.min(3.6, 1.9 + Math.abs(live?.speed ?? 0) * 0.09, smoothedDist.current * 0.42);
+      const t = smoothedLookTarget.current;
+      camera.lookAt(t.x - sinYaw * lead, t.y + 0.38, t.z - cosYaw * lead);
+    } else camera.lookAt(smoothedLookTarget.current);
   });
 
   return null;

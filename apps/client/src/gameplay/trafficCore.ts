@@ -41,7 +41,17 @@ export interface TrafficCar {
   /** Passing a stationary obstacle (a parked or waiting car, a person): offset (m, left of the lane) between s0 and s1, eased in and out. */
   pass: { id: string; s0: number; s1: number; off: number } | null;
 }
-export interface TrafficObstacle { id: string; x: number; z: number; yaw: number; length: number; width: number; speed: number }
+export interface TrafficObstacle {
+  id: string;
+  x: number;
+  z: number;
+  yaw: number;
+  length: number;
+  width: number;
+  speed: number;
+  /** Traffic waits behind service vehicles at their stops. */
+  keepLane?: boolean;
+}
 export interface TrafficEnv {
   /** Obstacles other than traffic cars (the player on foot as a small box, driven/parked/ride-hailing cars). */
   obstacles: TrafficObstacle[];
@@ -130,8 +140,12 @@ export function trafficPose(c: TrafficCar) {
   const k = curvatureAt(c, c.s + c.spec.wheelBase / 2);
   // yaw = atan2(x, z) (nose +Z); k > 0 where the yaw decreases along the path: a right turn, positive
   // steer as in carPhysics. Passing, the heading follows the eased offset line.
-  let yaw = Math.atan2(p.hx, p.hz);
-  if (c.pass) { const a = lineAt(c, c.s - 1.5), b = lineAt(c, c.s + 1.5); yaw = Math.atan2(b.x - a.x, b.z - a.z); }
+  // Sample both axles continuously, including on the offset passing line.
+  // A fixed chord per path segment made the body snap at each metre marker.
+  const half = c.spec.wheelBase / 2;
+  const rear = lineAt(c, c.s - half), front = lineAt(c, c.s + half);
+  const dx = front.x - rear.x, dz = front.z - rear.z;
+  const yaw = dx * dx + dz * dz > 1e-6 ? Math.atan2(dx, dz) : Math.atan2(p.hx, p.hz);
   const steer = Math.atan(c.spec.wheelBase * k);
   return { x: p.x, z: p.z, yaw, steer: Math.max(-c.spec.maxSteer, Math.min(c.spec.maxSteer, steer)) };
 }
@@ -165,7 +179,7 @@ function leaderGap(c: TrafficCar, others: TrafficObstacle[]): { gap: number; v: 
  * everything else, and nothing is coming on that side for 30 m beyond it. Returns the plan or null (keep waiting).
  */
 function planPass(c: TrafficCar, gap: number, o: TrafficObstacle, others: TrafficObstacle[], env: TrafficEnv): TrafficCar['pass'] {
-  if (!env.drivable) return null;
+  if (!env.drivable || o.keepLane) return null;
   const front = c.s + c.spec.length / 2;
   // the obstacle's extent along the lane, and how far left of the lane line its left side reaches
   let s0 = Infinity, s1 = -Infinity, left = -Infinity;

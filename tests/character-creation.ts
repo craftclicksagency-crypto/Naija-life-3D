@@ -1,0 +1,32 @@
+import type { Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+export async function ensureTestAccount(page: Page) {
+  const tokenKey = 'naija-life-3d.account-session';
+  const base = new URL(page.url());
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw new Error('Test accounts require a local server');
+  if (await page.evaluate(key => !!sessionStorage.getItem(key), tokenKey)) return;
+  const response = await page.request.post(new URL('/api/accounts/signup', base).href, { data: {
+    username: 'qa_' + randomUUID().replaceAll('-', '').slice(0, 18), password: randomUUID(), fullName: 'Test Citizen',
+    age: 30, location: 'Abuja', state: 'Federal Capital Territory',
+  } });
+  if (!response.ok()) throw new Error('Could not create test account: ' + response.status());
+  const session = await response.json();
+  await page.evaluate(({ tokenKey, token, id }) => {
+    sessionStorage.setItem(tokenKey, token);
+    sessionStorage.setItem('naija-test.save-key', 'naija-life-3d.save.account.' + id);
+  }, { tokenKey, token: session.token, id: session.account.id });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+}
+
+export async function startCharacterCreation(page: Page) {
+  await ensureTestAccount(page);
+  await page.getByRole('button', { name: /^(Play|New game)$/ }).click();
+  const confirm = page.getByRole('button', { name: 'Start new game', exact: true });
+  if (await confirm.isVisible()) await confirm.click();
+}
+
+export async function advanceCreator(page: Page, count = 3) {
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  for (let step = 0; step < count; step++) await next.click();
+}

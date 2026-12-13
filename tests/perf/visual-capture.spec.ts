@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -9,8 +10,8 @@ test('visual capture', async ({ page }, testInfo) => {
   test.setTimeout(400_000);
   const dir = `test-results/visual/${testInfo.project.name}`;
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   await page.screenshot({ path: `${dir}/0-character-creation.png` });
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
   const enterBtn = page.getByRole('button', { name: /Enter World/ });

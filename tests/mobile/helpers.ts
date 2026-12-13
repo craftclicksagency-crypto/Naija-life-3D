@@ -1,4 +1,5 @@
 import { expect, type CDPSession, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { ensureTestAccount } from '../character-creation';
 
 /**
  * Shared helpers for the mobile regression suite.
@@ -119,14 +120,15 @@ export async function hooks<T>(page: Page, fn: string, ...args: unknown[]): Prom
 
 export const player = (page: Page) => hooks<{ s: number; u: number; x: number; z: number; inVehicle: string | null }>(page, 'player');
 
-/** Welcome → age checkbox → character creation → Enter World, through the visible UI. */
+/** Title screen → character creation → Enter World, through the visible UI. */
 export async function enterWorld(page: Page, opts: { reload?: boolean } = {}) {
   if (opts.reload !== false) await page.goto('/');
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').tap();
-  await expect(age).toBeChecked();
-  await page.getByRole('button', { name: /^▶ Play$/ }).tap();
+  await ensureTestAccount(page);
+  const open = page.getByRole('button', { name: /^(Play|New game)$/ });
+  await open.tap();
+  const confirm = page.getByRole('button', { name: 'Start new game', exact: true });
+  if (await confirm.isVisible()) await confirm.tap();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^Next/ }).tap();
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.tap();

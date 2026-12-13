@@ -64,6 +64,8 @@ export interface Wuse2WorldProps {
   focusRef: React.MutableRefObject<THREE.Vector3>;
   /** Base physics registered: the player can be placed. */
   onReady?: () => void;
+  onInitialViewReady?: (ready: true) => void;
+  playActive?: boolean;
 }
 
 const DISTRICT = districtById('wuse-2')!;
@@ -344,7 +346,7 @@ const Places: React.FC<{ onOpenService: (placeId: string) => void }> = ({ onOpen
   );
 };
 
-const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, quality, focusRef, onReady }) => {
+const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, quality, focusRef, onReady, onInitialViewReady, playActive = true }) => {
   const [base, setBase] = useState(false);
   // Progressive mount stages eliminate multi-second frame freezes on entry:
   // stage 0: Sky + Terrain + LinkRoad + GeoRoads + FleetVehicles + ConvoyVehicle (instant)
@@ -382,6 +384,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
   }, [base, mountStage]);
   // Base physics + Estate Link collision are ready immediately; expansion GeoTiles stream in the background.
   useEffect(() => { if (base) onReady?.(); }, [base, onReady]);
+  useEffect(() => { if (base && tilesReady) onInitialViewReady?.(true); }, [base, tilesReady, onInitialViewReady]);
   // where traffic may pull out to pass a parked car: the asphalt
   useEffect(() => traffic.setCarriageway('wuse-2', onCarriageway), []);
   // District plan (worker): walls, gates, hedges, posts, trunks, parked cars; forecourts become drivable.
@@ -400,7 +403,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       <Terrain />
       <GeoRoads groundY={groundY} show />
       <LinkRoad world="wuse" groundClipZ={BOUNDS.max[1] + 0.3} shadows={shadows} terrainAt={(x, z) => (z < BOUNDS.max[1] ? groundY(x, z) : null)} />
-      <LinkWatcher world="wuse" />
+      {playActive && <LinkWatcher world="wuse" />}
       {mountStage >= 1 && (
         <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={ALL_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail={quality !== 'low'} renderLabel={() => null} />
       )}
@@ -418,15 +421,15 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       {/* Isolate async GLTF/tile subtrees in local Suspense boundaries so nothing can ever suspend the base world */}
       {base && mountStage >= 2 && <React.Suspense fallback={null}><Wuse2Landmarks /></React.Suspense>}
       {/* after the base physics (it clears the physics world when it registers) */}
-      {base && <React.Suspense fallback={null}><FleetVehicles area="wuse-2" groundY={wuse2Ground} /></React.Suspense>}
-      {base && <React.Suspense fallback={null}><ConvoyVehicle area="wuse-2" groundY={wuse2Ground} /></React.Suspense>}
+      {base && <React.Suspense fallback={null}><FleetVehicles area="wuse-2" groundY={wuse2Ground} proxiesOnly={!playActive} /></React.Suspense>}
+      {base && playActive && <React.Suspense fallback={null}><ConvoyVehicle area="wuse-2" groundY={wuse2Ground} /></React.Suspense>}
       {/* traffic signals and bus stops mapped in OSM */}
       {base && mountStage >= 3 && <React.Suspense fallback={null}><StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" /></React.Suspense>}
       {/* expansion tiles next to the window, streamed in and out as the player moves */}
       {base && mountStage >= 3 && <React.Suspense fallback={null}><GeoTiles onInitial={onTilesInitial} /></React.Suspense>}
       {/* AI traffic on the roads of the area and its loaded tiles */}
-      {base && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
-      {base && mountStage >= 2 && (
+      {base && playActive && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
+      {base && playActive && mountStage >= 2 && (
         <React.Suspense fallback={null}>
           <StreetNpcLayer
             district="wuse-2"

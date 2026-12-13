@@ -94,3 +94,30 @@ test('road edge: the car slides along a kerb it meets at a shallow angle, and is
   run(stuck, -1, 0, 2, road);
   assert.ok(stuck.x < xAtEdge - 0.5, 'reverses away');
 });
+
+test('a narrow post beside the doors blocks lateral movement between the axles', () => {
+  const car: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+  const result = stepCar(car, { throttle: 0, steer: 0 }, 1 / 60, SALOON, {
+    ...open,
+    resolve(p, radius) {
+      const dx = p.x - 0.65, dz = p.z;
+      const distance = Math.hypot(dx, dz);
+      const overlap = radius + 0.16 - distance;
+      if (overlap <= 0) return false;
+      p.x += dx * overlap / distance;
+      p.z += dz * overlap / distance;
+      return true;
+    },
+  });
+  assert.ok(result.collided);
+  assert.ok(car.x < -0.15);
+});
+
+test('a slow frame covers the same road as six 60 Hz steps', () => {
+  const drive = (fps: number) => {
+    const car: CarState = { x: 0, z: 0, yaw: 0, speed: 0, steer: 0 };
+    for (let i = 0; i < fps * 3; i++) stepCar(car, { throttle: 1, steer: 0.1 }, 1 / fps, SALOON, open);
+    return car;
+  };
+  assert.deepEqual(drive(10), drive(60));
+});

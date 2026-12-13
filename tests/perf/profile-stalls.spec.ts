@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -155,11 +156,11 @@ async function enterWorldOnLow(page: Page) {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
-  const age = page.getByRole('checkbox').first();
   logStep('wait Play');
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
 
   logStep('wait Continue to Enter World');
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
@@ -177,7 +178,7 @@ async function enterWorldOnLow(page: Page) {
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Settings/i }).click();
   await page.getByRole('button', { name: /^low$/i }).click();
-  await page.getByRole('button', { name: '✕' }).first().click();
+  await page.getByRole('button', { name: 'Close settings' }).click();
   // Resume if pause menu is still open
   const resume = page.getByRole('button', { name: /Resume/i });
   if (await resume.isVisible().catch(() => false)) await resume.click();
@@ -186,16 +187,7 @@ async function enterWorldOnLow(page: Page) {
 }
 
 async function clickContinueSaved(page: Page) {
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  const cont = page.getByRole('button', { name: /Continue to Enter World/ });
-  await cont.scrollIntoViewIfNeeded();
-  await cont.click();
-  const savedBtn = page.getByTestId('continue-saved');
-  await expect(savedBtn).toBeVisible({ timeout: 25_000 });
-  await savedBtn.click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
 }
 
@@ -234,11 +226,12 @@ test(`Profile (${LABEL}) 1: Boarding stall on prod Low`, async ({ page }) => {
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Leave World/i }).click();
   await page.getByRole('button', { name: /^Leave World$/ }).click();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 15_000 });
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 15_000 });
 
   // Place player right at street-estate-3 (Toyota GR Corolla) driver door using its saved pose
   await page.evaluate(() => {
-    const raw = localStorage.getItem('naija-life-3d.save');
+    const raw = localStorage.getItem(sessionStorage.getItem('naija-test.save-key')!);
     if (!raw) throw new Error('No save found');
     const s = JSON.parse(raw);
     const car = s.vehicles?.['street-estate-3'] ?? s.vehicles?.['street-estate-1'];
@@ -247,7 +240,8 @@ test(`Profile (${LABEL}) 1: Boarding stall on prod Low`, async ({ page }) => {
     const c = Math.cos(car.yaw), sn = Math.sin(car.yaw);
     s.location = 'abuja-estate';
     s.player = { x: car.x + c * 1.35, y: car.y, z: car.z - sn * 1.35, yaw: car.yaw - Math.PI / 2 };
-    localStorage.setItem('naija-life-3d.save', JSON.stringify(s));
+    s.savedAt = Date.now() + 1;
+    localStorage.setItem(sessionStorage.getItem('naija-test.save-key')!, JSON.stringify(s));
   });
   await page.reload();
   await clickContinueSaved(page);
@@ -256,7 +250,7 @@ test(`Profile (${LABEL}) 1: Boarding stall on prod Low`, async ({ page }) => {
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Settings/i }).click();
   await page.getByRole('button', { name: /^low$/i }).click();
-  await page.getByRole('button', { name: '✕' }).first().click();
+  await page.getByRole('button', { name: 'Close settings' }).click();
   const resume = page.getByRole('button', { name: /Resume/i });
   if (await resume.isVisible().catch(() => false)) await resume.click();
   await page.waitForTimeout(600);
@@ -304,15 +298,17 @@ test(`Profile (${LABEL}) 2: Cold-crossing stall on prod Low`, async ({ page }) =
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Leave World/i }).click();
   await page.getByRole('button', { name: /^Leave World$/ }).click();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 15_000 });
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 15_000 });
 
   await page.evaluate(() => {
-    const raw = localStorage.getItem('naija-life-3d.save');
+    const raw = localStorage.getItem(sessionStorage.getItem('naija-test.save-key')!);
     if (!raw) throw new Error('No save found');
     const s = JSON.parse(raw);
     s.location = 'abuja-estate';
     s.player = { x: -1.19, y: 0, z: 122, yaw: 0 };
-    localStorage.setItem('naija-life-3d.save', JSON.stringify(s));
+    s.savedAt = Date.now() + 1;
+    localStorage.setItem(sessionStorage.getItem('naija-test.save-key')!, JSON.stringify(s));
   });
   await page.reload();
   await clickContinueSaved(page);
@@ -321,7 +317,7 @@ test(`Profile (${LABEL}) 2: Cold-crossing stall on prod Low`, async ({ page }) =
   await page.getByRole('button', { name: 'Pause menu' }).click();
   await page.getByRole('button', { name: /Settings/i }).click();
   await page.getByRole('button', { name: /^low$/i }).click();
-  await page.getByRole('button', { name: '✕' }).first().click();
+  await page.getByRole('button', { name: 'Close settings' }).click();
   const resume = page.getByRole('button', { name: /Resume/i });
   if (await resume.isVisible().catch(() => false)) await resume.click();
   await page.waitForTimeout(400);

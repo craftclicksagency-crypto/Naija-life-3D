@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -58,10 +59,10 @@ test('Wuse II Ajesa Street grounding: fresh entry, Continue, and Estate Link cro
   await page.reload();
 
   // 1. Fresh entry directly into Wuse II (Ajesa Street spawn: -1802.25, -1020.27)
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
@@ -88,16 +89,7 @@ test('Wuse II Ajesa Street grounding: fresh entry, Continue, and Estate Link cro
   await page.evaluate(() => (window as any).__naijaLocation?.save?.());
   await page.waitForTimeout(500);
   await page.reload();
-  const age2 = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible({ timeout: 25_000 });
-  if (!(await age2.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
-  const toEntry = page.getByRole('button', { name: /Continue to Enter World/ });
-  await toEntry.scrollIntoViewIfNeeded();
-  await toEntry.click();
-  const contSaved = page.getByRole('button', { name: /Continue saved game/i });
-  await expect(contSaved).toBeVisible({ timeout: 20_000 });
-  await contSaved.click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
   await page.waitForTimeout(2000);
 

@@ -1,3 +1,5 @@
+import { FaceShape, GarmentLayer } from './CharacterAppearance';
+import { styleResident } from './residentStyle';
 import React, { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -17,6 +19,7 @@ import { prepareAuthoredOutfitMaterials, syncCharacterAccessories, updateAuthore
  * roof. Used for the ride-hailing driver, traffic drivers, and the player while seated (third-person view).
  */
 export interface SeatGeometry {
+  motorcycle?: boolean;
   /** Seat position (car-local metres: nose +Z, left +X, tyres on y = 0). */
   seat: [number, number, number];
   /** Inside height under the roof (the car's height). */
@@ -87,10 +90,11 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = (props) => (
   </SeatedFigureErrorBoundary>
 );
 
-const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, role, wheelAngle, opacity, name, assetId }) => {
+const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, motorcycle, role, wheelAngle, opacity, name, assetId }) => {
   const isPlayer = name.startsWith('player-');
   const resolvedAssetId: CharacterAssetId = assetId ?? (isPlayer ? 'politician_agbada' : 'citizen_male');
   const config = CHARACTER_ASSETS[resolvedAssetId];
+  const helmetedRider = config.id === 'rider' || config.id === 'red_rider';
   const url = config.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl!;
   const gltf = useGLTF(url) as unknown as GLTF;
   const econ = useEconomy();
@@ -99,7 +103,7 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
     // the character's frame (+Z forward): the asset's own rotation offset and scale, as GltfCharacter applies them
     const frame = new THREE.Group();
     frame.rotation.set(config.rotationOffset[0], config.rotationOffset[1], config.rotationOffset[2]);
-    frame.scale.setScalar(typeof config.scale === 'number' ? config.scale : 1);
+    frame.scale.fromArray(config.scale);
     frame.add(root);
     // the holder is the car's local frame (it becomes a child of the drawn car)
     const holder = new THREE.Group();
@@ -120,7 +124,7 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       mixer.update(0);
     }
 
-    const rig = seatedRig(model, frame);
+    const rig = seatedRig(model, frame, motorcycle);
     const hipsBone = rig.bones.get('Hips') ?? model;
     const hips = new THREE.Vector3(seat[0], seat[1] + HIP_ABOVE_SEAT, seat[2] + (role === 'driver' ? 0.2 : 0.15));
     const place = () => { holder.updateMatrixWorld(true); const h = hipsBone.getWorldPosition(new THREE.Vector3()); frame.position.add(hips.clone().sub(h)); holder.updateMatrixWorld(true); };
@@ -131,7 +135,12 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       rightFoot: new THREE.Vector3(seat[0] - 0.13, floor + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
     };
     const setHands = (angle: number) => {
-      if (role === 'driver' && wheel) gripPoints(wheel, angle, targets);
+      if (motorcycle) {
+        targets.leftHand.set(0.31, 1.04, 0.37);
+        targets.rightHand.set(-0.31, 1.04, 0.37);
+        targets.leftFoot.set(0.26, 0.33, -0.16);
+        targets.rightFoot.set(-0.26, 0.33, -0.16);
+      } else if (role === 'driver' && wheel) gripPoints(wheel, angle, targets);
       else { targets.leftHand.set(seat[0] + 0.17, seat[1] + 0.2, seat[2] + 0.38); targets.rightHand.set(seat[0] - 0.17, seat[1] + 0.2, seat[2] + 0.38); } // on the thighs
     };
     setHands(0);
@@ -152,22 +161,26 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
     }
     let mats: THREE.Material[] = [];
     const usesAuthored =
+      config.id === 'street_resident' ||
       config.id === 'politician_agbada' ||
       config.id === 'musician_star' ||
       config.id === 'business_mogul' ||
       config.id === 'woman_muslim' ||
+      config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'ankara_elegance' ||
       config.id === 'woman_ankara' ||
       config.id === 'citizen_female' ||
       url.includes('/models/outfits/');
     if (usesAuthored) {
       const preservesPbr =
         config.id === 'woman_muslim' ||
+        config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'ankara_elegance' ||
         config.id === 'woman_ankara' ||
         config.id === 'citizen_female';
       mats = prepareAuthoredOutfitMaterials(
         holder,
         preservesPbr
-          ? { preservePbrMaps: true, normalScale: 0.92, envMapIntensity: 0.32 }
+          ? { preservePbrMaps: true, normalScale: 0.92, envMapIntensity: 0.32,
+              metalness: config.id === 'red_rider' ? 0.5 : undefined }
           : { roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 },
       );
       holder.traverse((o) => {
@@ -188,8 +201,16 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
         (Array.isArray(cloned) ? cloned : [cloned]).forEach((x) => mats.push(x));
       });
     }
+    if (!isPlayer && !helmetedRider) {
+      styleResident(mats, name, config.id === 'street_resident', 1.75);
+      if (role === 'passenger') {
+        updateAuthoredOutfitMaterials(mats as THREE.MeshStandardMaterial[], {
+          clothColor: config.id === 'musician_star' ? '#982836' : config.id === 'business_mogul' ? '#574035' : '#434970',
+        });
+      }
+    }
     return { holder, model, mixer, hasSitClip: Boolean(sitClip), rig, mats, targets, setHands };
-  }, [gltf, config, seat, roof, floor, wheel, role, name]);
+  }, [gltf, config, seat, roof, floor, wheel, motorcycle, role, name, isPlayer, helmetedRider]);
   useEffect(() => {
     if (!isPlayer) return;
     const stdMats = built.mats.filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial);
@@ -197,12 +218,13 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       skinTone: econ.wardrobe.skinTone,
       clothColor: econ.wardrobe.clothColor,
     });
+    if (helmetedRider) return;
     syncCharacterAccessories(built.holder, {
       fila: econ.wardrobe.filaEquipped,
       shades: econ.wardrobe.shadesEquipped || econ.pillar === 'celebrity',
       chain: econ.wardrobe.chainEquipped || econ.clout >= 200,
     });
-  }, [isPlayer, built.holder, built.mats, econ.wardrobe.skinTone, econ.wardrobe.clothColor, econ.wardrobe.filaEquipped, econ.wardrobe.shadesEquipped, econ.wardrobe.chainEquipped, econ.pillar, econ.clout]);
+  }, [isPlayer, helmetedRider, built.holder, built.mats, econ.wardrobe.skinTone, econ.wardrobe.clothColor, econ.wardrobe.filaEquipped, econ.wardrobe.shadesEquipped, econ.wardrobe.chainEquipped, econ.pillar, econ.clout]);
 
   useEffect(() => {
     if (import.meta.env.DEV) { const reg = ((window as unknown as { __seated?: Map<string, unknown> }).__seated ??= new Map()); reg.set(name, built); }
@@ -233,5 +255,9 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       built.holder.visible = true;
     }
   });
-  return <primitive object={built.holder} />;
+  return <>
+    <primitive object={built.holder} />
+    {isPlayer && <FaceShape root={built.model} />}
+    {isPlayer && <GarmentLayer assetId={config.id} root={built.model} equipped={econ.wardrobe.equipped} opacity={opacity} />}
+  </>;
 };

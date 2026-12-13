@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -81,14 +82,7 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
   const saveAndContinue = async () => {
     const saved = await ev(page, (w) => { w.__naijaLocation.save(); return { loc: w.__naijaLocation.get().id, p: w.__naijaTest.player(), bal: w.__naijaTest.economy().balance, car: w.__ownership.get().vehicles[0] ?? null }; });
     await page.goto('/');
-    await page.getByRole('button', { name: /^▶ Play$/ }).waitFor();
-    if (!(await page.getByRole('checkbox').first().isChecked())) await page.getByText('I confirm I am 18 or older').click();
-    await page.getByRole('button', { name: /^▶ Play$/ }).click();
-    await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
-    await page.getByRole('button', { name: /Continue to Enter World/ }).click();
-    await page.getByTestId('continue-saved').click();
-    await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 240_000 });
-    await page.getByRole('button', { name: /Enter World/ }).click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await ready(saved.loc);
     await page.waitForTimeout(3000);
     const restored = await ev(page, (w) => ({ loc: w.__naijaLocation.get().id, p: w.__naijaTest.player(), bal: w.__naijaTest.economy().balance, car: w.__ownership.get().vehicles[0] ?? null }));
@@ -143,8 +137,8 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
   await page.locator('[data-location="abuja-estate"]').click();

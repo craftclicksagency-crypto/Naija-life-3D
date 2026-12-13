@@ -1,3 +1,5 @@
+import { FaceShape, GarmentLayer } from './CharacterAppearance';
+import { styleResident } from './residentStyle';
 import React, { useEffect, useRef, useMemo, Suspense, Component, ReactNode } from 'react';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -7,6 +9,7 @@ import { useFrame } from '@react-three/fiber';
 import { CharacterView, CharacterViewProps } from './CharacterView';
 import {
   CHARACTER_ASSETS,
+  isNewResident,
   CharacterAssetConfig,
   CharacterAssetId,
   DERIVED_STANDING_CLIP,
@@ -53,8 +56,11 @@ export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'>
   fade?: () => number;
   /** Optional explicit overrides (e.g. during character creation preview or NPC variety). */
   skinTone?: string | null;
+  residentId?: string;
+  print?: { accent: string; pattern: number };
   clothColor?: string | null;
   outfitId?: string | null;
+  clothingEnabled?: boolean;
   filaEquipped?: boolean;
   shadesEquipped?: boolean;
   chainEquipped?: boolean;
@@ -156,18 +162,12 @@ export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
   const { assetId, gender, glbUrl } = props;
   const econ = useEconomy();
 
-  const activeOutfitId =
-    props.outfitId !== undefined
-      ? props.outfitId
-      : props.isLocalPlayer
-        ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId)
-        : null;
   const activePillar = props.pillar ?? (props.isLocalPlayer ? econ.pillar : undefined);
 
   // Restrict `citizen_male` strictly to NPC drivers; local players resolve to `musician_star`
   // when Musician/Celebrity pillar or Musician outfit is active, otherwise `politician_agbada`.
   const assetConfig = resolveCharacterAsset(assetId, gender, {
-    outfitId: activeOutfitId,
+    outfitId: props.outfitId,
     pillar: activePillar,
     allowNpcDriverMesh: !props.isLocalPlayer,
   });
@@ -672,6 +672,9 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   // neutralize glossy baked roughness/metalness maps so white cotton/linen reads evenly.
   const fade = props.fade;
   const usesAuthoredOutfitTextures =
+    assetConfig.id === 'street_resident' ||
+    isNewResident(assetConfig.id) ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'politician_agbada' ||
     assetConfig.id === 'musician_star' ||
     assetConfig.id === 'business_mogul' ||
@@ -680,6 +683,8 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     assetConfig.id === 'citizen_female' ||
     glbUrl.includes('/models/outfits/');
   const preservesAuthoredPbr =
+    isNewResident(assetConfig.id) ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'woman_muslim' ||
     assetConfig.id === 'woman_ankara' ||
     assetConfig.id === 'citizen_female';
@@ -687,9 +692,11 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const ownedMats = useMemo(() => {
     if (!needsOwnMats) return [];
     if (usesAuthoredOutfitTextures) {
-      return prepareAuthoredOutfitMaterials(rig.root, preservesAuthoredPbr
+      const materials = prepareAuthoredOutfitMaterials(rig.root, preservesAuthoredPbr
         ? {
             preservePbrMaps: true,
+            print: props.print,
+            metalness: assetConfig.id === 'red_rider' ? 0.5 : undefined,
             normalScale: 0.92,
             envMapIntensity: 0.32,
           }
@@ -698,12 +705,14 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
             metalness: 0.02,
             envMapIntensity: 0.2,
           });
+      if (props.residentId && !isNewResident(assetConfig.id)) styleResident(materials, props.residentId, assetConfig.id === 'street_resident', props.gender === 'male' ? 1.75 : 1.7);
+      return materials;
     }
     return prepareCharacterDripMaterials(rig.root);
-  }, [rig, needsOwnMats, usesAuthoredOutfitTextures, preservesAuthoredPbr]);
+  }, [rig, needsOwnMats, usesAuthoredOutfitTextures, preservesAuthoredPbr, props.print, props.residentId, props.gender, assetConfig.id]);
   useEffect(() => () => ownedMats.forEach((m) => m.dispose()), [ownedMats]);
 
-  const activeOutfitId = props.outfitId !== undefined ? props.outfitId : (props.isLocalPlayer ? (econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId) : null);
+  const activeOutfitId = props.outfitId;
   const activeSkinToneOverride =
     props.isLocalPlayer && props.motion
       ? (econ.wardrobe.skinTone ?? props.skinTone ?? null)
@@ -724,7 +733,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     [activeOutfitId, props.shirtColor],
   );
   const filaOn = props.filaEquipped ?? (props.isLocalPlayer ? econ.wardrobe.filaEquipped : false);
-  const shadesOn = props.shadesEquipped ?? (props.isLocalPlayer ? (econ.wardrobe.shadesEquipped || econ.pillar === 'celebrity') : false);
+  const shadesOn = props.shadesEquipped ?? (props.isLocalPlayer ? (econ.wardrobe.shadesEquipped || (econ.pillar === 'celebrity' && !isNewResident(assetConfig.id))) : false);
   const chainOn = props.chainEquipped ?? (props.isLocalPlayer ? (econ.wardrobe.chainEquipped || econ.clout >= 200) : false);
 
   useEffect(() => {
@@ -742,7 +751,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
         metalness: activeStyle.metalness,
       });
     }
-    if (props.isLocalPlayer) {
+    if (props.isLocalPlayer && assetConfig.id !== 'red_rider') {
       syncCharacterAccessories(rig.root, {
         fila: filaOn,
         shades: shadesOn,
@@ -751,6 +760,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     }
   }, [
     props.isLocalPlayer,
+    assetConfig.id,
     usesAuthoredOutfitTextures,
     ownedMats,
     rig.root,
@@ -837,6 +847,8 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       userData={{ characterAnimator: animator }}
     >
       <primitive object={rig.root} />
+      {props.isLocalPlayer && <FaceShape root={rig.root} />}
+      {props.clothingEnabled && <GarmentLayer assetId={assetConfig.id} root={rig.root} equipped={econ.wardrobe.equipped} opacity={fade} />}
       {props.isLocalPlayer && usesAuthoredOutfitTextures && (
         <>
           {/* Soft front-3/4 fill so eyes, nose, lips, and hijab folds read cleanly in daylight and shade */}
@@ -862,10 +874,3 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     </group>
   );
 };
-
-// Start streaming the primary playable characters as soon as the module loads.
-useGLTF.preload(CHARACTER_ASSETS.politician_agbada.glbUrl!);
-useGLTF.preload(CHARACTER_ASSETS.musician_star.glbUrl!);
-useGLTF.preload(CHARACTER_ASSETS.business_mogul.glbUrl!);
-useGLTF.preload(CHARACTER_ASSETS.woman_muslim.glbUrl!);
-useGLTF.preload(CHARACTER_ASSETS.woman_ankara.glbUrl!);

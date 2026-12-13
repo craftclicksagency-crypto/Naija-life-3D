@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -11,8 +12,8 @@ type Node = { id: number; callFrame: { functionName: string; url: string; lineNu
 test('Wuse II load profile', async ({ page }) => {
   test.setTimeout(600_000);
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();

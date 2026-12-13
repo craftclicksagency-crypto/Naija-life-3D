@@ -37,6 +37,7 @@ export interface StreetLifeSceneProps {
   focusRef?: React.MutableRefObject<THREE.Vector3>;
   /** Register colliders and ground profile with the shared physics world (gameplay). */
   registerPhysics?: boolean;
+  playActive?: boolean;
 }
 
 /**
@@ -44,7 +45,7 @@ export interface StreetLifeSceneProps {
  * Memoised: App re-renders every frame for HUD state, the street never needs to.
  */
 export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
-  ({ shadows = true, shadowMapSize = 1024, quality = 'medium', focusRef, registerPhysics = false }) => {
+  ({ shadows = true, shadowMapSize = 1024, quality = 'medium', focusRef, registerPhysics = false, playActive = false }) => {
     const fallbackFocus = useRef(new THREE.Vector3(-6, 0, -8));
     const focus = focusRef ?? fallbackFocus;
 
@@ -74,17 +75,17 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <Backdrop />
         {/* the Estate Link road behind the street, to Wuse II */}
         <LinkRoad world="estate" shadows={shadows} />
-        <LinkWatcher world="estate" />
+        {playActive && <LinkWatcher world="estate" />}
         {/* Enterable buildings (interior detail loads only nearby) */}
         <MamaChidiShop playerRef={focus} />
         <RestaurantBuilding playerRef={focus} />
         <StarterHome playerRef={focus} />
         {VEHICLE_MODELS_ACTIVE && <VehicleFleet playerRef={focus} quality={quality} />}
-        {registerPhysics && <FleetVehicles area="abuja-estate" groundY={estateGround} />}
-        {registerPhysics && <ConvoyVehicle area="abuja-estate" groundY={estateGround} />}
-        {registerPhysics && <TrafficLayer />}
+        {registerPhysics && <FleetVehicles area="abuja-estate" groundY={estateGround} proxiesOnly={!playActive} />}
+        {registerPhysics && playActive && <ConvoyVehicle area="abuja-estate" groundY={estateGround} />}
+        {registerPhysics && playActive && <TrafficLayer />}
         {registerPhysics && <NairaSprayEffect />}
-        {registerPhysics && (
+        {registerPhysics && playActive && (
           <StreetNpcLayer
             district="abuja-estate"
             quality={quality}

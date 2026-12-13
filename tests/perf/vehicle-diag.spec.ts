@@ -1,3 +1,4 @@
+import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -139,9 +140,8 @@ test('vehicle diagnostics: wheels on the ground, no jumps, wheels attached, alwa
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.goto('/');
-  await page.getByText('I confirm I am 18 or older').waitFor({ timeout: 180_000 });
-  await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
   await page.locator('[data-location="wuse-2"]').click();

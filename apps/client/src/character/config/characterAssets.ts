@@ -1,13 +1,30 @@
 import { AnimationState, type CareerPillar } from '@naija-life/shared';
 
+export const CHILD_HEIGHTS = { boy9: 1.34, boy10: 1.4, boy13: 1.59, girl7: 1.23, girl9: 1.35, girl12: 1.53 } as const;
+export type ChildId = keyof typeof CHILD_HEIGHTS;
+export function isChild(id?: string): id is ChildId {
+  return !!id && Object.hasOwn(CHILD_HEIGHTS, id);
+}
+export function isNewResident(id?: string): id is ChildId | 'street_guy' | 'red_rider' {
+  return isChild(id) || id === 'street_guy' || id === 'red_rider';
+}
+
 export type CharacterAssetId =
+  | ChildId
+  | 'rider'
+  | 'red_rider'
+  | 'street_guy'
   | 'citizen_female'
   | 'citizen_male'
   | 'politician_agbada'
   | 'musician_star'
   | 'business_mogul'
   | 'woman_muslim'
-  | 'woman_ankara';
+  | 'woman_ankara'
+  | 'street_resident'
+  | 'amara'
+  | 'zara'
+  | 'ankara_elegance';
 
 /**
  * Character Asset Configuration and Pipeline Contracts
@@ -48,6 +65,26 @@ export interface LocomotionConfig {
   /** Sprint speed (m/s) while the sprint modifier is held. */
   sprintSpeed: number;
 }
+
+// Stable save IDs for complete rigged looks. Explicit clothing takes priority over career.
+export const STARTER_MODELS: Record<string, CharacterAssetId> = {
+  m_starter_boy9: 'boy9',
+  m_starter_boy10: 'boy10',
+  m_starter_boy13: 'boy13',
+  f_starter_girl7: 'girl7',
+  f_starter_girl9: 'girl9',
+  f_starter_girl12: 'girl12',
+  m_starter_street_guy: 'street_guy',
+  m_starter_rider: 'red_rider',
+  m_starter_casual: 'musician_star',
+  m_starter_kaftan: 'business_mogul',
+  m_starter_ankara: 'politician_agbada',
+  f_starter_long: 'woman_muslim',
+  f_starter_ankara: 'woman_ankara',
+  f_starter_amara: 'amara',
+  f_starter_zara: 'zara',
+  f_starter_casual: 'ankara_elegance',
+};
 
 /** Gameplay actions that need dedicated clips. */
 export interface SupportedActions {
@@ -102,6 +139,7 @@ export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
 export const WOMAN_MUSLIM_URL = '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb';
 export const WOMAN_ANKARA_URL = '/models/characters/Meshy_AI_Regal_Ankara_Grace_20261209_animate.glb';
+const RED_RIDER_WALK = 'Armature.001|mixamo.com|Layer0';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
   glbUrl: POLITICIAN_AGBADA_URL,
@@ -158,7 +196,7 @@ const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'disp
   },
 };
 
-export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = {
+const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, CharacterAssetConfig> = {
   /** Reserved for NPC drivers (taxi/ride-hailing, traffic, and auto-drive chauffeur). */
   citizen_male: {
     ...POLITICIAN_AGBADA_BASE,
@@ -353,6 +391,79 @@ export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = 
     },
   },
   /** Dedicated playable & NPC female citizen model (Regal Ankara Grace, full-quality 1.70m). */
+  boy9: residentModel('boy9', 'Tobi', CHILD_HEIGHTS.boy9, '9_Years_Old_Boy_.glb'),
+  boy10: residentModel('boy10', 'Emeka', CHILD_HEIGHTS.boy10, '10_Years_Old_boy_.glb'),
+  boy13: residentModel('boy13', 'Daniel', CHILD_HEIGHTS.boy13, 'Boy_13_years.glb'),
+  girl7: residentModel('girl7', 'Ada', CHILD_HEIGHTS.girl7, '7 Years Old Girl.glb'),
+  girl9: residentModel('girl9', 'Zainah', CHILD_HEIGHTS.girl9, '9 Years Old girl.glb'),
+  girl12: residentModel('girl12', 'Ife', CHILD_HEIGHTS.girl12, '12 Years Old Girl.glb'),
+  street_guy: residentModel('street_guy', 'Skater', 1.8, 'Street guy.glb'),
+  rider: residentModel('rider', 'White Helmet Rider', 1.82, 'Bike Rider.glb'),
+  red_rider: {
+    id: 'red_rider',
+    displayName: 'Red Rider',
+    gender: 'male',
+    glbUrl: '/models/characters/naija_citizen_9ja.glb',
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0.011,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: RED_RIDER_WALK },
+      walk: { clip: RED_RIDER_WALK, groundSpeed: 1.55, minTimeScale: 0.6, maxTimeScale: 2 },
+      run: { clip: RED_RIDER_WALK, groundSpeed: 1.55, minTimeScale: 1.6, maxTimeScale: 2.4 },
+      turn: { clip: RED_RIDER_WALK, timeScale: 0.7 },
+    },
+    stateFallbacks: { wave: ['idle'] },
+    fallbackClip: RED_RIDER_WALK,
+    crossFadeSeconds: 0.25,
+    locomotion: { walkSpeed: 1.55, sprintSpeed: 3.7 },
+    clothingAudit: {
+      topType: 'Original red and white riding jacket',
+      bottomType: 'Integrated riding trousers',
+      headwearType: 'Integrated black helmet',
+      footwearType: 'Armoured riding boots',
+      deformationNotes: 'Uses the original Mixamo walk and a standing pose derived from it.',
+      clippingRiskNotes: 'The runtime motorcycle pose fits the handlebars and foot pegs.',
+    },
+    metadata: {
+      status: 'ready', expectedSkeleton: 'Mixamo (65 joints)', license: 'User supplied',
+      referenceSource: '9ja Life character test.glb', referenceCoverage: 'full_body',
+      sourceNotes: 'Original red riding suit with mobile-optimised PBR textures.',
+    },
+  },
+  amara: dressModel('amara', 'Amara', 'Meshy_AI_Character_2_20261211_animate.glb'),
+  zara: dressModel('zara', 'Zara', 'Meshy_AI_Bitch_20261211_animate.glb'),
+  ankara_elegance: {
+    id: 'ankara_elegance',
+    displayName: 'Ankara Elegance',
+    gender: 'female',
+    glbUrl: '/models/characters/ankara-elegance-npc.glb',
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
+      walk: { clip: 'Walking_Woman', groundSpeed: 2.2, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      turn: { clip: 'Walking_Woman', timeScale: 0.7 },
+      run: { clip: 'Running', groundSpeed: 4.6 },
+    },
+    stateFallbacks: { wave: ['idle'], run: ['walk', 'idle'] },
+    fallbackClip: 'Walking_Woman',
+    crossFadeSeconds: 0.2,
+    locomotion: { walkSpeed: 2.2, sprintSpeed: 6 },
+    clothingAudit: {
+      topType: 'Ankara Elegance', bottomType: 'Integrated outfit',
+      headwearType: 'Integrated model', footwearType: 'Integrated model',
+      deformationNotes: '63-joint Mixamo rig. Standing pose derived from Walking_Woman.',
+      clippingRiskNotes: 'No seated clip.',
+    },
+    metadata: {
+      status: 'ready', expectedSkeleton: 'Mixamo', license: 'User supplied',
+      referenceSource: '/models/characters/Meshy_AI_Ankara_Elegance_20261211_animate.glb',
+      referenceCoverage: 'full_body',
+      sourceNotes: 'Ankara two-piece for citizens and street pedestrians.',
+    },
+  },
   woman_ankara: {
     id: 'woman_ankara',
     displayName: 'Female Citizen · Regal Ankara Grace',
@@ -481,21 +592,103 @@ export function resolveClipBinding(
  * Business Mogul pillar or Business Mogul wardrobe outfit resolves to `business_mogul`;
  * Politician / default resolves to `politician_agbada`.
  */
+function dressModel(id: 'amara' | 'zara', displayName: string, source: string): CharacterAssetConfig {
+  return {
+    id,
+    displayName,
+    gender: 'female',
+    glbUrl: '/models/characters/' + id + '.glb',
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
+      walk: { clip: 'Walking_Woman', groundSpeed: 2.2, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      turn: { clip: 'Walking_Woman', timeScale: 0.7 },
+      run: { clip: 'Running', groundSpeed: 4.6 },
+    },
+    stateFallbacks: { wave: ['idle'], run: ['walk', 'idle'] },
+    fallbackClip: 'Walking_Woman',
+    crossFadeSeconds: 0.2,
+    locomotion: { walkSpeed: 2.2, sprintSpeed: 6 },
+    clothingAudit: {
+      topType: displayName, bottomType: 'Integrated outfit',
+      headwearType: 'Integrated model', footwearType: 'Integrated model',
+      deformationNotes: '52-joint Mixamo rig. Standing pose derived from Walking_Woman.',
+      clippingRiskNotes: 'No driving clip.',
+    },
+    metadata: {
+      status: 'ready', expectedSkeleton: 'Mixamo', license: 'User supplied',
+      referenceSource: '/models/characters/' + source,
+      referenceCoverage: 'full_body',
+      sourceNotes: 'Original dress and accessories with WebP textures.',
+    },
+  };
+}
+
+function residentModel(id: ChildId | 'rider' | 'street_guy', displayName: string, height: number, source: string): CharacterAssetConfig {
+  const girl = id.startsWith('girl');
+  const walk = girl ? 'Walking_Woman' : 'Walking';
+  const scale = height / 1.9;
+  const walkSpeed = (isChild(id) ? 2.15 : 1.85) * scale;
+  const sprintSpeed = 5.5 * scale;
+  return {
+    id, displayName, gender: girl ? 'female' : 'male',
+    glbUrl: '/models/characters/' + id + '.glb',
+    scale: [scale, scale, scale], rotationOffset: [0, 0, 0], groundOffset: 0,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: walk },
+      walk: { clip: walk, groundSpeed: walkSpeed, minTimeScale: 0.75, maxTimeScale: 1.35 },
+      turn: { clip: walk, timeScale: 0.7 },
+      run: { clip: 'Running', groundSpeed: sprintSpeed },
+    },
+    stateFallbacks: { wave: ['idle'], run: ['walk', 'idle'] },
+    fallbackClip: walk, crossFadeSeconds: 0.2, locomotion: { walkSpeed, sprintSpeed },
+    clothingAudit: {
+      topType: displayName, bottomType: 'Integrated outfit', headwearType: 'Integrated model',
+      footwearType: 'Integrated model', deformationNotes: 'Standing pose derived from walk.',
+      clippingRiskNotes: 'No seated animation.',
+    },
+    metadata: {
+      status: 'ready', expectedSkeleton: isChild(id) ? 'Mixamo' : 'Custom humanoid',
+      license: 'User supplied', referenceSource: '/models/characters/' + source,
+      referenceCoverage: 'full_body', sourceNotes: 'Optimised mesh with original clothing and WebP textures.',
+    },
+  };
+}
+
+export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = {
+  ...baseAssets,
+  street_resident: {
+    ...baseAssets.business_mogul, id: 'street_resident', displayName: 'Resident in patterned tunic',
+  },
+};
+
 export function resolveCharacterAsset(
   assetId?: CharacterAssetId,
   gender?: 'male' | 'female',
   opts?: { outfitId?: string | null; pillar?: CareerPillar; allowNpcDriverMesh?: boolean }
 ): CharacterAssetConfig {
+  // Older playable saves used the white-helmet NPC's ID.
+  if (assetId === 'rider') return CHARACTER_ASSETS.red_rider;
+  if (assetId === 'street_resident') return CHARACTER_ASSETS.street_resident;
   if (assetId === 'citizen_male' && opts?.allowNpcDriverMesh) {
     return CHARACTER_ASSETS.citizen_male;
   }
   const outfitId = opts?.outfitId ?? null;
+  // A purchased garment is applied to this rig. It never selects a different character.
+  if (assetId && assetId !== 'citizen_male' && assetId !== 'citizen_female' && Object.hasOwn(CHARACTER_ASSETS, assetId)) {
+    return CHARACTER_ASSETS[assetId];
+  }
+  if (outfitId && Object.hasOwn(STARTER_MODELS, outfitId)) {
+    return CHARACTER_ASSETS[STARTER_MODELS[outfitId]];
+  }
   const pillar = opts?.pillar as string | undefined;
   const explicitlyAgbada = outfitId === 'agbada_white_gold' || outfitId === 'm_agbada_set';
   const explicitlyMusicianOutfit = outfitId === 'musician_star';
   const explicitlyMogulOutfit = outfitId === 'business_mogul';
   const explicitlyWomanMuslim = outfitId === 'woman_muslim';
-  const explicitlyWomanAnkara = outfitId === 'woman_ankara' || outfitId === 'f_starter_ankara';
+  const explicitlyWomanAnkara = outfitId === 'woman_ankara';
 
   if (explicitlyWomanAnkara) return CHARACTER_ASSETS.woman_ankara;
   if (explicitlyWomanMuslim) return CHARACTER_ASSETS.woman_muslim;
@@ -503,6 +696,9 @@ export function resolveCharacterAsset(
   if (explicitlyMusicianOutfit) return CHARACTER_ASSETS.musician_star;
   if (explicitlyAgbada) return CHARACTER_ASSETS.politician_agbada;
 
+  if (isNewResident(assetId)) return CHARACTER_ASSETS[assetId];
+  if (assetId === 'amara' || assetId === 'zara') return CHARACTER_ASSETS[assetId];
+  if (assetId === 'ankara_elegance') return CHARACTER_ASSETS.ankara_elegance;
   if (assetId === 'woman_ankara') {
     return CHARACTER_ASSETS.woman_ankara;
   }

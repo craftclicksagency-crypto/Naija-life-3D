@@ -55,7 +55,8 @@ export default defineConfig({
   webServer: {
     command: `npm --workspace=apps/client run dev -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
+    env: { NAIJA_ACCOUNT_DB: ':memory:' },
     timeout: 120_000,
   },
 });

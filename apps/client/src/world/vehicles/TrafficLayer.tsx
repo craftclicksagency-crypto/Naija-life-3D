@@ -16,9 +16,13 @@ export const TrafficLayer: React.FC = () => {
   const v = useSyncExternalStore(traffic.subscribe, traffic.version, traffic.version);
   const cars = React.useMemo(() => traffic.placements(), [v]);
   const { camera } = useThree();
+  const view = React.useMemo(() => new THREE.Frustum(), []);
+  const clip = React.useMemo(() => new THREE.Matrix4(), []);
   useEffect(() => () => { traffic.clear(); stopAllHorns(); }, []);
   useFrame((_, dt) => {
-    traffic.step(dt);
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    traffic.step(dt, view);
     camera.getWorldDirection(_f);
     setListener(camera.position.x, camera.position.y, camera.position.z, _f.x, _f.y, _f.z);
   });

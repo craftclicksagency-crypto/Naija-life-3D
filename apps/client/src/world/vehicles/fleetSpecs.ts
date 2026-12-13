@@ -6,7 +6,7 @@ import type { VehicleModelSpec, VehicleRole, WheelId } from './vehicleAdapter';
  * steering wheel, licence), the rest is game configuration below (class, seats, handling, roles).
  *
  * Every car is model-local: metres, nose +Z, left side +X, tyres on y = 0, centred on the wheels.
- * All six are left-hand drive (steering wheel on +X, measured).
+ * The original six have measured steering wheels. City imports use configured seat positions.
  */
 export interface FleetManifestEntry {
   id: string;
@@ -29,8 +29,36 @@ export interface FleetManifestEntry {
   drive: 'left-hand' | 'right-hand' | 'unknown';
 }
 
+function cityVehicle(vehicleClass: VehicleModelSpec['vehicleClass'], capacity: number) {
+  const bike = vehicleClass === 'motorcycle', bus = vehicleClass === 'minibus';
+  return {
+    vehicleClass, capacity, doors: bike || vehicleClass === 'coupe' ? 2 as const : 4 as const,
+    roles: ['owned'] as VehicleRole[],
+    driving: {
+      maxSpeed: bus ? 16 : bike ? 25 : vehicleClass === 'coupe' ? 31 : 24,
+      maxReverse: bus ? 3 : bike ? 2 : 5, accel: bus ? 4 : bike ? 10 : 8.5,
+      brake: bus ? 10 : 15, maxSteer: bike ? 0.44 : bus ? 0.66 : 0.58,
+    },
+  };
+}
+
 /** Game configuration per car. Handling is tuned for city streets, not taken from real specifications. */
 const GAME: Record<string, { vehicleClass: VehicleModelSpec['vehicleClass']; doors: 2 | 4; capacity: number; roles: VehicleRole[]; driving: VehicleModelSpec['driving'] }> = {
+  bike_city: cityVehicle('motorcycle', 1),
+  bike_sport: cityVehicle('motorcycle', 1),
+  city_car: cityVehicle('hatchback', 4),
+  car_4k: cityVehicle('suv', 4),
+  car_d: cityVehicle('suv', 4),
+  car_two: cityVehicle('suv', 4),
+  city_jeep: cityVehicle('suv', 4),
+  sport_porsche: cityVehicle('coupe', 2),
+  puch: cityVehicle('coupe', 2),
+  sport_gt: cityVehicle('coupe', 2),
+  star_limo: cityVehicle('suv', 4),
+  police_one: cityVehicle('suv', 4),
+  police_two: cityVehicle('suv', 4),
+  patrol: cityVehicle('saloon', 4),
+  bus_city: cityVehicle('minibus', 24),
   w201_1982: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned', 'taxi'], driving: { maxSpeed: 24, maxReverse: 6, accel: 7.5, brake: 14, maxSteer: 0.6 } },
   century_1997: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 25, maxReverse: 6, accel: 8.0, brake: 14, maxSteer: 0.56 } },
   gr_corolla_2023: { vehicleClass: 'hatchback', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 28, maxReverse: 6.5, accel: 10.5, brake: 16, maxSteer: 0.62 } },
@@ -58,24 +86,42 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
     { id: 'front_passenger', local: [-side * sx, SEAT_Y, seatZ] },
   ];
   if (game.capacity > 2) seats.push({ id: 'rear_left', local: [0.36, SEAT_Y, rearZ] }, { id: 'rear_right', local: [-0.36, SEAT_Y, rearZ] });
+  const bike = game.vehicleClass === 'motorcycle';
+  const bus = game.vehicleClass === 'minibus';
+  if (bike) seats.splice(0, seats.length, { id: 'driver', local: [0, height * 0.60, -0.36] });
+  if (bus) {
+    seats[0].local = [0.62, 1, length * 0.39];
+    seats[1].local = [-0.55, 1, length * 0.2];
+    seats[2].local = [0.55, 1, -1];
+    seats[3].local = [-0.55, 1, -1];
+  }
   const out = width / 2 + 0.5;
   const access: VehicleModelSpec['access'] = [
     { id: 'driver_door', local: [side * out, 0, seatZ + 0.15], reach: 1.25, seat: 'driver' },
     { id: 'passenger_door', local: [-side * out, 0, seatZ + 0.15], reach: 1.25, seat: 'front_passenger' },
   ];
   if (game.doors === 4) access.push({ id: 'rear_left_door', local: [out, 0, rearZ + 0.1], reach: 1.25, seat: 'rear_left' }, { id: 'rear_right_door', local: [-out, 0, rearZ + 0.1], reach: 1.25, seat: 'rear_right' });
+  if (bike) access.splice(1);
+  if (bus) {
+    access[0].local = [out, 0, length * 0.39];
+    access[1].local = [-out, 0, length * 0.39];
+  }
   const exitSide = width / 2 + 0.65, end = length / 2 + 0.72;
   return {
     typeId: m.id,
     name: m.name,
     vehicleClass: game.vehicleClass,
-    files: { near: m.near.file, mid: m.mid?.file ?? null, far: m.far.file },
+    files: {
+      near: m.near.file, mid: m.mid?.file ?? null,
+      // This exterior preserves the Corolla's window frames, trim and separate wheels.
+      far: m.id === 'gr_corolla_2023' ? m.mid?.file ?? m.far.file : m.far.file,
+    },
     licence: { id: licenceId(m.licence), author: m.author ?? '', source: m.sourceUrl ?? '' },
     size: { length, width, height },
     wheelBase: m.wheelBase,
     seats,
     access,
-    camera: { height: 1.0, distance: Math.max(6, length * 1.45) },
+    camera: { height: bus ? 2.2 : 1.0, distance: Math.max(6, length * 1.45) },
     roles: game.roles,
     wheels: m.wheels.map((w) => ({ id: w.id, hub: w.hub, radius: w.radius })),
     steeringWheel: m.steering ? { centre: m.steering.centre, axis: m.steering.axis } : null,
@@ -85,7 +131,7 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
     exits: [
       { id: 'driver_door', label: "driver's side", local: [side * exitSide, seatZ + 0.15] },
       { id: 'driver_rear', label: "driver's side (rear)", local: [side * exitSide, rearZ] },
-      { id: 'passenger_door', label: 'passenger side', local: [-side * exitSide, seatZ + 0.15] },
+      { id: 'passenger_door', label: 'passenger side', local: bus ? [-3.8, 4] : [-side * exitSide, seatZ + 0.15] },
       { id: 'passenger_rear', label: 'passenger side (rear)', local: [-side * exitSide, rearZ] },
       { id: 'behind', label: 'behind the car', local: [0, -end] },
       { id: 'front', label: 'in front of the car', local: [0, end] },
@@ -100,6 +146,7 @@ export const fleetGameInfo = (id: string) => GAME[id] ?? null;
 /** Seated eye (model-local) for a seat: the measured driver's eye, or above any other seat. */
 export function seatEyeLocal(f: VehicleModelSpec | null | undefined, seat: string): [number, number, number] | null {
   if (!f) return null;
+  if (f.licence.id === 'user-supplied') return null;
   if (seat === 'driver') return f.eye;
   const s = f.seats.find((x) => x.id === seat);
   if (!s) return f.eye;

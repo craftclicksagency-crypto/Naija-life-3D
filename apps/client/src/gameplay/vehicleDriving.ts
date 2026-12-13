@@ -118,7 +118,8 @@ function softFor(key: string, width: number) {
 
 /** One physics step of a car with the given control; writes the pose back to its placement. */
 function advance(p: VehiclePlacement, s: Sim, control: { throttle: number; steer: number }, rawDelta: number) {
-  const delta = Math.min(rawDelta, 0.05);
+  // stepCar subdivides elapsed time into steps of at most 1/60 s.
+  const delta = Math.min(rawDelta, 0.125);
   // the car's own collider follows it (FleetVehicles setCollider); skipped while it is stepped
   physicsWorld.ignoreDynamic = `fleet_${p.key}`;
   const res = stepCar(s.car, control, delta, s.spec, {

@@ -4,6 +4,21 @@
  * real-world market prices for these cars.
  */
 export const CAR_PRICES: Record<string, number> = {
+  bike_city: 22000,
+  bike_sport: 42000,
+  city_car: 72000,
+  car_4k: 109000,
+  car_d: 118000,
+  car_two: 160000,
+  city_jeep: 194000,
+  sport_porsche: 350000,
+  puch: 325000,
+  sport_gt: 420000,
+  star_limo: 490000,
+  police_one: 270000,
+  police_two: 210000,
+  patrol: 165000,
+  bus_city: 260000,
   w201_1982: 60_000,
   supra_1987: 95_000,
   m3_e36: 110_000,

@@ -21,7 +21,7 @@ import {
 import { worldToStreet } from '../world/streetlife/layout';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { toStreet } from '../world/buildings/enterable';
-import { findOutfit, starterOutfits } from '../wardrobe/catalogue';
+import { findOutfit, ownedGarments, type ClothingSlot, type EquippedClothes } from '../wardrobe/catalogue';
 import { BODY_TYPES } from '../character/bodyTypes';
 import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 import { HOME_ADDRESS, HOME_STATIONS, HOME_STORAGE_CAPACITY, STARTER_HOME } from '../world/buildings/starterHome';
@@ -56,7 +56,7 @@ export const DELIVERY_JOB: DeliveryJobDefinition = {
 };
 
 export const SHOP_NAME = "Mama Chidi's Provisions";
-export const CLOTHING_STORE_NAME = 'Wuse Threads (clothing, demo)';
+export const CLOTHING_STORE_NAME = 'Wuse Threads';
 
 export const SHOP_CATALOGUE: ShopItem[] = [
   { id: 'puff_puff', name: 'Puff-puff (5 pcs)', category: 'food', price: 300, emoji: '🍩', description: 'Sweet fried dough balls, fresh this morning.' },
@@ -141,9 +141,8 @@ const starterHome = (): HomeState => ({
 export interface WardrobeState {
   bodyTypeId: BodyTypeId;
   owned: string[];
-  /** Chosen outfit (null = none). */
-  selected: SelectedOutfit | null;
-  equippedOutfitId: string | null;
+  /** Purchased garments worn independently over the character's original look. */
+  equipped: EquippedClothes;
   /** Optional custom melanin skin hex override (null = model's original baked skin). */
   skinTone: string | null;
   /** Optional custom cloth/fabric hex override (null = model's original baked cloth colors). */
@@ -153,14 +152,11 @@ export interface WardrobeState {
   chainEquipped: boolean;
 }
 
-const starterWardrobe = (bodyTypeId: BodyTypeId, select?: string): WardrobeState => {
-  const owned = starterOutfits(bodyTypeId).map((o) => o.id);
-  const chosenId = select && owned.includes(select) ? select : (owned[0] ?? null);
+const starterWardrobe = (bodyTypeId: BodyTypeId): WardrobeState => {
   return {
     bodyTypeId,
-    owned,
-    selected: chosenId ? { outfitId: chosenId, options: {} } : null,
-    equippedOutfitId: chosenId,
+    owned: [],
+    equipped: {},
     skinTone: null,
     clothColor: null,
     filaEquipped: false,
@@ -529,22 +525,26 @@ export const economy = {
     if (!isEconomyState(saved)) return fail('invalid_state', 'The saved game could not be read.');
     const raw = JSON.parse(JSON.stringify(saved)) as Partial<EconomyState> & EconomyState;
     const bodyTypeId = raw.wardrobe?.bodyTypeId ?? 'male';
+    const pillar = raw.pillar && Object.hasOwn(CAREER_PILLARS, raw.pillar) ? raw.pillar : 'celebrity';
     const baseW = starterWardrobe(bodyTypeId);
-    const equippedOutfitId = raw.wardrobe?.equippedOutfitId ?? raw.wardrobe?.selected?.outfitId ?? baseW.equippedOutfitId;
+    const owned = ownedGarments(raw.outfitReceipts.map(receipt => receipt.outfitId), bodyTypeId);
+    const equipped: EquippedClothes = {};
+    for (const slot of ['top', 'bottom'] as const) {
+      const id = raw.wardrobe.equipped?.[slot];
+      if (id && owned.includes(id) && findOutfit(id)?.slot === slot) equipped[slot] = id;
+    }
     const next: EconomyState = {
       ...raw,
       clout: Number.isFinite(raw.clout) ? Math.max(0, Math.round(raw.clout)) : 100,
       streetHeat: Number.isFinite(raw.streetHeat) ? Math.max(0, Math.min(100, Math.round(raw.streetHeat))) : 0,
-      pillar: raw.pillar && raw.pillar in CAREER_PILLARS ? raw.pillar : 'celebrity',
+      pillar,
       gistFeed: Array.isArray(raw.gistFeed) && raw.gistFeed.length > 0 ? raw.gistFeed : defaultGistFeed(),
       wardrobe: {
         ...baseW,
-        ...raw.wardrobe,
-        equippedOutfitId,
-        selected: raw.wardrobe?.selected ?? (equippedOutfitId ? { outfitId: equippedOutfitId, options: {} } : null),
+        owned, equipped,
         skinTone: typeof raw.wardrobe?.skinTone === 'string' ? raw.wardrobe.skinTone : null,
-        clothColor: typeof raw.wardrobe?.clothColor === 'string' ? raw.wardrobe.clothColor : null,
-        filaEquipped: Boolean(raw.wardrobe?.filaEquipped || raw.wardrobe?.selected?.options?.cap),
+        clothColor: null,
+        filaEquipped: Boolean(raw.wardrobe?.filaEquipped),
         shadesEquipped: Boolean(raw.wardrobe?.shadesEquipped),
         chainEquipped: Boolean(raw.wardrobe?.chainEquipped),
       },
@@ -558,22 +558,14 @@ export const economy = {
    * (replacing any previous starters) and optionally selects one. Bought outfits are kept.
    * A body type without a supplied model is rejected, never swapped for another.
    */
-  setupCharacter(bodyTypeId: BodyTypeId, starterOutfitId?: string): ActionResult<WardrobeState> {
+  setupCharacter(bodyTypeId: BodyTypeId): ActionResult<WardrobeState> {
     const body = BODY_TYPES[bodyTypeId];
     if (!body || body.status !== 'ready') {
       return fail('body_unavailable', `${body?.label ?? 'That'} body type is not available yet: no rigged model has been supplied.`);
     }
-    const starters = starterWardrobe(bodyTypeId, starterOutfitId);
-    const bought = state.wardrobe.owned.filter((id) => !findOutfit(id)?.starter && findOutfit(id)?.bodyTypeId === bodyTypeId);
-    const wardrobe: WardrobeState = {
-      ...starters,
-      owned: [...starters.owned, ...bought],
-      skinTone: state.wardrobe.skinTone,
-      clothColor: state.wardrobe.clothColor,
-      filaEquipped: state.wardrobe.filaEquipped,
-      shadesEquipped: state.wardrobe.shadesEquipped,
-      chainEquipped: state.wardrobe.chainEquipped,
-    };
+    const starters = starterWardrobe(bodyTypeId);
+    const bought = ownedGarments(state.outfitReceipts.map(r => r.outfitId), bodyTypeId);
+    const wardrobe: WardrobeState = { ...starters, owned: bought };
     commit({ ...state, wardrobe });
     return { ok: true, value: wardrobe };
   },
@@ -635,7 +627,6 @@ export const economy = {
       description: `Clothing: ${outfit.name}`,
       status: 'completed',
     };
-    const selected: SelectedOutfit = { outfitId, options: {} };
     const gist: GistPost = {
       id: newId('gist'),
       handle: '@NaijaGistLive',
@@ -653,8 +644,6 @@ export const economy = {
       wardrobe: {
         ...state.wardrobe,
         owned: [...state.wardrobe.owned, outfitId],
-        selected,
-        equippedOutfitId: outfitId,
       },
       outfitReceipts: [receipt, ...state.outfitReceipts],
       gistFeed: [gist, ...state.gistFeed].slice(0, 30),
@@ -662,35 +651,24 @@ export const economy = {
     return { ok: true, value: receipt };
   },
 
-  /**
-   * Selecting an owned outfit is free. It records the choice and updates the 3D character's
-   * procedural clothing palette immediately. Identity (face, body, likeness) is never touched.
-   */
-  selectOutfit(outfitId: string, options: Record<string, boolean> = {}): ActionResult<SelectedOutfit> {
+  /** Wearing a purchased garment changes its slot only. */
+  selectOutfit(outfitId: string): ActionResult<SelectedOutfit> {
     const outfit = findOutfit(outfitId);
-    if (!outfit) return fail('unknown_item', 'That outfit is not in the catalogue.');
-    if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
-    if (!state.wardrobe.owned.includes(outfitId)) return fail('not_owned', `Buy the ${outfit.name} before selecting it.`);
-    const valid = new Set((outfit.optionalPieces ?? []).map((p) => p.id));
-    const filteredOptions = Object.fromEntries(Object.entries(options).filter(([k]) => valid.has(k)));
-    const selected: SelectedOutfit = { outfitId, options: filteredOptions };
-    const filaEquipped = 'cap' in options ? Boolean(options.cap) : state.wardrobe.filaEquipped;
-    commit({
-      ...state,
-      wardrobe: {
-        ...state.wardrobe,
-        selected,
-        equippedOutfitId: outfitId,
-        filaEquipped,
-      },
-    });
-    return { ok: true, value: selected };
+    if (!outfit || outfit.bodyTypeId !== state.wardrobe.bodyTypeId || !state.wardrobe.owned.includes(outfitId)) {
+      return fail('not_owned', 'Buy this garment in the shop before wearing it.');
+    }
+    if (outfit.asset.status !== 'ready') return fail('coming_soon', 'This garment is unavailable.');
+    const wardrobe = state.wardrobe;
+    commit({ ...state, wardrobe: { ...wardrobe, equipped: { ...wardrobe.equipped, [outfit.slot]: outfit.id } } });
+    return { ok: true, value: { outfitId, options: {} } };
   },
 
-  clearOutfitSelection() {
-    if (state.wardrobe.selected || state.wardrobe.equippedOutfitId) {
-      commit({ ...state, wardrobe: { ...state.wardrobe, selected: null, equippedOutfitId: null } });
-    }
+  removeGarment(slot: ClothingSlot) {
+    const wardrobe = state.wardrobe;
+    if (!wardrobe.equipped[slot]) return;
+    const equipped = { ...wardrobe.equipped };
+    delete equipped[slot];
+    commit({ ...state, wardrobe: { ...wardrobe, equipped } });
   },
 
   /** Updates the live melanin skin tone override across all rigged GLB characters (null = baked original). */

@@ -140,6 +140,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           </button>
         )}
         {!estateTools && <GeoMinimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} onOpenMap={onOpenLocations} />}
+        {!vehicleOcc && <>
         <button
           type="button"
           className="glass-panel hud-route hud-route-start"
@@ -240,6 +241,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           );
         })()}
         {estateTools && <RouteTracker />}
+        </>}
       </div>
 
       {sprayToast && (

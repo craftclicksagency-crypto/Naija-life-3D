@@ -1,0 +1,171 @@
+﻿.game-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  height: var(--screen-height);
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-card-solid);
+  color: var(--color-text-main);
+  font-family: var(--font-body);
+}
+
+.opening-art,
+.game-opening::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.opening-art {
+  object-fit: cover;
+  object-position: 67% center;
+  animation: opening-camera 2.4s ease-out both;
+}
+
+.game-opening::after {
+  content: "";
+  z-index: 0;
+  background:
+    linear-gradient(90deg, #080b0fec 0%, #080b0fac 30%, #080b0f20 65%, transparent),
+    linear-gradient(0deg, #080b0fc2 0%, transparent 46%);
+  pointer-events: none;
+}
+
+.opening-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(24px, 5vh, 56px);
+  padding: max(22px, var(--safe-top)) max(22px, calc(var(--safe-right) + 12px))
+    max(22px, var(--safe-bottom)) max(clamp(28px, 7vw, 130px), calc(var(--safe-left) + 12px));
+  overflow: auto;
+  touch-action: pan-y;
+}
+
+.opening-content header {
+  animation: opening-title .55s ease-out both;
+}
+
+.opening-location {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: clamp(11px, 1.15vw, 14px);
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.opening-location span {
+  width: 28px;
+  height: 2px;
+  background: var(--color-naija-green-bright);
+}
+
+.opening-content h1 {
+  margin: 0;
+  font: 800 clamp(70px, min(10vw, 24vh), 160px)/.79 var(--font-display);
+  letter-spacing: -.082em;
+}
+
+.opening-content h1 em {
+  display: block;
+  color: var(--color-naija-green-bright);
+  font-style: normal;
+}
+
+.opening-actions {
+  display: grid;
+  gap: 9px;
+  flex-shrink: 0;
+  width: min(100%, 320px);
+}
+
+.opening-actions h2,
+.opening-actions p {
+  margin: 0;
+}
+
+.opening-save,
+.opening-actions p {
+  color: var(--color-text-main);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.opening-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text-main);
+  background: var(--color-card-raised);
+  font: 700 16px/1.25 var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.opening-actions .opening-primary {
+  min-height: 52px;
+  color: #fff;
+  background: var(--color-action-fill);
+  border-color: var(--color-naija-green-bright);
+}
+
+.opening-actions button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.opening-play-icon {
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+
+@media (orientation: portrait) {
+  .opening-art { object-position: 82% 50%; }
+  .game-opening::after {
+    background: linear-gradient(0deg, #080b0f 1%, #080b0fdc 24%, #080b0f4d 55%, transparent 79%);
+  }
+  .opening-content {
+    justify-content: flex-end;
+    gap: clamp(20px, 4vh, 36px);
+    padding: max(18px, var(--safe-top, 0px)) max(22px, var(--safe-right, 0px))
+      calc(24px + var(--safe-bottom, 0px)) max(22px, var(--safe-left, 0px));
+  }
+  .opening-content h1 { font-size: clamp(57px, 18vw, 116px); }
+  .opening-actions { width: min(100%, 420px); }
+}
+
+@media (max-height: 390px) and (orientation: landscape) {
+  .opening-content { gap: 14px; justify-content: safe center; }
+  .opening-content h1 { font-size: clamp(46px, 17vh, 74px); }
+  .opening-location { margin-bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-art,
+  .opening-content header { animation: none; }
+}
+
+@keyframes opening-camera {
+  from { transform: scale(1.055); }
+  to { transform: scale(1); }
+}
+
+@keyframes opening-title {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}

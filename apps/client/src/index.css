@@ -2,9 +2,6 @@
    NAIJA LIFE — Design System & Layout
    =================================================== */
 
-/* ---------- Google Fonts ---------- */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap');
-
 :root {
   --font-display: 'Syne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-body:    'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -16,6 +13,9 @@
   --color-bg-dark:            #080b0f;
   --color-card-bg:            rgba(12, 18, 26, 0.88);
   --color-card-solid:         #0e151e;
+  --color-card-raised:        #171c24;
+  --color-card-selected:      #0a3028;
+  --color-action-fill:        linear-gradient(105deg, var(--color-naija-green), #005b36);
   --color-border:             rgba(255, 255, 255, 0.10);
   --color-border-accent:      rgba(0, 214, 125, 0.30);
   --color-text-main:          #f0f4f8;
@@ -31,6 +31,11 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left:   env(safe-area-inset-left,   0px);
   --safe-right:  env(safe-area-inset-right,  0px);
+  --screen-height: var(--vvh, 100vh);
+}
+
+@supports (height: 100dvh) {
+  :root { --screen-height: min(var(--vvh, 100dvh), 100dvh); }
 }
 
 /* ---------- Reset ---------- */
@@ -884,7 +889,7 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
 .wardrobe-app { display: flex; flex-direction: column; gap: 8px; height: 100%; color: #fff; font-size: 0.8rem; min-height: 0; }
 .wardrobe-note { font-size: 0.66rem; color: #f5a623; }
 .wardrobe-wearing { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 0.74rem; }
-.wardrobe-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.wardrobe-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 .wardrobe-tabs button { min-height: 44px; border-radius: 8px; border: 1px solid var(--color-border); background: rgba(255,255,255,0.04); color: #cbd5e1; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
 .wardrobe-tabs button.active { background: rgba(0,135,81,0.3); color: #fff; border-color: #00d67d; }
 .wardrobe-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }

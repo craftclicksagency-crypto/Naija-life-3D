@@ -1,0 +1,82 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { getBounds } from '@gltf-transform/functions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { fleetSpec, type FleetManifestEntry } from '../../apps/client/src/world/vehicles/fleetSpecs.ts';
+import { validateVehicleSpec } from '../../apps/client/src/world/vehicles/vehicleAdapter.ts';
+import { CAR_PRICES } from '../../apps/client/src/gameplay/vehicleEconomy.ts';
+import { formation } from '../../apps/client/src/gameplay/motorcade.ts';
+import { serviceStart, stepService, stops, busPose, busSteer, loopLength } from '../../apps/client/src/gameplay/busService.ts';
+
+const root = new URL('../../apps/client/', import.meta.url);
+const fleet: Record<string, FleetManifestEntry> = JSON.parse(fs.readFileSync(new URL('src/world/vehicles/cityFleet.json', root), 'utf8'));
+test('all 15 uploads are purchasable, with wheel pivots at both distances', async () => {
+  assert.equal(Object.keys(fleet).length, 15);
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({'meshopt.decoder': MeshoptDecoder});
+  for (const entry of Object.values(fleet)) {
+    const spec = fleetSpec(entry)!;
+    assert.deepEqual(validateVehicleSpec(spec), [], entry.id);
+    assert.ok(CAR_PRICES[entry.id] > 0 && spec.roles.includes('owned'));
+    for (const asset of [entry.near, entry.far]) {
+      const data = fs.readFileSync(new URL('public' + asset.file, root));
+      assert.equal(data.toString('ascii', 0, 4), 'glTF');
+      const doc = await io.readBinary(new Uint8Array(data));
+      const scene = doc.getRoot().listScenes()[0];
+      const bound = getBounds(scene);
+      assert.ok(Math.abs(bound.max[2]-bound.min[2]-entry.size.length) < .16, entry.id);
+      assert.ok(Math.abs(bound.min[1]) < .12, entry.id);
+      const model = doc.getRoot();
+      const bodyMaterial = model.listNodes().find(node => node.getName() === 'body')
+        ?.getMesh()?.listPrimitives()[0].getMaterial();
+      assert.ok(bodyMaterial?.getBaseColorTexture(), entry.id + ' original paint');
+      assert.ok(bodyMaterial?.getNormalTexture(), entry.id + ' surface detail');
+      for (const wheel of spec.wheels) {
+        const pivot = model.listNodes().find(node => node.getName() === 'wheel_' + wheel.id);
+        const wheelMesh = pivot?.listChildren().find(node => node.getMesh())?.getMesh();
+        assert.ok(pivot && wheelMesh, entry.id + ' ' + wheel.id);
+        assert.equal(wheelMesh.listPrimitives()[0].getMaterial(), bodyMaterial, entry.id + ' original wheel material');
+        assert.ok(pivot.getWorldMatrix().slice(12,15).every((v,i)=>Math.abs(v-wheel.hub[i]) < .005), entry.id + ' pivot');
+      }
+    }
+  }
+});
+test('VIPs use the assigned vehicles and police escort models', () => {
+  assert.equal(formation('celebrity').find(v => v.passenger)?.type, 'star_limo');
+  for (const vip of ['politician','celebrity','business'] as const) {
+    assert.ok(formation(vip).some(v => v.security && ['police_one','police_two','patrol'].includes(v.type)));
+  }
+});
+test('B1 waits for obstructions, dwells at all stops and returns', () => {
+  const bus = serviceStart();
+  stepService(bus, .1, true);
+  assert.deepEqual(bus,serviceStart());
+  const arrivals: number[] = [];
+  for(let i = 0; i < 3000; i++) {
+    const old = busPose(bus.distance);
+    stepService(bus, .05, false);
+    const p = busPose(bus.distance);
+    assert.ok(Math.hypot(old.s-p.s,old.u-p.u) < .49);
+    if(bus.dwell === 10) {
+      arrivals.push(bus.next);
+      assert.equal(bus.distance,stops[bus.next].distance);
+      assert.equal(bus.speed,0);
+    }
+  }
+  assert.deepEqual(arrivals.slice(0,5), [0,1,2,3,0]);
+});
+
+test('B1 stays lane-aligned in the playable street and turns outside it', () => {
+  for(let d=0;d<loopLength;d+=.25) {
+    const pose = busPose(d);
+    assert.ok(Math.abs(busSteer(d, 4.1)) < .64);
+    if(pose.s >= -36 && pose.s <= 146) {
+      assert.ok(Math.abs(Math.sin(pose.yaw)) < .005);
+      assert.ok(Math.abs(pose.u - .48) < .01 || Math.abs(pose.u + 3.18) < .01);
+    }
+  }
+});

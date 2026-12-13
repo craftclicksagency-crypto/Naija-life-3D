@@ -2,8 +2,10 @@ import { physicsWorld } from '../engine/physics/collision';
 import { activeLocationId } from '../world/activeLocation';
 import { abujaNet, fromAbuja, isConnectedArea, playerAbuja } from '../world/link/networkStore';
 import { abujaYawToEstate } from '../world/link/abujaLink';
+import { estateCarriageway } from '../world/link/estateDriving';
 import { kerbSpots } from '../world/link/kerbside';
 import { dynamicPlacementList } from '../world/vehicles/vehiclePlacements';
+import { footprintOnSurface } from '../world/vehicles/vehicleFootprint';
 import { fleetSpecOf } from '../world/vehicles/fleet';
 import { isDrivable } from './vehicleDriving';
 import type { OwnedVehicle } from './vehicleOwnershipCore';
@@ -25,17 +27,19 @@ export function kerbsideSpot(typeId: string, opts: { near?: [number, number]; mi
   const at = opts.near ?? playerAbuja();
   if (!net || !spec || !at || !isConnectedArea(here)) return null;
   const { length, width } = spec.collision;
-  const others = dynamicPlacementList().filter((p) => p.world && p.location === here && !p.key.startsWith('street-') && !(opts.ignore ?? []).includes(p.key));
+  const onSurface = here === 'abuja-estate' ? estateCarriageway : isDrivable;
+  const others = dynamicPlacementList().filter((p) => p.world && p.location === here && !(opts.ignore ?? []).includes(p.key));
   const edges = opts.through ? net.graph.edges.filter((e) => e.highway !== 'service' && e.widthM >= 5) : net.graph.edges;
-  for (const s of kerbSpots(edges, at[0], at[1], { maxDist: opts.maxDist ?? 60, kerbGap: 1.35 })) {
+  for (const s of kerbSpots(edges, at[0], at[1], { maxDist: opts.maxDist ?? 60, kerbGap: Math.max(1.35, width / 2 + .22) })) {
     if (s.d < (opts.minDist ?? 4)) continue;
     const [x, z] = fromAbuja(here, s.x, s.z);
     const yaw = here === 'abuja-estate' ? abujaYawToEstate(s.yaw) : s.yaw;
+    if (!footprintOnSurface(x, z, yaw, length, width, onSurface)) continue;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const pts = [-0.42, 0, 0.42].map((k) => [x + fx * length * k, z + fz * length * k] as [number, number]);
     // the car can drive away: clear road for a few metres beyond its nose, not only under it
     const ahead = [length * 0.5 + 1, length * 0.5 + 2.5, length * 0.5 + 4].map((d) => [x + fx * d, z + fz * d] as [number, number]);
-    if (![...pts, ...ahead].every(([px, pz]) => isDrivable(px, pz))) continue;
+    if (![...pts, ...ahead].every(([px, pz]) => onSurface(px, pz))) continue;
     const y = physicsWorld.getGroundHeight(x, z);
     if (!Number.isFinite(y)) continue;
     if (!physicsWorld.withoutDynamic(opts.ignore?.[0] ? `fleet_${opts.ignore[0]}` : null, () => pts.every(([px, pz]) => physicsWorld.isSpaceFree(px, y, pz, width / 2 + 0.1, 1.4)))) continue;

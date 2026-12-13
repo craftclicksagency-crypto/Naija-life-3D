@@ -17,6 +17,11 @@ const SPINE: [string, string, V][] = [
   // reclined about 10° against the seat back, the head upright
   ['Spine', 'Spine1', [0, 1, -0.2]], ['Spine1', 'Spine2', [0, 1, -0.16]], ['Spine2', 'Neck', [0, 1, -0.1]], ['Neck', 'Head', [0, 1, 0.14]],
 ];
+const MOTORCYCLE_SPINE: typeof SPINE = [
+  ['Spine', 'Spine1', [0, 1, 0.30]], ['Spine1', 'Spine2', [0, 1, 0.35]],
+  ['Spine2', 'Neck', [0, 1, 0.32]], ['Neck', 'Head', [0, 1, 0.05]],
+];
+const SINGLE_BONE_MOTORCYCLE_SPINE: typeof SPINE = [['Spine', 'Head', [0, 1, 0.37]]];
 const LIMBS = { leftArm: ['LeftArm', 'LeftForeArm', 'LeftHand'], rightArm: ['RightArm', 'RightForeArm', 'RightHand'], leftLeg: ['LeftUpLeg', 'LeftLeg', 'LeftFoot'], rightLeg: ['RightUpLeg', 'RightLeg', 'RightFoot'] } as const;
 const NAMES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'HeadTop_End', 'LeftToeBase', 'RightToeBase', ...Object.values(LIMBS).flat()];
 
@@ -61,9 +66,11 @@ export interface SeatedRig {
 }
 
 /** Prepare a rig (an already cloned, skinned character) for seated poses. `frame` is the object whose axes are the character's (+Z forward). */
-export function seatedRig(model: THREE.Object3D, frame: THREE.Object3D): SeatedRig {
+export function seatedRig(model: THREE.Object3D, frame: THREE.Object3D, motorcycle = false): SeatedRig {
   const bones = new Map<string, THREE.Bone>();
   for (const n of NAMES) { const x = findBone(model, n); if (x) bones.set(n, x); }
+  const motorcycleSpine = bones.has('Spine1') ? MOTORCYCLE_SPINE : SINGLE_BONE_MOTORCYCLE_SPINE;
+  const spine = motorcycle ? motorcycleSpine : SPINE;
   const rest = new Map<THREE.Bone, THREE.Quaternion>();
   for (const b of bones.values()) rest.set(b, b.quaternion.clone());
   const len = (a: string, b: string) => { const p = bones.get(a), q = bones.get(b); if (!p || !q) return 0; p.getWorldPosition(_a); q.getWorldPosition(_b); return _a.distanceTo(_b); };
@@ -106,7 +113,7 @@ export function seatedRig(model: THREE.Object3D, frame: THREE.Object3D): SeatedR
       for (const [b, q] of rest) b.quaternion.copy(q);
       car.updateMatrixWorld(true);
       frame.getWorldQuaternion(_rq);
-      for (const [b, c, d] of SPINE) { const bb = bones.get(b), cc = bones.get(c); if (bb && cc) aimWorld(bb, cc, _t.set(...d).applyQuaternion(_rq)); }
+      for (const [b, c, d] of spine) { const bb = bones.get(b), cc = bones.get(c); if (bb && cc) aimWorld(bb, cc, _t.set(...d).applyQuaternion(_rq)); }
       // knees up and a little out, toes forward
       solve('leftLeg', toWorld(t.leftFoot, car, tw), dirWorld(0.25, 1, 0.6, car, pw));
       solve('rightLeg', toWorld(t.rightFoot, car, tw), dirWorld(-0.25, 1, 0.6, car, pw));

@@ -1,24 +1,21 @@
 import { expect, test } from '@playwright/test';
+import { ensureTestAccount } from '../character-creation';
 import { auditLayout, enterWorld, hooks, snap } from './helpers';
 
 /**
- * Checklist 1 and 12: Welcome → age checkbox → character creation → Enter World through
+ * Checklist 1 and 12: Title screen → character creation → Enter World through
  * the visible UI with touch taps, auditing each screen's layout on the way (no horizontal
  * overflow, clipped or overlapping controls, touch targets ≥ 44 px).
  */
 test('entry flow and screen layouts', async ({ page }, testInfo) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
-  expect(await auditLayout(page), 'welcome').toEqual([]);
-
-  // The collapsed demo-account panel opens: its controls must be touch-sized too.
-  await page.locator('details.demo-account summary').tap();
-  expect(await auditLayout(page), 'welcome, demo account open').toEqual([]);
-  await page.locator('details.demo-account summary').tap();
-
-  await page.getByText('I confirm I am 18 or older').tap();
-  await expect(page.getByRole('checkbox').first()).toBeChecked();
-  await page.getByRole('button', { name: /^▶ Play$/ }).tap();
+  await ensureTestAccount(page);
+  const play = page.getByRole('button', { name: 'Play', exact: true });
+  await expect(play).toBeVisible();
+  expect(await auditLayout(page), 'title screen').toEqual([]);
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await play.tap();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^Next/ }).tap();
   await expect(page.getByRole('button', { name: /Continue to Enter World/ })).toBeVisible();
   await snap(page, testInfo, 'character-creation');
   expect(await auditLayout(page), 'character creation').toEqual([]);
@@ -44,4 +41,22 @@ test('enterWorld helper reaches the world', async ({ page }) => {
   await enterWorld(page);
   const p = await hooks<{ s: number; u: number }>(page, 'player');
   expect(p.s).toBeCloseTo(3.5, 0);
+});
+
+test('a child character uses the same title and save flow', async ({ page }) => {
+  await page.goto('/');
+  await ensureTestAccount(page);
+  await page.getByRole('button', { name: 'Play', exact: true }).tap();
+  await page.getByRole('button', { name: 'Next', exact: true }).tap();
+  await page.getByRole('button', { name: 'Tobi (9)', exact: true }).tap();
+  await page.getByRole('button', { name: 'Next', exact: true }).tap();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await page.getByRole('button', { name: /Continue to Enter World/ }).tap();
+  await page.getByRole('button', { name: /Enter World/ }).tap({ timeout: 90_000 });
+  await page.getByRole('button', { name: 'Menu', exact: true }).tap();
+  await page.getByRole('button', { name: 'Save and leave' }).tap();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem('naija-test.save-key')!)!));
+  expect(saved.appearance?.assetId).toBe('boy9');
+  await page.getByRole('button', { name: 'Continue', exact: true }).tap();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
 });

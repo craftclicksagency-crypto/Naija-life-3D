@@ -1,3 +1,4 @@
+import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -18,10 +19,10 @@ const ev = <T,>(page: Page, fn: (w: W) => T) => page.evaluate((src) => (0, eval)
 
 async function startGame(page: Page) {
   await page.goto('/');
-  const age = page.getByRole('checkbox').first();
-  await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
-  if (!(await age.isChecked())) await page.getByText('I confirm I am 18 or older').click();
-  await page.getByRole('button', { name: /^▶ Play$/ }).click();
+  await ensureTestAccount(page);
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible();
+  await startCharacterCreation(page);
+  await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
@@ -782,23 +783,22 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.evaluate(() => (window as W).__naijaTest.setup.placePlayerWorld(-1790, (window as W).__physics.getGroundHeight(-1790, -1032), -1032));
   await page.waitForTimeout(1200);
   const saved = await ev(page, (w) => { w.__naijaLocation.save(); return { p: w.__naijaTest.player(), bal: w.__naijaTest.economy().balance, inv: w.__naijaTest.economy().inventory, cars: w.__ownership.get().vehicles }; });
-  await startGame(page);
-  const contBtn = page.getByTestId('continue-saved');
-  await expect(contBtn).toBeVisible();
-  await contBtn.click();
-  await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 180_000 });
-  await page.getByRole('button', { name: /Enter World/ }).click();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.waitForFunction(() => (window as W).__naijaLocation.get().phase === 'ready');
   await page.waitForTimeout(3000);
   const restored = await ev(page, (w) => ({ loc: w.__naijaLocation.get().id, p: w.__naijaTest.player(), bal: w.__naijaTest.economy().balance, inv: w.__naijaTest.economy().inventory, cars: w.__ownership.get().vehicles, placed: w.__vehicleOccupancy.accessPointsWorld(w.__ownership.get().vehicles[0]?.id ?? 'none').length > 0 }));
   check('save → reload → Continue restores location, position, wallet and bag', restored.loc === 'wuse-2' && Math.hypot(restored.p.x - saved.p.x, restored.p.z - saved.p.z) < 1.5 && restored.bal === saved.bal && JSON.stringify(restored.inv) === JSON.stringify(saved.inv), { saved, restored });
   const sc = saved.cars[0], rc = restored.cars.find((v: W) => v.id === sc?.id);
   check('save → reload → Continue keeps the car you bought, parked where you left it', !!sc && !!rc && rc.parked?.districtId === sc.parked?.districtId && Math.hypot(rc.parked.x - sc.parked.x, rc.parked.z - sc.parked.z) < 0.2 && rc.status === 'parked' && restored.placed, { saved: sc?.parked, restored: rc?.parked, placed: restored.placed });
   // a corrupt save is set aside, never applied (planted before the app runs: leaving autosaves on page hide)
-  await page.addInitScript(() => { if (!sessionStorage.getItem('corrupt-planted')) { sessionStorage.setItem('corrupt-planted', '1'); localStorage.setItem('naija-life-3d.save', '{"version":1,"location":"nowhere"}'); } });
-  await startGame(page);
-  const hasContinue = await page.getByTestId('continue-saved').isVisible().catch(() => false);
-  const backup = await ev(page, () => localStorage.getItem('naija-life-3d.save.unreadable'));
-  check('a corrupt save is not offered and is kept aside', !hasContinue && !!backup, { hasContinue, backup });
+  await page.addInitScript(() => { if (!sessionStorage.getItem('corrupt-planted')) { sessionStorage.setItem('corrupt-planted', '1'); localStorage.setItem(sessionStorage.getItem('naija-test.save-key')!, '{"version":1,"location":"nowhere"}'); } });
+  await page.goto('/');
+  await ensureTestAccount(page);
+  await page.getByRole('button', { name: /^(Play|New game)$/ }).waitFor();
+  const hasContinue = await page.getByRole('button', { name: 'Continue', exact: true }).isVisible().catch(() => false);
+  const backup = await ev(page, () => localStorage.getItem(sessionStorage.getItem('naija-test.save-key')! + '.unreadable'));
+  check('a corrupt local save is kept aside and the account copy can continue', hasContinue && !!backup, { hasContinue, backup });
 
   out.errors = errors;
   out.cpu = cpuLoad();
