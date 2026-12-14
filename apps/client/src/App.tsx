@@ -236,12 +236,14 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Graphics Settings (default 'high' on desktop, 'medium' on touch/mobile)
+  // Graphics settings: 'high' on desktop, 'low' on touch/mobile (phones were too slow on 'medium', 14 Dec 2026).
+  // Only a quality the player picks in Settings is remembered (key 'graphics-choice'); the old key also stored
+  // the automatic default, which kept phones on 'medium'.
   const [settings, setSettings] = useState<GraphicsSettings>(() => {
     const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    let quality: GraphicsQuality = isTouch ? 'medium' : 'high';
+    let quality: GraphicsQuality = isTouch ? 'low' : 'high';
     try {
-      const preferred = localStorage.getItem('naija-life-3d.graphics.' + account.id);
+      const preferred = localStorage.getItem('naija-life-3d.graphics-choice.' + account.id);
       if (preferred === 'low' || preferred === 'medium' || preferred === 'high') quality = preferred;
     } catch { /* Use the device default. */ }
     const preset = GRAPHICS_PRESETS[quality];
@@ -250,8 +252,11 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
       dpr: Math.min(window.devicePixelRatio || 1, preset.dpr, 1.5),
     };
   });
+  const initialQuality = useRef(settings.quality);
   useEffect(() => {
-    try { localStorage.setItem('naija-life-3d.graphics.' + account.id, settings.quality); } catch { /* Apply for this session. */ }
+    if (settings.quality === initialQuality.current) return;
+    initialQuality.current = settings.quality;
+    try { localStorage.setItem('naija-life-3d.graphics-choice.' + account.id, settings.quality); } catch { /* Apply for this session. */ }
   }, [account.id, settings.quality]);
 
   // Player position for the HUD, minimap and panels: each reads a throttled snapshot through
