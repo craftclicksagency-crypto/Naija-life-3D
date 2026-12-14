@@ -130,7 +130,7 @@ interface AppProps {
   openingSave: SaveV1 | null;
   syncSave: (save: SaveV1) => void;
   onUpdateAccount: (details: AccountDetails) => Promise<void>;
-  onSignOut: () => Promise<void>;
+  onSignOut?: () => Promise<void>;
 }
 
 export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpdateAccount, onSignOut }) => {
@@ -172,7 +172,8 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
   });
 
   const initialProfile = useRef(profile);
-  const childPlayer = account.age < 18 || isChild(profile.appearance.assetId);
+  const childAccount = account.age !== null && account.age < 18;
+  const childPlayer = childAccount || isChild(profile.appearance.assetId);
 
   // Fictional Prototype Economy (₦25,000 starting wallet per specification)
   // Wallet, delivery job, shop and inventory live in the local demo economy store.
@@ -774,7 +775,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
           <CharacterCreationScreen
             accountId={account.id}
             defaultName={account.username}
-            ageRestricted={account.age < 18}
+            ageRestricted={childAccount}
             editing={editingCharacter}
             onConfirmCharacter={(newProfile) => {
               if (editingCharacter && saved) {

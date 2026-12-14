@@ -15,7 +15,7 @@ interface WelcomeScreenProps {
   onSettings: () => void;
   onUpdateAccount: (details: AccountDetails) => Promise<void>;
   onImportSave: () => void;
-  onSignOut: () => Promise<void>;
+  onSignOut?: () => Promise<void>;
 }
 
 export function WelcomeScreen({
@@ -54,7 +54,7 @@ export function WelcomeScreen({
         {view === 'profile' ? (
           <section className="account-panel opening-actions" aria-labelledby="profile-title">
             <h2 id="profile-title">Your profile</h2>
-            <p>@{account.username} · Age {account.age}</p>
+            <p>{onSignOut ? '@' + account.username : 'Saved on this device'}{account.age !== null && ' · Age ' + account.age}</p>
             {saved?.displayName && <p>Character · {saved.displayName}</p>}
             <button type="button" className="opening-primary" onClick={onManageCharacter}>{saved ? 'Manage character' : 'Create character'}</button>
             <button type="button" onClick={onSettings}>Game settings</button>
@@ -70,13 +70,13 @@ export function WelcomeScreen({
             </form>
             <div className="account-profile-actions">
               <button type="button" onClick={() => setView('menu')}>Back</button>
-              <button type="button" disabled={busy} onClick={() => {
+              {onSignOut && <button type="button" disabled={busy} onClick={() => {
                 setBusy(true);
                 void onSignOut().catch(error => {
                   setError(error.message ?? 'Could not sign out.');
                   setBusy(false);
                 });
-              }}>Sign out</button>
+              }}>Sign out</button>}
             </div>
           </section>
         ) : view === 'new' || view === 'import' ? (
@@ -91,7 +91,7 @@ export function WelcomeScreen({
         ) : (
           <nav className="opening-actions" aria-label="Main menu">
             <p className="opening-save">
-              {saved ? [saved.displayName, districtById(saved.location)?.displayName].filter(Boolean).join(' · ') : '@' + account.username}
+              {saved ? [saved.displayName, districtById(saved.location)?.displayName].filter(Boolean).join(' · ') : onSignOut ? '@' + account.username : null}
             </p>
             <button type="button" className="opening-primary" onClick={saved ? onContinue : onPlay}>
               <span className="opening-play-icon" aria-hidden="true" />

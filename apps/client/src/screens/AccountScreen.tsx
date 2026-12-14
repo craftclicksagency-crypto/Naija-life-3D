@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { NIGERIAN_STATES } from '@naija-life/shared';
-import { accounts, type AccountSession } from '../accounts/accountClient';
+import { accounts, offline, type AccountSession } from '../accounts/accountClient';
 import './opening.css';
 import './accounts.css';
 
@@ -27,9 +27,24 @@ export function StateSuggestions() {
 }
 
 export function AccountScreen({ onSignedIn, initialError }: { onSignedIn: (session: AccountSession) => void; initialError?: string }) {
-  const [signup, setSignup] = useState(false);
+  const [mode, setMode] = useState<'signin' | 'signup' | 'offline'>('signin');
+  const signup = mode === 'signup';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError ?? '');
+  const [offlineProfile] = useState(() => offline.profile());
+
+  function switchTo(next: typeof mode) { setMode(next); setError(''); }
+
+  function playOffline(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    try {
+      if (!event) return onSignedIn(offline.start());
+      const fields = new FormData(event.currentTarget);
+      onSignedIn(offline.start({ fullName: String(fields.get('fullName') ?? ''), age: Number(fields.get('age')) }));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Please try again.');
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,8 +72,16 @@ export function AccountScreen({ onSignedIn, initialError }: { onSignedIn: (sessi
       <div className="opening-content">
         <OpeningTitle />
         <section className="account-panel opening-actions" aria-labelledby="account-title">
-          <h2 id="account-title">{signup ? 'Create your account' : 'Sign in'}</h2>
-          <form className="account-form" key={signup ? 'signup' : 'signin'} onSubmit={submit}>
+          <h2 id="account-title">{mode === 'offline' ? 'Play offline' : signup ? 'Create your account' : 'Sign in'}</h2>
+          {mode === 'offline' ? (
+            <form className="account-form" key="offline" onSubmit={playOffline}>
+              <p>Play without an account. Your progress is saved on this device only and does not move to other devices.</p>
+              <label>Your name<input name="fullName" autoComplete="name" required minLength={2} maxLength={100} defaultValue={offlineProfile?.fullName} /></label>
+              <label>Age<input name="age" type="number" min="1" max="120" step="1" inputMode="numeric" required defaultValue={offlineProfile?.age ?? undefined} /></label>
+              {error && <p className="account-error" role="alert">{error}</p>}
+              <button type="submit" className="opening-primary">Start playing</button>
+            </form>
+          ) : <form className="account-form" key={signup ? 'signup' : 'signin'} onSubmit={submit}>
             <label>Username
               <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={24} pattern="[a-zA-Z0-9_]{3,24}" />
             </label>
@@ -80,10 +103,12 @@ export function AccountScreen({ onSignedIn, initialError }: { onSignedIn: (sessi
             <button type="submit" className="opening-primary" disabled={busy}>
               {busy ? 'Please wait…' : signup ? 'Sign up' : 'Sign in'}
             </button>
-          </form>
-          <button type="button" disabled={busy} onClick={() => { setSignup(!signup); setError(''); }}>
-            {signup ? 'Already have an account? Sign in' : 'New to Naija Life? Sign up'}
-          </button>
+          </form>}
+          {mode !== 'signin' && <button type="button" disabled={busy} onClick={() => switchTo('signin')}>Already have an account? Sign in</button>}
+          {mode !== 'signup' && <button type="button" disabled={busy} onClick={() => switchTo('signup')}>New to Naija Life? Sign up</button>}
+          {mode !== 'offline' && (offlineProfile
+            ? <button type="button" disabled={busy} onClick={() => playOffline()}>Continue offline</button>
+            : <button type="button" disabled={busy} onClick={() => switchTo('offline')}>Play offline on this device</button>)}
         </section>
       </div>
     </main>

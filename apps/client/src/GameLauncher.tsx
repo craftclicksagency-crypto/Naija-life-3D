@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { DEFAULT_DISTRICT, districtById } from '@naija-life/shared';
-import { accounts, type AccountDetails, type AccountSession, type GameAccount } from './accounts/accountClient';
+import { accounts, isOffline, offline, type AccountDetails, type AccountSession, type GameAccount } from './accounts/accountClient';
 import { readAccountSave, storeAccountSave, type SaveV1 } from './gameplay/saveStorage';
 import { AccountScreen } from './screens/AccountScreen';
 import { LoadingOverlay } from './ui/LoadingOverlay';
@@ -10,10 +10,12 @@ interface GameProps {
   openingSave: SaveV1 | null;
   syncSave: (save: SaveV1) => void;
   onUpdateAccount: (details: AccountDetails) => Promise<void>;
-  onSignOut: () => Promise<void>;
+  onSignOut?: () => Promise<void>;
 }
 
-function SignedInGame({ session }: { session: AccountSession }) {
+const enableAccounts = import.meta.env.VITE_ENABLE_ACCOUNTS === 'true';
+
+function SessionGame({ session }: { session: AccountSession }) {
   const [account, setAccount] = useState(session.account);
   const [Game, setGame] = useState<ComponentType<GameProps>>();
   const [failed, setFailed] = useState(false);
@@ -26,15 +28,17 @@ function SignedInGame({ session }: { session: AccountSession }) {
   const district = districtById(saved?.location ?? DEFAULT_DISTRICT);
 
   const syncSave = useCallback((save: SaveV1) => {
+    // Offline play keeps the save on this device only.
+    if (isOffline(session)) { storeAccountSave(session.account.id, save); return; }
     const pending = accounts.save(session.token, save)
       .catch(error => console.warn('The local save is waiting to sync.', error))
       .finally(() => uploads.current.delete(pending));
     uploads.current.add(pending);
-  }, [session.token]);
+  }, [session]);
 
   const updateAccount = useCallback(async (details: AccountDetails) => {
-    setAccount(await accounts.update(session.token, details));
-  }, [session.token]);
+    setAccount(isOffline(session) ? offline.update(session.account, details) : await accounts.update(session.token, details));
+  }, [session]);
 
   useEffect(() => {
     if (!saved) return;
@@ -61,7 +65,8 @@ function SignedInGame({ session }: { session: AccountSession }) {
     finally { location.reload(); }
   }
 
-  if (Game) return <Game account={account} openingSave={saved} syncSave={syncSave} onUpdateAccount={updateAccount} onSignOut={signOut} />;
+  if (Game) return <Game account={account} openingSave={saved} syncSave={syncSave}
+    onUpdateAccount={updateAccount} onSignOut={isOffline(session) ? undefined : signOut} />;
   return (
     <LoadingOverlay
       message={failed ? 'The game could not load.' : 'Preparing ' + (district?.displayName ?? 'your district')}
@@ -73,8 +78,8 @@ function SignedInGame({ session }: { session: AccountSession }) {
 
 export function GameLauncher() {
   const [splash, setSplash] = useState(true);
-  const [restoring, setRestoring] = useState(true);
-  const [session, setSession] = useState<AccountSession | null>(null);
+  const [restoring, setRestoring] = useState(enableAccounts);
+  const [session, setSession] = useState<AccountSession | null>(() => enableAccounts ? null : offline.guest());
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -83,6 +88,7 @@ export function GameLauncher() {
   }, []);
 
   useEffect(() => {
+    if (!enableAccounts) return;
     let active = true;
     void accounts.restore().then(value => {
       if (active) setSession(value);
@@ -95,7 +101,7 @@ export function GameLauncher() {
   }, []);
 
   if (session) return <>
-    <SignedInGame session={session} />
+    <SessionGame session={session} />
     {splash && <LoadingOverlay message="Opening Naija Life" />}
   </>;
   if (splash) return <LoadingOverlay message="Opening Naija Life" />;

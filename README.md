@@ -63,6 +63,8 @@ Open your browser at `http://localhost:5173`.
 
 ### Accounts and mobile builds
 
+The public build opens directly in guest mode. Progress and profile details are saved in the browser on that device. To enable sign-in again, set `VITE_ENABLE_ACCOUNTS=true` when starting Vite or building the game.
+
 The development server includes the account API. It stores users and game saves in `.local/accounts.sqlite` by default. Sign-up reserves usernames case-insensitively on that server, and each account has its own save. Players with a save from before accounts can import it from **Profile**.
 
 After `npm run build`, run `npm start` to serve the game and API together. Use `HOST` and `PORT` to configure the listener and `NAIJA_ACCOUNT_DB` for the database path on a persistent volume. Serve the public game over HTTPS. For iPhone and Android builds, set `VITE_ACCOUNT_API_URL` to the same HTTPS game server before building the web bundle and copying it with Capacitor. Add the native WebView origins used by the builds to `NAIJA_ACCOUNT_ORIGINS` on the server, for example `capacitor://localhost,https://localhost`. Keep one account database behind the shared service so the same username cannot be registered twice.

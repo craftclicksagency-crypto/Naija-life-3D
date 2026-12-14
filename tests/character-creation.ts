@@ -5,6 +5,12 @@ export async function ensureTestAccount(page: Page) {
   const tokenKey = 'naija-life-3d.account-session';
   const base = new URL(page.url());
   if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw new Error('Test accounts require a local server');
+  if (await page.evaluate(() => {
+    const guest = JSON.parse(localStorage.getItem('naija-life-3d.offline-profile') ?? 'null');
+    const accountId = typeof guest?.id === 'string' && guest.id;
+    if (accountId) sessionStorage.setItem('naija-test.save-key', 'naija-life-3d.save.account.' + accountId);
+    return Boolean(accountId);
+  })) return;
   if (await page.evaluate(key => !!sessionStorage.getItem(key), tokenKey)) return;
   const response = await page.request.post(new URL('/api/accounts/signup', base).href, { data: {
     username: 'qa_' + randomUUID().replaceAll('-', '').slice(0, 18), password: randomUUID(), fullName: 'Test Citizen',

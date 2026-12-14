@@ -10,7 +10,7 @@ export interface AccountDetails {
 export interface GameAccount extends AccountDetails {
   id: string;
   username: string;
-  age: number;
+  age: number | null;
 }
 
 export interface AccountSession {
@@ -82,6 +82,59 @@ async function signInOrUp(path: 'signin' | 'signup', credentials: Credentials | 
   return session;
 }
 
+/**
+ * Offline play: a profile kept only on this device, for when the account service can't be reached
+ * (the Android build has no service address yet; a phone on the LAN uses plain HTTP). It never talks
+ * to the server: saves stay in this device's storage, and the profile is not an online account.
+ */
+export const OFFLINE_TOKEN = 'offline';
+const offlineKey = 'naija-life-3d.offline-profile';
+
+export const isOffline = (session: AccountSession) => session.token === OFFLINE_TOKEN;
+
+function readOfflineProfile(): GameAccount | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(offlineKey) ?? 'null');
+    return value && typeof value.id === 'string' && (value.age === null || typeof value.age === 'number')
+      ? value as GameAccount : null;
+  } catch { return null; }
+}
+
+function writeOfflineProfile(profile: GameAccount) {
+  try { localStorage.setItem(offlineKey, JSON.stringify(profile)); } catch { /* Keep it for this session only. */ }
+}
+
+export const offline = {
+  /** The profile already on this device, if any. */
+  profile: readOfflineProfile,
+  /** Start (or continue) offline play. A new profile needs a name and an age; the age keeps the child-account rules. */
+  start(details?: { fullName: string; age: number }): AccountSession {
+    let profile = readOfflineProfile();
+    if (details) {
+      const fullName = details.fullName.trim().slice(0, 100);
+      const username = (fullName.split(/\s+/)[0] ?? '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24) || 'Player';
+      profile = { id: profile?.id ?? 'offline-' + crypto.randomUUID(), username, fullName, age: details.age, location: profile?.location ?? '', state: profile?.state ?? '' };
+      writeOfflineProfile(profile);
+    }
+    if (!profile) throw new Error('Enter your name and age to play offline.');
+    setToken(OFFLINE_TOKEN);
+    return { token: OFFLINE_TOKEN, account: profile, save: null };
+  },
+  guest(): AccountSession {
+    const profile = readOfflineProfile() ?? {
+      id: 'guest', username: 'Guest', fullName: '', age: null, location: '', state: '',
+    };
+    writeOfflineProfile(profile);
+    return { token: OFFLINE_TOKEN, account: profile, save: null };
+  },
+  update(account: GameAccount, details: AccountDetails): GameAccount {
+    const profile = readOfflineProfile() ?? account;
+    const next = { ...profile, ...details };
+    writeOfflineProfile(next);
+    return next;
+  },
+};
+
 export const accounts = {
   signIn: (credentials: Credentials) => signInOrUp('signin', credentials),
   signUp: (registration: Registration) => signInOrUp('signup', registration),
@@ -89,6 +142,9 @@ export const accounts = {
     let token: string | null;
     try { token = sessionStorage.getItem(tokenKey); } catch { return null; }
     if (!token) return null;
+    if (token === OFFLINE_TOKEN) {
+      try { return offline.start(); } catch { setToken(null); return null; }
+    }
     try {
       return { token, ...await request<Omit<AccountSession, 'token'>>('me', 'GET', token) };
     } catch (error) {
@@ -106,6 +162,7 @@ export const accounts = {
   save: (token: string, save: SaveV1) => request<{ ok: true }>('save', 'PUT', token, save, true),
   async signOut(token: string) {
     setToken(null);
+    if (token === OFFLINE_TOKEN) return;
     try { await request('signout', 'POST', token); }
     catch (error) {
       if (!(error instanceof AccountRequestError && error.status === 401)) throw error;
