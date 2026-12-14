@@ -15,6 +15,7 @@ import { BODY_TYPES } from '../character/bodyTypes';
 import { FacePhotoStep } from '../likeness/FacePhotoStep';
 import { MELANIN_SWATCHES, outfitStyleFor, starterOutfits } from '../wardrobe/catalogue';
 import { STARTER_MODELS, CHARACTER_ASSETS, isChild } from '../character/config/characterAssets';
+import { randomCitizenName } from './citizenNames';
 import './citizenStudio.css';
 import { economy } from '../gameplay/demoEconomy';
 
@@ -80,6 +81,27 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
     setBodyError(null);
   }
 
+  /**
+   * Randomise the choices this step shows: career and body on the Career step; body, look and
+   * (for children, the only models with a skin-tone choice) skin tone on the Character step.
+   * Adult accounts get adult looks and age-restricted accounts get children, as when choosing by hand.
+   */
+  function randomise() {
+    const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];
+    const nextBody = pick(Object.values(BODY_TYPES).filter(bt => bt.status === 'ready')).id;
+    setBodyError(null);
+    setBodyTypeId(nextBody);
+    if (careerStep) {
+      if (!editing) setPillar(pick(Object.values(CAREER_PILLARS)).id);
+      setChoices({});
+      return;
+    }
+    const looks = starterOutfits(nextBody, true).filter(o => isChild(STARTER_MODELS[o.id]) === ageRestricted);
+    const nextLook = pick(looks).id;
+    setChoices(previous => ({ ...previous, [nextBody]: nextLook }));
+    if (isChild(STARTER_MODELS[nextLook])) setSkinTone(pick([null, ...MELANIN_SWATCHES.map(sw => sw.hex)]));
+  }
+
   const handleFinish = (e: React.FormEvent) => {
     e.preventDefault();
     if (scanning) return;
@@ -122,12 +144,13 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
   };
 
 
+  const bodyStep = careerStep || tab === 'Character';
+  const showTones = tab === 'Character' && child;
+
   return (
     <main className="citizen-studio">
       <div className="studio-stage">
-        <div className="studio-mark"><i /> NAIJA LIFE</div>
-        <span className="studio-turn" aria-hidden="true">360&deg;</span>
-        <div className="studio-model" role="group" aria-label={`${look.name} character preview`}>
+        <div className={'studio-model' + (tab === 'Face' ? ' is-face' : '')} role="group" aria-label={`${look.name} character preview`}>
           <Canvas dpr={[1, 1.5]} camera={{ position: [0, 1.03, 3.08], fov: 40 }} gl={{ antialias: true, alpha: true }}>
             <ambientLight intensity={0.75} />
             <hemisphereLight args={['#fff8ed', '#745c46', 0.85]} />
@@ -155,27 +178,49 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
               <OrbitControls enableZoom minDistance={tab==='Face'?.62:2.95} maxDistance={tab==='Face'?1.05:3.6} enablePan={false} minPolarAngle={Math.PI / 2.2} maxPolarAngle={Math.PI / 1.9} target={[0, tab==='Face'?1.62:.91, 0]} />
           </Canvas>
         </div>
-        <span className="studio-hint">Drag to rotate</span>
+        <div className="studio-overlay">
+          <div className="studio-top">
+            <button type="button" className="studio-back" aria-label="Back" disabled={scanning} onClick={() => step ? setTab(steps[step - 1]) : onCancel()}>
+              <span aria-hidden="true">&#x2039;</span>
+            </button>
+            <div>
+              <div className="studio-mark"><i /> NAIJA LIFE</div>
+              <h1 className="studio-title">{editing ? 'Edit citizen' : 'Character creation'}</h1>
+            </div>
+          </div>
+          {bodyStep && (
+            <section className="studio-body" aria-label="Choose a body">
+              <h2 className="studio-label">Choose a body</h2>
+              <div>
+                {Object.values(BODY_TYPES).map(bt => (
+                  <button key={bt.id} type="button" disabled={scanning || bt.status !== 'ready'} aria-pressed={bodyTypeId === bt.id}
+                    aria-label={bt.id === 'male' ? 'Boys & men' : 'Girls & women'} title={bt.id === 'male' ? 'Boys & men' : 'Girls & women'}
+                    onClick={() => {
+                      if (bt.id === bodyTypeId) return;
+                      setBodyError(null);
+                      setBodyTypeId(bt.id);
+                    }}><span aria-hidden="true">{bt.id === 'male' ? '\u2642\uFE0E' : '\u2640\uFE0E'}</span></button>
+                ))}
+              </div>
+            </section>
+          )}
+          {bodyStep && (
+            <button type="button" className="studio-random" disabled={scanning} onClick={randomise}>
+              <span aria-hidden="true">&#x2684;</span> Randomise
+            </button>
+          )}
+          <span className="studio-hint">Drag to rotate</span>
+        </div>
       </div>
       <form className="studio-panel" onSubmit={handleFinish}>
-        <header><div><small>CITIZEN REGISTRY</small><h2>{editing ? 'Manage your citizen' : 'Create your citizen'}</h2></div></header>
         <nav aria-label="Citizen settings">
           {steps.map((item,index) => (
-            <button type="button" key={item} disabled={scanning || index > step} aria-pressed={tab === item} onClick={() => setTab(item)}>{index + 1}{' '}{item}</button>
+            <button type="button" key={item} disabled={scanning || index > step} aria-pressed={tab === item} onClick={() => setTab(item)}><b>{index + 1}</b>{' '}{item}</button>
           ))}
         </nav>
         <div className="studio-content" ref={content}>
           {tab === 'Character' && <>
-            <div className="studio-switch">
-              {Object.values(BODY_TYPES).map(bt => (
-                <button key={bt.id} type="button" disabled={bt.status !== 'ready'} aria-pressed={bodyTypeId === bt.id}
-                  onClick={() => {
-                    if (bt.id === bodyTypeId) return;
-                    setBodyError(null);
-                    setBodyTypeId(bt.id);
-                  }}>{bt.id === 'male' ? 'Boys & men' : 'Girls & women'}</button>
-              ))}
-            </div>
+            <h3 className="studio-label">Look</h3>
             <div className="studio-looks">
               {starters.map(o => {
                 const variant = o.id === 'f_starter_long' ? 'muslim' : o.id === 'f_starter_ankara' ? 'christian' : null;
@@ -185,16 +230,14 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
                     onClick={() => setChoices(previous => ({ ...previous, [bodyTypeId]: o.id }))}>
                     <img draggable={false} src={'/models/looks/' + STARTER_MODELS[o.id] + '.webp'} alt="" />
                     <strong>{o.name}</strong>
-                    {starterId === o.id && <i aria-hidden="true">&#10003;</i>}
                   </button>
                 );
               })}
             </div>
             <p className="studio-detail" aria-live="polite">{look.description}</p>
-
           </>}
-          <div hidden={tab !== 'Character' || !child}>
-            <h3>Skin tone</h3>
+          <div hidden={!showTones}>
+            <h3 className="studio-label">Skin colour</h3>
             <div className="studio-tones">
               <button type="button" aria-label="Skin tone: Original" aria-pressed={skinTone === null} onClick={() => setSkinTone(null)}>Auto</button>
               {MELANIN_SWATCHES.map(sw => (
@@ -204,10 +247,10 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
             </div>
           </div>
           {tab === 'Face' && (resolvedAssetId === 'red_rider' ? (
-            <><h3>Face</h3><p className="studio-detail">The Red Rider’s helmet is part of the character.</p></>
-          ) : <FacePhotoStep value={likeness} onChange={setLikeness} busy={setScanning} />)}
+            <><h3 className="studio-label">Face</h3><p className="studio-detail">The Red Rider’s helmet is part of the character.</p></>
+          ) : <><h3 className="studio-label">Face</h3><FacePhotoStep value={likeness} onChange={setLikeness} busy={setScanning} /></>)}
           {careerStep && <>
-            <h3>Choose your career</h3>
+            <h3 className="studio-label">Career</h3>
             <p className="studio-detail" aria-live="polite">Suggested character · {look.name}</p>
             <div className="creator-grid-2">
               {(Object.values(CAREER_PILLARS)).map((cp) => (
@@ -226,19 +269,17 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
             </div>
           </>}
           {tab === 'Profile' && <>
-          <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h3 className="creator-section">Ready to play</h3>
+            <h3 className="studio-label">Name</h3>
+            <div className="studio-name">
+              <input className="form-input" type="text" aria-label="Citizen name" value={name} placeholder={starterName} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+              <button type="button" aria-label="Random name" onClick={() => setName(randomCitizenName(bodyTypeId, name))}><span aria-hidden="true">&#x2684;</span></button>
+            </div>
+            <p className="studio-note">Leave it empty to play as {starterName}.</p>
             {!restricted && !editing && <p className="studio-detail">You start with your character&apos;s original clothes. Buy individual pieces in Clothes Shop and wear them from Wardrobe.</p>}
-            <label className="creator-label">
-              Citizen name
-              <input className="form-input" type="text" value={name} placeholder={starterName} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />
-            </label>
-          </section>
           </>}
         </div>
         {bodyError && <div role="alert" className="creator-status warn">{bodyError}</div>}
         <footer>
-          <button type="button" disabled={scanning} onClick={()=>step?setTab(steps[step-1]):onCancel()}>Back</button>
           <button type="submit" aria-label={finalStep ? (editing ? 'Save character' : 'Continue to Enter World') : undefined} disabled={scanning || body.status !== 'ready' || !starterId}>{finalStep ? (editing ? 'Save' : 'Continue') : 'Next'} <span aria-hidden="true">&#8594;</span></button>
         </footer>
       </form>

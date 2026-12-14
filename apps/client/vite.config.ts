@@ -44,6 +44,14 @@ export default defineConfig({
           path.join(source, 'models', 'vehicles', vehicle.source)));
         for(const name of ['Cloth 1','Cloth 2','Cloth 3','Street Dressing (Cloth) 4','Hoody dress 5','Street Ware 6','Out fit 7','bike cloth','Cloth 9',...Array.from({length:9},(_,i)=>'look'+(i+1))])
           originals.add(path.join(source,'models','outfits',name+'.glb'));
+        // Raw character uploads: the game loads only the optimised /models/characters/<id>.glb made from them
+        // (characterAssets.ts keeps their names as `source`). white_mesh is an old test mesh.
+        for(const name of ['9_Years_Old_Boy_','10_Years_Old_boy_','Boy_13_years','7 Years Old Girl','9 Years Old girl','12 Years Old Girl',
+          'Bike Rider','Street guy','Meshy_AI_Zara_20261211_animate','Meshy_AI_Character_2_20261211_animate',
+          'Meshy_AI_Ankara_Elegance_20261211_animate','Meshy_AI_Emerald_Grace_20261208_animate','Meshy_AI_Regal_Ankara_Grace_20261209_animate','white_mesh'])
+          originals.add(path.join(source,'models','characters',name+'.glb'));
+        // Output of the developer "export city to GLB" button; the game never loads it.
+        originals.add(path.join(source,'models','wuse_2_city.glb'));
         fs.cpSync(source, dir, {
           recursive: true,
           force: false,

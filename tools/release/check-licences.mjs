@@ -1,5 +1,6 @@
 /**
- * Release gate for third-party models: every vehicle the game ships (world/vehicles/fleetManifest.json)
+ * Release gate for third-party models: every vehicle the game ships (world/vehicles/fleetManifest.json, the
+ * approved private cars, and world/vehicles/cityFleet.json, the city fleet: bus, police, bikes, SUVs, sports cars)
  * must have a complete record in assets/licences/vehicles.json with status 'verified', and no withdrawn
  * model (no usable licence) may be anywhere in the game's public files or in a build. Exits 1 and lists
  * what blocks the release otherwise. The development build and dev server never run this.
@@ -35,6 +36,12 @@ export function withdrawnFiles(dirs) {
   return out;
 }
 
+/** Every vehicle model the game ships, by id: the approved fleet plus the city fleet. */
+export function shippedVehicles(root = ROOT) {
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(root, 'apps/client/src/world/vehicles', f), 'utf8'));
+  return { ...read('fleetManifest.json'), ...read('cityFleet.json') };
+}
+
 /** Problems that block a release (empty = release allowed). */
 export function licenceBlockers(manifest, register) {
   const out = [];
@@ -52,7 +59,7 @@ export function licenceBlockers(manifest, register) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/client/src/world/vehicles/fleetManifest.json'), 'utf8'));
+  const manifest = shippedVehicles();
   const register = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/licences/vehicles.json'), 'utf8'));
   const blockers = licenceBlockers(manifest, register);
   // withdrawn models must not be in the game's public files or a previous build's output

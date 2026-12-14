@@ -1,0 +1,528 @@
+# Naija Life 3D: Frontend Roadmap (Sulex)
+
+Owner: Sulex (frontend, visuals, UX). Backend, engine, economy and physics belong to Crusher and the project owner.
+Created: 14 December 2026, from an audit of commit `3768a7c` plus the working tree.
+Window: **two weeks, 15 to 28 December 2026.**
+
+---
+
+## Progress checklist
+
+Tick a box (`- [x]`) only when the item is verified: it works in the real game, it was checked on a phone where that
+applies, and the evidence (screenshot, recording or test count) is linked in the report. A phase is done when its gate
+box is ticked. Details for every item are in §4.
+
+**Where we are:** Phase 01, asset audit and integration. Pre-work and the asset inventory were done on 14 Dec (§9). On the owner's request, the Phase 02 character-creation layout (§10.1) was built early; Phase 01 continues.
+
+### Player journey: definition of complete (§4.1)
+
+- [ ] 01 Create a character: character models, outfits, customisation *(phase 02)*
+- [ ] 02 Wake up at home: house interior, furniture, animations *(phase 02)*
+- [ ] 03 Walk into the city: roads, buildings, pedestrians, traffic *(phases 03, 05)*
+- [ ] 04 Find employment: workplace, employer, dialogue interface *(phase 03)*
+- [ ] 05 Perform career activities: equipment, animations, mission HUD *(phase 03 first shift; phase 06 careers)*
+- [ ] 06 Earn and spend money: wallet, shops, products, checkout UI *(phase 03)*
+- [ ] 07 Purchase assets: vehicles, properties, ownership UI *(phase 04 vehicles; properties later)*
+- [ ] 08 Build a legacy: companies, luxury assets, career progression *(phases 06–07, after the window)*
+
+### Pre-work (14 Dec)
+
+- [x] Storyline, task roadmap and Visual Asset Master Checklist analysed; two-week scope decided (§1, §3)
+- [x] Type-check run: pass, no errors
+- [x] Production build run: pass; `dist/` is 866 MB (§8)
+- [x] Geo tests run: 225 pass, 3 fail (2 need missing raw data, 1 Auto Drive lane deviation) (§8)
+- [x] Licence gate run: blocks Century and Supra; found that it does not check `cityFleet.json`
+- [x] Boundary audit of commit `3768a7c`; handoff written: `docs/CRUSHER_HANDOFF_3768a7c.md`
+- [x] Checked GitHub for Crusher's changes: none pushed to this repository yet
+- [x] Asset inventory against the checklist's first-playable targets: done, verified (§9)
+
+### Phase 01: Asset audit and integration (Days 1–2)
+
+- [ ] Full baseline recorded: build, geo, mobile (Playwright), account-service tests
+- [x] `npm run geo:fetch` done; geo tests re-run: 232/234 pass (§8)
+- [ ] Auto Drive lane-deviation failure sent to Crusher
+- [ ] `docs/CRUSHER_HANDOFF_3768a7c.md` sent to Crusher
+- [ ] Contracts agreed with Crusher: save, `originId`, story state, salary payout (§5)
+- [ ] Asset inventory complete: characters, buildings, clothes, vehicles, animations, textures (§9)
+- [x] Every character's supported animation clips documented (`docs/assets/character-capabilities.md`)
+- [x] Every vehicle's dimensions, wheel positions and seat positions documented (`docs/assets/vehicle-metadata.md`)
+- [x] Offensive model file names renamed and `characterAssets.ts` updated; the two duplicates deleted with the owner's approval
+- [x] Two stale `.patch` files: no longer apply; moved out of the repo to `Documents/naija-life-archive/2026-12-14-stale-patches/` (owner approved)
+- [ ] Characters compressed enough to run on a phone, rigs and clips intact. *Emerald Grace 37.6→7.0 MB, Regal Ankara Grace 15.5→6.9 MB (verified, no visible change). Triangle counts need lighter models from the owner (§11 R2).*
+- [ ] Debug APK on low-end and mid-range Android: FPS, memory, cold start and APK size recorded
+- [x] Licence gate extended to `cityFleet.json` (blocks all 15); sources requested from the owner (§11 R1)
+- [x] Meshy AI characters recorded in `docs/asset-register.md` (licence terms still to come from the owner)
+- [x] Stop shipping unused raw files in the build: 907 MB → 216 MB (`Street guy.glb` 77 MB, source child models, `Bitch*.glb`, `white_mesh.glb`, `wuse_2_city.glb`)
+- [ ] Licence records: Wuse II boutique GLB, MediaPipe face model, Meshy characters, garments, city vehicles; `asset-register.md` brought up to date
+- [x] Clip bindings checked: `Dance`, `SprayCash`, `Sit` are safe hooks that fall back to standing until the owner supplies the clips (§11 R4). `Idle_6` compared on screen and rejected (lopsided stance, hand lost in the sleeve); reason recorded in `characterAssets.ts`
+- [ ] Real names (owner decision, 14 Dec: "we want to use Nigerian real locations and names"). A real place or business may appear only at its real position from OpenStreetMap, with ODbL credit (CLAUDE.md rules 5–6). "Club Cubana" is not in OSM in Wuse II and sits at an invented position: it needs OSM evidence of a real Abuja branch and its real position, or the business's permission, before release. Real brand names also need the trademark review already flagged in §2.
+- [ ] CBD tile with invented OSM IDs reported to the owner and Crusher (do not edit)
+- [x] Dead code removed with the owner's approval: `WuseStreetScene`, `DevelopmentTestScene`, `StreetProps`, `RoadAndSidewalk`, `EnvironmentLighting`, `ui/Header` (recoverable from git)
+- [ ] **Gate:** inventory written, baselines recorded, game runs on both phones, every shipped vehicle under the licence gate
+
+### Phase 02: Starter-home experience (Days 3–4). Journey 01–02
+
+- [ ] Origin selection screen (5 cards), sending `originId`; balance comes from the server
+- [ ] Character creation polish: lighting, rotate and inspect, phone framing, outfit choice
+- [ ] Character creation in the §10.1 layout: model on the left, option swatches on the right, name field, Randomise, Continue. *Pulled forward by the owner on 14 Dec; built and screenshot-checked at 4 sizes; waiting on the full regression and a real-phone check.*
+- [ ] Wardrobe presentation in the home (ownership stays Crusher's)
+- [ ] Wardrobe in the §10.2 layout: model on the left, equipped-slot column, item grid with category tabs on the right
+- [ ] Starter home No. 12: exterior, furniture, doors; no floating or misaligned objects
+- [ ] Arrival-in-Abuja and wake-up-at-home opening, with no new loading screen
+- [ ] Onboarding hints (skippable, shown once)
+- [ ] UI button and notification sounds, licences recorded
+- [ ] Screenshots: desktop, portrait phone, landscape phone
+- [ ] Casual everyday "Hustler" look chosen for male and female (reuse `street_guy` / garments before new models)
+- [ ] Emerald Grace and Regal Ankara Grace optimised enough to be selectable on a phone
+- [ ] Mirror or wardrobe spot in the bedroom for the character beat
+- [ ] Front door: aligned "Go home"/exit point (doors are fixed open; no faked animation)
+- [ ] **Gate:** phone recording, launch to the front door in under 3 minutes
+
+### Phase 03: Abuja Estate (Days 5–6). Journey 03–06
+
+- [ ] Visual pass: Estate roads, kerbs, drainage, houses, streetlights, street props
+- [ ] Mama Chidi's shop and Iya Bisi's restaurant exteriors
+- [ ] Natural tone mapping and colour grading (no heavy bloom); before/after screenshots
+- [ ] Pedestrian and basic traffic presentation (no behaviour changes)
+- [ ] Estate ambience and footsteps, licences recorded
+- [ ] `DialoguePanel`, driven by data; Mama Chidi as employer
+- [ ] First shift: chapter card, objective HUD, success and failure notifications
+- [ ] First salary in wallet and transaction history (server transaction, display only)
+- [ ] Spending at the shop checkout
+- [ ] Estate entrance: gatehouse, gateman NPC look and estate name sign for the arrival shot
+- [ ] Estate life props: water tanks, generators, AC units, plastic chairs, bench and bin
+- [ ] Mama Chidi shopkeeper NPC at the counter
+- [ ] Shop staff side: stockroom or back store, cartons, price tags, POS at the till, staff apron
+- [ ] Readable shelf products and a 2D item icon set replacing emoji (shop, Bag, checkout)
+- [ ] Talk/greet and carry-box clips (retarget existing Mixamo-style clips where licences allow)
+- [ ] Till, item pickup and notification sounds
+- [ ] **Gate:** journey steps 03–06 playable on a phone without a desktop
+
+### Phase 04: Transportation (Days 7–8). Journey 07 (vehicles)
+
+- [ ] 6 approved cars plus slice vehicles: seats, wheel rotation, headlights, brake lights
+- [ ] Door-access positions documented; aligned boarding (no faked door rig)
+- [ ] Vehicle metadata document (dimensions, wheels, seats, doors, LODs, licence)
+- [ ] Driving HUD for touch
+- [ ] Dealership presentation (purchases stay Crusher's)
+- [ ] Dealership in the §10.3 layout: car on a turntable, stats panel, colour swatches, price button, model carousel along the bottom
+- [ ] W201 ride-hailing re-verified: visible driver, boarding before departure, drop-off onto the pavement
+- [ ] Vehicle sounds, licences recorded
+- [ ] W201 near LOD within budget, or a documented mobile exception
+- [ ] Ride-hailing driver look (everyday shirt, not the suit body)
+- [ ] Pickup and drop-off kerb markers in the Estate and at the Wuse II destination
+- [ ] **Gate:** recording of driving, ride-hailing pickup with boarding, and drop-off
+
+### Phase 05: Wuse II commercial district (Day 9)
+
+- [ ] Commercial buildings and shopfronts on the arrival route (existing OSM geometry only)
+- [ ] Road materials, intersections, street furniture
+- [ ] Vegetation, lighting, distant skyline
+- [ ] Estate Link transition visually continuous
+- [ ] Red placeholder buildings visible on the ride route resolved or hidden (no invented heights shown as real)
+- [ ] Defined drop-off frontage at the end of the ride
+- [ ] Matching fog and sky between the Estate and Wuse II at the Link transition
+- [ ] **Gate:** the Estate-to-Wuse II ride looks continuous and finished on a phone
+
+### Phase 08: Mobile optimisation and release (Days 10–12)
+
+- [ ] All slice assets within the §19 triangle budgets
+- [ ] 1K textures, KTX2/WebP compression
+- [ ] `flagshipVenues` chunk code-split
+- [ ] `dist/` under 150 MB (or overflow moved to Play Asset Delivery)
+- [ ] Graphics presets tuned: low preset at 30 FPS on the low-end phone
+- [ ] Visual glitches from the journey playthrough fixed
+- [ ] Full regression run with exact counts; Playwright specs updated for new screens
+- [ ] Release-candidate APK; icon and launch screen checked
+- [ ] Milestone report: files, tests, screenshots, known defects
+- [ ] NPC crowd LODs (female bases 28k–93k tris down to the background-NPC budget)
+- [ ] Medium and high presets visibly different (for example post-processing or draw distance on high only)
+- [ ] **Gate:** joint acceptance by Crusher and the owner (no commit or push without approval)
+
+### After the window
+
+- [ ] Phase 06: Business Mogul package
+- [ ] Phase 06: Fashion package (Regal Ankara Grace)
+- [ ] Phase 06: Security package
+- [ ] Phase 06: Politician package
+- [ ] Phase 06: Musician package
+- [ ] Phase 06: Underworld package (fictional drama and redemption)
+- [ ] Phase 06: 8 faction missions reworked into chapters
+- [ ] Phase 07: NPC appearance variations (modular)
+- [ ] Phase 07: Employment, shopping and dining animations; daily activities
+- [ ] Phase 08 repeated for the next release
+
+---
+
+## 1. The decision
+
+The two task lists contain 735 checklist items (447 in the master list and 288 in the execution list).
+At that scope this is a multi-year programme for a full studio. **We will not attempt it in two weeks.**
+
+In two weeks we ship a **vertical slice**: the first hour of *The Nigerian Dream*, finished to release quality on Android.
+
+> A new player opens the app, signs in, chooses an origin and a character, arrives in Abuja, meets Mama Chidi,
+> does a first shift, earns a first salary, takes a first ride into Wuse II, and saves. Every screen in that path
+> looks finished, runs smoothly on a mid-range Android phone, and has sound.
+
+Professional studios work this way. A slice that is finished proves the art direction, the performance budget and the
+story format. Every later career reuses the same pieces: the dialogue UI, chapter cards, objective HUD and asset budgets.
+Fifty half-finished features would prove nothing.
+
+The storyline document asks for the same thing (§17, "What we should build first"): start small, with one citizen path.
+The Hustler (Mama Chidi's shop) is the right first chapter because its shop, wallet, delivery job and Estate already exist.
+
+All work follows the eight-phase production order and the player-journey definition of complete in §4.
+
+---
+
+## 2. Audit: what is already done
+
+Status words: **Done** = implemented and present in code. **Partial** = exists but needs fixing or verifying.
+**Missing** = not in the repository.
+
+| Area (task ref) | Status | Evidence / note |
+|---|---|---|
+| Game launcher, mobile opening, Android/iOS launch config (F01) | Done, needs device check | `GameLauncher.tsx`, `screens/WelcomeScreen.tsx`, `opening.css`, Capacitor config |
+| Account sign-up/sign-in (F01) | Partial | Real server: `apps/server/accounts.mjs` (SQLite, scrypt, sessions). Save data is uploaded as a client blob (`PUT /api/accounts/save`), so the server **stores** progress but does not **authorise** it. Rule 5 of the task: Crusher must own that. |
+| Save and continue (F01) | Partial | `saveGame.ts`, `saveStorage.ts`. Both untracked patches (`Naija_Life_3D_MVP_Save_Recovery.patch`, `Naija_Life_3D_Mobile_HUD.patch`) **no longer apply** to current code. Decide whether to drop them or port them by hand (Day 1). |
+| Character creation, male/female, Christian/Muslim variants (F02/F03) | Done, needs polish | `CharacterCreationScreen.tsx`, `CharacterAppearance.tsx`; 10 adult models, 8 child models |
+| Face-photo customisation with consent (F03) | Partial | `FacePhotoStep.tsx`, MediaPipe face landmarker. Consent flow exists. Privacy contract with backend not written. |
+| Wardrobe and separate tops/bottoms (F05) | Partial | `wardrobe/catalogue.ts`, garment GLBs in `public/models/outfits`. Ownership is local, not server-authorised. |
+| Vehicles: 6 approved private cars (F10) | Done | Licence gate works: `npm run release:check-licences` blocks on Century and Supra (expected). |
+| Vehicles: 15 new city-fleet models (bus, police, bikes, SUVs, sports) (F10) | **Release risk** | `cityFleet.json` gives the licence as "user-supplied" for all 15. That is not a licence. **The release gate does not check this file.** Names such as "Porsche GT", "Puch RS" and "Jeep Overland" are real trademarks. |
+| Vehicle LODs (F10) | Partial, too heavy | City-fleet near models: **94k to 183k triangles and 2.4 to 4.9 MB each, 51 MB in total**. Far too heavy for low-end Android. |
+| Street NPCs, traffic, motorcade, bus (F06/F08) | Done, needs device performance check | `streetNpcs*`, `traffic*`, `motorcade.ts`, `EstateBus.tsx` |
+| Child NPCs kept out of adult content (rule 26) | Done | Children only appear as family (`StreetNpcLayer.tsx:72`). Romance companions are a fixed adult list (`romanceCore.ts`). |
+| Graphics presets low/medium/high (F02/F11) | Done (UI) | `SettingsModal.tsx`. Visual quality per preset not yet tuned on a device. |
+| Smartphone (F09) | Done (17 apps) | `ui/phone/*`: Wallet, Jobs, Rides, Wardrobe, Garage, Home, Gist, Events and others |
+| Missions (storyline §2) | Done (8 faction missions) | `missionsCore.ts`. These match the storyline document. They are standalone missions, not yet a story. |
+| **Story engine: origins, dialogue, chapters, decisions** (F02/F07) | **Missing** | No origin selection, dialogue UI, chapter cards or decision UI anywhere in `src/`. This is the biggest gap against the storyline. |
+| **Audio assets** (F10 audio) | **Missing** | There are **no** audio files in `public/`. Horn and music are synthesised (`engine/audio/*`). |
+| **Build size: the biggest mobile blocker** (F11) | **Critical** | `npm run build` output is **866 MB**. Character GLBs ship unoptimised at **40 to 77 MB each** (for example `Street guy.glb` 77 MB, child models 44 to 54 MB, `Meshy_AI_Ankara_Elegance` 49 MB). One JS chunk, `flagshipVenues`, is 2.9 MB (723 kB gzipped). A Play Store base APK is limited to 150 MB, and phones will run out of memory. |
+| Asset hygiene | Fix now | `Meshy_AI_Bitch_20261211_animate.glb` (used as "Zara") and `Bitch.glb`/`Bitch 2.glb` have offensive file names. AI-generated (Meshy) models have no licence record in `docs/asset-register.md`. |
+| Real-business check (handoff rule 5) | Verify | The mission location label "Club Cubana · Wuse II VIP Stage" (`missionsCore.ts:65`) may name a real business. Confirm that it is fictional or rename it. |
+| Build health | See §8 | Type-check passes (`tsc --noEmit`, no errors). Build and geo results are recorded in §8. |
+
+**Summary:** the December 13 update gives you a strong base: launcher, accounts, characters, cars, a city, a phone and
+missions. What is missing is the layer that makes it *The Nigerian Dream*: story presentation, sound, mobile-weight
+assets and polish. The plan targets that gap.
+
+---
+
+## 3. Where to stop: cut list for this window
+
+These items are **deferred, not deleted**. Each one goes back on the board after the slice ships.
+
+| Deferred | Why |
+|---|---|
+| F08 Nigerian building collection (≈60 building types) | No gameplay uses them yet. Each one needs collision and service work from Crusher. |
+| F09 interiors beyond starter home, Mama Chidi's and Iya Bisi's | They are outside the slice. |
+| F10 new vehicle categories (ambulance, fire, tricycle, trucks) | The fleet we already have is not yet licensed or optimised. |
+| Vehicle door animations | The models have no door rig. CLAUDE.md forbids faking one. |
+| F07 dashboards for politics, music, security, underworld and fashion | One career first. These reuse the slice's UI kit later. |
+| F09 net worth, liabilities, payroll and business dashboards | They need Crusher's economy engine first. Building them now would mean fake data (task rule 6). |
+| Weather and rain (F02) | Expensive on mobile and not needed for the first hour |
+| F12 store screenshots, trailer, cosmetics, purchases | These come after the slice is accepted. |
+| F13 multiplayer | Waits on Crusher's network layer |
+| New districts or tiles | Task F07: "Do not expand the city before completing the playable areas." |
+
+---
+
+## 4. The plan, in the approved production order
+
+**Standing rule (14 Dec 2026):** every task follows the eight phases below, in order. Do not start producing every asset
+at once. Finish a playable environment, then expand it. A phase starts only when the previous phase's gate passes, or the
+owner waives the gate in writing.
+
+### 4.1 Definition of a complete playable visual experience
+
+The game is visually complete when a player can make this journey and every step looks and feels finished:
+
+| # | Player journey | Visual requirements | Built in phase | Two-week window |
+|---|---|---|---|---|
+| 01 | Create a character | Character models, outfits, customisation | 02 | Yes |
+| 02 | Wake up at home | House interior, furniture, animations | 02 | Yes |
+| 03 | Walk into the city | Roads, buildings, pedestrians, traffic | 03, 05 | Yes (Estate, then Wuse II) |
+| 04 | Find employment | Workplace, employer, dialogue interface | 03 | Yes (Mama Chidi's shop) |
+| 05 | Perform career activities | Equipment, animations, mission HUD | 03, then 06 | First shift only |
+| 06 | Earn and spend money | Wallet, shops, products, checkout UI | 03 | Yes (display only; Crusher owns money) |
+| 07 | Purchase assets | Vehicles, properties, ownership UI | 04 | Vehicle dealership presentation |
+| 08 | Build a legacy | Companies, luxury assets, career progression | 06, 07 | No, after the window |
+
+Each phase's gate below includes "the journey steps it covers can be played on an Android phone".
+
+### 4.2 The eight phases
+
+| Phase | Deliverable | Window days |
+|---|---|---|
+| 01 Asset audit and integration | Verify existing characters, buildings, clothes, vehicles, animations, textures and model capabilities | Days 1–2 |
+| 02 Starter-home experience | Home exterior, interior furniture, doors, wardrobe, character creation, onboarding | Days 3–4 |
+| 03 Abuja Estate | Roads, houses, shops, restaurant, street props, pedestrians, basic traffic presentation | Days 5–6 |
+| 04 Transportation | Essential vehicles, seats, door handling, vehicle metadata, driving interfaces | Days 7–8 |
+| 05 Wuse II commercial district | Essential commercial buildings, roads, intersections, shops, environmental quality | Day 9 |
+| 06 First career experiences | Politician, business mogul, musician, security, underworld and fashion visual packages | After the window |
+| 07 Living society | NPC appearance variations, employment animations, shopping, dining, daily activities | After the window |
+| 08 Mobile optimisation and release | Optimise assets, test graphics settings, fix visual glitches, prepare Android release presentation | Days 10–12 |
+
+Phases 06 and 07 are skipped inside the window, not reordered. The window ends with phase 08 for the slice built in
+phases 01–05. Phases 06 and 07 then run, and phase 08 repeats for each later release.
+
+---
+
+### Phase 01: Asset audit and integration (Days 1–2, Mon 15 – Tue 16 Dec)
+
+**Day 1: baseline and verification**
+- Run the full baseline: `npm run build`, `npm run test:geo`, `npm run test:mobile`, `node --test tests/account-service.test.mjs`. Record exact pass/fail/skip in §8.
+- Run `npm run geo:fetch` so the two geo tests that need `data/geo/raw/` can run. Send the Auto Drive lane-deviation failure (0.85 m) to Crusher.
+- Send `docs/CRUSHER_HANDOFF_3768a7c.md` to Crusher and agree the contracts in §5.
+- Verify every existing asset against the Visual Asset Master Checklist categories. Record what exists, where, its form (model or generated in code), triangle count, licence and whether the game uses it (§9, asset inventory).
+- For each character, record its supported animation clips. For each vehicle, record dimensions, wheel positions and seat positions (task F01).
+- Rename the offensive model files (`Bitch.glb`, `Bitch 2.glb`, `Meshy_AI_Bitch_…`) and update `characterAssets.ts`.
+- Decide what to do with the two stale `.patch` files: port them or delete them, with the owner's approval.
+
+**Day 2: integration on Android**
+- Adopt the budgets in the Visual Asset Master Checklist §19:
+
+  | Asset | Triangle budget |
+  |---|---|
+  | Vehicle | 8k–20k |
+  | Main playable character | 10k–25k |
+  | Background NPC | 1k–5k |
+  | Building exterior | 2k–10k |
+  | Furniture | 500–3k |
+  | Small prop | 100–1k |
+
+- **Integration exception, done in this phase rather than phase 08:** the 866 MB build cannot be installed and verified on a phone, so the existing assets can't be "verified" at all. Compress only enough to run on a device: put the character GLBs through `npm run optimize:character` and `npm run verify:character`, keeping rigs and clips (task rule 8). The full budget pass stays in phase 08.
+- Install a debug APK on one low-end and one mid-range Android phone. Record FPS (Estate, Wuse II, driving), memory, cold-start time and APK size.
+- Extend `tools/release/check-licences.mjs` to cover `cityFleet.json`, so the "user-supplied" records **block** release. Ask the owner for the source and licence of every model. Add licence records for the Meshy AI characters to `docs/asset-register.md`.
+- **Gate:** the inventory is written; baseline and device numbers are recorded; the game runs on both phones; every shipped vehicle is under the licence gate.
+
+### Phase 02: Starter-home experience (Days 3–4, Wed 17 – Thu 18 Dec). Journey steps 01–02.
+
+**Day 3: create a character**
+- Origin selection with five cards: Hustler, Graduate, Connected Citizen, Returning Citizen, Family Provider. Each shows its story, advantage, challenge and starting balance. The frontend displays and sends the choice. **Crusher sets the balance on the server** (contract: `originId` on the profile).
+- Character creation polish: preview lighting, rotate and inspect, camera framing on a phone, outfit choice from the existing garments.
+- Wardrobe presentation inside the home. Ownership and purchases stay Crusher's.
+
+**Day 4: wake up at home**
+- Starter home No. 12: exterior, interior furniture and doors. Check scale, ground alignment and floating objects, and fill obvious furniture gaps from the checklist's living room, bedroom, kitchen and bathroom lists.
+- "Arrival in Abuja", then a wake-up-at-home opening. Use a short camera move over the existing Estate, with no new loading screen (task rule 19).
+- First-run onboarding hints (move, phone, interact). They can be skipped and are shown only once. Add UI sounds for buttons and notifications here.
+- **Gate:** a recording of a new account going from launch to walking out of the front door in under 3 minutes, on a phone.
+
+### Phase 03: Abuja Estate (Days 5–6, Fri 19 – Mon 22 Dec). Journey steps 03–06.
+
+**Day 5: walk into the city**
+- Visual pass on Estate roads, kerbs, drainage, houses, Mama Chidi's shop exterior, Iya Bisi's restaurant, street props and streetlights. Tone mapping and colour grading: natural, with no heavy bloom.
+- Pedestrian and basic traffic **presentation** (models, outfits, walk cycles). Do not change NPC or traffic behaviour; that is Crusher's.
+- Estate ambience and footsteps (original or CC0 only, each recorded in the register).
+
+**Day 6: find work, do it, get paid, spend**
+- A reusable `DialoguePanel`: speaker portrait, name, lines, 2 to 4 choices. It is touch-friendly, safe-area aware and driven by data (`story/chapters/*.json`). Mama Chidi is the employer. Crusher owns the decision engine and saves the story state.
+- First shift at Mama Chidi's: chapter card, objective HUD, success and failure notifications.
+- First salary shown in the wallet and transaction history, then spent at the shop checkout. **Display only:** the payout is a server transaction.
+- **Gate:** steps 03–06 can be played on a phone without a desktop.
+
+### Phase 04: Transportation (Days 7–8, Tue 23 – Wed 24 Dec). Journey step 07, partly.
+
+- Essential vehicles only: the 6 approved private cars plus the vehicles the slice uses. Check seats, wheel rotation, headlights and brake lights.
+- **Doors:** the models have no door rig, and CLAUDE.md forbids faking one. Document door-access positions and use aligned boarding transitions.
+- Vehicle metadata document: dimensions, wheel positions, seat positions, door access, LODs and licence for each vehicle.
+- Driving HUD for touch; dealership presentation. Purchases are Crusher's.
+- Re-verify ride-hailing on the W201: visible driver, boarding finished before the car departs, drop-off onto the pavement.
+- Vehicle sounds within the audio licence rules.
+- **Gate:** gameplay recording of driving, a ride-hailing pickup with boarding, and the drop-off.
+
+### Phase 05: Wuse II commercial district (Day 9, Thu 25 Dec, or the next working day)
+
+- Visual pass on essential commercial buildings, road materials, intersections, shopfronts and street furniture along the slice's arrival route. Use existing OSM geometry only (no invented landmarks, no coordinate changes).
+- Environmental quality: vegetation, lighting, distant skyline, a smooth Estate Link transition.
+- **Gate:** the ride from the Estate into Wuse II looks continuous and finished on a phone.
+
+### Phase 08: Mobile optimisation and release (Days 10–12, Fri 26 – Sun 28 Dec)
+
+**Day 10: optimise**
+- Bring all slice assets within the §19 budgets: characters, the 15 city-fleet vehicles, buildings and props. Use 1K textures and KTX2/WebP. Code-split the 2.9 MB `flagshipVenues` chunk. Target **`dist/` under 150 MB**; anything still above that moves to Play Asset Delivery packs.
+- Tune the low, medium and high presets so that low reaches 30 FPS on the low-end phone.
+
+**Day 11: glitches and regression**
+- Fix visual glitches found while playing the eight journey steps.
+- Run the full test suites and update the Playwright specs for the new screens. Do not weaken existing tests. Record exact counts.
+
+**Day 12: release presentation and report**
+- Release-candidate APK, check the icon and launch screen, milestone report (files, tests, screenshots, known defects).
+- Joint acceptance with Crusher and the owner. Nothing is committed or pushed without the owner's approval.
+
+**If a day slips:** drop polish inside the current phase, never a later phase's gate. Cut the restaurant interior polish
+first, then the Wuse II skyline. Do not cut device testing, the licence gate or regression.
+
+---
+
+## 5. Contracts needed from Crusher (ask on Day 1)
+
+| Contract | Needed by |
+|---|---|
+| `originId` on the profile; starting balance set by the server for each origin | Phase 02 (Day 3) |
+| Story state: current chapter, completed beats, choices made, persisted on the server | Phase 03 (Day 6) |
+| Salary payout as a server-issued transaction the wallet can display | Phase 03 (Day 6) |
+| Save contract: whether the client keeps sending a blob or the server owns the fields | Phase 01 (Day 1) |
+
+**Boundary audit (14 Dec):** commit `3768a7c` went into Crusher's area (account server and database, save authority,
+vehicle and garment prices, bus, motorcade, traffic, physics, pedestrian simulation). The full list, with four urgent items,
+is in `docs/CRUSHER_HANDOFF_3768a7c.md`. Send it to Crusher on Day 1, and make no further changes to those files.
+
+If a contract is late, build the UI against a clearly marked local stub. Never present it as working production functionality (task rule 6).
+
+---
+
+## 6. Definition of done (every item)
+
+1. Works in the real game, not only in a test hook.
+2. Checked on desktop, portrait phone and landscape phone, plus at least one real Android device for the slice.
+3. Has screenshots or a recording.
+4. Breaks no existing test, and adds new tests where the behaviour is testable.
+5. Assets have licence records, are within budget and use stable IDs.
+6. The report lists exact files changed and test counts.
+7. It belongs to the current phase (§4.2) and moves the player journey (§4.1) forward. Work for a later phase waits.
+
+---
+
+## 7. After the window: phases 06 and 07, then 08 again
+
+1. **Phase 06, first career experiences:** one visual package at a time, each with its locations, characters, clothing,
+   props, animations and interfaces (checklist §11). Order: Business Mogul (it extends the Hustler slice), Fashion (Regal
+   Ankara Grace, "Threads of Success"), Security (reuses VIP Protection), Politician, Musician, Underworld (fictional drama
+   and redemption only). Rework the existing 8 faction missions into the chapter format. Crusher owns execution and rewards.
+2. **Phase 07, living society:** NPC appearance variations built from modular clothing (not 50 separate models), employment
+   animations, shopping, dining and daily activities, all driven by Crusher's society simulation.
+3. **Phase 08 again** for each release. Then journey step 08 (build a legacy) and the deferred list in §3.
+
+---
+
+## 8. Baseline results (14 Dec 2026)
+
+| Check | Result |
+|---|---|
+| `tsc -p apps/client --noEmit` | Pass (no errors) |
+| `npm run release:check-licences` | Blocked: century_1997 and supra_1987 unresolved (expected). Does not cover `cityFleet.json`. |
+| `npm run build` | Pass (built in 23 s). `dist/` = **866 MB, 283 files**. Warning: chunks over 500 kB (`flagshipVenues` 2.9 MB, `three-vendor` 973 kB). |
+| `npm run test:geo` | **225 passed, 3 failed, 0 skipped** (228 tests). Two failures are setup, not code: `street-features.test.ts` and `places-registry.test.ts` need `data/geo/raw/`, which is git-ignored and absent on this machine (`npm run geo:fetch` downloads it). One failure is real: `auto-drive.test.ts` reports **lane deviation on straights of 0.85 m**, which fails its assertion. Auto Drive is Crusher's navigation area; report it to him. |
+| `npm run test:mobile` | Not run in this audit |
+| Android device FPS / memory / APK size | Not measured yet (Day 1) |
+
+---
+
+- **Mobile regression, Chromium, 4 phone sizes (14 Dec, after the creation-screen rebuild):** 68 tests: 53 pass, 11 fail, 4 skipped.
+  The run was disturbed: downloads ran during the 390×844 part. Restaurant, home and phone-rotate at 390×844 were rerun on a quiet machine and pass (3 of 3).
+  That leaves 8 failures in 2 tests, at all 4 sizes, and both also failed before the rebuild:
+  W201 "Pause → Reset spawn and Leave World while seated" (it waits for a "▶ Play" title button that no longer exists after 3768a7c)
+  and "Sprint 3 … Wardrobe Drip" (no "Shades" button in the phone Wardrobe). Entry and creation tests pass at all 4 sizes (12 of 12).
+- **WebKit:** installed on 14 Dec; the WebKit half of the suite has not been run yet.
+- **Geo tests with raw data (`npm run geo:fetch`, 14 Dec):** 234 tests: 232 pass, 2 fail, 0 skipped. Failures: auto-drive lane deviation (Crusher)
+  and place-registry node n5906529685, which is no longer in today's OSM download (the registry needs a rebuild from the new data). The tracked
+  `data/geo/manifest.json` was restored to its 17 Oct record.
+
+## 9. Asset inventory against the first-playable targets (14 Dec 2026)
+
+Ten agents counted the assets: five inventoried, and five checked the counts by trying to find missed or inflated items.
+**Verified** counts distinct asset types that the game actually uses; copies, unused files and dead code are excluded.
+"Generated" means the asset is built in code from primitives rather than loaded from a model file. Much of the world is
+built that way.
+
+| Category | First-playable target | Verified in game | Status |
+|---|---|---|---|
+| Landmark environments | 3 | 2 | Abuja Estate and Wuse II are playable. **Abuja City Gate does not exist.** |
+| Building exterior assets | 18 | 13 | Mostly generated. **65 buildings render as red striped placeholders** (unknown OSM height). |
+| Interior scene kits | 8 | 6 rooms in 3 interiors | Starter home (4 rooms), Mama Chidi's shop, Iya Bisi's Kitchen. Venues have no interiors. |
+| Road and street modules | 25 | 21 | No road signs, bollards, speed bumps or bus shelters. The Estate has no benches or bins. |
+| Environmental props | 30 | 20 | No water tanks, generators, AC units, plastic chairs or construction props. |
+| Playable character bases | 8 | 10 | No casual everyday "Hustler" base. Female bases are 28k–93k tris (Emerald Grace file 37.6 MB). |
+| NPC appearance presets | 15 | 18 uses / **2 NPC-only** | NPCs reuse player meshes. No shopkeeper, police, vendor, elderly or driver looks. |
+| Character customisation | 20 | 8 | 5 skin swatches, face scan, 2 body types. No hairstyles, facial hair or face presets. |
+| Clothing and accessories | 35 | 37 | Enough garments, but no work uniform or footwear. Accessories have no UI. |
+| Animation clips | 25 | **9** | Walk, run, derived idle and a few stand-ins. **No sit, talk, wave, carry, phone or jump clips.** |
+| Furniture assets | 35 | 28 | All generated boxes with flat colours. No office furniture. Sofa and bed can't be used (no sit or lie clip). |
+| Vehicle models | 10 | 20 | Count met, but **none meets the 8k–20k budget** (35k–183k). 15 have no licence. |
+| Career-specific props | 25 | 7 | No POS, microphones, radios, posters or cartons. Weapons have no models. |
+| Food and consumables | 20 | 13 | Catalogue items with emoji icons. No food models. |
+| Interactive objects | 15 | 14 | Doors are fixed open. No ATM, fuel pump or vending machine. |
+| UI screens and layouts | 20 | 44 | Count met. **No dialogue/conversation UI and no onboarding.** Phone icons are emoji. |
+| Audio assets | 25 | 8 (all synthesised) | **No audio files at all.** No ambience, footsteps, vehicle, UI or notification sounds. |
+| Graphics effect presets | 10 | 10 | No post-processing (no colour grading), a fixed sun (no time of day), no weather. Medium and high barely differ. |
+
+**Summary:** the counts look healthy for vehicles, clothing, characters and UI screens. The game is thin where a player
+*feels* it: animation (9 of 25), audio (no files at all), NPC variety (2 NPC-only looks), props and lighting polish.
+The two-week slice targets those gaps on the Hustler path only.
+
+### Problems found (added to the checklist)
+
+| Problem | Rule | Owner |
+|---|---|---|
+| **The CBD tile has invented building IDs labelled as OSM ODbL data**, and it can stream as 3D. CLAUDE.md says CBD is mapped-only. | 4, 5, 6 | Owner and Crusher (geo data). Report it; do not edit coordinates. |
+| "Club Cubana" names what appears to be a real Abuja business, at an invented position (`flagshipVenues.ts`, `missionsCore.ts:65`). | 5 | Sulex renames the label; Crusher owns the mission text. |
+| `niger-life-building-001.glb` (Wuse II boutique) is in game with no author or licence, and outside the release gate. | Licence | Sulex |
+| The MediaPipe face-scan model and the Meshy, user-supplied and garment models have no licence records. `docs/asset-register.md` is out of date. | Licence | Sulex |
+| Character configs bind clips that don't exist (`Dance`, `SprayCash`, `Sit`). A real idle clip (`Idle_6`) is embedded but unused. | Quality | Sulex |
+| **Unused files are still shipped in the build:** raw uploads such as `Street guy.glb` (77 MB), the source child models, `Bitch.glb`/`Bitch 2.glb`, `white_mesh.glb` and `wuse_2_city.glb`. Removing them from the build output is the cheapest size win. | Size | Sulex |
+| Dead code: `WuseStreetScene.tsx`, `DevelopmentTestScene.tsx`, `components/StreetProps.tsx`, `RoadAndSidewalk.tsx`, `EnvironmentLighting.tsx`, `ui/Header.tsx`. | Hygiene | Sulex (remove only with the owner's approval, rule 15) |
+| The gunshot and naira-spray sounds ignore distance (they bypass the spatial panner). | Audio | Sulex |
+
+## 10. Interface layout direction (owner's references, 14 Dec 2026)
+
+The owner supplied three reference screenshots from other games. We take their **layout pattern only**: no art,
+icons, logos, fonts, colours or text from those games. Our styling stays our own, in the existing Naija Life look.
+Each screen is built in its own phase, not ahead of it.
+
+Rules shared by all three screens:
+
+- Landscape phone first. The 3D model fills the left ~45% of the screen; controls sit in a panel on the right.
+- Touch targets at least 44 px, main buttons in the thumb zones, nothing under the notch.
+- Money and status bar along the top; back button at top left.
+- The model is the real in-game GLB and rotates with a drag. Thumbnails are rendered from the real models by a capture script, never hand-drawn stand-ins.
+
+### 10.1 Character creation (Phase 02, journey step 01)
+
+- Left: large character preview over a soft Abuja backdrop; body choice (male/female) as two square toggles.
+- Right, stacked sections: faith variant (Christian/Muslim, already built), outfit, skin-tone swatch row, name field with a dice button.
+- Bottom left **Randomise**; bottom right a large green **Continue**.
+- The name rule under the field comes from Crusher's account validation.
+- Face and hairstyle rows appear only when the owner supplies those model variants. No empty or fake rows until then.
+
+### 10.2 Wardrobe and bag (Phase 02; the bag reuses it)
+
+- Left: the character in the current outfit, with a vertical column of round slots beside it: head, top, bottom, shoes, bag.
+- Right: an item grid (4 columns on a phone) in a rounded panel, count badge per tile, vertical category tabs on its right edge: All, New, Tops, Bottoms, Shoes, Accessories.
+- Footer: storage used ("Space 77/80" style). Capacity comes from Crusher's inventory, not the client.
+- Tapping a tile previews it on the model; Equip confirms. Ownership and purchases stay Crusher's.
+
+### 10.3 Dealership (Phase 04)
+
+- Centre: the car on a lit turntable in a showroom, slowly rotating, draggable.
+- Left: a 2×3 stats panel (top speed, power, acceleration, handling, braking, seats) read from `fleetSpecs` and `docs/assets/vehicle-metadata.md`, never invented.
+- Right: paint swatches and a large price button. The price comes from Crusher's economy.
+- Bottom: a carousel of model cards with left and right arrows.
+- Only licence-cleared vehicles appear. Century, Supra and the 15 unrecorded city-fleet vehicles stay out until cleared.
+
+### 10.4 The rest of the UI (Phase 08)
+
+Once the three screens exist, their panel, tab, tile and button styles become shared components for the phone apps, shops and HUD in the Phase 08 consistency pass.
+
+## 11. Model requests: what the owner supplies, in the order the phases need it
+
+The owner supplies every model. Claude integrates, optimises, documents and checks them, and never makes stand-ins.
+Budgets are the checklist's §19 mobile targets. "Rig" means the Mixamo-compatible humanoid skeleton the current characters use.
+With every file, please send: where it came from (tool, marketplace or artist), the licence or account terms, and any credit required.
+
+| # | For phase | Model | Specification | Why |
+|---|---|---|---|---|
+| R1 | 01 (now) | **Licence details** for the 20 characters and 15 city-fleet vehicles | Source, licence and credit for each, as listed in `docs/asset-register.md` | All 15 city vehicles block release until recorded; characters have no record at all |
+| R2 | 02 | **Lighter playable characters** | Same look, 10k–25k triangles, same rig and clips. Most needed: Amara (93k), Zara (92k), Ankara Elegance (79k), the six children (37k–59k) | All but three playable characters are over the phone budget (`docs/assets/character-capabilities.md`) |
+| R3 | 02 | **Face and hairstyle variants** (optional) | Separate head or hair meshes on the same rig, 3–5 of each, or full characters that differ only in face and hair | Enables the FACE and HAIRSTYLE rows of the §10.1 creation layout |
+| R4 | 02–03 | **Everyday animations** on the rig | Sit down, seated idle, stand up, wave, eat or drink, lie down and sleep, get up; in place, 30 fps, named as listed | The game already has hooks for these and falls back to standing; `Sit` is needed for the home and the restaurant |
+| R5 | 03 | **Story NPCs** | Mama Chidi (shopkeeper), estate gateman, two neighbours; 1k–5k triangles each, same rig, walk and idle | Hustler chapter 1 cast; today NPCs reuse playable models |
+| R6 | 03 | **Estate gatehouse and small props** | Gatehouse 2k–10k; props 100–1k (gas cylinder, generator, kiosk sign, plastic chairs, water tank) | Abuja Estate dressing; current buildings are made in code |
+| R7 | 04 | **W201 near model within budget** | Same car, 8k–20k triangles (now 95k), unmodified exterior | The only ride-hailing car; heaviest asset on screen |
+| R8 | 04 | **Ride-hailing driver** | Seated driver, 1k–5k triangles, rig with a sitting pose, hands able to reach the wheel | CLAUDE.md requires a visible, correctly seated driver |
+| R9 | 04 | **Lighter city vehicles** | 8k–20k triangles each (now 94k–183k) | Every city vehicle is 5–9× over budget |
+| R10 | 05 | **Wuse II building set** | Modular facades 2k–10k, for the 65 red placeholder buildings | Placeholders are visible in the district |

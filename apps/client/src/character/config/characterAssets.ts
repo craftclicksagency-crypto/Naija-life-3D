@@ -137,8 +137,8 @@ export interface CharacterAssetConfig {
 export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
-export const WOMAN_MUSLIM_URL = '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb';
-export const WOMAN_ANKARA_URL = '/models/characters/Meshy_AI_Regal_Ankara_Grace_20261209_animate.glb';
+export const WOMAN_MUSLIM_URL = '/models/characters/emerald_grace.glb';
+export const WOMAN_ANKARA_URL = '/models/characters/regal_ankara_grace.glb';
 const RED_RIDER_WALK = 'Armature.001|mixamo.com|Layer0';
 
 const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'displayName'> = {
@@ -147,7 +147,8 @@ const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'disp
   rotationOffset: [0, 0, 0],
   groundOffset: 0,
   clipBindings: {
-    // Straight upright static standing stance (no hunching, no breathing, no moving in place)
+    // Straight upright static standing stance (no hunching, no breathing, no moving in place).
+    // The embedded Idle_6 was compared on 14 Dec 2026 and not used: wide lopsided stance, left hand lost inside the agbada sleeve.
     idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
     walk: { clip: 'Walking', clipMatch: ['walk'], groundSpeed: 2.3, minTimeScale: 0.75, maxTimeScale: 1.35 },
     run: { clip: 'Running', clipMatch: ['run'], groundSpeed: 4.8, minTimeScale: 0.9, maxTimeScale: 1.45 },
@@ -387,7 +388,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       license: 'Project Asset',
       referenceSource: '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Playable and NPC female citizen model (Emerald Grace, untouched full quality 35.88 MB, 1.70m).',
+      sourceNotes: 'Playable and NPC female citizen model (Emerald Grace, 1.70m). Optimised 14 Dec 2026 with optimize-character.mjs: 37.6 MB to 7.0 MB, textures only, verify-character passes.',
     },
   },
   /** Dedicated playable & NPC female citizen model (Regal Ankara Grace, full-quality 1.70m). */
@@ -432,7 +433,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     },
   },
   amara: dressModel('amara', 'Amara', 'Meshy_AI_Character_2_20261211_animate.glb'),
-  zara: dressModel('zara', 'Zara', 'Meshy_AI_Bitch_20261211_animate.glb'),
+  zara: dressModel('zara', 'Zara', 'Meshy_AI_Zara_20261211_animate.glb'),
   ankara_elegance: {
     id: 'ankara_elegance',
     displayName: 'Ankara Elegance',
@@ -517,7 +518,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       license: 'Project Asset',
       referenceSource: '/models/characters/Meshy_AI_Regal_Ankara_Grace_20261209_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Playable and NPC female citizen model (Regal Ankara Grace, untouched full quality 14.82 MB, 1.70m).',
+      sourceNotes: 'Playable and NPC female citizen model (Regal Ankara Grace, 1.70m). Optimised 14 Dec 2026 with optimize-character.mjs: 15.5 MB to 6.9 MB, textures only, verify-character passes.',
     },
   },
   // Legacy female alias mapped directly to woman_muslim so it always loads cleanly.
@@ -533,7 +534,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       license: 'Project Asset',
       referenceSource: '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Alias to Meshy_AI_Emerald_Grace_20261208_animate.glb.',
+      sourceNotes: 'Alias to emerald_grace.glb (optimised from Meshy_AI_Emerald_Grace_20261208_animate.glb).',
     },
   },
 };

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { licenceBlockers, withdrawnFiles, WITHDRAWN } from '../../tools/release/check-licences.mjs';
+import { licenceBlockers, shippedVehicles, withdrawnFiles, WITHDRAWN } from '../../tools/release/check-licences.mjs';
 
 const manifest = JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/fleetManifest.json', 'utf8'));
 const register = JSON.parse(fs.readFileSync('assets/licences/vehicles.json', 'utf8'));
@@ -37,6 +37,15 @@ test('the release gate blocks exactly the unresolved models', () => {
   assert.match(licenceBlockers({ [v0.id]: {} }, { ...register, vehicles: [{ ...v0, licence: 'CC-BY-NC-SA-4.0' }] }).join(), /does not allow commercial/);
   assert.match(licenceBlockers({ [v0.id]: {} }, { vehicles: [v0] }).join(), /modifications/);
   assert.deepEqual(licenceBlockers({ [v0.id]: {} }, { ...register, vehicles: [v0] }), []);
+});
+
+test('the release gate also covers the city fleet: a city vehicle without a verified record blocks release', () => {
+  const city = JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/cityFleet.json', 'utf8'));
+  const shipped = shippedVehicles();
+  for (const id of [...Object.keys(manifest), ...Object.keys(city)]) assert.ok(id in shipped, `${id}: checked by the gate`);
+  const blocked = new Set(licenceBlockers(shipped, register).map((b: string) => b.split(':')[0]));
+  const verified = new Set(register.vehicles.filter((v: { status: string }) => v.status === 'verified').map((v: { id: string }) => v.id));
+  for (const id of Object.keys(city)) assert.equal(blocked.has(id), !verified.has(id), `${id}: blocked unless verified`);
 });
 
 test('withdrawn models are not shipped anywhere (Buick Riviera, Corolla E100, Hiace, Silver Lightning)', () => {
