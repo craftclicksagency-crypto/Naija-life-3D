@@ -1,4 +1,5 @@
 import { FaceShape, GarmentLayer } from './CharacterAppearance';
+import type { EquippedClothes } from '../wardrobe/catalogue';
 import { styleResident } from './residentStyle';
 import React, { useEffect, useRef, useMemo, Suspense, Component, ReactNode } from 'react';
 import * as THREE from 'three';
@@ -13,6 +14,8 @@ import {
   CharacterAssetConfig,
   CharacterAssetId,
   DERIVED_STANDING_CLIP,
+  POLITICIAN_AGBADA_URL,
+  POLITICIAN_URL,
   PROCEDURAL_IDLE_CLIP,
   StateClipBinding,
   findMatchingClipName,
@@ -39,6 +42,8 @@ import {
 
 export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'> {
   glbUrl?: string | null;
+  /** An NPC (street resident, counter staff, passenger): loads the asset's lighter `npcGlbUrl` when it has one. */
+  npc?: boolean;
   assetId?: CharacterAssetId;
   /** Optional explicit career pillar override (e.g. during character creation preview). */
   pillar?: CareerPillar;
@@ -61,6 +66,8 @@ export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'>
   clothColor?: string | null;
   outfitId?: string | null;
   clothingEnabled?: boolean;
+  /** Wardrobe preview: draw these garments instead of the ones equipped in the save (nothing is bought or saved). */
+  previewEquipped?: EquippedClothes;
   filaEquipped?: boolean;
   shadesEquipped?: boolean;
   chainEquipped?: boolean;
@@ -172,7 +179,7 @@ export const GltfCharacter: React.FC<GltfCharacterProps> = (props) => {
     allowNpcDriverMesh: !props.isLocalPlayer,
   });
 
-  const targetGlbUrl = glbUrl ?? assetConfig.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl;
+  const targetGlbUrl = glbUrl ?? (props.npc ? assetConfig.npcGlbUrl : undefined) ?? assetConfig.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl;
 
   const fallbackViewProps: CharacterViewProps = { ...props, skinTone: props.skinTone ?? undefined };
   const body = !targetGlbUrl ? (
@@ -511,7 +518,8 @@ export class CharacterAnimator {
   }
 
   private enforceAgbadaLeftArmClearance() {
-    if (this.config.id !== 'politician_agbada' || !this.locomotionBones) return;
+    // Only the old agbada model (robe sleeve); the politician itself now uses a different model.
+    if (this.config.glbUrl !== POLITICIAN_AGBADA_URL || !this.locomotionBones) return;
     const bones = this.locomotionBones;
     this.clampBoneRelative(bones.leftShoulder, -0.25, 0.25, -0.25, 0.25, -0.25, 0.25, 0, 0);
     this.clampBoneRelative(bones.leftArm, -0.55, 0.55, -0.45, 0.45, -0.35, 0.6, 0.05, 0.12);
@@ -674,7 +682,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const usesAuthoredOutfitTextures =
     assetConfig.id === 'street_resident' ||
     isNewResident(assetConfig.id) ||
-    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'ankara_elegance' ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'politician_agbada' ||
     assetConfig.id === 'musician_star' ||
     assetConfig.id === 'business_mogul' ||
@@ -684,7 +692,8 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     glbUrl.includes('/models/outfits/');
   const preservesAuthoredPbr =
     isNewResident(assetConfig.id) ||
-    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'ankara_elegance' ||
+    assetConfig.glbUrl === POLITICIAN_URL ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'woman_muslim' ||
     assetConfig.id === 'woman_ankara' ||
     assetConfig.id === 'citizen_female';
@@ -848,7 +857,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     >
       <primitive object={rig.root} />
       {props.isLocalPlayer && <FaceShape root={rig.root} />}
-      {props.clothingEnabled && <GarmentLayer assetId={assetConfig.id} root={rig.root} equipped={econ.wardrobe.equipped} opacity={fade} />}
+      {props.clothingEnabled && <GarmentLayer assetId={assetConfig.id} root={rig.root} equipped={props.previewEquipped ?? econ.wardrobe.equipped} opacity={fade} />}
       {props.isLocalPlayer && usesAuthoredOutfitTextures && (
         <>
           {/* Soft front-3/4 fill so eyes, nose, lips, and hijab folds read cleanly in daylight and shade */}

@@ -32,7 +32,8 @@ import { useVehicleOccupancy, vehicleOccupancy } from './gameplay/vehicleOccupan
 import { ThirdPersonCamera } from './engine/camera/ThirdPersonCamera';
 import { LocalPlayer } from './character/LocalPlayer';
 import { CHARACTER_ASSETS, isNewResident, isChild, CHILD_HEIGHTS, type CharacterAssetId, getSupportedActions, resolveCharacterAsset } from './character/config/characterAssets';
-import { useGLTF, useProgress } from '@react-three/drei';
+import { useFullscreenOverlay } from './ui/fullscreenOverlay';
+import { PerformanceMonitor, useGLTF, useProgress } from '@react-three/drei';
 import { streetLayout } from './world/streetlife/physics';
 import { StreetLifeScene } from './world/streetlife/StreetLifeScene';
 import { ReferenceCamera } from './world/streetlife/ReferenceCamera';
@@ -236,22 +237,31 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Graphics settings: 'high' on desktop, 'low' on touch/mobile (phones were too slow on 'medium', 14 Dec 2026).
-  // Only a quality the player picks in Settings is remembered (key 'graphics-choice'); the old key also stored
-  // the automatic default, which kept phones on 'medium'.
+  const [touchDevice] = useState(() => window.matchMedia('(pointer: coarse)').matches);
+  const [adaptiveDpr, setAdaptiveDpr] = useState(1);
+  // The full-screen wardrobe covers the world: stop drawing the world while it is open.
+  const wardrobeOpen = useFullscreenOverlay();
   const [settings, setSettings] = useState<GraphicsSettings>(() => {
-    const isTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    let quality: GraphicsQuality = isTouch ? 'low' : 'high';
+    let quality: GraphicsQuality = touchDevice ? 'medium' : 'high';
     try {
       const preferred = localStorage.getItem('naija-life-3d.graphics-choice.' + account.id);
       if (preferred === 'low' || preferred === 'medium' || preferred === 'high') quality = preferred;
     } catch { /* Use the device default. */ }
-    const preset = GRAPHICS_PRESETS[quality];
-    return {
-      ...preset,
-      dpr: Math.min(window.devicePixelRatio || 1, preset.dpr, 1.5),
-    };
+    return GRAPHICS_PRESETS[quality];
   });
+  // Keep the lighting and textures of Medium while limiting distant detail and extra render passes on phones.
+  const mobileMedium = touchDevice && settings.quality === 'medium';
+  const sceneQuality = mobileMedium ? 'low' : settings.quality;
+  const adaptiveResolution = touchDevice || settings.quality === 'low';
+  const maxDpr = Math.min(window.devicePixelRatio || 1, mobileMedium ? 1.25 : 1.5);
+  const minDpr = touchDevice && settings.quality !== 'high' ? 0.75 : 1;
+  const dpr = adaptiveResolution ? Math.min(maxDpr, Math.max(minDpr, adaptiveDpr)) : maxDpr;
+  const effectiveSettings = {
+    ...settings,
+    dpr,
+    shadows: settings.shadows && !mobileMedium,
+    antialias: settings.antialias && !touchDevice,
+  };
   const initialQuality = useRef(settings.quality);
   useEffect(() => {
     if (settings.quality === initialQuality.current) return;
@@ -630,7 +640,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     profile.appearance.assetId === 'musician_star' ||
     profile.appearance.assetId === 'business_mogul' ||
     profile.appearance.assetId === 'woman_muslim' ||
-    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'ankara_elegance' ||
+    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'iron_sentinel' || profile.appearance.assetId === 'sulex' || profile.appearance.assetId === 'police_officer' || profile.appearance.assetId === 'young_hustler' || profile.appearance.assetId === 'taxi_driver' || profile.appearance.assetId === 'mama_chidi' || profile.appearance.assetId === 'woman_hustler' || profile.appearance.assetId === 'mask_man' || profile.appearance.assetId === 'shadow_figure' || profile.appearance.assetId === 'street_runner' || profile.appearance.assetId === 'ankara_elegance' ||
     profile.appearance.assetId === 'woman_ankara' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
@@ -660,12 +670,11 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
 
         {worldOpened && <div className="webgl-container">
           <Canvas
-            frameloop={!showWorld || isMapOpen ? 'never' : 'always'}
-            shadows={settings.shadows}
-            // Cap GPU fill-rate to [1, 1.5] (and 1 on Low) so mobile stays 30–60 FPS without overheating.
-            dpr={settings.quality === 'low' ? 1 : [1, Math.min(1.5, settings.dpr)]}
+            frameloop={!showWorld || isMapOpen || wardrobeOpen ? 'never' : 'always'}
+            shadows={effectiveSettings.shadows}
+            dpr={dpr}
             gl={{
-              antialias: settings.antialias,
+              antialias: effectiveSettings.antialias,
               powerPreference: 'high-performance',
             }}
             camera={{
@@ -685,26 +694,36 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
               scene.background = null; // let sky dome handle the background
             }}
           >
+            {adaptiveResolution && activeScreen === 'world' && !isMenuOpen && (
+              <PerformanceMonitor
+                key={settings.quality}
+                iterations={8}
+                bounds={() => touchDevice ? [30, 55] : [45, 57]}
+                onIncline={() => setAdaptiveDpr((value) => Math.min(maxDpr, Math.max(minDpr, value) + 0.125))}
+                onDecline={() => setAdaptiveDpr((value) => Math.min(maxDpr, Math.max(minDpr, value - 0.125)))}
+              />
+            )}
             <CharacterAppearanceContext.Provider value={profile.appearance}><StreetCast.Provider value={streetCast}>
             {/* One location at a time: Abuja Estate (street reconstruction) or a geographic district (lazy chunk). */}
             {location.id === DEFAULT_DISTRICT ? (
               // Abuja Estate unchanged; its GPU resources are freed only when the player travels away
               <DisposeOnLeave name="abuja-estate-world" keep={['fleet-vehicles', 'mission-convoy', 'traffic', 'estate-street-npcs']}>
                 <StreetLifeScene
-                  shadows={settings.shadows}
+                  shadows={effectiveSettings.shadows}
                   shadowMapSize={settings.shadowMapSize}
-                  quality={settings.quality}
+                  quality={sceneQuality}
                   focusRef={shadowFocusRef}
                   registerPhysics
+                  prewarmLinkAtSpawn={!touchDevice}
                   playActive={activeScreen === 'world'}
                 />
               </DisposeOnLeave>
             ) : isLoadableWorld(location.id) ? (() => {
               const SyncWorld = getLoadedWorld(location.id);
               const worldProps = {
-                shadows: settings.shadows,
+                shadows: effectiveSettings.shadows,
                 shadowMapSize: settings.shadowMapSize,
-                quality: settings.quality,
+                quality: sceneQuality,
                 focusRef: shadowFocusRef,
                 onReady: handleWorldReady,
                 onInitialViewReady: opening ? setWuseViewReady : undefined,
@@ -719,9 +738,11 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
               );
             })() : null}
 
-            {/* Local Player Character & Controller (halting input when menus are open) */}
+            {/* Local Player Character & Controller (halting input when menus are open). Not during character
+                creation: the hidden world would load the old or default look (the 10.5 MB politician for a new game)
+                while the player is still choosing; the chosen model loads on the location screen instead. */}
             {activeScreen === 'world' && location.id === DEFAULT_DISTRICT && <EstateBus paused={isMenuOpen} />}
-            {activeScreen !== 'welcome' && <LocalPlayer
+            {activeScreen !== 'welcome' && activeScreen !== 'creator' && <LocalPlayer
               family={childPlayer}
               key={assetAttempt}
               motion={localPlayerMotion}
@@ -808,7 +829,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
         )}
 
         {activeScreen === 'welcome' && isSettingsOpen && <div className="account-settings">
-          <SettingsModal isOpen onClose={() => setIsSettingsOpen(false)} settings={settings} onUpdateSettings={setSettings} />
+          <SettingsModal isOpen onClose={() => setIsSettingsOpen(false)} settings={effectiveSettings} onUpdateSettings={setSettings} />
         </div>}
 
         {activeScreen === 'world-entry' && (
@@ -962,7 +983,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
               <SettingsModal
                 isOpen={isSettingsOpen}
                 onClose={() => setIsSettingsOpen(false)}
-                settings={settings}
+                settings={effectiveSettings}
                 onUpdateSettings={setSettings}
               />
 
@@ -986,6 +1007,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
               here={{ districtId: location.id, x: playerTransform.position.x, z: playerTransform.position.z, rotationY: playerTransform.rotationY }}
               onGoToDistrict={(id) => { setIsPhoneOpen(false); travel(id); }}
               onOpenMap={(q) => openMap(q)}
+              wearer={{ assetId: playerAssetId, gender: playerGender, appearance: profile.appearance, name: profile.displayName, child: childPlayer }}
             />)}</WithPlayer>
 
             {/* Player Card Modal */}

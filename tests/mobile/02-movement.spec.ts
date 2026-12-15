@@ -51,20 +51,20 @@ test.describe('touch movement', () => {
     const a = await player(page);
     await page.waitForTimeout(800);
     const b = await player(page);
-    // Walking speed is ~1.5 m/s, so 0.8 s of held input would be ~1.2 m; allow a small settle.
+    // A held joystick would move well over a metre in this interval.
     expect(Math.hypot(b.x - a.x, b.z - a.z), 'no drift after release').toBeLessThan(0.15);
 
-    // Walk vs sprint speed with full joystick deflection, read from the character's live speed
+    // Walk vs sprint speed just short of the joystick edge, read from the character's live speed
     // (observation only). Distance walked near spawn was unreliable: planters and trees block
-    // the character, which says nothing about the controls. Configured speeds: 1.55 and 2.6 m/s.
+    // the character, which says nothing about the controls.
     const speed = async (dir: 1 | -1) => {
       await touch.start(3, joy.x, joy.y);
-      await touch.move(3, joy.x, joy.y + dir * 46);
+      await touch.move(3, joy.x, joy.y + dir * 40);
       await page.waitForTimeout(800); // accelerate
       const samples: number[] = [];
       const t0 = Date.now();
       while (Date.now() - t0 < 1500) {
-        await touch.move(3, joy.x, joy.y + dir * 46);
+        await touch.move(3, joy.x, joy.y + dir * 40);
         samples.push((await hooks<{ speed: number }>(page, 'motion')).speed);
         await page.waitForTimeout(100);
       }
@@ -81,10 +81,8 @@ test.describe('touch movement', () => {
     await sprintBtn.tap();
     await expect(sprintBtn).toHaveAttribute('aria-pressed', 'false');
     testInfo.annotations.push({ type: 'speeds', description: `walk ${walk.toFixed(2)} m/s, sprint ${sprint.toFixed(2)} m/s (median of live speed)` });
-    expect(walk, 'walk speed unchanged (1.55 m/s)').toBeGreaterThan(1.55 * 0.9);
-    expect(walk).toBeLessThan(1.55 * 1.1);
-    expect(sprint, 'sprint speed unchanged (2.6 m/s)').toBeGreaterThan(2.6 * 0.9);
-    expect(sprint).toBeLessThan(2.6 * 1.1);
+    expect(walk, 'touch walk reaches 1.86 m/s').toBeCloseTo(1.86, 1);
+    expect(sprint, 'touch sprint reaches 2.99 m/s').toBeCloseTo(2.99, 1);
   });
 
   test('opening a menu clears held joystick input', async ({ page, browserName }) => {

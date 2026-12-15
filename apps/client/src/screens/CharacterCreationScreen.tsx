@@ -32,8 +32,8 @@ const CAREER_CHARACTERS: Record<CareerPillar, Record<BodyTypeId, string>> = {
   celebrity: { male: 'm_starter_casual', female: 'f_starter_zara' },
   politician: { male: 'm_starter_ankara', female: 'f_starter_ankara' },
   mogul: { male: 'm_starter_kaftan', female: 'f_starter_long' },
-  cartel: { male: 'm_starter_street_guy', female: 'f_starter_casual' },
-  security: { male: 'm_starter_rider', female: 'f_starter_amara' },
+  cartel: { male: 'm_starter_sentinel', female: 'f_starter_casual' },
+  security: { male: 'm_starter_police', female: 'f_starter_amara' },
 };
 
 /**

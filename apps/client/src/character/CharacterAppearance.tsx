@@ -39,7 +39,7 @@ function bodyFrame(mesh: THREE.SkinnedMesh, model?: string) {
   const head = joints.get('Head') ?? point(0, 1.58);
   const neck = joints.get('Neck') ?? head.clone().lerp(hip, .1);
   const shirtHems: Record<string,number> = {
-    musician_star:.901,business_mogul:.889,politician_agbada:.927,
+    musician_star:.901,business_mogul:.889,
     amara:1.13,zara:1.025,woman_ankara:.88,woman_muslim:.87,ankara_elegance:.87,
     street_guy:.915,rider:.925,
   };

@@ -13,6 +13,8 @@ import { SeatedFigure } from '../../character/SeatedFigure';
 import { resolveCharacterAsset, type CharacterAssetId } from '../../character/config/characterAssets';
 import { CharacterAppearanceContext } from '../../character/CharacterAppearance';
 import { useEconomy } from '../../gameplay/demoEconomy';
+import { TAXI_KEY } from '../../gameplay/taxiCar';
+import { besidePlayer } from '../streetCast';
 
 // Exterior-only mid meshes have open cabins. Keep the complete car nearby,
 // with a wider exit radius so the model stays stable around the threshold.
@@ -206,6 +208,18 @@ const NearModel: React.FC<{ p: VehiclePlacement; url: string; travel: WheelTrave
 };
 
 /**
+ * The driver of a car: the ride-hailing car always has the Driver (owner upload, 15 Dec 2026); the bus, traffic
+ * and convoy cars alternate between him and the resident in the patterned tunic, by key, so the road is not
+ * filled with one face.
+ */
+function carDriverAsset(key: string): CharacterAssetId {
+  if (key === TAXI_KEY) return 'taxi_driver';
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return (h & 1) ? 'taxi_driver' : 'street_resident';
+}
+
+/**
  * Who is seen sitting in the car: the NPC driver of a ride-hailing or traffic car (in the driver's seat, hands
  * on the wheel), and the player in their seat (in the third-person view; in first person the camera is at
  * their eye). Children of the drawn car, so they move with it exactly.
@@ -239,9 +253,10 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
       ? (seatGeometry(p.type, 'rear_right') ? 'rear_right' : 'front_passenger')
       : playerSeat;
   const driver = seatGeometry(p.type, 'driver');
+  // A player wearing the Driver look is driven by someone else, not by a copy of themself.
   const npcDriverAsset = spec.vehicleClass === 'motorcycle'
     ? (p.type === 'bike_sport' ? 'red_rider' : 'rider')
-    : 'street_resident';
+    : besidePlayer(carDriverAsset(p.key), playerAssetId);
   const vipSeat = p.motorcade?.passenger ? seatGeometry(p.type, 'rear_right') ?? seatGeometry(p.type, 'front_passenger') : null;
   const mine = effectivePlayerSeat ? seatGeometry(p.type, effectivePlayerSeat) : null;
   return (

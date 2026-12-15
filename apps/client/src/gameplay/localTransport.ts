@@ -196,7 +196,9 @@ export interface TaxiSession {
  * ride-hailing company.
  */
 export interface RideIdentity { driver: string; plate: string; model: string }
-const DRIVER_NAMES = ['Emeka', 'Aisha', 'Tunde', 'Ngozi', 'Ibrahim', 'Chioma', 'Yusuf', 'Funmi', 'Musa', 'Ada', 'Segun', 'Zainab'];
+// Men's names only: every ride-hailing car shows the same male Driver model at the wheel (owner upload, 15 Dec 2026).
+// None is the name of a street resident, a look or a mission character (Ibrahim, Yusuf and Musa walk in Wuse II).
+const DRIVER_NAMES = ['Abdullahi', 'Chukwudi', 'Gbenga', 'Idris', 'Segun', 'Tope', 'Ikenna', 'Obinna', 'Sani', 'Femi', 'Danjuma', 'Haruna'];
 export function rideIdentity(seed: number, model: string): RideIdentity {
   const r = (k: number) => Math.abs(Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1;
   const L = 'ABCDEFGHJKLMNPRSTUVWXYZ';

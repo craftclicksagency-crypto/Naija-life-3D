@@ -5,6 +5,7 @@ import { envMaterials } from '../materials/EnvironmentMaterials';
 import { GeometryBatcher, localMatrix, meterBox } from '../streetlife/batcher';
 import { HEIGHTS, seededRandom } from '../streetlife/layout';
 import { BuildingFrame, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
+import { CounterStaff } from './CounterStaff';
 import { MAMA_CHIDI } from './mamaChidi';
 
 /**
@@ -121,6 +122,8 @@ export const MamaChidiShop: React.FC<{ playerRef: React.MutableRefObject<THREE.V
 
       <InteriorLoader def={def} playerRef={playerRef}>
         <ShopInterior />
+        {/* Mama Chidi herself behind her counter (counter x 0 … 0.7; customers stand at x < 0), facing the customers */}
+        <CounterStaff x={1.05} z={-2.45} yaw={-Math.PI / 2} assetId="mama_chidi" role="Mama Chidi" />
       </InteriorLoader>
     </BuildingFrame>
   );

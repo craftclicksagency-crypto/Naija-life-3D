@@ -211,8 +211,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         {/* Joystick outer base ring */}
         <div
           style={{
-            width: '124px',
-            height: '124px',
+            width: '100%',
+            height: '100%',
             borderRadius: '50%',
             background: 'rgba(14, 21, 30, 0.65)',
             border: isJoystickActive ? '2px solid #00d67d' : '2px solid rgba(255, 255, 255, 0.18)',
@@ -228,8 +228,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           <div
             ref={joystickKnobRef}
             style={{
-              width: '52px',
-              height: '52px',
+              width: '42%',
+              height: '42%',
               borderRadius: '50%',
               background: isJoystickActive
                 ? 'linear-gradient(135deg, #00d67d 0%, #008751 100%)'
@@ -331,10 +331,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           className={`action-circle-btn ${isGesturesOpen ? 'active' : ''}`}
           {...tapProps(() => setIsGesturesOpen((o) => !o))}
           title="Open character gestures menu"
-          style={{ width: '52px', height: '52px' }}
         >
-          <span style={{ fontSize: '18px' }}>🎭</span>
-          <span style={{ fontSize: '9px', marginTop: '2px' }}>EMOTE</span>
+          <span style={{ fontSize: '16px', lineHeight: 1 }}>🎭</span>
+          <span style={{ fontSize: '8px', marginTop: '2px', letterSpacing: '0.04em' }}>EMOTE</span>
         </button>
         )}
 
@@ -346,10 +345,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           aria-label={camMode === 'first' ? 'Switch to third-person view' : 'Switch to first-person view'}
           aria-pressed={camMode === 'first'}
           title="Camera view (C): first person / third person"
-          style={{ width: '52px', height: '52px' }}
         >
-          <span style={{ fontSize: '18px' }}>{camMode === 'first' ? '👁' : '🎥'}</span>
-          <span style={{ fontSize: '9px', marginTop: '2px' }}>{camMode === 'first' ? '1ST' : '3RD'}</span>
+          <span style={{ fontSize: '16px', lineHeight: 1 }}>{camMode === 'first' ? '👁' : '🎥'}</span>
+          <span style={{ fontSize: '8px', marginTop: '2px', letterSpacing: '0.04em' }}>{camMode === 'first' ? '1ST' : '3RD'}</span>
         </button>
 
         {/* Sprint Toggle */}
@@ -362,8 +360,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           title="Toggle Sprint / Walk"
           style={{ width: '56px', height: '56px' }}
         >
-          <span style={{ fontSize: '18px' }}>⚡</span>
-          <span style={{ fontSize: '9px', marginTop: '2px' }}>{isRunning ? 'SPRINT' : 'WALK'}</span>
+          <span style={{ fontSize: '16px', lineHeight: 1 }}>⚡</span>
+          <span style={{ fontSize: '8px', marginTop: '2px', letterSpacing: '0.04em' }}>{isRunning ? 'SPRINT' : 'WALK'}</span>
         </button>}
 
         {/* Action Button (only when the character has an action to perform) */}
@@ -376,8 +374,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
           onMouseUp={handleActionEnd}
           title="Perform contextual action / greeting"
         >
-          <span style={{ fontSize: '18px' }}>👋</span>
-          <span style={{ fontSize: '9px', marginTop: '2px' }}>ACTION</span>
+          <span style={{ fontSize: '16px', lineHeight: 1 }}>👋</span>
+          <span style={{ fontSize: '8px', marginTop: '2px', letterSpacing: '0.04em' }}>ACTION</span>
         </button>
         )}
       </div>

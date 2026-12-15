@@ -8,6 +8,7 @@ import { MessagesApp } from './MessagesApp';
 import { ProfileApp } from './ProfileApp';
 import { BagApp } from './BagApp';
 import { WardrobeApp } from './WardrobeApp';
+import type { Wearer } from '../../wardrobe/WardrobeScreen';
 import { jobState, useEconomy } from '../../gameplay/demoEconomy';
 import { LocationsApp, type PhoneLocation } from './LocationsApp';
 import { TravelApp } from './TravelApp';
@@ -31,6 +32,8 @@ interface PhoneShellProps {
   /** Open the full-screen map (optionally with a search). */
   onOpenMap: (query?: string) => void;
   onManageAccount: () => void;
+  /** The player's character, for the wardrobe's preview. */
+  wearer?: Wearer;
   username: string;
 }
 
@@ -44,6 +47,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   onOpenMap,
   onManageAccount,
   username,
+  wearer,
 }) => {
   const [activeApp, setActiveApp] = useState<string | null>(initialApp);
   const econ = useEconomy();
@@ -81,8 +85,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
 
   return (
     <div className="smartphone-container">
-      {/* 1. Phone Top Status Bar */}
+      {/* 1. Phone Top Status Bar (hidden on short landscape screens to give the apps room) */}
       <div
+        className="phone-status"
         style={{
           padding: '8px 18px',
           display: 'flex',
@@ -157,47 +162,26 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
       </div>
 
       {/* 3. Screen Body */}
-      <div style={{ flex: 1, padding: '14px', overflowY: 'auto', background: '#090d12' }}>
+      <div className="phone-body" style={{ flex: 1, overflowY: 'auto', background: '#090d12' }}>
         {!activeApp ? (
           /* Home Screen App Grid */
           <div>
-            <div style={{ textAlign: 'center', margin: '14px 0 24px 0' }}>
+            <div className="phone-clock">
               <div style={{ fontSize: '0.74rem', color: '#00d67d', letterSpacing: '0.08em', fontWeight: 700 }}>
                 WUSE 2 METRO
               </div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fff' }}>Thursday, 14:45</div>
+              <div className="phone-clock-time">Thursday, 14:45</div>
               <div style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>Abuja 31°C Sunny</div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+            <div className="phone-grid">
               {appIcons.map((app) => (
                 <button
                   key={app.id}
                   onClick={() => setActiveApp(app.id)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    position: 'relative',
-                  }}
+                  className="phone-app"
                 >
-                  <div
-                    style={{
-                      width: '54px',
-                      height: '54px',
-                      borderRadius: '16px',
-                      background: app.color,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '1.5rem',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                    }}
-                  >
+                  <div className="phone-app-icon" style={{ background: app.color }}>
                     {app.icon}
                   </div>
                   {app.badge && (
@@ -217,7 +201,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
                       {app.badge}
                     </span>
                   )}
-                  <span style={{ fontSize: '0.74rem', color: '#fff', fontWeight: 600 }}>
+                  <span className="phone-app-name">
                     {app.name}
                   </span>
                 </button>
@@ -234,8 +218,8 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
               <JobsApp />
             )}
             {activeApp === 'bag' && <BagApp />}
-            {activeApp === 'wardrobe' && <WardrobeApp key="wardrobe" />}
-            {activeApp === 'clothes-shop' && <WardrobeApp key="clothes-shop" startInShop />}
+            {activeApp === 'wardrobe' && <WardrobeApp key="wardrobe" wearer={wearer} onClose={() => setActiveApp(null)} />}
+            {activeApp === 'clothes-shop' && <WardrobeApp key="clothes-shop" wearer={wearer} startInShop onClose={() => setActiveApp(null)} />}
             {activeApp === 'gist' && <GistApp />}
             {activeApp === 'beats' && <NaijaBeatsApp />}
             {activeApp === 'asorock' && <AsoRockApp citizenName={profile.displayName} />}

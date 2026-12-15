@@ -38,6 +38,7 @@ export interface StreetLifeSceneProps {
   /** Register colliders and ground profile with the shared physics world (gameplay). */
   registerPhysics?: boolean;
   playActive?: boolean;
+  prewarmLinkAtSpawn?: boolean;
 }
 
 /**
@@ -45,7 +46,7 @@ export interface StreetLifeSceneProps {
  * Memoised: App re-renders every frame for HUD state, the street never needs to.
  */
 export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
-  ({ shadows = true, shadowMapSize = 1024, quality = 'medium', focusRef, registerPhysics = false, playActive = false }) => {
+  ({ shadows = true, shadowMapSize = 1024, quality = 'medium', focusRef, registerPhysics = false, playActive = false, prewarmLinkAtSpawn }) => {
     const fallbackFocus = useRef(new THREE.Vector3(-6, 0, -8));
     const focus = focusRef ?? fallbackFocus;
 
@@ -75,7 +76,7 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <Backdrop />
         {/* the Estate Link road behind the street, to Wuse II */}
         <LinkRoad world="estate" shadows={shadows} />
-        {playActive && <LinkWatcher world="estate" />}
+        {playActive && <LinkWatcher world="estate" prewarmAtSpawn={prewarmLinkAtSpawn} />}
         {/* Enterable buildings (interior detail loads only nearby) */}
         <MamaChidiShop playerRef={focus} />
         <RestaurantBuilding playerRef={focus} />

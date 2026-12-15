@@ -267,7 +267,7 @@ test('MVP-04B: Vehicle body collision, wrong-side check, third-person driver/pas
     expect(c.hasPassengerDoor, `${c.id} passenger door`).toBe(true);
   }
 
-  // 1b. Verify Abuja Estate street NPCs (Amina & Zainab) are off the carriageway and have solid pedestrian colliders
+  // 1b. Verify Abuja Estate street NPCs (Amina & Funke, id npc_estate_zainab) are off the carriageway and have solid pedestrian colliders
   const npcCheck = await page.evaluate(() => {
     const pw = (window as any).__vehicleOccupancy.physicsWorld;
     return {
@@ -276,7 +276,7 @@ test('MVP-04B: Vehicle body collision, wrong-side check, third-person driver/pas
     };
   });
   expect(npcCheck.aminaSolid, 'Amina street NPC must have solid collider on left sidewalk').toBe(true);
-  expect(npcCheck.zainabSolid, 'Zainab street NPC must have solid collider on right sidewalk').toBe(true);
+  expect(npcCheck.zainabSolid, 'Funke (npc_estate_zainab) street NPC must have solid collider on right sidewalk').toBe(true);
 
   // 2. Walk into the front/side of the Toyota GR Corolla (street-estate-3) -> body blocks the player from clipping inside
   const corollaInfo = await page.evaluate(() => {

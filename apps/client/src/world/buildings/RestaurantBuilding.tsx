@@ -6,6 +6,7 @@ import { GeometryBatcher, localMatrix, meterBox } from '../streetlife/batcher';
 import { HEIGHTS, SECTION, seededRandom } from '../streetlife/layout';
 import { activeDineIn, findItem, useEconomy } from '../../gameplay/demoEconomy';
 import { BuildingFrame, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
+import { CounterStaff } from './CounterStaff';
 import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from './restaurant';
 
 /**
@@ -97,6 +98,9 @@ export const RestaurantBuilding: React.FC<{ playerRef: React.MutableRefObject<TH
       <InteriorLoader def={def} playerRef={playerRef}>
         <RestaurantInterior />
         <DineInFood />
+        {/* Counter server between the counter (x 2.5 … 3.2) and the kitchen hatch (x 4.15), facing the dining room.
+            Ankara Elegance: no one else in the Estate wears her (Kayode outside is the Young Hustler). */}
+        <CounterStaff x={3.65} z={-2.8} yaw={-Math.PI / 2} assetId="ankara_elegance" role="Counter server" />
       </InteriorLoader>
     </BuildingFrame>
   );

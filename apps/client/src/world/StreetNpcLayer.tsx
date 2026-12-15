@@ -1,5 +1,6 @@
-import { CHARACTER_ASSETS, isChild, type CharacterAssetId } from '../character/config/characterAssets';
-import React, { useEffect, useMemo, useRef } from 'react';
+import { CHARACTER_ASSETS, isChild } from '../character/config/characterAssets';
+import { StreetCast, besidePlayer } from './streetCast';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { GltfCharacter } from '../character/GltfCharacter';
 import { createCharacterMotion, localPlayerMotion, type CharacterMotion } from '../engine/playerMotion';
@@ -58,7 +59,7 @@ function updatePoly(poly: [number, number][], x: number, z: number) {
  * - Applies Low-preset crowd caps and distance-based simulation/animation throttling.
  * - Cleans up all colliders, interactables, and live records on unmount (no Estate Link duplicates).
  */
-export const StreetCast = React.createContext<{ family: boolean; player: CharacterAssetId } | null>(null);
+export { StreetCast };
 
 function populateStreet(specs: NpcSpec[], district: string, cast: React.ContextType<typeof StreetCast>): NpcSpec[] {
   if (!cast) return specs;
@@ -84,7 +85,12 @@ function populateStreet(specs: NpcSpec[], district: string, cast: React.ContextT
       next++;
     }
   });
-  return walkers;
+  // A resident in the player's own model borrows another (a printed outfit already makes it a different look).
+  return walkers.map((spec) => {
+    if (spec.print) return spec;
+    const assetId = besidePlayer(spec.assetId, cast.player);
+    return assetId === spec.assetId ? spec : { ...spec, assetId };
+  });
 }
 
 export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
@@ -137,6 +143,8 @@ export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
   qualityRef.current = quality;
   const vehiclesRef = useRef<VehicleObstacle[]>([]);
   const orderRef = useRef<{ inst: NpcInstance; dist: number }[]>([]);
+  const [mountedNpcs, setMountedNpcs] = useState<ReadonlySet<NpcInstance>>(() => new Set());
+  const requestedNpcs = useRef({ instances, npcs: new Set<NpcInstance>() });
 
   // Register dynamic colliders, live registry records, and greeting interactables; clean up on unmount.
   useEffect(() => {
@@ -201,6 +209,11 @@ export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
   }, [instances]);
 
   useFrame((_, delta) => {
+    if (requestedNpcs.current.instances !== instances) {
+      requestedNpcs.current = { instances, npcs: new Set<NpcInstance>() };
+    }
+    const requested = requestedNpcs.current.npcs;
+    const previousCount = requested.size;
     const dt = Math.min(delta, 0.1);
     const me = localPlayerMotion.position;
     const vehicles = collectVehicleObstacles(district, vehiclesRef.current);
@@ -232,6 +245,8 @@ export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
     for (let rank = 0; rank < order.length; rank++) {
       const { inst, dist } = order[rank];
       const lod = computeNpcLod(dist, qualityRef.current, rank);
+      // Only request models for NPCs in the active crowd. Keep each rig mounted after its first appearance.
+      if (lod.visible) requested.add(inst);
       if (!lod.visible && inst.liveRec.visible) {
         physicsWorld.removeDynamic(inst.spec.id);
         inst.lastPolyX = NaN;
@@ -267,11 +282,12 @@ export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
         inst.lastPolyZ = rt.z;
       }
     }
+    if (requested.size !== previousCount) setMountedNpcs(new Set(requested));
   });
 
   return (
     <group name={district === 'abuja-estate' ? 'estate-street-npcs' : 'wuse2-street-npcs'}>
-      {instances.map((inst) => (
+      {instances.filter((inst) => mountedNpcs.has(inst)).map((inst) => (
         <GltfCharacter
           key={inst.spec.id}
           position={{ x: 0, y: 0, z: 0 }}
@@ -282,6 +298,7 @@ export const StreetNpcLayer: React.FC<StreetNpcLayerProps> = React.memo(
           lodRef={inst.lodRef}
           displayName={inst.spec.name}
           isLocalPlayer={false}
+          npc
           gender={inst.spec.gender}
           assetId={inst.spec.assetId}
           skinTone={inst.spec.skinTone}

@@ -45,7 +45,7 @@ export const TEST_TOP_UP = 100_000;
 export const DELIVERY_JOB: DeliveryJobDefinition = {
   id: 'job_parcel_01',
   title: 'Parcel delivery: Mama Chidi → Plaza courier desk',
-  employer: 'Abuja Express Couriers (demo)',
+  employer: "Mama Chidi's Provisions",
   wage: 3500,
   // Collected at the service counter inside the shop.
   pickup: { ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z), label: "Mama Chidi's counter (inside the shop)" },
@@ -404,7 +404,7 @@ export const economy = {
     }
     const total = priced.reduce((sum, l) => sum + l.lineTotal, 0);
     if (total > state.balance) {
-      return fail('insufficient_funds', `Not enough demo money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+      return fail('insufficient_funds', `Not enough money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
     }
     const txId = newId('tx_shop');
     const receipt: OrderReceipt = {
@@ -456,7 +456,7 @@ export const economy = {
       priced.push({ itemId, itemName: item.name, quantity, unitPrice: item.price, lineTotal: item.price * quantity });
     }
     const total = priced.reduce((sum, l) => sum + l.lineTotal, 0);
-    if (total > state.balance) return fail('insufficient_funds', `Not enough demo money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    if (total > state.balance) return fail('insufficient_funds', `Not enough money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
     const txId = newId('tx_svc');
     const receipt: OrderReceipt = { receiptId: newId('rcpt'), shopId: vendorId, lines: priced, total, balanceAfter: state.balance - total, timestamp: Date.now(), transactionId: txId };
     const tx: WalletTransaction = { id: txId, senderId: SELF_ID, senderName: 'You', recipientId: vendorId, recipientName: vendorName, amount: total, timestamp: receipt.timestamp, description: `Purchase: ${priced.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')}`, status: 'completed' };
@@ -469,7 +469,7 @@ export const economy = {
   /** A paid service without goods (e.g. a ride); one wallet transaction. */
   payForService(vendorId: string, vendorName: string, description: string, amount: number): ActionResult<WalletTransaction> {
     if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');
-    if (amount > state.balance) return fail('insufficient_funds', `Not enough demo money: ₦${amount.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+    if (amount > state.balance) return fail('insufficient_funds', `Not enough money: ₦${amount.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
     const tx: WalletTransaction = { id: newId('tx_svc'), senderId: SELF_ID, senderName: 'You', recipientId: vendorId, recipientName: vendorName, amount, timestamp: Date.now(), description, status: 'completed' };
     if (amount > 0) commit({ ...state, balance: state.balance - amount, transactions: [tx, ...state.transactions] });
     return { ok: true, value: tx };
@@ -604,7 +604,7 @@ export const economy = {
     }
     if (outfit.bodyTypeId !== state.wardrobe.bodyTypeId) return fail('incompatible_body', 'That outfit is made for a different body type.');
     if (outfit.price > state.balance) {
-      return fail('insufficient_funds', `Not enough demo money: ₦${outfit.price.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+      return fail('insufficient_funds', `Not enough money: ₦${outfit.price.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
     }
     const txId = newId('tx_outfit');
     const receipt: OutfitReceipt = {
@@ -837,7 +837,7 @@ export const economy = {
     }
     const total = priced.reduce((sum, l) => sum + l.lineTotal, 0);
     if (total > state.balance) {
-      return fail('insufficient_funds', `Not enough demo money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+      return fail('insufficient_funds', `Not enough money: ₦${total.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
     }
     const tables = RESTAURANT_STATIONS.tables;
     const table = fulfilment === 'dine_in' ? tables[state.nextTable % tables.length] : undefined;
@@ -985,7 +985,7 @@ export const economy = {
   /** Existing demo P2P transfer, now validated here. */
   sendMoney(recipient: string, amount: number): ActionResult<WalletTransaction> {
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) return fail('invalid_amount', 'Enter a whole amount above ₦0.');
-    if (amount > state.balance) return fail('insufficient_funds', 'Not enough demo money.');
+    if (amount > state.balance) return fail('insufficient_funds', 'Not enough money.');
     const tx: WalletTransaction = {
       id: newId('tx_p2p'),
       senderId: SELF_ID,
@@ -994,7 +994,7 @@ export const economy = {
       recipientName: recipient,
       amount,
       timestamp: Date.now(),
-      description: 'Transfer to ' + recipient + ' (demo)',
+      description: 'Transfer to ' + recipient,
       status: 'completed',
     };
     commit({ ...state, balance: state.balance - amount, transactions: [tx, ...state.transactions] });
@@ -1014,7 +1014,7 @@ export function inventoryList(s: EconomyState): InventoryEntry[] {
     emoji: i.emoji,
     quantity: s.inventory[i.id],
   }));
-  if (s.job?.state === 'collected') items.unshift({ itemId: 'parcel', name: 'Sealed parcel (Abuja Express)', emoji: '📦', quantity: 1 });
+  if (s.job?.state === 'collected') items.unshift({ itemId: 'parcel', name: "Sealed parcel (Mama Chidi's)", emoji: '📦', quantity: 1 });
   return items;
 }
 

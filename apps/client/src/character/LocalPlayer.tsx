@@ -88,7 +88,6 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   // Animation State Machine instance
   const stateMachineRef = useRef(new CharacterStateMachine('idle'));
   const playbackRateRef = useRef(1.0);
-  stateMachineRef.current.configureLocomotion(walkSpeed, sprintSpeed);
 
   // Bench seat anchors from Wuse 2 street configuration (only when the character can sit)
   const streetSeats: SeatAnchor[] = useMemo(() => {
@@ -279,7 +278,11 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       if (step) { wishDir.set(step.x, 0, step.z); autoRun = step.run; }
     }
 
-    const maxSpeed = input.isRunning || autoRun ? sprintSpeed : walkSpeed;
+    const touchMovement = hasMoveIntent && inputManager.isTouchActive;
+    const walkingPace = walkSpeed * (touchMovement ? 1.2 : 1);
+    const runningPace = sprintSpeed * (touchMovement ? 1.15 : 1);
+    stateMachineRef.current.configureLocomotion(walkingPace, runningPace);
+    const maxSpeed = input.isRunning || autoRun ? runningPace : walkingPace;
     const targetVelX = wishDir.x * maxSpeed;
     const targetVelZ = wishDir.z * maxSpeed;
 
@@ -311,8 +314,18 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
     // 8. Integrate movement when not seated
     if (!isSeatedCurrently) {
-      pos.x += currentVel.x * delta;
-      pos.z += currentVel.z * delta;
+      // Keep each horizontal step within the collider radius, even in a slow frame.
+      const slices = Math.max(1, Math.ceil(horizontalSpeed * delta / PLAYER_RADIUS));
+      const dx = currentVel.x * delta / slices;
+      const dz = currentVel.z * delta / slices;
+      let collided = false;
+      for (let i = 1; i < slices; i++) {
+        pos.x += dx;
+        pos.z += dz;
+        collided = physicsWorld.resolveObstacleCollision(pos, PLAYER_RADIUS, PLAYER_HEIGHT).collided || collided;
+      }
+      pos.x += dx;
+      pos.z += dz;
 
       // Ground detection and vertical physics (smooth small kerb/slope steps so running never snaps).
       // Never snap or recover against the fallback y=0 when no world groundSampler is registered yet.
@@ -338,7 +351,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       }
 
       // Resolve obstacle collision with wall sliding
-      const { collided } = physicsWorld.resolveObstacleCollision(pos, PLAYER_RADIUS, PLAYER_HEIGHT);
+      collided = physicsWorld.resolveObstacleCollision(pos, PLAYER_RADIUS, PLAYER_HEIGHT).collided || collided;
 
       // Recovery: restore the last safe position if the state is ever invalid
       // (non-finite, fell below the walking surface, or escaped the safe bounds).

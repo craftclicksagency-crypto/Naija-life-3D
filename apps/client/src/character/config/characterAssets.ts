@@ -24,6 +24,16 @@ export type CharacterAssetId =
   | 'street_resident'
   | 'amara'
   | 'zara'
+  | 'iron_sentinel'
+  | 'sulex'
+  | 'police_officer'
+  | 'young_hustler'
+  | 'taxi_driver'
+  | 'mama_chidi'
+  | 'woman_hustler'
+  | 'mask_man'
+  | 'shadow_figure'
+  | 'street_runner'
   | 'ankara_elegance';
 
 /**
@@ -83,6 +93,16 @@ export const STARTER_MODELS: Record<string, CharacterAssetId> = {
   f_starter_ankara: 'woman_ankara',
   f_starter_amara: 'amara',
   f_starter_zara: 'zara',
+  m_starter_sentinel: 'iron_sentinel',
+  m_starter_sulex: 'sulex',
+  m_starter_police: 'police_officer',
+  m_starter_hustler: 'young_hustler',
+  m_starter_driver: 'taxi_driver',
+  f_starter_hustler: 'woman_hustler',
+  f_starter_mama_chidi: 'mama_chidi',
+  m_starter_mask: 'mask_man',
+  m_starter_shadow: 'shadow_figure',
+  m_starter_runner: 'street_runner',
   f_starter_casual: 'ankara_elegance',
 };
 
@@ -117,6 +137,13 @@ export interface CharacterAssetConfig {
   gender: 'female' | 'male';
   /** Path to rigged GLB file. If not present on server, GltfCharacter safely renders procedural fallback */
   glbUrl: string | null;
+  /**
+   * Lighter copy of the same model for NPC use (street residents, counter staff, NPC drivers and passengers):
+   * same rig and clips, 1024 px textures, and usually half the triangles (tools/asset-pipeline/make-npc-character.mjs).
+   * Mama Chidi's copy keeps the full mesh and the woman hustler's keeps 70%: fewer triangles marked their faces.
+   * The player, character creation and the wardrobe always load `glbUrl`.
+   */
+  npcGlbUrl?: string;
   scale: [number, number, number];
   rotationOffset: [number, number, number];
   /** Vertical offset (m) applied after centring the hips, so soles rest on y = 0. */
@@ -135,6 +162,8 @@ export interface CharacterAssetConfig {
 }
 
 export const POLITICIAN_AGBADA_URL = '/models/outfits/politician_agbada.glb';
+/** The politician character (replaced 15 Dec 2026); the old agbada file above is kept for NPC drivers. */
+export const POLITICIAN_URL = '/models/characters/politician_cream_agbada.glb';
 export const MUSICIAN_STAR_URL = '/models/outfits/musician_star.glb';
 export const BUSINESS_MOGUL_URL = '/models/outfits/business_mogul.glb';
 export const WOMAN_MUSLIM_URL = '/models/characters/emerald_grace.glb';
@@ -206,12 +235,11 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     displayName: 'NPC Driver · Politician Agbada Rig',
   },
   /** Primary playable Politician / Citizen Agbada model. */
-  politician_agbada: {
-    ...POLITICIAN_AGBADA_BASE,
-    id: 'politician_agbada',
-    gender: 'male',
-    displayName: 'Politician · White & Gold Agbada',
-  },
+  // The politician (owner's replacement model, 15 Dec 2026). The id stays 'politician_agbada' so saves, the
+  // motorcade VIP, the convoy candidate and the default male character all use it. The old agbada model
+  // (POLITICIAN_AGBADA_BASE) now serves only the NPC drivers (citizen_male).
+  politician_agbada: meshyWalker('politician_agbada', 'Politician', 'politician.glb', 91,
+    'Politician, owner upload 15 Dec 2026 (49-joint Mixamo rig, no Spine1). 53.4 MB -> 10.5 MB.', POLITICIAN_URL),
   /** Dedicated playable Musician / Celebrity Afrobeats Star model. */
   musician_star: {
     id: 'musician_star',
@@ -388,7 +416,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       license: 'Project Asset',
       referenceSource: '/models/characters/Meshy_AI_Emerald_Grace_20261208_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Playable and NPC female citizen model (Emerald Grace, 1.70m). Optimised 14 Dec 2026 with optimize-character.mjs: 37.6 MB to 7.0 MB, textures only, verify-character passes.',
+      sourceNotes: 'Playable and NPC female citizen model (Emerald Grace, 1.70m). Rebuilt 15 Dec 2026 at the owner\'s request with optimize-character.mjs --full (textures at original size, 4096 px): 37.6 MB to 16.8 MB, verify-character passes.',
     },
   },
   /** Dedicated playable & NPC female citizen model (Regal Ankara Grace, full-quality 1.70m). */
@@ -434,6 +462,32 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
   },
   amara: dressModel('amara', 'Amara', 'Meshy_AI_Character_2_20261211_animate.glb'),
   zara: dressModel('zara', 'Zara', 'Meshy_AI_Zara_20261211_animate.glb'),
+  // Owner uploads (Meshy, Walking and Running only), optimised with npm run optimize:character and
+  // checked with verify-character (all checks passed).
+  iron_sentinel: meshyWalker('iron_sentinel', 'Iron Sentinel', 'Meshy_AI_Iron_Sentinel_20261212_animate.glb', 106,
+    'Cartel Syndicate look, 14 Dec 2026. 50.5 MB -> 10.9 MB.'),
+  sulex: meshyWalker('sulex', 'Sulex', 'Meshy_AI_Minimalist_Portrait_20261214_animate.glb', 97,
+    'The owner\'s own character, 15 Dec 2026. 41.3 MB -> 7.7 MB.'),
+  young_hustler: meshyWalker('young_hustler', 'Young Hustler', 'young Hustler.glb', 98,
+    'Street hustler, owner upload 15 Dec 2026. 43.8 MB -> 9.3 MB.'),
+  // Owner uploads 15 Dec 2026: the driver (ride-hailing and traffic cars), Mama Chidi (the older hustler who
+  // runs the provisions shop) and the young woman hustler (the female Hustler look).
+  taxi_driver: meshyWalker('taxi_driver', 'Driver', 'Driver.glb', 93,
+    'Driver, owner upload 15 Dec 2026. 54.7 MB -> 12.0 MB. Also ships Sit_and_Drink (unused: seated drivers are posed by the seat rig).'),
+  mama_chidi: meshyWalker('mama_chidi', 'Mama Chidi', 'Mama Chidi.glb', 87,
+    'Mama Chidi, owner upload 15 Dec 2026. 58.5 MB -> 13.6 MB.', undefined, { gender: 'female', walkSpeed: 1.7 }),
+  woman_hustler: meshyWalker('woman_hustler', 'Young Hustler (woman)', 'women hustler.glb', 98,
+    'Young woman hustler, owner upload 15 Dec 2026. 47.5 MB -> 10.7 MB.', undefined, { gender: 'female' }),
+  // Owner uploads, 15 Dec 2026 (second batch).
+  mask_man: meshyWalker('mask_man', 'Mask Man', 'Mask Man.glb', 119,
+    'Mask Man, owner upload 15 Dec 2026. 36.5 MB -> 8.2 MB.'),
+  shadow_figure: meshyWalker('shadow_figure', 'Shadow', 'Shadow.glb', 119,
+    'Shadow, owner upload 15 Dec 2026 (34-joint Mixamo rig). 48.2 MB -> 10.9 MB.'),
+  street_runner: meshyWalker('street_runner', 'Street Runner', 'Streen Runner.glb', 97,
+    'Street Runner, owner upload 15 Dec 2026. 32.1 MB -> 6.4 MB.'),
+  police_officer: meshyWalker('police_officer', 'Police officer', 'police.glb', 90,
+    'Police character, owner upload 15 Dec 2026 (Blender export). 47.5 MB -> 9.3 MB.'),
+
   ankara_elegance: {
     id: 'ankara_elegance',
     displayName: 'Ankara Elegance',
@@ -518,7 +572,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       license: 'Project Asset',
       referenceSource: '/models/characters/Meshy_AI_Regal_Ankara_Grace_20261209_animate.glb',
       referenceCoverage: 'full_body',
-      sourceNotes: 'Playable and NPC female citizen model (Regal Ankara Grace, 1.70m). Optimised 14 Dec 2026 with optimize-character.mjs: 15.5 MB to 6.9 MB, textures only, verify-character passes.',
+      sourceNotes: 'Playable and NPC female citizen model (Regal Ankara Grace, 1.70m). Rebuilt 15 Dec 2026 at the owner\'s request with optimize-character.mjs --full (textures at original size, 2048 px): 15.8 MB to 7.9 MB, verify-character passes.',
     },
   },
   // Legacy female alias mapped directly to woman_muslim so it always loads cleanly.
@@ -593,6 +647,44 @@ export function resolveClipBinding(
  * Business Mogul pillar or Business Mogul wardrobe outfit resolves to `business_mogul`;
  * Politician / default resolves to `politician_agbada`.
  */
+/** A Meshy character that ships only Walking and Running (standing pose derived from Walking). */
+function meshyWalker(id: 'iron_sentinel' | 'sulex' | 'police_officer' | 'politician_agbada' | 'young_hustler' | 'taxi_driver' | 'mama_chidi' | 'woman_hustler' | 'mask_man' | 'shadow_figure' | 'street_runner', displayName: string, source: string, kTris: number, note: string, glbUrl = '/models/characters/' + id + '.glb',
+  opts: { gender?: 'male' | 'female'; walkSpeed?: number } = {}): CharacterAssetConfig {
+  const walkSpeed = opts.walkSpeed ?? 2.3;
+  return {
+    id,
+    displayName,
+    gender: opts.gender ?? 'male',
+    glbUrl,
+    scale: [1, 1, 1],
+    rotationOffset: [0, 0, 0],
+    groundOffset: 0,
+    clipBindings: {
+      idle: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+      walk: { clip: 'Walking', groundSpeed: 2.3, minTimeScale: 0.7, maxTimeScale: 1.35 },
+      turn: { clip: 'Walking', timeScale: 0.7 },
+      run: { clip: 'Running', groundSpeed: 4.8, minTimeScale: 0.9, maxTimeScale: 1.45 },
+      stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
+    },
+    stateFallbacks: { wave: ['idle'], run: ['walk', 'idle'] },
+    fallbackClip: 'Walking',
+    crossFadeSeconds: 0.2,
+    locomotion: { walkSpeed, sprintSpeed: 6 },
+    clothingAudit: {
+      topType: displayName, bottomType: 'Integrated outfit',
+      headwearType: 'Integrated model', footwearType: 'Integrated model',
+      deformationNotes: 'Mixamo rig. Standing pose derived from Walking.',
+      clippingRiskNotes: 'No seated or driving clip. ' + kTris + 'k triangles: above the 10k-25k phone budget (roadmap §11 R2).',
+    },
+    metadata: {
+      status: 'ready', expectedSkeleton: 'Mixamo', license: 'User supplied',
+      referenceSource: '/models/characters/' + source,
+      referenceCoverage: 'full_body',
+      sourceNotes: note + ' WebP textures (4096 -> 2048 colour and normal, 1024 roughness).',
+    },
+  };
+}
+
 function dressModel(id: 'amara' | 'zara', displayName: string, source: string): CharacterAssetConfig {
   return {
     id,
@@ -658,12 +750,27 @@ function residentModel(id: ChildId | 'rider' | 'street_guy', displayName: string
   };
 }
 
-export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = {
+/** Assets with an NPC copy in /models/characters/npc/ (file name = value). Made from each asset's glbUrl. */
+const NPC_COPIES: Partial<Record<CharacterAssetId, string>> = {
+  amara: 'amara', zara: 'zara', ankara_elegance: 'ankara_elegance', woman_muslim: 'woman_muslim', citizen_female: 'woman_muslim',
+  woman_ankara: 'woman_ankara', street_guy: 'street_guy', young_hustler: 'young_hustler', woman_hustler: 'woman_hustler',
+  shadow_figure: 'shadow_figure', mama_chidi: 'mama_chidi', taxi_driver: 'taxi_driver', politician_agbada: 'politician_agbada',
+  boy9: 'boy9', boy10: 'boy10', boy13: 'boy13', girl7: 'girl7', girl9: 'girl9', girl12: 'girl12', rider: 'rider', red_rider: 'red_rider',
+};
+
+const withNpcCopies = (assets: Record<CharacterAssetId, CharacterAssetConfig>) => Object.fromEntries(
+  Object.entries(assets).map(([id, config]) => {
+    const copy = NPC_COPIES[id as CharacterAssetId];
+    return [id, copy ? { ...config, npcGlbUrl: '/models/characters/npc/' + copy + '.glb' } : config];
+  }),
+) as Record<CharacterAssetId, CharacterAssetConfig>;
+
+export const CHARACTER_ASSETS: Record<CharacterAssetId, CharacterAssetConfig> = withNpcCopies({
   ...baseAssets,
   street_resident: {
     ...baseAssets.business_mogul, id: 'street_resident', displayName: 'Resident in patterned tunic',
   },
-};
+});
 
 export function resolveCharacterAsset(
   assetId?: CharacterAssetId,
@@ -698,7 +805,7 @@ export function resolveCharacterAsset(
   if (explicitlyAgbada) return CHARACTER_ASSETS.politician_agbada;
 
   if (isNewResident(assetId)) return CHARACTER_ASSETS[assetId];
-  if (assetId === 'amara' || assetId === 'zara') return CHARACTER_ASSETS[assetId];
+  if (assetId === 'amara' || assetId === 'zara' || assetId === 'iron_sentinel' || assetId === 'sulex' || assetId === 'police_officer' || assetId === 'young_hustler' || assetId === 'taxi_driver' || assetId === 'mama_chidi' || assetId === 'woman_hustler' || assetId === 'mask_man' || assetId === 'shadow_figure' || assetId === 'street_runner') return CHARACTER_ASSETS[assetId];
   if (assetId === 'ankara_elegance') return CHARACTER_ASSETS.ankara_elegance;
   if (assetId === 'woman_ankara') {
     return CHARACTER_ASSETS.woman_ankara;

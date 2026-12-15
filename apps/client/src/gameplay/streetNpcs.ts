@@ -229,7 +229,7 @@ function makeEstateNpc(
   return { ...base, district: 'abuja-estate', stops, legPaths };
 }
 
-/** Builds the Abuja Estate active street NPCs (Amina, Zainab, + small group near the shops). */
+/** Builds the Abuja Estate active street NPCs (Amina, Funke, + small group near the shops). */
 export function buildEstateNpcSpecs(): NpcSpec[] {
   const snacks = SHOP_STATIONS.shelves[0];
   const shopping = { ...toStreet(MAMA_CHIDI, snacks.x, snacks.z), insideShop: true };
@@ -237,6 +237,38 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
   const plazaAnchor = streetPoint(24.0, RIGHT_WALK_U, 0);
 
   return [
+    // Kayode, Mama Chidi's delivery runner (Young Hustler model): runs between the Close, No. 12 and the gate.
+    makeEstateNpc(
+      { id: 'npc_estate_kayode', name: 'Kayode', assetId: 'young_hustler', gender: 'male',
+        walkSpeed: 2.0, startDelaySec: 1.6, greetingLine: "Kayode: Morning! Running deliveries for Mama Chidi. The hustle doesn't stop." },
+      [
+        { id: 'kayode_close', label: 'Estate Close sidewalk', s: -4.5, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI / 2, activity: 'stroll_pause', pauseSec: 2 },
+        { id: 'kayode_no12', label: 'No. 12 Estate Close', s: 8.5, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: -Math.PI / 2, activity: 'stroll_pause', pauseSec: 4 },
+        { id: 'kayode_gate', label: 'Estate gate', s: 14, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI / 2, activity: 'stroll_pause', pauseSec: 3 },
+      ],
+    ),
+    // Nkechi, a young woman hustler (owner upload, 15 Dec 2026): sells recharge cards and chargers along the
+    // plaza sidewalk, on the opposite side of the road from Kayode. (Not Ngozi: a Wuse II resident has that name.)
+    makeEstateNpc(
+      { id: 'npc_estate_nkechi', name: 'Nkechi', assetId: 'woman_hustler', gender: 'female',
+        walkSpeed: 1.8, startDelaySec: 2.2, greetingLine: 'Nkechi: Recharge cards, chargers, earphones! I dey the plaza every day.' },
+      [
+        { id: 'nkechi_plaza', label: 'Plaza sidewalk', s: 22, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: -Math.PI / 2, activity: 'stroll_pause', pauseSec: 4 },
+        { id: 'nkechi_close', label: 'Estate Close sidewalk', s: 6, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: -Math.PI / 2, activity: 'stroll_pause', pauseSec: 3 },
+        { id: 'nkechi_north', label: 'North shops', s: 36, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: Math.PI / 2, activity: 'stroll_pause', pauseSec: 3 },
+      ],
+    ),
+    // Dayo, a young man in streetwear (the owner's Shadow model, 15 Dec 2026): walks the Estate Close sidewalk between
+    // the shop end of the road and the Close. A personal name, because "Shadow" is the name of the playable look.
+    makeEstateNpc(
+      { id: 'npc_estate_dayo', name: 'Dayo', assetId: 'shadow_figure', gender: 'male',
+        walkSpeed: 1.9, startDelaySec: 2.8, greetingLine: "Dayo: How far! Just going to buy credit at Mama Chidi's." },
+      [
+        { id: 'dayo_south', label: 'Estate Close sidewalk', s: -17, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI / 2, activity: 'stroll_pause', pauseSec: 3 },
+        { id: 'dayo_mid', label: 'Estate Close sidewalk', s: -8, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: -Math.PI / 2, activity: 'stroll_pause', pauseSec: 2 },
+        { id: 'dayo_close', label: 'Estate Close', s: 2, u: LEFT_WALK_U, zone: 'left', faceOffsetYaw: Math.PI / 2, activity: 'stroll_pause', pauseSec: 3 },
+      ],
+    ),
     makeEstateNpc(
       { id: 'npc_estate_amara', name: 'Amara', assetId: 'amara', gender: 'female',
         walkSpeed: 1.72, startDelaySec: 0.4, greetingLine: 'Amara: Just picking up a few things!' },
@@ -255,7 +287,7 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
         { id: 'zara_shops', label: 'North shops', s: 31, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: Math.PI / 2, activity: 'browse_shop', pauseSec: 4 },
       ],
     ),
-    // 1. Amina: starts near her classic Estate sidewalk spot, browses Mama Chidi's, crosses at zebra crossing to greet Zainab
+    // 1. Amina: starts near her classic Estate sidewalk spot, browses Mama Chidi's, crosses at zebra crossing to greet Funke
     makeEstateNpc(
       {
         id: 'npc_estate_amina',
@@ -277,18 +309,19 @@ export function buildEstateNpcSpecs(): NpcSpec[] {
       ],
     ),
 
-    // 2. Zainab: greets near the shops, walks through the parking aisle to check Iya Bisi's Kitchen, waits for a ride
+    // 2. Funke (id kept from when she was Zainab): she wears the Christian variant, so a Yoruba name and greeting
+    // rather than a Hausa one (Amina wears the Muslim variant). Greets near the shops, walks through the parking aisle to check Iya Bisi's Kitchen, waits for a ride
     makeEstateNpc(
       {
         id: 'npc_estate_zainab',
-        name: 'Zainab',
+        name: 'Funke',
         assetId: 'woman_ankara',
         gender: 'female',
         skinTone: undefined,
         clothColor: null,
         walkSpeed: 1.82,
         startDelaySec: 2.0,
-        greetingLine: 'Zainab: "Sannu! Iya Bisi\'s jollof smells amazing today."',
+        greetingLine: 'Funke: "E kaasan! Iya Bisi\'s jollof smells amazing today."',
       },
       [
         { id: 'zainab_shops', label: 'Shops sidewalk', s: 4.5, u: RIGHT_WALK_U, zone: 'right', faceOffsetYaw: -Math.PI * 0.7, activity: 'greet_npc', pauseSec: 3.8 },

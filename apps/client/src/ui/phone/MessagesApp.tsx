@@ -4,8 +4,8 @@ export const MessagesApp: React.FC = () => {
   const [messages] = useState([
     {
       id: 'm1',
-      sender: 'Mama Chidi Provisions',
-      snippet: 'Your cold malt drink and suya are packed at the kiosk counter.',
+      sender: "Mama Chidi's Provisions",
+      snippet: "I have a parcel that needs delivering. Open Jobs on your phone when you're ready for your first shift.",
       time: '14:20',
       unread: true,
     },
@@ -19,7 +19,7 @@ export const MessagesApp: React.FC = () => {
     {
       id: 'm3',
       sender: 'Abuja City Administration',
-      snippet: 'Welcome to Wuse 2 district simulation. Please observe local society guidelines.',
+      snippet: 'Welcome to Abuja. Look out for your neighbours and enjoy the city.',
       time: '12:00',
       unread: false,
     },

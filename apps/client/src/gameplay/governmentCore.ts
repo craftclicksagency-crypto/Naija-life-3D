@@ -39,14 +39,26 @@ export const TREASURY_ALLOCATION = 15000;
 export const EFCC_SEIZURE_AMOUNT = 12000;
 export const PRESIDENT_TITLE = 'President of the Federal Republic (GCFR)';
 
+/** The cabinet is a fictional cast: real offices, invented office holders. Never use a real person's name here. */
 export function defaultCabinet(): CabinetMember[] {
   return [
-    { roleId: 'vice_president', title: 'Vice President', assigneeName: 'Sen. Kashim Shettima (NPC)' },
-    { roleId: 'fct_minister', title: 'FCT Minister (Abuja Authority)', assigneeName: 'Chief Nyesom W. (NPC)' },
-    { roleId: 'efcc_chairman', title: 'EFCC Chairman', assigneeName: 'Ola Olukoyede (NPC)' },
-    { roleId: 'igp', title: 'Inspector General of Police (IGP)', assigneeName: 'IGP Kayode Egbetokun (NPC)' },
-    { roleId: 'commerce_minister', title: 'Minister of Petroleum & Commerce', assigneeName: 'Dr. Doris Uzoka (NPC)' },
+    { roleId: 'vice_president', title: 'Vice President', assigneeName: 'Sen. Haliru Maikano (NPC)' },
+    { roleId: 'fct_minister', title: 'FCT Minister (Abuja Authority)', assigneeName: 'Chief Ebiye Tamuno (NPC)' },
+    { roleId: 'efcc_chairman', title: 'EFCC Chairman', assigneeName: 'Barr. Folake Adeniran (NPC)' },
+    { roleId: 'igp', title: 'Inspector General of Police (IGP)', assigneeName: 'IGP Bitrus Danladi (NPC)' },
+    { roleId: 'commerce_minister', title: 'Minister of Petroleum & Commerce', assigneeName: 'Dr. Chinwe Nwosu (NPC)' },
   ];
+}
+
+/** Earlier builds named the cabinet after real office holders. Saves made then get the fictional cast on load. */
+const RETIRED_REAL_NAMES = new Set([
+  'Sen. Kashim Shettima (NPC)', 'Chief Nyesom W. (NPC)', 'Ola Olukoyede (NPC)', 'IGP Kayode Egbetokun (NPC)', 'Dr. Doris Uzoka (NPC)',
+]);
+function withFictionalCast(saved: CabinetMember[]): CabinetMember[] {
+  const cast = defaultCabinet();
+  return saved.map((m) => (m && RETIRED_REAL_NAMES.has(m.assigneeName)
+    ? { ...m, assigneeName: cast.find((c) => c.roleId === m.roleId)?.assigneeName ?? 'Vacant (NPC)' }
+    : m));
 }
 
 function initialGovernmentState(): GovernmentState {
@@ -232,7 +244,7 @@ export function createGovernmentStore(env: GovernmentEnv) {
         approval: Number.isFinite(s.approval) ? Math.max(0, Math.min(100, Number(s.approval))) : 24,
         taxRate: Number.isFinite(s.taxRate) ? Math.max(5, Math.min(25, Number(s.taxRate))) : 10,
         treasuryBalance: Number.isFinite(s.treasuryBalance) ? Math.max(0, Number(s.treasuryBalance)) : 500_000_000,
-        cabinet: Array.isArray(s.cabinet) && s.cabinet.length === 5 ? s.cabinet : defaultCabinet(),
+        cabinet: Array.isArray(s.cabinet) && s.cabinet.length === 5 ? withFictionalCast(s.cabinet) : defaultCabinet(),
         claimedAllocationKeys: Array.isArray(s.claimedAllocationKeys) ? s.claimedAllocationKeys : [],
       });
     },

@@ -2,7 +2,7 @@ import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../ch
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Estate) and Hauwa/Chioma (Wuse II)', async ({ page }) => {
+test('Mobile viewport: verify distinct street outfits for Amina/Funke (Abuja Estate) and Hauwa/Chioma (Wuse II)', async ({ page }) => {
   test.setTimeout(240_000);
   fs.mkdirSync('test-results/npc-outfits', { recursive: true });
 
@@ -19,7 +19,7 @@ test('Mobile viewport: verify distinct street outfits for Amina/Zainab (Abuja Es
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
 
-  // 1. Enter Abuja Estate (default) — step slightly forward/right so Amina (left sidewalk) and Zainab (right sidewalk) are both in view
+  // 1. Enter Abuja Estate (default) — step slightly forward/right so Amina (left sidewalk) and Funke (right sidewalk) are both in view
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();

@@ -48,7 +48,7 @@ box is ticked. Details for every item are in §4.
 - [x] Every vehicle's dimensions, wheel positions and seat positions documented (`docs/assets/vehicle-metadata.md`)
 - [x] Offensive model file names renamed and `characterAssets.ts` updated; the two duplicates deleted with the owner's approval
 - [x] Two stale `.patch` files: no longer apply; moved out of the repo to `Documents/naija-life-archive/2026-12-14-stale-patches/` (owner approved)
-- [ ] Characters compressed enough to run on a phone, rigs and clips intact. *Emerald Grace 37.6→7.0 MB, Regal Ankara Grace 15.5→6.9 MB (verified, no visible change). Triangle counts need lighter models from the owner (§11 R2).*
+- [ ] Characters compressed enough to run on a phone, rigs and clips intact. *15 Dec: at the owner's request Emerald Grace and Regal Ankara Grace were rebuilt at their original texture size (37.6→16.8 MB and 15.5→7.9 MB, verified). NPCs now load light copies of 20 models (`characters/npc/`: 1024 px textures and usually half the triangles, made and checked by `tools/asset-pipeline/make-npc-character.mjs`); the player, character creation and the wardrobe keep the full models. Player triangle counts still need lighter models from the owner (§11 R2).*
 - [ ] Debug APK on low-end and mid-range Android: FPS, memory, cold start and APK size recorded
 - [x] Licence gate extended to `cityFleet.json` (blocks all 15); sources requested from the owner (§11 R1)
 - [x] Meshy AI characters recorded in `docs/asset-register.md` (licence terms still to come from the owner)
@@ -66,13 +66,13 @@ box is ticked. Details for every item are in §4.
 - [ ] Character creation polish: lighting, rotate and inspect, phone framing, outfit choice
 - [ ] Character creation in the §10.1 layout: model on the left, option swatches on the right, name field, Randomise, Continue. *Pulled forward by the owner on 14 Dec; built and screenshot-checked at 4 sizes; waiting on the full regression and a real-phone check.*
 - [ ] Wardrobe presentation in the home (ownership stays Crusher's)
-- [ ] Wardrobe in the §10.2 layout: model on the left, equipped-slot column, item grid with category tabs on the right
+- [ ] Wardrobe in the §10.2 layout: model on the left, equipped-slot column, item grid with category tabs on the right. *Built 14 Dec (`wardrobe/WardrobeScreen.tsx`), opened from the phone's Wardrobe and Clothes Shop apps: tap previews on the real character, Wear / Buy / Put on confirm through the existing economy calls; Fila, Shades and Chain toggles are back. Flow and layout audit pass at 640×360, 812×375 and 390×844. Still open: real-phone check; accessory tiles use emoji until the capture script renders them; no "Space" footer until Crusher's inventory gives a capacity; Sprint 3 test still expects the removed "Senator suit".*
 - [ ] Starter home No. 12: exterior, furniture, doors; no floating or misaligned objects
 - [ ] Arrival-in-Abuja and wake-up-at-home opening, with no new loading screen
 - [ ] Onboarding hints (skippable, shown once)
 - [ ] UI button and notification sounds, licences recorded
 - [ ] Screenshots: desktop, portrait phone, landscape phone
-- [ ] Casual everyday "Hustler" look chosen for male and female (reuse `street_guy` / garments before new models)
+- [x] Casual everyday "Hustler" look chosen for male and female (reuse `street_guy` / garments before new models). *15 Dec: the owner's Young Hustler models, male (`young_hustler`) and female (`woman_hustler`), as looks in character creation and as street NPCs (Kayode, and Nkechi, first named Ngozi until the audit found a Wuse II resident with that name). Evidence: `looks/young_hustler.webp`, `looks/woman_hustler.webp`, `ngozi-desktop-1600x720-2.png`.*
 - [ ] Emerald Grace and Regal Ankara Grace optimised enough to be selectable on a phone
 - [ ] Mirror or wardrobe spot in the bedroom for the character beat
 - [ ] Front door: aligned "Go home"/exit point (doors are fixed open; no faked animation)
@@ -91,7 +91,7 @@ box is ticked. Details for every item are in §4.
 - [ ] Spending at the shop checkout
 - [ ] Estate entrance: gatehouse, gateman NPC look and estate name sign for the arrival shot
 - [ ] Estate life props: water tanks, generators, AC units, plastic chairs, bench and bin
-- [ ] Mama Chidi shopkeeper NPC at the counter
+- [x] Mama Chidi shopkeeper NPC at the counter *(15 Dec: the owner's Mama Chidi model behind her counter, facing customers; `staff-desktop-1600x720-shop-0.png`. Presentation only: her dialogue is the `DialoguePanel` item above.)*
 - [ ] Shop staff side: stockroom or back store, cartons, price tags, POS at the till, staff apron
 - [ ] Readable shelf products and a 2D item icon set replacing emoji (shop, Bag, checkout)
 - [ ] Talk/greet and carry-box clips (retarget existing Mixamo-style clips where licences allow)
@@ -186,7 +186,7 @@ Status words: **Done** = implemented and present in code. **Partial** = exists b
 | Game launcher, mobile opening, Android/iOS launch config (F01) | Done, needs device check | `GameLauncher.tsx`, `screens/WelcomeScreen.tsx`, `opening.css`, Capacitor config |
 | Account sign-up/sign-in (F01) | Partial | Real server: `apps/server/accounts.mjs` (SQLite, scrypt, sessions). Save data is uploaded as a client blob (`PUT /api/accounts/save`), so the server **stores** progress but does not **authorise** it. Rule 5 of the task: Crusher must own that. |
 | Save and continue (F01) | Partial | `saveGame.ts`, `saveStorage.ts`. Both untracked patches (`Naija_Life_3D_MVP_Save_Recovery.patch`, `Naija_Life_3D_Mobile_HUD.patch`) **no longer apply** to current code. Decide whether to drop them or port them by hand (Day 1). |
-| Character creation, male/female, Christian/Muslim variants (F02/F03) | Done, needs polish | `CharacterCreationScreen.tsx`, `CharacterAppearance.tsx`; 10 adult models, 8 child models |
+| Character creation, male/female, Christian/Muslim variants (F02/F03) | Done, needs polish | `CharacterCreationScreen.tsx`, `CharacterAppearance.tsx`; 20 adult models (13 men, 7 women), 8 child models |
 | Face-photo customisation with consent (F03) | Partial | `FacePhotoStep.tsx`, MediaPipe face landmarker. Consent flow exists. Privacy contract with backend not written. |
 | Wardrobe and separate tops/bottoms (F05) | Partial | `wardrobe/catalogue.ts`, garment GLBs in `public/models/outfits`. Ownership is local, not server-authorised. |
 | Vehicles: 6 approved private cars (F10) | Done | Licence gate works: `npm run release:check-licences` blocks on Century and Supra (expected). |
@@ -374,6 +374,19 @@ is in `docs/CRUSHER_HANDOFF_3768a7c.md`. Send it to Crusher on Day 1, and make n
 
 If a contract is late, build the UI against a clearly marked local stub. Never present it as working production functionality (task rule 6).
 
+**Story and character audit (15 Dec 2026): for Crusher, and for the owner where marked.** Presentation fixes were made
+on the frontend (fictional cabinet names, Mama Chidi as the first employer, no "(demo)" labels, the "Test" threat buttons
+limited to development builds, foreign brand names removed, NPC name clashes). These need Crusher's systems or the owner:
+
+| Item | Where | Owner of the fix |
+|---|---|---|
+| A guest has `age: null`, and `App.tsx` treats that as an adult, so the default (guest) build opens crime, romance, nightclub and payment content with no age check. Needs an age or 18+ confirmation for guests. | `accountClient.ts:125`, `App.tsx:176` | Crusher (accounts), owner (age rating) |
+| Crime pays more than lawful work and repeats without limit: Street Hold-Up (₦4,500–9,000 a tap, no cooldown; Fire also robs), Vault Heist (+₦30,000), kidnap mission (₦35,000), cartel drop (₦25,000), player-set heist rewards, Fight Off Ambush (+₦5,000). The roadmap says Underworld is "fictional drama and redemption only". | `armoryCore.ts`, `landmarkActionsCore.ts`, `missionsCore.ts`, `underworldCore.ts` | Crusher (rewards), owner |
+| Extortion and threats earn clout ("Chairman" +10, "Respect earned" +25). | `underworldCore.ts:114,121` | Crusher |
+| An adult save can switch to a child look and keep weapons, spouse, crew and heat. | `App.tsx` (`manageCharacter`) | Crusher (save state), owner |
+| The CBD tile uses invented OSM ids (99000xx, 9910001+) and an invented "Eagle Square Boulevard" (CLAUDE.md rules 4–6). | `public/geo/tiles/cbd/tile.json` | Crusher (world data) |
+| Real Nigerian agencies in crime and pardon storylines (EFCC, DSS, Police, Central Bank); Club Cubana at an invented Wuse II position; invented venues on real streets (Skyview Lounge on Adetokunbo Ademola). | missions, armoury, presidency and events text | Owner decision |
+
 ---
 
 ## 6. Definition of done (every item)
@@ -520,7 +533,7 @@ With every file, please send: where it came from (tool, marketplace or artist), 
 | R2 | 02 | **Lighter playable characters** | Same look, 10k–25k triangles, same rig and clips. Most needed: Amara (93k), Zara (92k), Ankara Elegance (79k), the six children (37k–59k) | All but three playable characters are over the phone budget (`docs/assets/character-capabilities.md`) |
 | R3 | 02 | **Face and hairstyle variants** (optional) | Separate head or hair meshes on the same rig, 3–5 of each, or full characters that differ only in face and hair | Enables the FACE and HAIRSTYLE rows of the §10.1 creation layout |
 | R4 | 02–03 | **Everyday animations** on the rig | Sit down, seated idle, stand up, wave, eat or drink, lie down and sleep, get up; in place, 30 fps, named as listed | The game already has hooks for these and falls back to standing; `Sit` is needed for the home and the restaurant |
-| R5 | 03 | **Story NPCs** | Mama Chidi (shopkeeper), estate gateman, two neighbours; 1k–5k triangles each, same rig, walk and idle | Hustler chapter 1 cast; today NPCs reuse playable models |
+| R5 | 03 | **Story NPCs** | Mama Chidi (shopkeeper), estate gateman, two neighbours; 1k–5k triangles each, same rig, walk and idle | Hustler chapter 1 cast; today NPCs reuse playable models. *15 Dec: Mama Chidi's model arrived (87k triangles, far above this budget; needs a reduced NPC version).* |
 | R6 | 03 | **Estate gatehouse and small props** | Gatehouse 2k–10k; props 100–1k (gas cylinder, generator, kiosk sign, plastic chairs, water tank) | Abuja Estate dressing; current buildings are made in code |
 | R7 | 04 | **W201 near model within budget** | Same car, 8k–20k triangles (now 95k), unmodified exterior | The only ride-hailing car; heaviest asset on screen |
 | R8 | 04 | **Ride-hailing driver** | Seated driver, 1k–5k triangles, rig with a sitting pose, hands able to reach the wheel | CLAUDE.md requires a visible, correctly seated driver |

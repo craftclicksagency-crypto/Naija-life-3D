@@ -29,7 +29,7 @@ export interface WeaponSpec {
 export const WEAPONS: Record<OwnedWeaponId, WeaponSpec> = {
   'licensed-pistol': {
     id: 'licensed-pistol',
-    name: 'Beretta 92FS Security Sidearm',
+    name: 'Licensed Security Sidearm',
     description: 'Licensed sidearm, legal for self-defense & VIP protection.',
     price: 12_000,
     requiresLicense: true,

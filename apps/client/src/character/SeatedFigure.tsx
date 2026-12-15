@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { CHARACTER_ASSETS, type CharacterAssetId, findMatchingClipName } from './config/characterAssets';
+import { CHARACTER_ASSETS, POLITICIAN_URL, type CharacterAssetId, findMatchingClipName } from './config/characterAssets';
 import { cloneCharacterRig, getPreparedClips } from './GltfCharacter';
 import { seatedRig, type SeatRole, type SeatTargets } from './animation/seatedPose';
 import { useEconomy } from '../gameplay/demoEconomy';
@@ -95,7 +95,8 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
   const resolvedAssetId: CharacterAssetId = assetId ?? (isPlayer ? 'politician_agbada' : 'citizen_male');
   const config = CHARACTER_ASSETS[resolvedAssetId];
   const helmetedRider = config.id === 'rider' || config.id === 'red_rider';
-  const url = config.glbUrl ?? CHARACTER_ASSETS.politician_agbada.glbUrl!;
+  // NPC drivers and passengers load the lighter NPC copy when the asset has one; the player keeps the full model
+  const url = (!isPlayer && config.npcGlbUrl) || config.glbUrl || CHARACTER_ASSETS.politician_agbada.glbUrl!;
   const gltf = useGLTF(url) as unknown as GLTF;
   const econ = useEconomy();
   const built = useMemo(() => {
@@ -125,6 +126,21 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
     }
 
     const rig = seatedRig(model, frame, motorcycle);
+    // How far the model itself (hair, cap, gele) reaches above its top head bone, measured from the mesh
+    // before it is seated. Rigs differ: on some the head-top bone sits well below the top of the hair.
+    const top = rig.bones.get('HeadTop_End') ?? rig.bones.get('Head');
+    let headAboveBone = 0.03;
+    if (top) {
+      holder.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      model.traverse((o) => {
+        const m = o as THREE.SkinnedMesh;
+        if (!m.isSkinnedMesh) return;
+        m.computeBoundingBox();
+        if (m.boundingBox) box.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld));
+      });
+      if (!box.isEmpty()) headAboveBone = THREE.MathUtils.clamp(box.max.y - top.getWorldPosition(new THREE.Vector3()).y, 0.03, 0.35);
+    }
     const hipsBone = rig.bones.get('Hips') ?? model;
     const hips = new THREE.Vector3(seat[0], seat[1] + HIP_ABOVE_SEAT, seat[2] + (role === 'driver' ? 0.2 : 0.15));
     const place = () => { holder.updateMatrixWorld(true); const h = hipsBone.getWorldPosition(new THREE.Vector3()); frame.position.add(hips.clone().sub(h)); holder.updateMatrixWorld(true); };
@@ -149,9 +165,8 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       rig.pose(role, targets, holder);
     }
     // under the roof: lower the body (and seat it again) if the head would touch it
-    const top = rig.bones.get('HeadTop_End') ?? rig.bones.get('Head');
     if (top) {
-      const y = top.getWorldPosition(new THREE.Vector3()).y + 0.03;
+      const y = top.getWorldPosition(new THREE.Vector3()).y + headAboveBone;
       const over = y - (roof - HEAD_CLEAR);
       if (over > 0) {
         hips.y -= over;
@@ -166,14 +181,15 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       config.id === 'musician_star' ||
       config.id === 'business_mogul' ||
       config.id === 'woman_muslim' ||
-      config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'ankara_elegance' ||
+      config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'iron_sentinel' || config.id === 'sulex' || config.id === 'police_officer' || config.id === 'young_hustler' || config.id === 'taxi_driver' || config.id === 'mama_chidi' || config.id === 'woman_hustler' || config.id === 'mask_man' || config.id === 'shadow_figure' || config.id === 'street_runner' || config.id === 'ankara_elegance' ||
       config.id === 'woman_ankara' ||
       config.id === 'citizen_female' ||
       url.includes('/models/outfits/');
     if (usesAuthored) {
       const preservesPbr =
+        config.glbUrl === POLITICIAN_URL ||
         config.id === 'woman_muslim' ||
-        config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'ankara_elegance' ||
+        config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'iron_sentinel' || config.id === 'sulex' || config.id === 'police_officer' || config.id === 'young_hustler' || config.id === 'taxi_driver' || config.id === 'mama_chidi' || config.id === 'woman_hustler' || config.id === 'mask_man' || config.id === 'shadow_figure' || config.id === 'street_runner' || config.id === 'ankara_elegance' ||
         config.id === 'woman_ankara' ||
         config.id === 'citizen_female';
       mats = prepareAuthoredOutfitMaterials(
@@ -201,7 +217,8 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
         (Array.isArray(cloned) ? cloned : [cloned]).forEach((x) => mats.push(x));
       });
     }
-    if (!isPlayer && !helmetedRider) {
+    // the resident face variation is made for the 1.75 m resident rig; the Driver keeps his own authored face
+    if (!isPlayer && !helmetedRider && config.id !== 'taxi_driver') {
       styleResident(mats, name, config.id === 'street_resident', 1.75);
       if (role === 'passenger') {
         updateAuthoredOutfitMaterials(mats as THREE.MeshStandardMaterial[], {

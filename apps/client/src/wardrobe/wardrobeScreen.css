@@ -1,0 +1,93 @@
+/* Wardrobe and clothes shop, owner's layout direction (docs/FRONTEND_ROADMAP.md §10.2): the character on the
+   left with a column of round slots beside it; an item grid with category tabs down its right edge; the
+   chosen item's action in the footer. Same look as the character creation screen (citizenStudio.css). */
+.wd-screen {
+  --pick:#f3b53c; --tile:#161d25; --tile-edge:#2a3440; --muted:var(--color-text-muted);
+  --go:linear-gradient(180deg,#4fca5c,#23943c 55%,#1c7f33);
+  position:fixed;inset:0;z-index:90;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,52%);
+  height:var(--screen-height);background:#0b1016;color:var(--color-text-main);font-family:var(--font-body);
+  isolation:isolate;overflow:hidden;pointer-events:auto;user-select:none;
+}
+.wd-screen button {font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:44px}
+.wd-screen button:focus-visible {outline:2px solid #fff;outline-offset:-3px}
+.wd-screen button:disabled {opacity:.45;cursor:default}
+
+/* Stage */
+.wd-stage {position:relative;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 46%,#26364a,#121b26 62%,#0a0f15)}
+.wd-stage::after {content:"";position:absolute;inset:76% 0 0;background:linear-gradient(transparent,#06090dcc);pointer-events:none}
+.wd-model {position:absolute;inset:10% 0 0 64px;z-index:1;touch-action:none}
+.wd-top {position:absolute;z-index:2;top:calc(var(--safe-top) + 10px);left:calc(var(--safe-left) + 12px);right:12px;display:flex;align-items:flex-start;gap:12px}
+.wd-back {width:44px;flex:none;border:1px solid #ffffff2e;border-radius:10px;background:#0a0f15b3;font-size:28px;line-height:1;font-weight:700}
+.wd-mark {display:flex;align-items:center;gap:7px;font-size:10px;font-weight:800;letter-spacing:2px;color:#d5dde6}
+.wd-mark i {width:19px;height:12px;background:linear-gradient(90deg,#007c4a 33%,#fff 33% 67%,#007c4a 67%);border-radius:2px}
+.wd-title {margin:3px 0 0;font-size:clamp(18px,2.6vw,34px);line-height:1;font-weight:900;text-transform:uppercase;text-shadow:0 2px 10px #0009}
+.wd-balance {margin-left:auto;padding:5px 12px;border-radius:999px;background:#00875138;border:1px solid #00d67d66;font-weight:800;font-size:13px;white-space:nowrap}
+
+/* Slot column beside the model */
+.wd-slots {position:absolute;z-index:2;left:calc(var(--safe-left) + 12px);top:50%;transform:translateY(-42%);display:flex;flex-direction:column;gap:2px}
+.wd-slot {width:48px;height:48px;padding:0;border:none;background:none;display:grid;place-items:center}
+.wd-slot-ring {width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#0d1218e6;border:2px solid #ffffff26;font-size:18px;opacity:.6;box-shadow:0 3px 10px #0006}
+.wd-slot.on .wd-slot-ring {opacity:1;border-color:var(--pick)}
+.wd-slot-ring img {width:100%;height:100%;object-fit:contain;background:#b9b6af}
+.wd-hint {position:absolute;z-index:2;bottom:calc(var(--safe-bottom) + 10px);left:50%;transform:translateX(-50%);font-size:11px;font-weight:600;color:#c9d2dc;pointer-events:none}
+
+/* Panel */
+.wd-panel {min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#121921,#0d1218);border-inline-start:1px solid var(--color-border);
+  padding:calc(var(--safe-top) + 10px) calc(var(--safe-right) + 10px) calc(var(--safe-bottom) + 10px) 10px}
+.wd-modes {display:flex;gap:6px;flex:none}
+.wd-modes button {flex:1;border:1px solid var(--tile-edge);border-radius:8px;background:var(--tile);color:var(--muted);font-weight:800;font-size:13px}
+.wd-modes [aria-selected=true] {border-color:var(--pick);color:#fff}
+.wd-body {flex:1;min-height:0;display:flex;gap:8px}
+.wd-grid {flex:1;min-width:0;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;align-content:start;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;padding:8px;border-radius:12px;background:#0a0f14;border:1px solid var(--tile-edge)}
+.wd-tile {position:relative;display:flex;flex-direction:column;padding:0;border:3px solid transparent;border-radius:8px;background:var(--tile);overflow:hidden;box-shadow:inset 0 0 0 1px var(--tile-edge);text-align:left}
+.wd-tile > * {flex:none}
+.wd-tile img {display:block;width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(circle at 50% 35%,#d2cfc8,#a9a59c)}
+.wd-tile strong {display:block;width:100%;padding:4px 5px 5px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-tile em {position:absolute;top:4px;right:4px;padding:1px 6px;border-radius:999px;background:#0b1016d9;font-style:normal;font-size:10px;font-weight:800;color:#fde68a}
+.wd-tile em.on {background:var(--pick);color:#1a1205}
+.wd-tile.picked {border-color:var(--pick)}
+.wd-tile.acc .wd-icon {display:grid;place-items:center;width:100%;aspect-ratio:1;font-size:34px;background:radial-gradient(circle at 50% 35%,#323c48,#161c23)}
+.wd-empty {grid-column:1/-1;padding:16px 6px;font-size:13px;line-height:1.45;color:var(--muted);text-align:center}
+.wd-cats {flex:none;display:flex;flex-direction:column;gap:6px;width:76px}
+.wd-cats button {border:1px solid var(--tile-edge);border-radius:8px;background:var(--tile);color:var(--muted);font-weight:700;font-size:12px;padding:0 4px}
+.wd-cats [aria-selected=true] {border-color:var(--pick);color:#fff;background:#2a2312}
+.wd-msg {flex:none;margin:0;padding:6px 10px;border-radius:8px;font-size:12px}
+.wd-msg.ok {color:#86efac;background:#00d67d1a;border:1px solid #00d67d55}
+.wd-msg.err {color:#fca5a5;background:#ef44441a;border:1px solid #ef444466}
+.wd-foot {flex:none;display:flex;align-items:center;gap:8px;min-height:48px}
+.wd-sel {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.wd-sel strong {color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-btn {flex:none;padding:0 18px;border-radius:8px;font-weight:800;font-size:14px;letter-spacing:.02em;border:1px solid transparent}
+.wd-btn.go {background:var(--go);border-color:#7fe08a;color:#fff;box-shadow:0 3px 12px #0006}
+.wd-btn.ghost {background:var(--tile);border-color:var(--tile-edge)}
+
+/* Phones in landscape: tighter type, 4 tiles a row */
+@media (max-height: 480px) {
+  .wd-screen {grid-template-columns:minmax(0,1fr) minmax(0,58%)}
+  .wd-model {inset:14% 0 0 56px}
+  .wd-title {font-size:16px}
+  .wd-balance {font-size:11px;padding:4px 9px}
+  .wd-slots {transform:translateY(-38%)}
+  .wd-slot {width:44px;height:44px}
+  .wd-slot-ring {width:34px;height:34px;font-size:15px}
+  .wd-panel {gap:6px;padding-top:calc(var(--safe-top) + 6px);padding-bottom:calc(var(--safe-bottom) + 6px)}
+  .wd-modes button {font-size:12px}
+  .wd-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px}
+  .wd-tile strong {font-size:10px;padding:3px 4px 4px}
+  .wd-cats {width:66px;gap:4px}
+  .wd-cats button {font-size:11px}
+  .wd-sel strong {font-size:12px}
+  .wd-sel {font-size:11px}
+  .wd-btn {font-size:12px;padding:0 14px}
+  .wd-msg {font-size:11px;padding:4px 8px}
+  .wd-foot {min-height:44px}
+}
+
+/* Portrait: model on top, panel below */
+@media (orientation: portrait) and (max-width: 900px) {
+  .wd-screen {grid-template-columns:none;grid-template-rows:40% 60%}
+  .wd-model {inset:16% 0 0 56px}
+  .wd-panel {border-inline-start:none;border-top:1px solid var(--color-border);padding-top:10px}
+  .wd-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

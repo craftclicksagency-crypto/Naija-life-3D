@@ -171,13 +171,21 @@ export class InputManager {
 
     // 2. Touch joystick (takes precedence if active)
     if (this.isTouchActive) {
-      moveX = this.joystickVector.x;
+      const { x, y } = this.joystickVector;
+      moveX = x;
+      moveZ = -y;
       if (driving) {
         // Ignore tiny thumb drift and soften small corrections near centre.
         const turn = Math.max(0, (Math.abs(moveX) - 0.07) / 0.93);
         moveX = Math.sign(moveX) * turn * (0.58 + 0.42 * turn);
+      } else {
+        // A short dead zone keeps the player still at rest. Reach full pace before the edge.
+        const magnitude = Math.hypot(x, y);
+        const deflection = Math.min(1, Math.max(0, (magnitude - 0.08) / 0.77));
+        const scale = magnitude > 0 ? deflection / magnitude : 0;
+        moveX *= scale;
+        moveZ *= scale;
       }
-      moveZ = -this.joystickVector.y; // Positive Y on joystick is forward
     }
 
     // 3. Sprint modifier

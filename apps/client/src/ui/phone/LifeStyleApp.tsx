@@ -262,7 +262,13 @@ export const LifeStyleApp: React.FC = () => {
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#fca5a5' }}>
               ⚠️ Underworld Street Threats
             </div>
-            {uw.activeThreat === 'none' ? (
+            {uw.activeThreat === 'none' && !import.meta.env.DEV ? (
+              // In a player's game threats come from the street (underworld.ts: a roll every 3 minutes, only at high
+              // Clout or Street Heat). The two "Test" triggers below are development tools, like the wallet top-up.
+              <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>
+                Quiet for now. Trouble finds people with a big name or high Street Heat, so stay alert in the city.
+              </div>
+            ) : uw.activeThreat === 'none' ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 <button
                   type="button"

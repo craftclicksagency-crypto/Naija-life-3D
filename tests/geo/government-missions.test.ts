@@ -207,3 +207,25 @@ test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wall
   assert.equal(h.getHeat(), 85);
 });
 
+
+// Real office holders must never appear as NPCs: the cabinet is a fictional cast, and saves made by earlier builds
+// (which used real names) are given that cast when they load. A name the player chose is kept.
+test('Cabinet: fictional office holders, also in saves from earlier builds', () => {
+  const real = ['Shettima', 'Nyesom', 'Olukoyede', 'Egbetokun', 'Uzoka'];
+  const gov = createGovernmentStore(makeHarness().govEnv);
+  const names = () => gov.get().cabinet.map((c) => c.assigneeName);
+  assert.equal(names().length, 5);
+  assert.deepEqual(names().filter((n) => real.some((r) => n.includes(r))), []);
+
+  const old = [
+    { roleId: 'vice_president', title: 'Vice President', assigneeName: 'Sen. Kashim Shettima (NPC)' },
+    { roleId: 'fct_minister', title: 'FCT Minister (Abuja Authority)', assigneeName: 'Chief Nyesom W. (NPC)' },
+    { roleId: 'efcc_chairman', title: 'EFCC Chairman', assigneeName: 'Commander Musa' },
+    { roleId: 'igp', title: 'Inspector General of Police (IGP)', assigneeName: 'IGP Kayode Egbetokun (NPC)' },
+    { roleId: 'commerce_minister', title: 'Minister of Petroleum & Commerce', assigneeName: 'Dr. Doris Uzoka (NPC)' },
+  ];
+  gov.hydrate({ isPresident: true, cabinet: old });
+  assert.deepEqual(names().filter((n) => real.some((r) => n.includes(r))), []);
+  assert.equal(gov.get().cabinet.find((c) => c.roleId === 'efcc_chairman')?.assigneeName, 'Commander Musa');
+  assert.deepEqual(gov.get().cabinet.map((c) => c.roleId), old.map((c) => c.roleId));
+});

@@ -24,7 +24,7 @@ export const THREAT_LABELS: Record<Exclude<ThreatKind, 'none'>, { title: string;
   },
   'kidnap-ambush': {
     title: '🚨 Kidnap Ambush — The Chokehold Gang',
-    detail: 'A tinted Sienna blocks your path. Masked men move in on a high-Clout target.',
+    detail: 'A tinted minivan blocks your path. Masked men move in on a high-Clout target.',
   },
 };
 

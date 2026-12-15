@@ -60,6 +60,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   const armoryState = useArmory();
   const vehicleOcc = useVehicleOccupancy();
   const activeOp = missions.activeMission();
+  // Phones (short landscape or narrow portrait) get a smaller minimap so it never covers the view ahead.
+  const miniSize = typeof window !== 'undefined' && (window.innerHeight <= 480 || window.innerWidth <= 480) ? 84 : 104;
   const [sprayToast, setSprayToast] = useState<{ ok: boolean; text: string } | null>(null);
 
   const handleSpray = () => {
@@ -132,21 +134,24 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         </div>
       </header>
 
-      <div className="hud-right-stack ui-interactive">
+      {/* Minimap: its own top-left slot, clear of the view ahead and of the right-hand buttons */}
+      <div className="hud-left-stack ui-interactive">
         {estateTools && (
           <button type="button" aria-label="Minimap — open the map" title="Open the map" data-testid="estate-minimap" {...tapProps(() => onOpenLocations?.())}
             style={{ padding: 0, border: 'none', background: 'none', borderRadius: '50%', cursor: 'pointer' }}>
-            <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} />
+            <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} size={miniSize} />
           </button>
         )}
-        {!estateTools && <GeoMinimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} onOpenMap={onOpenLocations} />}
+        {!estateTools && <GeoMinimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} size={miniSize} onOpenMap={onOpenLocations} />}
+      </div>
+
+      <div className="hud-right-stack ui-interactive">
         {!vehicleOcc && <>
         <button
           type="button"
-          className="glass-panel hud-route hud-route-start"
+          className="glass-panel hud-route hud-route-start hud-spray"
           data-testid="spray-cash-button"
           title="Spray ₦1,000 Naira (Key: G)"
-          style={{ minHeight: 44, minWidth: 44, padding: '8px 12px', color: '#4ade80', fontWeight: 800, cursor: 'pointer' }}
           {...tapProps(handleSpray)}
         >
           💸 Spray ₦1k

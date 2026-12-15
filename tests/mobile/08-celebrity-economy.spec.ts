@@ -33,8 +33,11 @@ test('Sprint 3: Clout, Naira Spray, NaijaGist, Citizen ID Pillars & Wardrobe Dri
   // 5. Back to Phone Home -> Wardrobe allows buying Senator suit (+25 Clout) & toggling accessories
   await page.getByRole('button', { name: /← Apps/i }).click();
   await page.getByRole('button', { name: /Wardrobe/i }).click();
-  await page.getByRole('button', { name: /Shades/i }).click();
-  await expect(page.getByRole('button', { name: /Shades ✓/i })).toBeVisible();
+  // Tapping a tile only previews it; Put on confirms it (WardrobeScreen footer).
+  await page.getByRole('button', { name: /^Shades$/ }).click();
+  await page.getByRole('button', { name: 'Put on', exact: true }).click();
+  await expect(page.getByText('Wearing now')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take off', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Shop' }).click();
   await page.getByText('Senator suit').click();
   await page.getByRole('button', { name: /Buy for ₦9,500/i }).click();

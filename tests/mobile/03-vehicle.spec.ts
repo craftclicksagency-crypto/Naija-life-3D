@@ -193,9 +193,15 @@ test.describe('Approved fleet Mercedes W201 (w201_1982) enter / exit', () => {
     await page.getByRole('button', { name: 'Pause menu' }).tap();
     await page.getByRole('button', { name: /Leave World/ }).tap();
     await page.getByRole('button', { name: /^Leave World$/ }).tap();
-    await expect(page.getByRole('button', { name: /^▶ Play$/ })).toBeVisible();
+    // Leave World returns to the title menu; the saved game is offered as Continue.
+    const cont = page.getByRole('button', { name: 'Continue', exact: true });
+    await expect(cont).toBeVisible();
     expect((await hooks<{ occupied: unknown }>(page, 'occupancy')).occupied, 'occupancy cleared on Leave World').toBeNull();
-    await enterWorld(page, { reload: false }); // same page session: no reload hides stale state
+    // Continue the same save in the same page session: nothing is reloaded, so stale vehicle state would show.
+    await cont.tap();
+    await page.waitForFunction(() => (window as unknown as { __naijaTest?: { ready: () => boolean } }).__naijaTest?.ready(), null, { timeout: 60_000 });
+    await expect(page.getByTestId('joystick')).toBeVisible();
+    expect((await hooks<{ occupied: unknown }>(page, 'occupancy')).occupied, 'occupancy still clear after Continue').toBeNull();
     expect((await player(page)).inVehicle).toBeNull();
     await expectDrivingControls(page, false);
     await expectWalkingControls(page, true);

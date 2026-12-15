@@ -25,7 +25,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
     {
       id: 'c2',
       sender: 'Mama Chidi',
-      text: 'Welcome to Wuse 2! Fresh plantain chips and drinks at the kiosk.',
+      text: 'Welcome to the Estate! Come and see me at the shop when you want work.',
       channel: 'nearby',
       time: '14:41',
     },

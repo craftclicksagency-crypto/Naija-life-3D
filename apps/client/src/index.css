@@ -979,3 +979,144 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   .storage-cols .storage-head { display: none; }
   .storage-cols .menu-list { max-height: none; flex: 1; overflow-y: auto; }
 }
+
+/* ── HUD layout v2 (14 Dec 2026) ──────────────────────────────────
+   Minimap in its own top-left slot (never across the view ahead), right-hand
+   pills stacked in one column, compact header and prompts on phones.
+   Touch targets stay 44 px; on phones the visible shape is drawn smaller inside. */
+.hud-left-stack {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--hud-top-height) + 10px);
+  left: calc(var(--safe-left) + 12px);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.hud-spray { color: #4ade80; font-weight: 800; }
+
+/* Bus-stop panel (Abuja Estate B1 line) */
+.bus-panel {
+  position: fixed;
+  bottom: calc(12px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
+  background: rgba(11, 25, 29, 0.92);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 13px;
+  max-width: 46vw;
+}
+.bus-panel-btn {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 5px 12px;
+  font-weight: 700;
+  background: #52ebb0;
+  color: #071f16;
+}
+
+/* Phone home screen */
+.phone-body { padding: 14px; }
+.phone-clock { text-align: center; margin: 14px 0 24px; }
+.phone-clock-time { font-size: 1.4rem; font-weight: 800; color: #fff; }
+.phone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.phone-app {
+  background: none; border: none; display: flex; flex-direction: column; align-items: center;
+  gap: 6px; cursor: pointer; position: relative; min-height: 44px;
+}
+.phone-app-icon {
+  width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.phone-app-name { font-size: 0.74rem; color: #fff; font-weight: 600; }
+
+/* Phones in landscape (short screens) */
+@media (max-height: 480px) {
+  :root { --hud-top-height: 44px; }
+  .game-header {
+    height: 44px;
+    padding: 0 calc(var(--safe-right) + 6px) 0 calc(var(--safe-left) + 12px);
+    background: rgba(8, 11, 15, 0.6);
+  }
+  .game-header > div:last-child { gap: 0 !important; }
+  .hud-brand-title { font-size: 0.74rem; }
+  .hud-location { font-size: 0.58rem; max-width: 34vw; }
+
+  /* Wallet and header icons: 44 px tap area, smaller visible shape */
+  .hud-wallet, .hud-btn {
+    position: relative; isolation: isolate; background: none; border: none; box-shadow: none;
+  }
+  .hud-wallet { min-height: 44px; padding: 0 12px; flex-direction: row; align-items: center; gap: 6px; }
+  .hud-wallet::before {
+    content: ''; position: absolute; inset: 7px 0; z-index: -1; border-radius: 999px;
+    background: rgba(0, 135, 81, 0.22); border: 1px solid rgba(0, 214, 125, 0.4);
+  }
+  .hud-wallet-label { font-size: 0.46rem; }
+  .hud-wallet-amount { font-size: 0.74rem; line-height: 1; }
+  .hud-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; font-size: 0.82rem; }
+  .hud-btn::before {
+    content: ''; position: absolute; inset: 7px; z-index: -1; border-radius: 9px;
+    background: rgba(255, 255, 255, 0.07); border: 1px solid var(--color-border);
+  }
+  .hud-btn:hover { background: none; }
+  .hud-btn[aria-pressed='true']::before { border-color: #00d67d; }
+
+  .hud-left-stack { top: calc(var(--safe-top) + 44px + 6px); left: calc(var(--safe-left) + 10px); }
+  .hud-right-stack {
+    top: calc(var(--safe-top) + 44px + 4px);
+    right: calc(var(--safe-right) + 8px);
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    max-width: min(210px, 34vw);
+  }
+  /* Spray / guided walk: slim pills inside a 44 px tap area */
+  .hud-right-stack > .hud-route-start {
+    position: relative; isolation: isolate; width: auto; min-height: 44px; padding: 0 12px;
+    background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+    font-size: 0.64rem; white-space: nowrap;
+  }
+  .hud-right-stack > .hud-route-start::before {
+    content: ''; position: absolute; inset: 7px 0; z-index: -1; border-radius: 999px;
+    background: rgba(9, 13, 18, 0.78); border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .hud-right-stack .hud-route, .hud-right-stack .hud-job, .hud-right-stack .hud-basket { font-size: 0.62rem; }
+  .hud-route-head { font-size: 0.62rem; }
+
+  /* Prompts sit between the joystick (left ~114 px) and the action buttons (right ~212 px) */
+  .bus-panel, .interact-dock { left: calc(50% - 49px); max-width: calc(100vw - 340px); }
+  .bus-panel { bottom: calc(8px + var(--safe-bottom)); padding: 5px 10px; border-radius: 12px; font-size: 11px; }
+  .bus-panel-btn { margin-top: 3px; padding: 3px 10px; font-size: 11px; }
+  .interact-dock { bottom: calc(var(--safe-bottom) + 8px); min-width: 0; }
+  .interact-btn { min-height: 44px; padding: 4px 12px; font-size: 0.7rem; border-width: 1px; }
+
+  .action-circle-btn { width: 46px; height: 46px; border-width: 1px; }
+
+  /* Phone: wider and shorter, more apps per row, no fake status bar */
+  .smartphone-container { width: min(420px, 64vw); height: calc(100% - 12px); }
+  .phone-status { display: none !important; }
+  .phone-body { padding: 8px 10px; }
+  .phone-clock { margin: 0 0 8px; }
+  .phone-clock-time { font-size: 0.95rem; }
+  .phone-grid { grid-template-columns: repeat(5, 1fr); gap: 6px 4px; }
+  .phone-app { gap: 3px; }
+  .phone-app-icon { width: 40px; height: 40px; border-radius: 12px; font-size: 1.1rem; }
+  .phone-app-name { font-size: 0.6rem; }
+}
+/* Narrow portrait: bus panel above the joystick / action-button row (same as .interact-dock) */
+@media (max-width: 600px) and (orientation: portrait) {
+  .bus-panel { bottom: calc(var(--safe-bottom) + 160px); max-width: calc(100vw - 32px); font-size: 12px; }
+}
+/* When the bus-stop panel is showing, interaction prompts (Greet, Enter…) sit above it instead of under it */
+body:has(.bus-panel) .interact-dock { bottom: calc(var(--safe-bottom) + 110px); }
+@media (max-height: 480px) { body:has(.bus-panel) .interact-dock { bottom: calc(var(--safe-bottom) + 74px); } }
+@media (max-width: 600px) and (orientation: portrait) { body:has(.bus-panel) .interact-dock { bottom: calc(var(--safe-bottom) + 250px); } }

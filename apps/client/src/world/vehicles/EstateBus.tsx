@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { busPose, busSteer, busTerminals, BUS_KEY, serviceStart, stepService, stops, terminalCentre, terminalHeight, terminalWidth } from '../../gameplay/busService';
@@ -7,6 +7,7 @@ import { vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
 import { createCharacterMotion, localPlayerMotion } from '../../engine/playerMotion';
 import { physicsWorld } from '../../engine/physics/collision';
 import { GltfCharacter } from '../../character/GltfCharacter';
+import { StreetCast, besidePlayer } from '../streetCast';
 import { streetPoint, streetYaw } from '../streetlife/layout';
 import { dynamicPlacementList, registerDynamicPlacement, type VehiclePlacement } from './vehiclePlacements';
 import { footprint } from './vehicleFootprint';
@@ -56,10 +57,10 @@ export function BusPanel() {
     }
     tick(n => n + 1);
   }
-  return <div className="ui-interactive" data-testid="bus-panel" style={{position:'fixed',bottom:'calc(12px + var(--safe-bottom, 0px))',left:'50%',transform:'translateX(-50%)',zIndex:55,background:'#0b191df2',color:'white',padding:'8px 12px',borderRadius:16,textAlign:'center',fontSize:13,maxWidth:'46vw'}}>
+  return <div className="ui-interactive bus-panel" data-testid="bus-panel">
     <strong style={{color:'#ffd76b'}}>B1 &middot; {aboard && !here ? 'Next stop' : 'Bus stop'} &middot; {stops[index].name}</strong>
     {aboard || here ? <button type="button" onClick={act} disabled={!aboard && service.dwell <= 1}
-      style={{display:'block',width:'100%',marginTop:5,minHeight:44,border:0,borderRadius:12,padding:'5px 12px',fontWeight:700,background:'#52ebb0',color:'#071f16'}}>
+      className="bus-panel-btn">
       {aboard ? here ? 'Get off here' : requested ? 'Stop requested · Cancel' : 'Get off at next stop' : 'Ride free to ' + next + ' · ' + Math.ceil(service.dwell) + 's'}
     </button> : <div>Free ride to {next} &middot; Waiting for bus</div>}
   </div>;
@@ -70,6 +71,8 @@ function Stop({ index, plate }: { index: number; plate: THREE.Texture }) {
   const motion = useMemo(() => createCharacterMotion(q.wait, q.yaw), [q]);
   const group = useRef<THREE.Group>(null);
   const boarded = useRef(false);
+  // Not a copy of the player: a passenger in the player's own model borrows another (streetCast.ts).
+  const model = besidePlayer((['woman_ankara','street_resident','amara','business_mogul'] as const)[index], useContext(StreetCast)?.player);
   useFrame(() => {
     if (!group.current) return;
     const elapsed = service.next === index && service.dwell > 0 ? 10 - service.dwell : 0;
@@ -91,8 +94,8 @@ function Stop({ index, plate }: { index: number; plate: THREE.Texture }) {
     </group>
     <group ref={group}>
       <GltfCharacter motion={motion} position={motion.position} rotationY={q.yaw} animation="idle" velocity={motion.velocity}
-        gender={index % 2 ? 'male' : 'female'} assetId={(['woman_ankara','street_resident','amara','business_mogul'] as const)[index]}
-        displayName="Passenger" isLocalPlayer={false} />
+        gender={index % 2 ? 'male' : 'female'} assetId={model}
+        displayName="Passenger" isLocalPlayer={false} npc />
     </group>
   </>;
 }
