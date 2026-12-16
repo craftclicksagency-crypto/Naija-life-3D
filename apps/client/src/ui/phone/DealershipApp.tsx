@@ -104,7 +104,7 @@ export const DealershipApp: React.FC<{ onDone?: () => void }> = ({ onDone }) => 
       <h3 style={{ margin: '2px 0 6px', fontSize: '1rem', color: '#fff' }}>{spec.name}</h3>
       <Preview key={spec.typeId} spec={spec} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 10px', fontSize: '0.74rem', color: '#e2e8f0', margin: '10px 0' }} data-testid="dealer-specs">
-        <span style={{ color: '#94a3b8' }}>Body</span><span>{CLASS[spec.vehicleClass] ?? spec.vehicleClass}{spec.vehicleClass !== 'motorcycle' && ', left-hand drive'}</span>
+        <span style={{ color: '#94a3b8' }}>Body</span><span>{CLASS[spec.vehicleClass] ?? spec.vehicleClass}{spec.vehicleClass !== 'motorcycle' && (spec.seats[0].local[0] >= 0 ? ', left-hand drive' : ', right-hand drive')}</span>
         <span style={{ color: '#94a3b8' }}>Seats</span><span>{spec.capacity}</span>
         <span style={{ color: '#94a3b8' }}>Length × width</span><span>{spec.size.length.toFixed(2)} × {spec.size.width.toFixed(2)} m</span>
         <span style={{ color: '#94a3b8' }}>Wheelbase</span><span>{spec.wheelBase.toFixed(2)} m</span>

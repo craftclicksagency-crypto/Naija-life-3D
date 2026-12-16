@@ -12,7 +12,7 @@ import { naijaBeats, useNaijaBeats } from '../gameplay/naijaBeats';
  * behind something, passing it. A car stuck against a kerb or a wall gets a hint, and an offer to move it
  * back onto the road nearby. Passengers see nothing here (the taxi panel shows the ride).
  */
-export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
+export const DrivingHUD = React.memo(function DrivingHUD({ touch }: { touch: boolean }) {
   const occ = useVehicleOccupancy();
   const beats = useNaijaBeats();
   useSyncExternalStore(autoDrive.subscribe, autoDrive.version, autoDrive.version);
@@ -30,23 +30,18 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
   if (!occ || occ.instanceId === BUS_KEY) return null;
   const isDriving = Boolean(occ.driver && occ.drivable);
   const track = naijaBeats.currentTrack();
-  const radioTop = 'calc(var(--safe-top) + var(--hud-top-height) + 10px)';
 
   const radioPill = (
     <div
       className="glass-panel ui-interactive"
       data-testid="car-radio-bar"
       style={{
-        position: 'absolute',
-        left: isDriving ? 'calc(90px + env(safe-area-inset-left))' : 'calc(12px + env(safe-area-inset-left))',
-        top: radioTop,
-        zIndex: 25,
         padding: isDriving ? '3px' : '4px 8px',
         color: '#fff',
         display: 'flex',
         alignItems: 'center',
         gap: 6,
-        maxWidth: 'calc(100vw - 172px)',
+        maxWidth: '100%',
         borderRadius: 999,
         border: '1px solid rgba(0, 214, 125, 0.35)',
       }}
@@ -80,7 +75,7 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
     </div>
   );
 
-  if (!isDriving) return radioPill;
+  if (!isDriving) return <div className="hud-vehicle-controls">{radioPill}</div>;
 
   const v = drivingState.speed;
   const kmh = Math.round(Math.abs(v) * 3.6);
@@ -88,9 +83,9 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
   const doing = a?.status === 'driving' ? (a.activity === 'turning' ? 'turning round' : a.activity === 'signal' ? 'waiting at a red light' : a.activity === 'waiting' ? 'waiting: the road ahead is blocked' : a.activity === 'passing' ? 'passing an obstruction' : null) : null;
   return (
     <>
-    {!a && !drivingState.stuck && !recovery && radioPill}
+    <div className="hud-vehicle-controls">
     <div className="glass-panel ui-interactive" data-testid="driving-hud" role="status"
-      style={{ position: 'absolute', left: 'calc(10px + env(safe-area-inset-left))', top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)', zIndex: 25, padding: '7px 4px', borderRadius: 16, color: '#fff', display: 'flex', alignItems: 'center', gap: 14, maxWidth: 'calc(100vw - 116px)', flexWrap: 'wrap' }}>
+      style={{ padding: '7px 4px', borderRadius: 16, color: '#fff', display: 'flex', alignItems: 'center', gap: 14, maxWidth: '100%', flexWrap: 'wrap' }}>
       <div title={vehicleName(occ.type)} style={{ textAlign: 'center', minWidth: 60 }}>
         <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1 }} data-testid="driving-speed">{v < -0.3 ? 'R ' : ''}{kmh}</div>
         <div style={{ fontSize: 10, color: '#94a3b8', letterSpacing: '0.08em' }}>KM/H</div>
@@ -107,6 +102,8 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
       {drivingState.stuck && !a && <button type="button" className="btn-secondary" style={{ minHeight: 44, padding: '0 12px' }} onClick={() => { const r = recoverCar(); setRecovery(r.message); setTimeout(() => setRecovery(null), 4000); }} data-testid="recover-car">Recover car</button>}
       {a?.status === 'driving' && <button type="button" className="btn-secondary" style={{ minHeight: 44, padding: '0 12px' }} onClick={() => autoDrive.cancel()} data-testid="auto-drive-cancel">Cancel</button>}
     </div>
+    {!a && !drivingState.stuck && !recovery && radioPill}
+    </div>
       {touch && (
         // touch screens: hold to sound the horn (beside the camera buttons, clear of the stick)
         <button type="button" aria-label="Horn (hold)" data-testid="horn-button" className="ui-interactive"
@@ -118,4 +115,4 @@ export const DrivingHUD: React.FC<{ touch: boolean }> = ({ touch }) => {
       )}
     </>
   );
-};
+});

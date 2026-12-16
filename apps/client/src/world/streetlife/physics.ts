@@ -1,5 +1,6 @@
 import { physicsWorld } from '../../engine/physics/collision';
-import { HEIGHTS, PLAYABLE, SECTION, leftKerbBounds, streetPoint, worldToStreet } from './layout';
+import { PLAYABLE, crossSectionGround, streetPoint, worldToStreet } from './layout';
+import { ESTATE_ROAD_LIGHTS, ESTATE_ROAD_TREES, ESTATE_WALLS, estateRoadGround, estateRoadsOwn, walkableAreas } from './estateRoads';
 import { registerLinkEstate } from '../link/linkPhysics';
 import type { StreetColliders } from './StreetContent';
 import * as THREE from 'three';
@@ -22,18 +23,29 @@ export function streetGroundHeight(x: number, z: number): number {
   return groundAt(s, u);
 }
 
+/**
+ * Ground height at a street-frame point: the estate roads' surfaces where they own the ground
+ * (estateRoads.ts), else the main street's cross-section.
+ */
 export function groundAt(s: number, u: number): number {
-  if (u <= SECTION.sidewalkLeftOuter) return HEIGHTS.sidewalkLeft;
-  const k = leftKerbBounds(s);
-  if (u <= k.kerb) return HEIGHTS.sidewalkLeft;
-  if (u <= k.channel) return HEIGHTS.stoneKerb - 0.02;
-  if (u <= k.gutter) return HEIGHTS.channel; // slab channel, covers and grates are walkable
-  if (u <= k.edge) return HEIGHTS.gutter;
-  if (u <= SECTION.road[1]) return HEIGHTS.road;
-  if (u <= SECTION.kerbRight[1]) return HEIGHTS.kerbRight;
-  if (u <= SECTION.sidewalkRight[1]) return HEIGHTS.sidewalkRight;
-  if (u <= SECTION.kerbApron[1]) return HEIGHTS.sidewalkRight;
-  return HEIGHTS.apron;
+  return estateRoadGround(s, u) ?? crossSectionGround(s, u);
+}
+
+/**
+ * The estate roads (Phase 1 Stage B): their walls, lights and trees become colliders, and their grounds
+ * join the walkable area as bounds extensions. The playable rectangle itself (PLAYABLE) is unchanged,
+ * so the original street keeps exactly its old edges; the new areas join it only at the roundabout
+ * (s 296), Clinic Road's mouth (J2) and the Estate Link (J1).
+ */
+function registerEstateRoads() {
+  for (const w of ESTATE_WALLS) {
+    const base = groundAt((w.s0 + w.s1) / 2, (w.u0 + w.u1) / 2);
+    physicsWorld.addBox(`estate_wall_${w.s0.toFixed(1)}_${w.u0.toFixed(1)}`, [(w.u0 + w.u1) / 2, (base - 0.3 + base + w.h) / 2, -(w.s0 + w.s1) / 2], [w.u1 - w.u0, w.h + 0.3, w.s1 - w.s0], w.label);
+  }
+  for (const l of ESTATE_ROAD_LIGHTS) physicsWorld.addCylinder(`estate_light_${l.s.toFixed(1)}_${l.u.toFixed(1)}`, l.u, -l.s, 0.16, 0, 8, 'Solar streetlight');
+  for (const t of ESTATE_ROAD_TREES) physicsWorld.addCylinder(`estate_tree_${t.s.toFixed(1)}_${t.u.toFixed(1)}`, t.u, -t.s, t.model === 'palm' ? 0.25 : 0.3, 0, 4, t.model === 'palm' ? 'Palm' : 'Street tree');
+  // local frame: x = u, z = -s
+  for (const a of walkableAreas()) physicsWorld.boundsExtensions.push([[a.u0, -a.s1], [a.u1, -a.s1], [a.u1, -a.s0], [a.u0, -a.s0]]);
 }
 
 /** Latest registered street layout (street frame), shared with the minimap. */
@@ -92,8 +104,9 @@ export function registerStreetPhysics(colliders: StreetColliders) {
     maxZ: -PLAYABLE.sMin,
   };
   physicsWorld.groundSampler = streetGroundHeight;
-  // the Estate Link road behind the street (fictional link to Wuse II)
-  registerLinkEstate((x, z) => worldToStreet(x, z, _st).s);
+  // the Estate Link road behind the street (fictional link to Wuse II); at J1 the estate roads own the ground
+  registerLinkEstate((x, z) => worldToStreet(x, z, _st).s, (x, z) => { worldToStreet(x, z, _st); return estateRoadsOwn(_st.s, _st.u); });
+  registerEstateRoads();
 
   // Interior ceilings for the camera (local frame x = u, z = -s).
   for (const r of colliders.rooms ?? []) {

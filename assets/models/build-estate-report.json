@@ -1,0 +1,405 @@
+[
+ {
+  "id": "offices",
+  "out": "apps/client/public/models/buildings/hq/offices.glb",
+  "from": 1300723,
+  "triangles": 249999,
+  "texture": 2048,
+  "mb": 3.94,
+  "extent": [
+   1.0099,
+   1.8997,
+   1.0067
+  ]
+ },
+ {
+  "id": "offices",
+  "out": "apps/client/public/models/buildings/offices.glb",
+  "from": 1300723,
+  "triangles": 46768,
+  "texture": 1024,
+  "mb": 0.98,
+  "extent": [
+   1.0099,
+   1.8997,
+   1.0067
+  ]
+ },
+ {
+  "id": "clinic",
+  "out": "apps/client/public/models/buildings/hq/clinic.glb",
+  "from": 2397832,
+  "triangles": 249989,
+  "texture": 2048,
+  "mb": 3.48,
+  "extent": [
+   1.9013,
+   1.1774,
+   1.3149
+  ]
+ },
+ {
+  "id": "clinic",
+  "out": "apps/client/public/models/buildings/clinic.glb",
+  "from": 2397832,
+  "triangles": 49705,
+  "texture": 1024,
+  "mb": 0.94,
+  "extent": [
+   1.9013,
+   1.1774,
+   1.3149
+  ]
+ },
+ {
+  "id": "market",
+  "out": "apps/client/public/models/buildings/hq/market.glb",
+  "from": 305546,
+  "triangles": 250000,
+  "texture": 2048,
+  "mb": 2.92,
+  "extent": [
+   1.9044,
+   0.9756,
+   1.4627
+  ]
+ },
+ {
+  "id": "market",
+  "out": "apps/client/public/models/buildings/market.glb",
+  "from": 305546,
+  "triangles": 24000,
+  "texture": 1024,
+  "mb": 0.62,
+  "extent": [
+   1.9044,
+   0.9756,
+   1.4627
+  ]
+ },
+ {
+  "id": "hospital",
+  "out": "apps/client/public/models/buildings/hq/hospital.glb",
+  "from": 1631160,
+  "triangles": 249966,
+  "texture": 2048,
+  "mb": 3.63,
+  "extent": [
+   1.9029,
+   1.2325,
+   1.1624
+  ]
+ },
+ {
+  "id": "hospital",
+  "out": "apps/client/public/models/buildings/hospital.glb",
+  "from": 1631160,
+  "triangles": 29742,
+  "texture": 1024,
+  "mb": 0.87,
+  "extent": [
+   1.9029,
+   1.2325,
+   1.1624
+  ]
+ },
+ {
+  "id": "hearth",
+  "out": "apps/client/public/models/buildings/hq/hearth.glb",
+  "from": 3084966,
+  "triangles": 249958,
+  "texture": 2048,
+  "mb": 3.85,
+  "extent": [
+   1.7785,
+   1.2683,
+   1.8596
+  ]
+ },
+ {
+  "id": "hearth",
+  "out": "apps/client/public/models/buildings/hearth.glb",
+  "from": 3084966,
+  "triangles": 37874,
+  "texture": 1024,
+  "mb": 0.96,
+  "extent": [
+   1.7785,
+   1.2683,
+   1.8596
+  ]
+ },
+ {
+  "id": "villa",
+  "out": "apps/client/public/models/buildings/hq/villa.glb",
+  "from": 1995388,
+  "triangles": 249996,
+  "texture": 2048,
+  "mb": 2.89,
+  "extent": [
+   1.9038,
+   1.1472,
+   1.5274
+  ]
+ },
+ {
+  "id": "villa",
+  "out": "apps/client/public/models/buildings/villa.glb",
+  "from": 1995388,
+  "triangles": 24000,
+  "texture": 1024,
+  "mb": 0.48,
+  "extent": [
+   1.9038,
+   1.1472,
+   1.5274
+  ]
+ },
+ {
+  "id": "farmhouse",
+  "out": "apps/client/public/models/buildings/hq/farmhouse.glb",
+  "from": 1934876,
+  "triangles": 249996,
+  "texture": 2048,
+  "mb": 3.33,
+  "extent": [
+   1.8928,
+   0.8885,
+   1.7882
+  ]
+ },
+ {
+  "id": "farmhouse",
+  "out": "apps/client/public/models/buildings/farmhouse.glb",
+  "from": 1934876,
+  "triangles": 24000,
+  "texture": 1024,
+  "mb": 0.6,
+  "extent": [
+   1.8928,
+   0.8885,
+   1.7882
+  ]
+ },
+ {
+  "id": "haven",
+  "out": "apps/client/public/models/buildings/hq/haven.glb",
+  "from": 1848604,
+  "triangles": 249896,
+  "texture": 2048,
+  "mb": 3.86,
+  "extent": [
+   1.3463,
+   1.044,
+   1.8843
+  ]
+ },
+ {
+  "id": "haven",
+  "out": "apps/client/public/models/buildings/haven.glb",
+  "from": 1848604,
+  "triangles": 27748,
+  "texture": 1024,
+  "mb": 0.76,
+  "extent": [
+   1.3463,
+   1.044,
+   1.8843
+  ]
+ },
+ {
+  "id": "red-house",
+  "out": "apps/client/public/models/buildings/hq/red-house.glb",
+  "from": 3111240,
+  "triangles": 249988,
+  "texture": 2048,
+  "mb": 3.49,
+  "extent": [
+   1.2824,
+   0.7166,
+   1.8807
+  ]
+ },
+ {
+  "id": "red-house",
+  "out": "apps/client/public/models/buildings/red-house.glb",
+  "from": 3111240,
+  "triangles": 23998,
+  "texture": 1024,
+  "mb": 0.68,
+  "extent": [
+   1.2824,
+   0.7166,
+   1.8807
+  ]
+ },
+ {
+  "id": "apartments",
+  "out": "apps/client/public/models/buildings/hq/apartments.glb",
+  "from": 1490458,
+  "triangles": 249998,
+  "texture": 2048,
+  "mb": 4.05,
+  "extent": [
+   1.9032,
+   0.999,
+   0.6071
+  ]
+ },
+ {
+  "id": "apartments",
+  "out": "apps/client/public/models/buildings/apartments.glb",
+  "from": 1490458,
+  "triangles": 45186,
+  "texture": 1024,
+  "mb": 1.22,
+  "extent": [
+   1.9032,
+   0.999,
+   0.6071
+  ]
+ },
+ {
+  "id": "store",
+  "out": "apps/client/public/models/buildings/hq/store.glb",
+  "from": 521716,
+  "triangles": 249998,
+  "texture": 2048,
+  "mb": 3.25,
+  "extent": [
+   1.8841,
+   1.1148,
+   1.0972
+  ]
+ },
+ {
+  "id": "store",
+  "out": "apps/client/public/models/buildings/store.glb",
+  "from": 521716,
+  "triangles": 23999,
+  "texture": 1024,
+  "mb": 0.6,
+  "extent": [
+   1.8841,
+   1.1148,
+   1.0972
+  ]
+ },
+ {
+  "id": "supermarket",
+  "out": "apps/client/public/models/buildings/hq/supermarket.glb",
+  "from": 861402,
+  "triangles": 249974,
+  "texture": 2048,
+  "mb": 3.08,
+  "extent": [
+   1.9036,
+   0.8439,
+   1.6739
+  ]
+ },
+ {
+  "id": "supermarket",
+  "out": "apps/client/public/models/buildings/supermarket.glb",
+  "from": 861402,
+  "triangles": 23992,
+  "texture": 1024,
+  "mb": 0.64,
+  "extent": [
+   1.9036,
+   0.8439,
+   1.6739
+  ]
+ },
+ {
+  "id": "bench",
+  "out": "apps/client/public/models/props/bench.glb",
+  "from": 358310,
+  "triangles": 6692,
+  "texture": 512,
+  "mb": 0.24,
+  "extent": [
+   1.9039,
+   0.9039,
+   0.5844
+  ]
+ },
+ {
+  "id": "counter",
+  "out": "apps/client/public/models/props/counter.glb",
+  "from": 13889,
+  "triangles": 13889,
+  "texture": 2048,
+  "mb": 0.97,
+  "extent": [
+   0.9575,
+   0.5273,
+   0.376
+  ]
+ },
+ {
+  "id": "bin",
+  "out": "apps/client/public/models/props/bin.glb",
+  "from": 9829,
+  "triangles": 8862,
+  "texture": 512,
+  "mb": 0.37,
+  "extent": [
+   1.9015,
+   1.1141,
+   1.3455
+  ]
+ },
+ {
+  "id": "wheelie",
+  "out": "apps/client/public/models/props/wheelie.glb",
+  "from": 205740,
+  "triangles": 5000,
+  "texture": 512,
+  "mb": 0.14,
+  "extent": [
+   0.9986,
+   1.9015,
+   0.9348
+  ]
+ },
+ {
+  "id": "golf-cart",
+  "out": "apps/client/public/models/vehicles/golf-cart.glb",
+  "from": 5078488,
+  "triangles": 24000,
+  "texture": 1024,
+  "mb": 0.62,
+  "extent": [
+   1.9026,
+   1.4966,
+   0.9953
+  ]
+ },
+ {
+  "id": "abuja-city-gate",
+  "out": "apps/client/public/models/landmarks/hq/abuja-city-gate.glb",
+  "from": 728602,
+  "triangles": 250000,
+  "texture": 2048,
+  "mb": 2.73,
+  "extent": [
+   1.9006,
+   1.8218,
+   0.625
+  ]
+ },
+ {
+  "id": "abuja-city-gate",
+  "out": "apps/client/public/models/landmarks/abuja-city-gate.glb",
+  "from": 728602,
+  "triangles": 40000,
+  "texture": 1024,
+  "mb": 0.56,
+  "extent": [
+   1.9006,
+   1.8218,
+   0.625
+  ]
+ }
+]

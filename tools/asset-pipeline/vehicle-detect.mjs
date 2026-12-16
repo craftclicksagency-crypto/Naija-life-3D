@@ -89,7 +89,9 @@ function smallestAxis(C) {
  * Returns { wheels: [{ id, hub:[x,y,z], radius, width }], steering: { centre, axis, radius } | null,
  *           assign: Map<prim, Int8Array per triangle: -1 body, 0..3 wheel, 4 steering>, report }.
  */
-export function detectParts(doc) {
+export function detectParts(doc, opts = {}) {
+  // opts.steering === false: no steering-wheel search (the build records a hand-measured one instead; used where
+  // the wheel is fused to the dashboard and a rear-seat screen would be taken for it)
   const root = doc.getRoot();
   const scene = root.getDefaultScene() ?? root.listScenes()[0];
   const b = getBounds(scene);
@@ -135,7 +137,7 @@ export function detectParts(doc) {
   }
   // steering wheel: a thin ring-sized piece at dashboard height, in front of a front seat
   let steering = null;
-  const sw = all.filter((p) => {
+  const sw = opts.steering === false ? [] : all.filter((p) => {
     const e = ext(p).slice().sort((x, y) => y - x);
     const [cx, cy, cz] = ctr(p);
     return cy > 0.7 && cy < 1.25 && e[0] > 0.28 && e[0] < 0.52 && e[1] > 0.18 && e[2] < 0.32 && Math.abs(cx) > 0.18 && Math.abs(cx) < 0.6 && cz > -0.1 * L && cz < 0.28 * L;

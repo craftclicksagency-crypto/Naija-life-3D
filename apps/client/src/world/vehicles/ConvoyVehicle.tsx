@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { convoy, sampleConvoyRoute, useConvoy } from '../../gameplay/convoy';
-import { formation } from '../../gameplay/motorcade';
+import { PRESIDENT_CAR, formation } from '../../gameplay/motorcade';
 import { externalMotion } from '../../gameplay/vehicleDriving';
 import { streetPoint, streetYaw } from '../streetlife/layout';
 import { missions, useMissions } from '../../gameplay/missions';
@@ -34,7 +34,8 @@ export const ConvoyVehicle: React.FC<{ area: AreaId; groundY: (x: number, z: num
     const pose = convoy.poseInArea(area);
     return {
       key: member.index === 0 ? 'mission-convoy-lead' : 'mission-escort-' + member.index,
-      type: member.index === 0 ? 'century_1997' : member.type,
+      // the flagship carrying the candidate is the President's car (the 2021 Cadillac Escalade)
+      type: member.index === 0 ? PRESIDENT_CAR : member.type,
       motorcade: {
         ...member, passenger: member.index === 0 ? 'politician_agbada' : undefined,
         security: member.index === 1 || member.index === 6,

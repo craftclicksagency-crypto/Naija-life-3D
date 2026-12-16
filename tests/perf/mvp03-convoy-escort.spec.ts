@@ -55,7 +55,7 @@ test('MVP-03: Presidential Candidate Escort (fac_pol_escort) full convoy route, 
 
   // 1. Open Phone -> Jobs -> Accept Presidential Motorcade Escort
   await page.getByRole('button', { name: 'Phone' }).click();
-  await page.getByRole('button', { name: /Jobs/i }).click();
+  await page.getByRole('button', { name: /^Jobs\b/ }).click(); // the Jobs app, not the story card's 'Open Jobs'
   await page.getByTestId('start-mission-fac_pol_escort').click();
   await expect(page.getByTestId('active-mission-card')).toContainText('Presidential Motorcade Escort');
   await page.getByRole('button', { name: 'Close phone' }).click();

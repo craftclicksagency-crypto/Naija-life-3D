@@ -143,24 +143,8 @@ const ShowroomBuilding: React.FC<{ x: number; y: number; z: number; yaw: number;
   </group>
 );
 
-const EagleSquareLandmark: React.FC<{ x: number; y: number; z: number; yaw: number; a: SharedLandmarkAssets }> = ({ x, y, z, yaw, a }) => (
-  <group position={[x, y, z]} rotation={[0, yaw, 0]} name="cbd-eagle-square">
-    {/* Ceremonial Parade Ground & Podium */}
-    <mesh geometry={a.boxGeo} material={a.concreteMat} position={[0, 0.2, -6]} scale={[18, 0.4, 12]} receiveShadow />
-    <mesh geometry={a.boxGeo} material={a.whiteFlagMat} position={[0, 1.0, -7]} scale={[5.5, 1.4, 3.2]} castShadow />
-    {/* Ceremonial Arches */}
-    <mesh geometry={a.boxGeo} material={a.whiteFlagMat} position={[-6.5, 4.5, -6]} scale={[1.2, 9, 1.2]} castShadow />
-    <mesh geometry={a.boxGeo} material={a.whiteFlagMat} position={[6.5, 4.5, -6]} scale={[1.2, 9, 1.2]} castShadow />
-    <mesh geometry={a.boxGeo} material={a.greenFlagMat} position={[0, 9.2, -6]} scale={[14.8, 1.1, 1.4]} castShadow />
-    {/* Green-White-Green National Banners */}
-    <mesh geometry={a.boxGeo} material={a.greenFlagMat} position={[-3.2, 5.2, -6]} scale={[1.4, 4.4, 0.2]} />
-    <mesh geometry={a.boxGeo} material={a.whiteFlagMat} position={[-1.8, 5.2, -6]} scale={[1.4, 4.4, 0.2]} />
-    <mesh geometry={a.boxGeo} material={a.greenFlagMat} position={[-0.4, 5.2, -6]} scale={[1.4, 4.4, 0.2]} />
-    <mesh geometry={a.ringGeo} material={a.greenFlagMat} position={[0, 0.06, 1.5]} rotation={[-Math.PI / 2, 0, 0]} />
-  </group>
-);
-
-const CbdMarkerMonument: React.FC<{ x: number; y: number; z: number; yaw: number; mat: THREE.MeshStandardMaterial; a: SharedLandmarkAssets; name: string }> = ({ x, y, z, yaw, mat, a, name }) => (
+/** Marker at the door of a fictional venue on a real OSM building (the building itself is the OSM footprint). */
+const VenueMarker: React.FC<{ x: number; y: number; z: number; yaw: number; mat: THREE.MeshStandardMaterial; a: SharedLandmarkAssets; name: string }> = ({ x, y, z, yaw, mat, a, name }) => (
   <group position={[x, y, z]} rotation={[0, yaw, 0]} name={name}>
     <mesh geometry={a.boxGeo} material={a.concreteMat} position={[0, 0.5, -2]} scale={[3.4, 1.0, 2.2]} castShadow />
     <mesh geometry={a.boxGeo} material={mat} position={[0, 2.1, -2]} scale={[2.6, 2.0, 0.4]} />
@@ -170,7 +154,6 @@ const CbdMarkerMonument: React.FC<{ x: number; y: number; z: number; yaw: number
 
 export const Wuse2Landmarks: React.FC = () => {
   useSyncExternalStore(tileStore.subscribe, tileStore.version, tileStore.version);
-  const cbdLoaded = tileStore.has('cbd');
   const assets = useMemo(() => getAssets(), []);
 
   useEffect(() => {
@@ -203,22 +186,18 @@ export const Wuse2Landmarks: React.FC = () => {
   const club = flagshipVenueById('w2-nightclub')!;
   const studio = flagshipVenueById('w2-studio')!;
   const showroom = flagshipVenueById('w2-showroom')!;
-  const eagle = flagshipVenueById('cbd-eagle-square')!;
-  const towers = flagshipVenueById('cbd-skyscrapers')!;
-  const vault = flagshipVenueById('cbd-vault')!;
+  const towers = flagshipVenueById('w2-towers')!;
+  const vault = flagshipVenueById('w2-vault')!;
+  // both stand in the south expansion tile (wuse2-s1): drawn while it is loaded, on its ground
+  const towersShown = !!tileAt(towers.x, towers.z), vaultShown = !!tileAt(vault.x, vault.z);
 
   return (
     <group name="wuse2-flagship-landmarks">
       <NightclubBuilding x={club.x} y={yAt(club.x, club.z)} z={club.z} yaw={club.yaw} a={assets} />
       <StudioBuilding x={studio.x} y={yAt(studio.x, studio.z)} z={studio.z} yaw={studio.yaw} a={assets} />
       <ShowroomBuilding x={showroom.x} y={yAt(showroom.x, showroom.z)} z={showroom.z} yaw={showroom.yaw} a={assets} />
-      {cbdLoaded && (
-        <>
-          <EagleSquareLandmark x={eagle.x} y={yAt(eagle.x, eagle.z)} z={eagle.z} yaw={eagle.yaw} a={assets} />
-          <CbdMarkerMonument x={towers.x} y={yAt(towers.x, towers.z)} z={towers.z} yaw={towers.yaw} mat={assets.neonCyanMat} a={assets} name="cbd-skyscrapers" />
-          <CbdMarkerMonument x={vault.x} y={yAt(vault.x, vault.z)} z={vault.z} yaw={vault.yaw} mat={assets.neonRedMat} a={assets} name="cbd-vault" />
-        </>
-      )}
+      {towersShown && <VenueMarker x={towers.x} y={yAt(towers.x, towers.z)} z={towers.z} yaw={towers.yaw} mat={assets.neonCyanMat} a={assets} name="w2-towers" />}
+      {vaultShown && <VenueMarker x={vault.x} y={yAt(vault.x, vault.z)} z={vault.z} yaw={vault.yaw} mat={assets.neonRedMat} a={assets} name="w2-vault" />}
     </group>
   );
 };

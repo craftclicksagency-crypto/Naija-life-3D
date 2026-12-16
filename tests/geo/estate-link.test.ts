@@ -12,7 +12,7 @@ import * as before from './fixtures/estate-layout-before-link.ts';
 import * as after from '../../apps/client/src/world/streetlife/layout.ts';
 import {
   D0, E, G, LINK_EVIDENCE, LINK_Y, LW, T, dE, dK, abujaToEstate, abujaYawToEstate, corridorPolygons, dW, estateToAbuja, estateYawToAbuja, onLink, onLinkRoad, pastGate,
-  ESTATE_GATE_S, ESTATE_LINK_U, LINK_CENTRELINE,
+  ESTATE_GATE_S, ESTATE_LINK_U, LINK_CENTRELINE, GATE_MARGIN, gateCoord,
 } from '../../apps/client/src/world/link/abujaLink.ts';
 
 const D = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
@@ -28,7 +28,10 @@ test('Abuja Estate is unchanged: every street point is where it was before the l
     assert.ok(Math.abs(before.streetYaw(s) - after.streetYaw(s)) < 1e-3, `yaw at ${s}`);
   }
   assert.ok(max < 0.001, `max shift ${max} m`);
-  assert.deepEqual(after.PLAYABLE, before.PLAYABLE);
+  // The street's far end moved on (owner's decision, 16 Dec 2026: the uploaded buildings stand on an
+  // extension past the original frontage). Every other bound, and the original area itself, is unchanged.
+  assert.deepEqual({ ...after.PLAYABLE, sMax: before.PLAYABLE.sMax }, before.PLAYABLE);
+  assert.ok(after.PLAYABLE.sMax >= before.PLAYABLE.sMax && after.PLAYABLE.sMax <= 330, 'the extension stays on the drawn street');
   assert.deepEqual(after.SPAWN, before.SPAWN);
   // the street frame now also covers the link stretch behind the street, exactly straight
   for (let s = -190; s < -60; s += 7) {
@@ -87,4 +90,45 @@ test('frames: estate ↔ Abuja transforms and headings invert exactly; the gate 
   assert.equal(pastGate(T[0] - dK[0] * 0.5, T[1] - dK[1] * 0.5), false);
   assert.ok(onLinkRoad(T[0], T[1]) && !onLinkRoad(T[0] + 40, T[1] + 40));
   assert.ok(LW > 50);
+});
+
+test('the gate: one straight line; crossing it in any lane counts once (no hand-back while driving on)', () => {
+  type P = [number, number];
+  const nK: P = [-dK[1], dK[0]], nE: P = [-dE[1], dE[0]];
+  // continuous: two points 5 cm apart near the bend are never more than 5 cm apart in gate distance, and the side
+  // is the same as pastGate (which decides the area of a point: road network, taxi stops)
+  const h = 0.05;
+  for (let i = -120; i <= 120; i++) for (let j = -120; j <= 120; j++) {
+    const X = T[0] + i * h, Z = T[1] + j * h, a = gateCoord(X, Z), b = gateCoord(X + h, Z);
+    if (a === null) continue;
+    assert.equal(a > 0, pastGate(X, Z), `side at ${X},${Z}`);
+    if (b !== null) assert.ok(Math.abs(a - b) <= h + 1e-9, `jump ${(a - b).toFixed(2)} m at ${X.toFixed(2)},${Z.toFixed(2)}`);
+  }
+  // driving through the bend in a lane offset v from the centreline (the offset lines meet at the mitre): the
+  // distance only grows, so after the Wuse II side hands over (> GATE_MARGIN) the estate side never hands back
+  for (const v of [-3, -2.5, -1.75, -1, 0, 1, 1.75, 2.5, 3]) {
+    const A: P = [T[0] - dK[0] * 12 + nK[0] * v, T[1] - dK[1] * 12 + nK[1] * v];
+    const B: P = [T[0] + dE[0] * 12 + nE[0] * v, T[1] + dE[1] * 12 + nE[1] * v];
+    // mitre point: T + nK·v + dK·s = T + nE·v + dE·t
+    const rx = (nE[0] - nK[0]) * v, rz = (nE[1] - nK[1]) * v, det = dK[0] * -dE[1] - -dE[0] * dK[1];
+    const s = (rx * -dE[1] - -dE[0] * rz) / det;
+    const M: P = [T[0] + nK[0] * v + dK[0] * s, T[1] + nK[1] * v + dK[1] * s];
+    let prev = -Infinity, handedOver = false;
+    for (const [p, q] of [[A, M], [M, B]] as [P, P][]) {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      for (let d = 0; d <= L; d += 0.02) {
+        const g = gateCoord(p[0] + ((q[0] - p[0]) * d) / L, p[1] + ((q[1] - p[1]) * d) / L);
+        assert.ok(g !== null, `on the link, lane ${v}`);
+        assert.ok(g! >= prev - 1e-9, `lane ${v}: gate distance went back from ${prev.toFixed(2)} to ${g!.toFixed(2)}`);
+        if (g! > GATE_MARGIN) handedOver = true;
+        assert.ok(!(handedOver && g! < -GATE_MARGIN), `lane ${v}: handed back after the hand-over`);
+        prev = g!;
+      }
+    }
+    assert.ok(handedOver, `lane ${v}: crosses the gate`);
+  }
+  // the ride that was refunded (16 Dec 2026, tests/perf/wuse2-play.spec.ts): the rear seat of the taxi, 18 cm apart in
+  // two frames, read −0.74 and +0.82 (handed over 0.13 m past the line); now both lie within 0.2 m of the line
+  const g1 = gateCoord(-1842.2, -916.9)!, g2 = gateCoord(-1842.26, -916.72)!;
+  assert.ok(Math.abs(g1) < 0.2 && Math.abs(g2) < 0.2 && Math.abs(g2 - g1) < 0.2, `${g1} ${g2}`);
 });

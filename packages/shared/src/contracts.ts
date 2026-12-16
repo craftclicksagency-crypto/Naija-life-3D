@@ -104,7 +104,7 @@ export interface DeliveryJobAttempt {
 export interface ShopItem {
   id: string;
   name: string;
-  category: 'food' | 'drink';
+  category: 'food' | 'drink' | 'medicine';
   /** Fictional unit price in naira. */
   price: number;
   emoji: string;

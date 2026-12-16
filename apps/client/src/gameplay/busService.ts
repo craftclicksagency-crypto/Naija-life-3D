@@ -88,3 +88,22 @@ export function stepService(bus: ReturnType<typeof serviceStart>, dt: number, bl
     bus.dwell = 10;
   }
 }
+
+/**
+ * Whether an obstacle stands in the bus's path: it must reach past the bus's nose, inside the lane
+ * band. Something beside the bus's side (a passenger at the stop, a car parked next to it) does not
+ * hold the bus; before 16 Dec 2026 anything beside the front half counted, and a player standing
+ * against the side of the bus at a stop kept it parked indefinitely while its body blocked them.
+ */
+export function inBusPath(
+  bus: { x: number; z: number; yaw: number; halfLength: number; speed: number },
+  x: number, z: number, length: number, width: number, yaw: number,
+) {
+  const dx = Math.sin(bus.yaw), dz = Math.cos(bus.yaw);
+  const along = (x - bus.x) * dx + (z - bus.z) * dz;
+  const across = Math.abs((x - bus.x) * dz - (z - bus.z) * dx);
+  const relative = yaw - bus.yaw;
+  const halfLength = (Math.abs(Math.cos(relative)) * length + Math.abs(Math.sin(relative)) * width) / 2;
+  const halfWidth = (Math.abs(Math.sin(relative)) * length + Math.abs(Math.cos(relative)) * width) / 2;
+  return along + halfLength > bus.halfLength && along < bus.halfLength + 0.45 + halfLength + bus.speed * .65 && across < 1.38 + halfWidth;
+}

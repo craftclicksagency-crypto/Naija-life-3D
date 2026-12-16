@@ -4,12 +4,13 @@ import type { CareerPillar } from '../../packages/shared/src/character.ts';
 import {
   DEFENSE_CLOUT,
   FIREARM_LICENSE_COST,
+  HOLDUP_CLOUT_LOSS,
   LICENSE_CLOUT,
   WEAPONS,
   createArmoryStore,
 } from '../../apps/client/src/gameplay/armoryCore.ts';
 import {
-  KIDNAP_BOUNTY,
+  AMBUSH_CLOUT,
   KIDNAP_RANSOM,
   SHAKEDOWN_FEE,
   createUnderworldStore,
@@ -107,17 +108,20 @@ test('Armory: license gate, black-market weapons, protection vs robbery Heat/Clo
   assert.equal(h.getHeat(), 0);
   assert.equal(h.getClout(), 100 + LICENSE_CLOUT + DEFENSE_CLOUT);
 
-  // Black-market Glock needs no license, robbery spikes Heat and posts CRIME gist
+  // Black-market Glock needs no license. A hold-up pays nothing: Heat rises, Clout falls, CRIME gist
   const buyGlock = arm.buyWeapon('blackmarket-glock');
   assert.equal(buyGlock.ok, true);
   assert.equal(arm.get().equippedWeapon, 'blackmarket-glock');
+  const cloutBefore = h.getClout();
   const rob = arm.executeRobberyAction('street-robbery');
   assert.equal(rob.ok, true);
   assert.ok(h.getHeat() >= 20);
+  assert.equal(h.getClout(), cloutBefore - HOLDUP_CLOUT_LOSS);
   assert.ok(h.gists.some((g) => g.tag === 'CRIME'));
   assert.equal(
     h.getWallet(),
-    60_000 - FIREARM_LICENSE_COST - WEAPONS['licensed-pistol'].price - WEAPONS['blackmarket-glock'].price + (rob.ok ? rob.amount : 0),
+    60_000 - FIREARM_LICENSE_COST - WEAPONS['licensed-pistol'].price - WEAPONS['blackmarket-glock'].price,
+    'no money from a hold-up',
   );
 });
 
@@ -146,21 +150,21 @@ test('Underworld: Area Boy shakedown & Kidnapper ambush resolution paths', () =>
   const payShake = uw.resolveShakedown('pay');
   assert.equal(payShake.ok, true);
   assert.equal(h.getWallet(), 60_000 - SHAKEDOWN_FEE);
-  assert.equal(h.getClout(), 110);
+  assert.equal(h.getClout(), 100, 'paying extortion earns no Clout');
 
   // Shakedown -> intimidate with weapon
   assert.equal(uw.triggerThreat('thug-shakedown').ok, true);
   const intim = uw.resolveShakedown('intimidate');
   assert.equal(intim.ok, true);
-  assert.equal(h.getClout(), 135);
+  assert.equal(h.getClout(), 100, 'brandishing a weapon earns no Clout');
   assert.equal(h.getHeat(), 10);
 
   // Kidnap ambush -> fight off with weapon (+₦5,000 bounty, +50 Clout)
   assert.equal(uw.triggerThreat('kidnap-ambush').ok, true);
   const fight = uw.resolveKidnap('fight');
   assert.equal(fight.ok, true);
-  assert.equal(h.getWallet(), 60_000 - SHAKEDOWN_FEE + KIDNAP_BOUNTY);
-  assert.equal(h.getClout(), 185);
+  assert.equal(h.getWallet(), 60_000 - SHAKEDOWN_FEE, 'no cash from a gunfight');
+  assert.equal(h.getClout(), 100 + AMBUSH_CLOUT);
 
   // Kidnap ambush -> ransom with 50% family dynasty shield
   equipped = false;
@@ -168,7 +172,7 @@ test('Underworld: Area Boy shakedown & Kidnapper ambush resolution paths', () =>
   assert.equal(uw.triggerThreat('kidnap-ambush').ok, true);
   const ransom = uw.resolveKidnap('ransom');
   assert.equal(ransom.ok, true);
-  assert.equal(h.getWallet(), 60_000 - SHAKEDOWN_FEE + KIDNAP_BOUNTY - KIDNAP_RANSOM * 0.5);
+  assert.equal(h.getWallet(), 60_000 - SHAKEDOWN_FEE - KIDNAP_RANSOM * 0.5);
 });
 
 test('Romance & Family Dynasty: VIP Companion, Bedroom Intimacy, Owambe Marriage & Heir', () => {
@@ -184,9 +188,10 @@ test('Romance & Family Dynasty: VIP Companion, Bedroom Intimacy, Owambe Marriage
   // Intimacy blocked with no partner
   assert.equal(rom.triggerBedroomIntimacy().ok, false);
 
-  // Meet Chioma (-₦3,000, +25 Clout -> 125)
+  // Meet Ebele (id chioma) (-₦3,000, +25 Clout -> 125)
   const meet = rom.meetCompanion('chioma');
   assert.equal(meet.ok, true);
+  assert.equal(rom.partnerName(), 'Ebele');
   assert.equal(h.getWallet(), 60_000 - 3_000);
   assert.equal(h.getClout(), 100 + MEET_CLOUT);
 

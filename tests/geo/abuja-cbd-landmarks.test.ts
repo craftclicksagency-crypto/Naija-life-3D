@@ -5,57 +5,71 @@ import { districtById } from '../../packages/shared/src/worldRegistry.ts';
 import { buildAbujaNetwork } from '../../apps/client/src/world/link/abujaNetwork.ts';
 import { deriveTile, type TileGrey, type TileIndexEntry, type TileRoads } from '../../apps/client/src/world/wuse2/tiles/tileData.ts';
 import { FLAGSHIP_VENUES, flagshipVenueById } from '../../apps/client/src/world/wuse2/flagshipVenues.ts';
+import { distToRing } from '../../apps/client/src/world/wuse2/geo/streetFurniture.ts';
+import { placeById } from '../../packages/shared/src/placesRegistry.ts';
 import { executeLandmarkActionWith, landmarkActionsFor } from '../../apps/client/src/gameplay/landmarkActionsCore.ts';
 
-test('cbd tile is registered in tiles/index.json and connects seamlessly with Wuse II road network', () => {
+/**
+ * The "CBD" that stood south of Wuse II was invented (hand-drawn roads with real names, made-up OSM ids, game-design
+ * buildings). That square is real Wuse II: it is now the OSM tile wuse2-s1 (tests/geo/tiles.test.ts). The real Central
+ * Business District is elsewhere and is map-only. Eagle Square is not a 3D venue; the Financial Towers and the Central
+ * Vault became fictional venues on real OSM buildings in that tile. Run: npm run test:geo
+ */
+test('no CBD in the streamed world: the south square is OSM Wuse II, and the CBD stays a planned, map-only district', () => {
   const index = JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/index.json', 'utf8')) as { tiles: TileIndexEntry[] };
-  const cbd = index.tiles.find((t) => t.id === 'cbd');
-  assert.ok(cbd, 'cbd tile must be registered in tiles/index.json');
-  assert.deepEqual(cbd.offset, [0, 1]);
+  assert.equal(index.tiles.some((t) => t.id === 'cbd' || t.districtId === 'central-business-district'), false, 'no CBD tile is streamed');
+  const s1 = index.tiles.find((t) => t.id === 'wuse2-s1');
+  assert.ok(s1 && s1.districtId === 'wuse-2');
+  assert.deepEqual(s1.offset, [0, 1]);
+  const cbd = districtById('central-business-district')!;
+  assert.equal(cbd.status, 'planned', 'the real CBD is not playable 3D');
+  assert.equal(cbd.bounds, null, 'no bounds claimed for the CBD');
+  // Eagle Square: a wanted place with no collected position (never placed at invented coordinates)
+  const eagle = placeById('abuja-eagle-square')!;
+  assert.equal(eagle.status, 'not-collected');
+  assert.equal(eagle.latLon, null);
+  assert.equal(FLAGSHIP_VENUES.some((v) => /eagle/i.test(v.id + v.name)), false, 'Eagle Square is not a 3D venue');
+  assert.deepEqual(landmarkActionsFor('cbd-eagle-square'), []);
+});
 
-  const wuseBounds = districtById('wuse-2')!.bounds!;
-  assert.ok(Math.abs(cbd.bounds.min[1] - wuseBounds.max[1]) < 0.01, 'cbd north edge must touch Wuse II south edge');
-  assert.ok(Math.abs(cbd.bounds.min[0] - wuseBounds.min[0]) < 0.01, 'cbd west edge must align with Wuse II');
-  assert.ok(Math.abs(cbd.bounds.max[0] - wuseBounds.max[0]) < 0.01, 'cbd east edge must align with Wuse II');
-
-  const grey = JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/cbd/tile.json', 'utf8')) as TileGrey;
-  const roads = JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/cbd/roads.json', 'utf8')) as TileRoads;
-  const derived = deriveTile(cbd, grey, roads);
-  assert.ok(derived.inside(-1648, -620), 'Eagle Square must be inside CBD tile');
-  assert.ok(derived.drivable(-1763.23, -720), 'Independence Avenue / Shehu Shagari intersection must be drivable');
-
+test('the towers and the vault: fictional venues at real OSM buildings of the south tile, reachable on foot and by car', () => {
+  const index = JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/index.json', 'utf8')) as { tiles: TileIndexEntry[] };
+  const s1 = index.tiles.find((t) => t.id === 'wuse2-s1')!;
+  const grey = JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/wuse2-s1/tile.json', 'utf8')) as TileGrey;
+  const roads = JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/wuse2-s1/roads.json', 'utf8')) as TileRoads;
+  const tile = deriveTile(s1, grey, roads);
   const wuseStreets = JSON.parse(fs.readFileSync('apps/client/public/geo/streets/wuse-2.json', 'utf8')) as {
     roads: { osmId?: number; name: string | null; highway: string; lanes?: number | null; oneway?: boolean; width: number; xz?: [number, number][] }[];
   };
   const have = new Set(wuseStreets.roads.map((r) => r.osmId));
-  const extra = grey.roads
-    .filter((r) => !have.has(r.osmId))
-    .map((r) => ({
-      osmId: r.osmId,
-      name: r.name,
-      highway: r.highway,
-      lanes: r.lanes,
-      oneway: r.oneway,
-      width: roads.roads.find((m) => m.osmId === r.osmId)?.widthM ?? 7,
-      xz: r.points,
-    }));
-
-  const net = buildAbujaNetwork(
-    [...wuseStreets.roads, ...extra],
-    [{ min: wuseBounds.min, max: wuseBounds.max }, cbd.bounds],
-  );
-
-  const wuseSpawn = districtById('wuse-2')!.spawns[0];
-  const eagle = flagshipVenueById('cbd-eagle-square')!;
-  const towers = flagshipVenueById('cbd-skyscrapers')!;
-  const routeToEagle = net.route(wuseSpawn.x, wuseSpawn.z, eagle.x, eagle.z, 'drive');
-  const routeToTowers = net.route(wuseSpawn.x, wuseSpawn.z, towers.x, towers.z, 'walk');
-  assert.ok(routeToEagle && routeToEagle.length > 100, 'Drive route from Wuse II spawn to Eagle Square (CBD) must exist');
-  assert.ok(routeToTowers && routeToTowers.length > 100, 'Walk route from Wuse II spawn to Financial Towers (CBD) must exist');
+  const extra = grey.roads.filter((r) => !have.has(r.osmId)).map((r) => ({ osmId: r.osmId, name: r.name, highway: r.highway, lanes: r.lanes, oneway: r.oneway, width: roads.roads.find((m) => m.osmId === r.osmId)?.widthM ?? 7, xz: r.points }));
+  const wuseBounds = districtById('wuse-2')!.bounds!;
+  const net = buildAbujaNetwork([...wuseStreets.roads, ...extra], [{ min: wuseBounds.min, max: wuseBounds.max }, s1.bounds]);
+  const spawn = districtById('wuse-2')!.spawns[0];
+  for (const id of ['w2-towers', 'w2-vault']) {
+    const v = flagshipVenueById(id)!;
+    assert.ok(v && v.districtId === 'wuse-2', id);
+    assert.doesNotMatch(v.name, /CBD|Central Bank|Eagle/i, `${id}: fictional name`);
+    // the building is a real OSM footprint of the tile; the recorded centre is its centre
+    const b = grey.buildings.find((x) => x.osmId === v.osmBuilding!.wayId)!;
+    assert.ok(b && /^osm/.test(b.footprintSource), `${id}: OSM way ${v.osmBuilding!.wayId} is a building of the tile`);
+    const c = b.footprint.reduce((s, p) => [s[0] + p[0] / b.footprint.length, s[1] + p[1] / b.footprint.length], [0, 0]);
+    assert.ok(Math.hypot(c[0] - v.osmBuilding!.centre[0], c[1] - v.osmBuilding!.centre[1]) < 0.05, `${id}: footprint centre`);
+    // the door: inside the tile, clear of every building, within 12 m of the building and 6 m of a road
+    assert.ok(tile.inside(v.x, v.z), `${id}: in the tile`);
+    const clear = Math.min(...grey.buildings.map((x) => distToRing([v.x, v.z], x.footprint)));
+    assert.ok(clear > 3.5, `${id}: door clear of buildings (${clear.toFixed(2)} m)`);
+    assert.ok(distToRing([v.x, v.z], b.footprint) < 12, `${id}: door at its building`);
+    // reachable: drive and walk routes from the Wuse II spawn end at the door
+    for (const mode of ['drive', 'walk'] as const) {
+      const r = net.route(spawn.x, spawn.z, v.x, v.z, mode);
+      assert.ok(r && Math.hypot(r.points.at(-1)![0] - v.x, r.points.at(-1)![1] - v.z) < 6, `${id}: ${mode} route to the door`);
+    }
+  }
 });
 
-test('all 6 flagship Wuse II & CBD venues resolve valid coordinates and execute gameplay actions cleanly', () => {
-  const expectedIds = ['w2-nightclub', 'w2-studio', 'w2-showroom', 'cbd-eagle-square', 'cbd-skyscrapers', 'cbd-vault'];
+test('all 5 flagship Wuse II venues resolve valid coordinates and execute gameplay actions cleanly', () => {
+  const expectedIds = ['w2-nightclub', 'w2-studio', 'w2-showroom', 'w2-towers', 'w2-vault'];
   assert.deepEqual(FLAGSHIP_VENUES.map((v) => v.id), expectedIds);
 
   for (const id of expectedIds) {
@@ -71,9 +85,11 @@ test('all 6 flagship Wuse II & CBD venues resolve valid coordinates and execute 
   let approval = 50;
   let equippedWeapon = false;
   let spunTrack = '';
+  const tipRecipients: string[] = [];
 
   const env = {
-    sprayCash: (amount: number) => {
+    tipCash: (amount: number, recipient: { id: string; name: string; phrase: string }) => {
+      tipRecipients.push(recipient.name);
       if (amount > balance) return { ok: false as const, message: 'Insufficient funds' };
       balance -= amount;
       clout += 15;
@@ -110,8 +126,10 @@ test('all 6 flagship Wuse II & CBD venues resolve valid coordinates and execute 
     hasEquippedWeapon: () => equippedWeapon,
   };
 
-  const spray = executeLandmarkActionWith(env, 'w2-nightclub', 'spray-dancefloor');
-  assert.equal(spray.ok, true);
+  const tip = executeLandmarkActionWith(env, 'w2-nightclub', 'tip-dj');
+  assert.equal(tip.ok, true);
+  assert.deepEqual(tipRecipients, ['VIP Lounge DJ'], 'the nightclub tip is handed to the DJ');
+  assert.match(tip.message, /tipped/);
   assert.equal(clout, 120);
 
   const vip = executeLandmarkActionWith(env, 'w2-nightclub', 'vip-table');
@@ -128,25 +146,26 @@ test('all 6 flagship Wuse II & CBD venues resolve valid coordinates and execute 
   const showroom = executeLandmarkActionWith(env, 'w2-showroom', 'open-dealership');
   assert.equal(showroom.openPhoneApp, 'dealership');
 
+  // Eagle Square is map-only: no venue, so its old rally action is refused and changes nothing
   const rally = executeLandmarkActionWith(env, 'cbd-eagle-square', 'presidential-rally');
-  assert.equal(rally.ok, true);
-  assert.equal(approval, 75);
-  assert.equal(clout, 225);
+  assert.equal(rally.ok, false);
+  assert.equal(approval, 50);
+  assert.equal(clout, 165);
 
-  const merger = executeLandmarkActionWith(env, 'cbd-skyscrapers', 'corporate-merger');
+  const merger = executeLandmarkActionWith(env, 'w2-towers', 'corporate-merger');
   assert.equal(merger.ok, true);
   assert.equal(balance, 31_000);
 
-  const heistBlocked = executeLandmarkActionWith(env, 'cbd-vault', 'vault-heist');
-  assert.equal(heistBlocked.ok, false);
-
+  // The Vault Heist was removed: not offered, and refused even when armed; no money, no Heat.
+  assert.equal(landmarkActionsFor('w2-vault').some((x) => x.id === 'vault-heist'), false);
   equippedWeapon = true;
-  const heistOk = executeLandmarkActionWith(env, 'cbd-vault', 'vault-heist');
-  assert.equal(heistOk.ok, true);
-  assert.equal(balance, 61_000);
-  assert.equal(heat, 40);
+  const heatBefore = heat;
+  const heist = executeLandmarkActionWith(env, 'w2-vault', 'vault-heist');
+  assert.equal(heist.ok, false);
+  assert.equal(balance, 31_000);
+  assert.equal(heat, heatBefore);
 
-  const escort = executeLandmarkActionWith(env, 'cbd-vault', 'bullion-escort');
+  const escort = executeLandmarkActionWith(env, 'w2-vault', 'bullion-escort');
   assert.equal(escort.ok, true);
-  assert.equal(balance, 79_000);
+  assert.equal(balance, 49_000);
 });

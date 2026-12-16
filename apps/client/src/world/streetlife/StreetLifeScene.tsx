@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoadCorridor } from './RoadCorridor';
+import { EstateRoadSurfaces } from './EstateRoadSurfaces';
 import { StreetLifeLighting } from './StreetLifeLighting';
 import { StreetContent, StreetColliders } from './StreetContent';
 import { Backdrop } from './Backdrop';
 import { MamaChidiShop } from '../buildings/MamaChidiShop';
 import { RestaurantBuilding } from '../buildings/RestaurantBuilding';
 import { StarterHome } from '../buildings/StarterHomeBuilding';
+import { EstateAdditions } from '../buildings/EstateBuildings';
 import { VehicleFleet } from '../vehicles/VehicleFleet';
 import { LinkRoad } from '../link/LinkRoad';
 import { LinkWatcher } from '../link/LinkWatcher';
@@ -20,7 +22,6 @@ import { traffic } from '../../gameplay/traffic';
 import { abujaNet } from '../link/networkStore';
 import { clearDrivableArea, setDrivableArea } from '../../gameplay/vehicleDriving';
 import { estateCarriageway, estateDrivable } from '../link/estateDriving';
-import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
 import { StreetNpcLayer } from '../StreetNpcLayer';
 import { buildEstateNpcSpecs } from '../../gameplay/streetNpcs';
@@ -72,6 +73,8 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
       <group>
         <StreetLifeLighting shadows={shadows} shadowMapSize={shadowMapSize} focus={focus} />
         <RoadCorridor quality={quality} />
+        {/* the estate's own roads: roundabout, Back Lane, Service Road, Clinic Road, two stubs (Phase 1 Stage B) */}
+        <EstateRoadSurfaces shadows={shadows} />
         <StreetContent quality={quality} onColliders={onColliders} />
         <Backdrop />
         {/* the Estate Link road behind the street, to Wuse II */}
@@ -81,11 +84,11 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <MamaChidiShop playerRef={focus} />
         <RestaurantBuilding playerRef={focus} />
         <StarterHome playerRef={focus} />
+        <EstateAdditions active={playActive} quality={quality} playerRef={focus} />
         {VEHICLE_MODELS_ACTIVE && <VehicleFleet playerRef={focus} quality={quality} />}
         {registerPhysics && <FleetVehicles area="abuja-estate" groundY={estateGround} proxiesOnly={!playActive} />}
         {registerPhysics && playActive && <ConvoyVehicle area="abuja-estate" groundY={estateGround} />}
         {registerPhysics && playActive && <TrafficLayer />}
-        {registerPhysics && <NairaSprayEffect />}
         {registerPhysics && playActive && (
           <StreetNpcLayer
             district="abuja-estate"

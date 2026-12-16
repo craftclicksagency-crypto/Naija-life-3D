@@ -13,8 +13,8 @@ const TAG_COLORS: Record<GistTag, { bg: string; fg: string }> = {
 const FLEX_PRESETS: Array<{ label: string; headline: string; body: string; tag: GistTag }> = [
   {
     label: 'VIP Flex',
-    headline: '🍾 Bottle Service & Naira Rain in Wuse II!',
-    body: 'Sources confirm a rising Abuja VIP just turned Aminu Kano Crescent into a movie.',
+    headline: '🍾 Bottle Service & Owambe Vibes in Wuse II!',
+    body: 'Sources confirm a rising Abuja VIP just turned a Wuse II rooftop into a movie.',
     tag: 'CLOUT',
   },
   {

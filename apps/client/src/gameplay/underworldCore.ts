@@ -12,7 +12,8 @@ export type KidnapChoice = 'fight' | 'ransom' | 'crew-rescue';
 
 export const SHAKEDOWN_FEE = 2_000;
 export const KIDNAP_RANSOM = 10_000;
-export const KIDNAP_BOUNTY = 5_000;
+/** Fighting kidnappers earns respect, never cash: no gunfight pays (owner decision, 15 Dec 2026). */
+export const AMBUSH_CLOUT = 30;
 /** Natural triggers: only past these thresholds (kept high so normal play is calm). */
 export const NATURAL_KIDNAP_CLOUT = 250;
 export const NATURAL_THUG_HEAT = 50;
@@ -109,16 +110,16 @@ export function createUnderworldStore(env: UnderworldEnv) {
       if (choice === 'pay') {
         const pay = env.payFromWallet('area_boys', "Scorpion's Area Boys", 'Ground tax settlement', SHAKEDOWN_FEE);
         if (!pay.ok) return pay;
-        env.addClout(10, 'Settled area boys');
-        survive(`💵 Paid ₦${SHAKEDOWN_FEE.toLocaleString()} settlement (+10 ⭐).`, SHAKEDOWN_FEE);
-        return { ok: true, message: 'You settled the ground tax. The boys hail you as "Chairman" (+10 ⭐).' };
+        // Paying extortion buys safe passage, not respect.
+        survive(`💵 Paid ₦${SHAKEDOWN_FEE.toLocaleString()} to be left alone.`, SHAKEDOWN_FEE);
+        return { ok: true, message: 'You paid and they let you pass. It will not be the last time they ask.' };
       }
       if (choice === 'intimidate') {
         if (!env.hasWeaponEquipped()) return { ok: false, message: 'Equip a weapon to intimidate them.' };
-        env.addClout(25, 'Intimidated area boys');
+        // Brandishing a weapon is not rewarded: they leave, but people saw it.
         env.addHeat(10, 'Brandished a weapon');
-        survive('🔫 Drew weapon & intimidated the boys (+25 ⭐, +10 🔥).');
-        return { ok: true, message: 'They scatter. Respect earned (+25 ⭐, +10 🔥).' };
+        survive('🔫 Drew a weapon and the boys backed off (+10 🔥).');
+        return { ok: true, message: 'They back off, but people saw the weapon (+10 🔥).' };
       }
       if (!env.isPresident() && env.getPillar() !== 'security') {
         return { ok: false, message: 'Security / Cabinet escort is free only for the President or Security pillar.' };
@@ -131,17 +132,15 @@ export function createUnderworldStore(env: UnderworldEnv) {
       if (state.activeThreat !== 'kidnap-ambush') return { ok: false, message: 'No kidnap ambush in progress.' };
       if (choice === 'fight') {
         if (!env.hasWeaponEquipped()) return { ok: false, message: 'You need an equipped weapon to fight off the ambush.' };
-        const c = env.creditWallet('kidnap_bounty', 'DSS Bounty Desk', 'Chokehold Gang bounty', KIDNAP_BOUNTY);
-        if (!c.ok) return c;
-        env.addClout(50, 'Fought off kidnappers');
+        env.addClout(AMBUSH_CLOUT, 'Fought off kidnappers');
         env.postGist({
           tag: 'CRIME',
           headline: '💥 Kidnap Attempt FOILED in Abuja!',
-          body: `The Chokehold Gang picked the wrong target. ₦${KIDNAP_BOUNTY.toLocaleString()} DSS bounty paid (+50 ⭐).`,
-          cloutDelta: 50,
+          body: `The Chokehold Gang picked the wrong target (+${AMBUSH_CLOUT} ⭐).`,
+          cloutDelta: AMBUSH_CLOUT,
         });
-        survive(`💥 Fought off the ambush (+50 ⭐, +₦${KIDNAP_BOUNTY.toLocaleString()}).`);
-        return { ok: true, message: `Ambush repelled! +₦${KIDNAP_BOUNTY.toLocaleString()} bounty, +50 ⭐.` };
+        survive(`💥 Fought off the ambush (+${AMBUSH_CLOUT} ⭐).`);
+        return { ok: true, message: `Ambush repelled! +${AMBUSH_CLOUT} ⭐.` };
       }
       if (choice === 'ransom') {
         const amount = Math.round(KIDNAP_RANSOM * env.ransomMultiplier());

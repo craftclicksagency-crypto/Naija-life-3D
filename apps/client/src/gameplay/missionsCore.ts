@@ -13,7 +13,7 @@ export type CrewMemberRole =
   | 'Enforcer'
   | 'Fixer'
   | 'Campaign Manager'
-  | 'Cartel Runner';
+  | 'Lookout';
 
 export interface CrewMember {
   id: string;
@@ -30,6 +30,9 @@ export interface PlayerCrew {
 }
 
 export type MissionObjectiveType = 'delivery' | 'escort' | 'heist-kidnap' | 'rally-show';
+
+/** Custom missions pay by type, never a sum the player types in (no self-set payouts). heist-kidnap is the Rescue / Recovery type. */
+export const CUSTOM_MISSION_REWARD: Record<MissionObjectiveType, number> = { delivery: 12000, escort: 15000, 'heist-kidnap': 15000, 'rally-show': 12000 };
 
 export type MissionTargetPlaceId =
   | 'aminu-kano'
@@ -62,7 +65,7 @@ export const MISSION_DESTINATIONS: Record<MissionTargetPlaceId, MissionDestinati
   'estate-road': { id: 'estate-road', label: 'Abuja Estate Staging (Escort Car)', districtId: 'abuja-estate', x: 10.6, z: -12.0 },
   'estate-staging': { id: 'estate-staging', label: 'Candidate Convoy Formation', districtId: 'abuja-estate', x: -1.19, z: -18.0 },
   'ajesa-st': { id: 'ajesa-st', label: 'Ajesa Street', districtId: 'wuse-2', x: -1704.45, z: -1043.78 },
-  'kashim-way': { id: 'kashim-way', label: 'Club Cubana · Wuse II VIP Stage', districtId: 'wuse-2', x: -1670.0, z: -1100.0 },
+  'kashim-way': { id: 'kashim-way', label: 'Wuse II VIP Lounge Stage', districtId: 'wuse-2', x: -1670.0, z: -1100.0 },
 };
 
 export type MissionStepKind =
@@ -306,7 +309,7 @@ export function seededFactionMissions(): MissionSpec[] {
     },
     {
       id: 'fac_pol_efcc',
-      title: 'EFCC Cartel Stash Seizure on Monrovia St',
+      title: 'Capital Integrity Taskforce Evidence Handover',
       category: 'politician',
       objectiveType: 'escort',
       targetPlaceId: 'monrovia-st',
@@ -319,7 +322,7 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_pol_efcc_arrive',
           kind: 'reach_location',
-          label: 'Travel to Monrovia Street (Wuse II)',
+          label: 'Meet the Capital Integrity Taskforce investigators in Wuse II',
           placeId: 'monrovia-st',
           radius: 22,
           checkpoint: true,
@@ -327,8 +330,8 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_pol_efcc_seize',
           kind: 'interact_objective',
-          label: 'Seize cartel stash on Monrovia Street',
-          actionLabel: 'Seize Cartel Stash',
+          label: 'Sign for the recovered evidence files',
+          actionLabel: 'Sign for Evidence',
           placeId: 'monrovia-st',
           radius: 18,
           checkpoint: true,
@@ -337,31 +340,32 @@ export function seededFactionMissions(): MissionSpec[] {
     },
     {
       id: 'fac_cartel_drop',
-      title: 'Midnight Cartel Package Drop (Aminu Kano)',
+      title: 'Return the Stolen Goods',
       category: 'cartel',
       objectiveType: 'delivery',
       targetPlaceId: 'aminu-kano',
-      rewardNaira: 25000,
-      cloutDelta: 30,
-      heatDelta: 25,
+      // Returning stolen goods is honest work: ordinary job pay, and it cools Street Heat.
+      rewardNaira: 16000,
+      cloutDelta: 20,
+      heatDelta: -10,
       isCustom: false,
       completedCount: 0,
       objectives: [
         {
           id: 'fac_cartel_drop_pickup',
           kind: 'collect_item',
-          label: 'Collect sealed cartel package at Abuja Estate Plaza',
-          actionLabel: 'Collect Cartel Package',
+          label: 'Collect the stolen goods recovered at Abuja Estate Plaza',
+          actionLabel: 'Collect Stolen Goods',
           placeId: 'estate-plaza',
           radius: 14,
           itemId: 'cartel_package',
-          itemLabel: 'Sealed Cartel Package',
+          itemLabel: 'Recovered Stolen Goods',
           checkpoint: true,
         },
         {
           id: 'fac_cartel_drop_deliver',
           kind: 'reach_location',
-          label: 'Transport package to Aminu Kano Crescent (Wuse II)',
+          label: 'Carry the goods back to their owner in Wuse II',
           placeId: 'aminu-kano',
           radius: 22,
           checkpoint: true,
@@ -369,32 +373,32 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_cartel_drop_handoff',
           kind: 'deliver_item',
-          label: 'Hand over sealed package at Aminu Kano Crescent',
-          actionLabel: 'Hand Over Package',
+          label: 'Return the goods to their owner',
+          actionLabel: 'Return the Goods',
           placeId: 'aminu-kano',
           radius: 18,
           itemId: 'cartel_package',
-          itemLabel: 'Sealed Cartel Package',
+          itemLabel: 'Recovered Stolen Goods',
           checkpoint: true,
         },
       ],
     },
     {
       id: 'fac_cartel_kidnap',
-      title: 'VIP Kidnap & Ransom Intercept on Dokolo Close',
+      title: 'Rescue Run: Bring the Hostage Home',
       category: 'cartel',
       objectiveType: 'heist-kidnap',
       targetPlaceId: 'dokolo-close',
-      rewardNaira: 35000,
-      cloutDelta: 40,
-      heatDelta: 35,
+      rewardNaira: 20000,
+      cloutDelta: 30,
+      heatDelta: -15,
       isCustom: false,
       completedCount: 0,
       objectives: [
         {
           id: 'fac_cartel_kidnap_board',
           kind: 'enter_vehicle',
-          label: 'Board getaway vehicle in Abuja Estate',
+          label: 'Board the rescue car in Abuja Estate',
           placeId: 'estate-road',
           radius: 14,
           checkpoint: true,
@@ -402,7 +406,7 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_cartel_kidnap_drive',
           kind: 'reach_location',
-          label: 'Drive to Dokolo Close intercept point (Wuse II)',
+          label: 'Drive to the handover point in Wuse II',
           placeId: 'dokolo-close',
           radius: 22,
           requireInVehicle: true,
@@ -411,8 +415,8 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_cartel_kidnap_ransom',
           kind: 'interact_objective',
-          label: 'Secure ransom drop on Dokolo Close',
-          actionLabel: 'Secure Ransom Drop',
+          label: 'Get the hostage safely into the car',
+          actionLabel: 'Bring Them Home',
           placeId: 'dokolo-close',
           radius: 18,
           checkpoint: true,
@@ -509,7 +513,7 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_celeb_rooftop_arrive',
           kind: 'reach_location',
-          label: 'Arrive at Club Cubana · Wuse II VIP Stage',
+          label: 'Arrive at the Wuse II VIP Lounge Stage',
           placeId: 'kashim-way',
           radius: 22,
           checkpoint: true,
@@ -568,14 +572,38 @@ export function seededFactionMissions(): MissionSpec[] {
   ];
 }
 
+/** Earlier builds seeded crime-glamour crew text. Saves made then get the current names on load; names the player typed are kept. */
+const RETIRED_CREW_NAME = 'Abuja Apex Syndicate'; // retired text, kept for old saves
+const RETIRED_SEED_NAMES: Record<string, string> = {
+  'Tunde "Wheelman" Bello': 'Kelechi "Gears" Onwuka',
+  'Musa Tactical': 'Aliyu "Shield" Bako',
+};
+const RETIRED_ROLES: Record<string, CrewMemberRole> = { 'Cartel Runner': 'Lookout' }; // retired text, kept for old saves
+/** Custom mission objectives store their destination label as text; renamed places are rewritten on load. */
+const RETIRED_PLACE_LABELS: ReadonlyArray<readonly [string, string]> = [['Club Cubana · Wuse II VIP Stage', 'Wuse II VIP Lounge Stage']]; // retired text, kept for old saves
+const withCurrentPlaceLabels = (label: string) => RETIRED_PLACE_LABELS.reduce((s, [o, n]) => s.split(o).join(n), label);
+function withCurrentCrewText(crew: PlayerCrew): PlayerCrew {
+  return {
+    ...crew,
+    name: crew.name === RETIRED_CREW_NAME ? defaultCrew().name : crew.name,
+    members: crew.members.map((m) => (m && typeof m === 'object'
+      ? {
+          ...m,
+          name: typeof m.id === 'string' && m.id.startsWith('mem_seed_') ? RETIRED_SEED_NAMES[m.name] ?? m.name : m.name,
+          role: RETIRED_ROLES[m.role] ?? m.role,
+        }
+      : m)),
+  };
+}
+
 function defaultCrew(): PlayerCrew {
   return {
-    name: 'Abuja Apex Syndicate',
+    name: 'Abuja Apex Crew',
     motto: 'Power, Drip & Influence',
     archetype: 'music-entourage',
     members: [
-      { id: 'mem_seed_1', name: 'Tunde "Wheelman" Bello', role: 'Driver', skill: 84 },
-      { id: 'mem_seed_2', name: 'Musa Tactical', role: 'Bodyguard', skill: 88 },
+      { id: 'mem_seed_1', name: 'Kelechi "Gears" Onwuka', role: 'Driver', skill: 84 },
+      { id: 'mem_seed_2', name: 'Aliyu "Shield" Bako', role: 'Bodyguard', skill: 88 },
     ],
   };
 }
@@ -718,13 +746,13 @@ export function createMissionsStore(env: MissionsEnv) {
       objectiveType: MissionObjectiveType;
       targetPlaceId: MissionTargetPlaceId;
       assignedMemberName?: string;
-      rewardNaira?: number;
       autoStart?: boolean;
     }): { ok: true; mission: MissionSpec } | { ok: false; message: string } {
       const title = input.title.trim();
       if (!title) return { ok: false, message: 'Enter a title for your custom mission.' };
-      const rewardNaira = Math.max(5000, Math.min(30000, Math.round(input.rewardNaira ?? 15000)));
-      const heatDelta = input.category === 'cartel' || input.objectiveType === 'heist-kidnap' ? 20 : input.category === 'security' || input.category === 'politician' ? -5 : 0;
+      const rewardNaira = CUSTOM_MISSION_REWARD[input.objectiveType];
+      // No custom mission is a crime any more; security and politics work still cools Heat.
+      const heatDelta = input.category === 'security' || input.category === 'politician' ? -5 : 0;
       const cloutDelta = Math.round(rewardNaira / 500);
       const id = nextId('cust');
       const objectives = buildObjectivesForCustomMission(id, input.objectiveType, input.targetPlaceId);
@@ -997,13 +1025,14 @@ export function createMissionsStore(env: MissionsEnv) {
         paidRunIds?: string[];
       } | null | undefined;
       if (!s || typeof s !== 'object') return;
-      const crew = s.crew && typeof s.crew === 'object' && Array.isArray(s.crew.members) ? s.crew : defaultCrew();
+      const crew = s.crew && typeof s.crew === 'object' && Array.isArray(s.crew.members) ? withCurrentCrewText(s.crew) : defaultCrew();
       const customRaw = Array.isArray(s.customMissions) ? s.customMissions : [];
       const custom: MissionSpec[] = customRaw.map((m) => ({
         ...m,
+        ...(typeof m.assignedMemberName === 'string' ? { assignedMemberName: RETIRED_SEED_NAMES[m.assignedMemberName] ?? m.assignedMemberName } : {}),
         objectives:
           Array.isArray(m.objectives) && m.objectives.length > 0
-            ? m.objectives
+            ? m.objectives.map((o) => (o && typeof o.label === 'string' ? { ...o, label: withCurrentPlaceLabels(o.label) } : o))
             : buildObjectivesForCustomMission(m.id, m.objectiveType, m.targetPlaceId),
       }));
       const counts = s.completedCounts && typeof s.completedCounts === 'object' ? s.completedCounts : {};
@@ -1032,7 +1061,11 @@ export function createMissionsStore(env: MissionsEnv) {
           const safeIndex = savedStep && savedStep.checkpoint === false ? savedCpIdx : savedStepIdx;
           const carriedItem =
             rawP.carriedItem && typeof rawP.carriedItem.id === 'string'
-              ? { id: rawP.carriedItem.id, label: String(rawP.carriedItem.label ?? 'Mission Item') }
+              ? {
+                  id: rawP.carriedItem.id,
+                  // Current item name (a save made before a rename shows the new label).
+                  label: active.objectives.find((o) => o.itemId === rawP.carriedItem?.id)?.itemLabel ?? String(rawP.carriedItem.label ?? 'Mission Item'),
+                }
               : null;
           activeProgress = {
             missionId: activeMissionId,

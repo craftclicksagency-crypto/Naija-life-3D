@@ -421,7 +421,7 @@ export const NaijaBeatsApp: React.FC = () => {
             <input
               className="form-input"
               data-testid="ai-song-prompt"
-              placeholder="e.g. Rooftop party, log drums, money rain"
+              placeholder="e.g. Rooftop party, log drums, owambe vibes"
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
             />

@@ -17,8 +17,8 @@ export { landmarkActionsFor };
 export function executeLandmarkAction(venueId: string, actionId: string): LandmarkActionResult {
   return executeLandmarkActionWith(
     {
-      sprayCash: (amount) => {
-        const r = economy.sprayCash(amount);
+      tipCash: (amount, recipient) => {
+        const r = economy.tipCash(amount, recipient);
         return r.ok ? { ok: true } : { ok: false, message: r.message };
       },
       payForService: (vendorId, vendorName, description, amount) => {

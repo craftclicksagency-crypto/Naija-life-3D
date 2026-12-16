@@ -20,6 +20,8 @@ const q = new URLSearchParams(window.location.search);
 const lod = q.get('lod') === 'far' ? 'far' : q.get('lod') === 'mid' ? 'mid' : 'near';
 const still = q.has('still');
 const occupants = q.has('occupants');
+/** &bare: transparent background, no grid, post or hub rings (dealership preview pictures, view 'three_quarter'). */
+const bare = q.has('bare');
 
 const Car: React.FC<{ spec: VehicleModelSpec; x: number }> = ({ spec, x }) => {
   const { scene } = useGLTF(lod === 'far' ? spec.files.far! : lod === 'mid' ? spec.files.mid! : spec.files.near);
@@ -40,11 +42,11 @@ const Car: React.FC<{ spec: VehicleModelSpec; x: number }> = ({ spec, x }) => {
         {occupants && drv && <SeatedFigure name={`preview-driver-${spec.typeId}`} {...drv} role="driver" wheelAngle={still ? undefined : () => Math.sin(performance.now() / 1250) * 0.9} />}
         {occupants && rear && <SeatedFigure name={`preview-passenger-${spec.typeId}`} {...rear} role="passenger" />}
       </primitive>
-      <mesh position={[spec.size.width / 2 + 0.35, 0.9, 0]}>
+      {!bare && <mesh position={[spec.size.width / 2 + 0.35, 0.9, 0]}>
         <boxGeometry args={[0.08, 1.8, 0.08]} />
         <meshStandardMaterial color="#e11d48" />
-      </mesh>
-      {spec.wheels.map((w) => (
+      </mesh>}
+      {!bare && spec.wheels.map((w) => (
         <mesh key={w.id} position={[w.hub[0] + Math.sign(w.hub[0]) * 0.16, w.hub[1], w.hub[2]]} rotation={[0, Math.PI / 2, 0]}>
           <torusGeometry args={[w.radius, 0.012, 6, 32]} />
           <meshBasicMaterial color="#facc15" />
@@ -110,6 +112,8 @@ const CameraRig: React.FC<{ specs: VehicleModelSpec[] }> = ({ specs }) => {
         wheel: [[x + s.size.width / 2 + 1.4, 0.5, s.wheels[0].hub[2] + 0.6], [x + s.wheels[0].hub[0], s.wheels[0].hub[1], s.wheels[0].hub[2]]],
         // the driver seen through the open side window (occupants), and the cabin from the back seat
         driver: [[x + s.size.width / 2 + 1.1, 1.15, s.seats[0].local[2] + 0.4], [x + s.seats[0].local[0], 0.8, s.seats[0].local[2] + 0.2]],
+        // the dealership picture's angle: front left, slightly above
+        three_quarter: [[x + s.size.width / 2 + 3.2, 1.9, L / 2 + 3.4], [x, 0.55, 0.15]],
         cabin: [[x - 0.1, s.size.height - 0.25, s.seats[0].local[2] - 1.25], [x + 0.2, 0.75, s.seats[0].local[2] + 1.2]],
       };
       const [p, t] = v[view] ?? v.side;
@@ -127,13 +131,13 @@ const CameraRig: React.FC<{ specs: VehicleModelSpec[] }> = ({ specs }) => {
 export const FleetPreviewScreen: React.FC = () => {
   const specs = fleetCars();
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#9fb3c8' }}>
+    <div style={{ position: 'fixed', inset: 0, background: bare ? 'transparent' : '#9fb3c8' }}>
       <Canvas camera={{ fov: 50 }} shadows gl={{ preserveDrawingBuffer: true }}>
-        <color attach="background" args={['#b9c7d6']} />
+        {!bare && <color attach="background" args={['#b9c7d6']} />}
         <hemisphereLight args={['#ffffff', '#8a7d68', 0.9]} />
         <directionalLight position={[6, 10, 6]} intensity={1.6} castShadow />
         <PreviewEnvironment />
-        <Grid args={[40, 40]} cellSize={0.5} sectionSize={1} position={[0, 0, 0]} infiniteGrid fadeDistance={45} />
+        {!bare && <Grid args={[40, 40]} cellSize={0.5} sectionSize={1} position={[0, 0, 0]} infiniteGrid fadeDistance={45} />}
         <Suspense fallback={null}>
           {specs.map((s, i) => (s.typeId === srcId ? <SourceCar key={s.typeId} spec={s} x={(i - (specs.length - 1) / 2) * SPACING} /> : <Car key={s.typeId} spec={s} x={(i - (specs.length - 1) / 2) * SPACING} />))}
         </Suspense>

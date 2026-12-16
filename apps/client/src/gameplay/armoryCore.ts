@@ -40,7 +40,7 @@ export const WEAPONS: Record<OwnedWeaponId, WeaponSpec> = {
   },
   'tactical-carbine': {
     id: 'tactical-carbine',
-    name: 'DSS / Tactical Escort Rifle',
+    name: 'Tactical Escort Carbine',
     description: 'Escort carbine for licensed holders, the President and the Security pillar.',
     price: 28_000,
     requiresLicense: true,
@@ -52,7 +52,7 @@ export const WEAPONS: Record<OwnedWeaponId, WeaponSpec> = {
   'blackmarket-glock': {
     id: 'blackmarket-glock',
     name: 'Unregistered Street Pistol',
-    description: 'Black-market pistol. No license needed. Illicit.',
+    description: 'Unregistered black-market pistol. Carrying it draws Street Heat.',
     price: 8_500,
     requiresLicense: false,
     illicit: true,
@@ -62,8 +62,8 @@ export const WEAPONS: Record<OwnedWeaponId, WeaponSpec> = {
   },
   'street-ak': {
     id: 'street-ak',
-    name: 'Syndicate Automatic Rifle',
-    description: 'Syndicate automatic rifle. No license needed. Illicit.',
+    name: 'Unregistered Automatic Rifle',
+    description: 'Unregistered rifle traced to the underworld. Carrying it draws Street Heat.',
     price: 24_000,
     requiresLicense: false,
     illicit: true,
@@ -78,12 +78,12 @@ export const FIREARM_LICENSE_COST = 5_000;
 export const LICENSE_MAX_HEAT = 40;
 export const LICENSE_CLOUT = 15;
 export const DEFENSE_CLOUT = 20;
-export const ROBBERY_MIN = 4_500;
-export const ROBBERY_MAX = 9_000;
 export const ROBBERY_HEAT = 20;
+/** A hold-up is a story event with consequences, never income: the victim raises the alarm, nothing is taken. */
+export const HOLDUP_CLOUT_LOSS = 15;
 
 export const ROBBERY_LABELS: Record<RobberyKind, string> = {
-  'street-robbery': 'Street Robbery',
+  'street-robbery': 'Attempted Hold-Up',
   'atm-skim': 'ATM Skim',
   hijack: 'Car Hijack',
 };
@@ -113,6 +113,7 @@ export interface ArmoryEnv {
   playGunshot?: (weapon: OwnedWeaponId) => void;
   getActiveThreat: () => ThreatKind;
   neutralizeThreat: (weapon: OwnedWeaponId) => void;
+  /** Unused since hold-ups stopped paying random takings; kept so existing callers still type-check. */
   random?: () => number;
 }
 
@@ -135,7 +136,6 @@ const isWeaponId = (v: unknown): v is OwnedWeaponId => typeof v === 'string' && 
 export function createArmoryStore(env: ArmoryEnv) {
   let state: ArmoryState = initialArmoryState();
   const listeners = new Set<() => void>();
-  const rnd = () => (env.random ?? Math.random)();
   const commit = (next: ArmoryState) => {
     state = next;
     listeners.forEach((l) => l());
@@ -161,7 +161,7 @@ export function createArmoryStore(env: ArmoryEnv) {
       if (env.getHeat() >= LICENSE_MAX_HEAT && !env.isPresident()) {
         return { ok: false, message: `Street Heat too high (${env.getHeat()}%). Must be under ${LICENSE_MAX_HEAT}% to pass the police background check.` };
       }
-      const pay = env.payFromWallet('firearm_license', 'Nigeria Police Force (Licensing)', 'Federal Firearm License', FIREARM_LICENSE_COST);
+      const pay = env.payFromWallet('firearm_license', 'Firearms Licensing Office', 'Federal Firearm License', FIREARM_LICENSE_COST);
       if (!pay.ok) return pay;
       env.addClout(LICENSE_CLOUT, 'Firearm License');
       commit({ ...state, hasFirearmLicense: true });
@@ -204,22 +204,21 @@ export function createArmoryStore(env: ArmoryEnv) {
       commit({ ...state, mode });
     },
 
-    executeRobberyAction(kind: RobberyKind = 'street-robbery'): { ok: true; amount: number; heat: number } | { ok: false; message: string } {
+    /** Consequences only: no money changes hands. Heat rises, Clout falls, and the news reports it. */
+    executeRobberyAction(kind: RobberyKind = 'street-robbery'): { ok: true; amount: 0; heat: number; cloutLost: number } | { ok: false; message: string } {
       const id = state.equippedWeapon;
       if (id === 'none') return { ok: false, message: 'Equip a weapon first.' };
       const spec = WEAPONS[id];
-      const amount = Math.round(ROBBERY_MIN + rnd() * (ROBBERY_MAX - ROBBERY_MIN));
-      const credit = env.creditWallet('street_crime', ROBBERY_LABELS[kind], `${ROBBERY_LABELS[kind]} takings`, amount);
-      if (!credit.ok) return credit;
       const heatGain = Math.max(ROBBERY_HEAT, spec.heatOnCrime);
       const heat = env.addHeat(heatGain, ROBBERY_LABELS[kind]);
+      env.addClout(-HOLDUP_CLOUT_LOSS, ROBBERY_LABELS[kind]);
       env.postGist({
         tag: 'CRIME',
-        headline: `🚨 BREAKING: Armed ${ROBBERY_LABELS[kind]} in Abuja — ₦${amount.toLocaleString()} Gone!`,
-        body: `Witnesses report a gunman with a ${spec.illicit ? 'black-market' : 'registered'} weapon. Police on high alert (+${heatGain} 🔥 Heat).`,
+        headline: `🚨 ${ROBBERY_LABELS[kind]} foiled in Abuja`,
+        body: `The victim raised the alarm and the attacker fled empty-handed. Neighbours are watching for anyone carrying a ${spec.illicit ? 'unregistered' : 'registered'} weapon (+${heatGain} 🔥 Heat).`,
       });
       commit({ ...state, robberies: state.robberies + 1 });
-      return { ok: true, amount, heat };
+      return { ok: true, amount: 0, heat, cloutLost: HOLDUP_CLOUT_LOSS };
     },
 
     fireEquippedWeapon(): { ok: true; outcome: FireOutcome; amount?: number } | { ok: false; message: string } {
@@ -238,7 +237,7 @@ export function createArmoryStore(env: ArmoryEnv) {
       if (spec.illicit || state.mode === 'crime') {
         const r = store.executeRobberyAction('street-robbery');
         if (!r.ok) return r;
-        return { ok: true, outcome: 'robbery', amount: r.amount };
+        return { ok: true, outcome: 'robbery', amount: 0 };
       }
       return { ok: true, outcome: 'warning-shot' };
     },

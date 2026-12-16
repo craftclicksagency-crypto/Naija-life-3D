@@ -9,7 +9,10 @@ import { ProfileApp } from './ProfileApp';
 import { BagApp } from './BagApp';
 import { WardrobeApp } from './WardrobeApp';
 import type { Wearer } from '../../wardrobe/WardrobeScreen';
-import { jobState, useEconomy } from '../../gameplay/demoEconomy';
+import { DELIVERY_JOB, jobState, useEconomy } from '../../gameplay/demoEconomy';
+import { PhoneHome } from './PhoneHome';
+import { nextStep } from './nextStep';
+import { useDistrictNameAt } from '../../world/districtAt';
 import { LocationsApp, type PhoneLocation } from './LocationsApp';
 import { TravelApp } from './TravelApp';
 import { RidesApp } from './RidesApp';
@@ -51,6 +54,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
 }) => {
   const [activeApp, setActiveApp] = useState<string | null>(initialApp);
   const econ = useEconomy();
+  // where you are: the OSM district in Wuse II (and its expansion tiles); the fictional estate by name
+  const osmDistrict = useDistrictNameAt(here.x, here.z);
+  const place = here.districtId === 'abuja-estate' ? 'Abuja Estate' : `${osmDistrict ?? 'Wuse II'}, Abuja`;
   // Open on the requested app each time the phone opens (it stays mounted while closed).
   useEffect(() => {
     if (isOpen) setActiveApp(initialApp);
@@ -62,26 +68,30 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   const job = jobState(econ);
   const jobBadge = job === 'accepted' || job === 'collected' ? 'Active' : job === 'delivered' ? 'Paid' : '1 Job';
 
+  // Story order: Hustler chapter 1 first (job, money, bag, getting around), then the bigger life.
   const appIcons = [
+    { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
+    { id: 'wallet', name: 'Wallet', icon: '💳', color: '#008751', badge: `₦${walletBalance >= 1000 ? (walletBalance / 1000).toFixed(0) + 'k' : walletBalance}` },
+    { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
+    { id: 'messages', name: 'Messages', icon: '💬', color: '#2563eb', badge: '1' },
     { id: 'locations', name: 'Locations', icon: '📍', color: '#dc2626' },
-    { id: 'travel', name: 'Travel', icon: '✈️', color: '#0891b2' },
     { id: 'rides', name: 'Rides', icon: '🚖', color: '#16a34a' },
+    { id: 'gist', name: 'NaijaGist', icon: '📰', color: '#e11d48', badge: `${econ.gistFeed.length}` },
+    { id: 'home', name: 'Home', icon: '🏠', color: '#7c3aed' },
+    { id: 'wardrobe', name: 'Wardrobe', icon: '👕', color: '#be185d' },
+    { id: 'clothes-shop', name: 'Clothes Shop', icon: '\u{1f6cd}\ufe0f', color: '#835522' },
+    { id: 'events', name: 'Events', icon: '🗓️', color: '#d97706', badge: 'Active' },
+    { id: 'profile', name: 'Citizen ID', icon: '👤', color: '#059669' },
     { id: 'garage', name: 'My Cars', icon: '🚗', color: '#475569' },
     { id: 'dealer', name: 'Car Dealer', icon: '🚘', color: '#0f766e' },
-    { id: 'wallet', name: 'Wallet', icon: '💳', color: '#008751', badge: `₦${walletBalance >= 1000 ? (walletBalance / 1000).toFixed(0) + 'k' : walletBalance}` },
-    { id: 'jobs', name: 'Jobs', icon: '💼', color: '#0284c7', badge: jobBadge },
-    { id: 'bag', name: 'Bag', icon: '🎒', color: '#b45309' },
-    { id: 'clothes-shop', name: 'Clothes Shop', icon: '\u{1f6cd}\ufe0f', color: '#835522' },
-    { id: 'wardrobe', name: 'Wardrobe', icon: '👕', color: '#be185d' },
-    { id: 'gist', name: 'NaijaGist', icon: '📰', color: '#e11d48', badge: `${econ.gistFeed.length}` },
+    { id: 'travel', name: 'Travel', icon: '✈️', color: '#0891b2' },
     { id: 'beats', name: 'NaijaBeats', icon: '🎵', color: '#10b981' },
     { id: 'asorock', name: 'Aso Rock', icon: '🏛️', color: '#047857' },
     { id: 'lifestyle', name: 'Life & Armory', icon: '💎', color: '#9d174d' },
-    { id: 'events', name: 'Events', icon: '🗓️', color: '#d97706', badge: 'Active' },
-    { id: 'messages', name: 'Messages', icon: '💬', color: '#2563eb', badge: '1' },
-    { id: 'home', name: 'Home', icon: '🏠', color: '#7c3aed' },
-    { id: 'profile', name: 'Citizen ID', icon: '👤', color: '#059669' },
   ];
+
+  const step = nextStep(job, DELIVERY_JOB.wage, here.districtId);
+  const statusTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="smartphone-container">
@@ -99,11 +109,10 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
         }}
       >
-        <span style={{ fontWeight: 700 }}>14:45</span>
+        <span style={{ fontWeight: 700 }}>{statusTime}</span>
         <div style={{ width: '80px', height: '14px', background: '#000', borderRadius: '10px' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span>Naija Mobile</span>
-          <span>98% 🔋</span>
         </div>
       </div>
 
@@ -164,50 +173,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
       {/* 3. Screen Body */}
       <div className="phone-body" style={{ flex: 1, overflowY: 'auto', background: '#090d12' }}>
         {!activeApp ? (
-          /* Home Screen App Grid */
-          <div>
-            <div className="phone-clock">
-              <div style={{ fontSize: '0.74rem', color: '#00d67d', letterSpacing: '0.08em', fontWeight: 700 }}>
-                WUSE 2 METRO
-              </div>
-              <div className="phone-clock-time">Thursday, 14:45</div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>Abuja 31°C Sunny</div>
-            </div>
-
-            <div className="phone-grid">
-              {appIcons.map((app) => (
-                <button
-                  key={app.id}
-                  onClick={() => setActiveApp(app.id)}
-                  className="phone-app"
-                >
-                  <div className="phone-app-icon" style={{ background: app.color }}>
-                    {app.icon}
-                  </div>
-                  {app.badge && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '-4px',
-                        right: '8px',
-                        background: '#00d67d',
-                        color: '#000',
-                        fontSize: '0.62rem',
-                        fontWeight: 800,
-                        padding: '1px 5px',
-                        borderRadius: '8px',
-                      }}
-                    >
-                      {app.badge}
-                    </span>
-                  )}
-                  <span className="phone-app-name">
-                    {app.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <PhoneHome apps={appIcons} place={place} step={step} onOpen={setActiveApp} />
         ) : (
           /* Active App View */
           <div>

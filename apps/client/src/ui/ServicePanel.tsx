@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { placeById } from '@naija-life/shared';
-import { placeMenus, runService } from '../gameplay/services';
+import { placeMenus, runService, servicePlace } from '../gameplay/services';
 import { useEconomy } from '../gameplay/demoEconomy';
 
 /**
@@ -10,7 +9,7 @@ import { useEconomy } from '../gameplay/demoEconomy';
  */
 export const ServicePanel: React.FC<{ placeId: string; onClose: () => void; onTravel: (districtId: string) => void }> = ({ placeId, onClose, onTravel }) => {
   const econ = useEconomy();
-  const place = placeById(placeId);
+  const place = servicePlace(placeId);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!place) return null;
   const menus = placeMenus(placeId);

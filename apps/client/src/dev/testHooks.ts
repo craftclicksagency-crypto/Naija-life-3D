@@ -18,6 +18,7 @@ import { cameraMode } from '../engine/camera/cameraMode';
 import { vehicleDriving } from '../gameplay/vehicleDriving';
 import { refreshFleetColliders } from '../world/vehicles/FleetVehicles';
 import { getStreetNpcSnapshots } from '../gameplay/streetNpcs';
+import { inputManager } from '../engine/input/InputManager';
 
 type R3FState = { camera: THREE.Camera; gl: THREE.WebGLRenderer };
 const w = window as unknown as {
@@ -49,6 +50,8 @@ const hooks = {
   },
   /** The player's current horizontal speed (m/s) and animation state, from the live motion. */
   motion: () => ({ speed: Math.hypot(localPlayerMotion.velocity.x, localPlayerMotion.velocity.z), animation: localPlayerMotion.animation }),
+  /** What the player's movement sees from the touch controls (a stalled walk reports it). */
+  inputState: () => ({ joystick: { ...inputManager.joystickVector }, touchActive: inputManager.isTouchActive, seated: localPlayerMotion.isSeated }),
   /** Camera forward/right on the ground plane (world), to steer the joystick toward a target. */
   cameraBasis: () => {
     const cam = w.__r3fGame!.camera;
@@ -146,10 +149,20 @@ const hooks = {
       const p = streetPoint(s, u, groundAt(s, u));
       playerPlacement.request({ x: p.x, y: p.y, z: p.z, yaw });
     },
+    /** SETUP ONLY: as placePlayerAt, with the camera straight behind the player (screenshots of a view). */
+    placePlayerFacing: (s: number, u: number, yaw = 0) => {
+      const p = streetPoint(s, u, groundAt(s, u));
+      playerPlacement.requestWithCamera({ x: p.x, y: p.y, z: p.z, yaw });
+    },
     /** SETUP ONLY: place the player at a world position (geographic districts, NL-WUSE2-TM). */
     placePlayerWorld: (x: number, y: number, z: number, yaw = 0) => {
       const gy = physicsWorld.getGroundHeight(x, z);
       playerPlacement.request({ x, y: Number.isFinite(gy) ? gy : y, z, yaw });
+    },
+    /** SETUP ONLY: as placePlayerWorld, with the camera straight behind the player (screenshots of a view). */
+    placePlayerWorldFacing: (x: number, y: number, z: number, yaw = 0) => {
+      const gy = physicsWorld.getGroundHeight(x, z);
+      playerPlacement.requestWithCamera({ x, y: Number.isFinite(gy) ? gy : y, z, yaw });
     },
     /** SETUP ONLY: put a loaded car (placement key, e.g. an owned car's id) at a world pose, at rest (benchmarks). */
     placeCar: (key: string, x: number, z: number, yaw: number) => { const ok = vehicleDriving.place(key, x, z, yaw); refreshFleetColliders(); return ok; },

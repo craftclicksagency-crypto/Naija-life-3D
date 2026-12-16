@@ -372,6 +372,86 @@
       },
       "method": "local extract (Geofabrik); the public Overpass server was at capacity",
       "gaps": []
+    },
+    "osm-gwarinpa-roads": {
+      "id": "osm-gwarinpa-roads",
+      "name": "OpenStreetMap: highways in Gwarinpa and 1.5 km round it",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:300];way[highway](9.07027,7.35682,9.13731,7.44091);out geom tags;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-16T20:05:39.345Z",
+      "file": "data/geo/raw/osm-gwarinpa-roads.json",
+      "sha256": "90a5afc0505d0a6072467f5cae40becc8175e5c437a0866ead7e6d8307dc7e76",
+      "counts": {
+        "nodes": 0,
+        "ways": 4721,
+        "relations": 0
+      },
+      "use": "planning only (Gwarinpa road network master plan); not built into the game"
+    },
+    "osm-gwarinpa-boundary": {
+      "id": "osm-gwarinpa-boundary",
+      "name": "OpenStreetMap: Gwarinpa boundary (relation 12208725)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:120];rel(12208725);out geom tags;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-16T20:05:39.345Z",
+      "file": "data/geo/raw/osm-gwarinpa-boundary.json",
+      "sha256": "c0aa534d43e78dfecf3b773646e79bfbb111596a63e6bd3f254c6734c6448dab",
+      "counts": {
+        "nodes": 0,
+        "ways": 0,
+        "relations": 1
+      },
+      "use": "planning only (Gwarinpa road network master plan); not built into the game"
+    },
+    "osm-gwarinpa-features": {
+      "id": "osm-gwarinpa-features",
+      "name": "OpenStreetMap: land use, amenities, shops, leisure and offices in Gwarinpa",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:300];rel(12208725);map_to_area->.g;(way(area.g)[landuse];nwr(area.g)[amenity];nwr(area.g)[shop];nwr(area.g)[leisure];nwr(area.g)[office];nwr(area.g)[tourism];);out center tags;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-16T20:05:39.345Z",
+      "file": "data/geo/raw/osm-gwarinpa-features.json",
+      "sha256": "379d13c1a6f49377a33d232f8487ae04662ae6619bd6f7ce87b14ec3ed3ee768",
+      "counts": {
+        "nodes": 9,
+        "ways": 78,
+        "relations": 0
+      },
+      "use": "planning only (Gwarinpa road network master plan); not built into the game"
+    },
+    "osm-gwarinpa-buildings": {
+      "id": "osm-gwarinpa-buildings",
+      "name": "OpenStreetMap: buildings in Gwarinpa (centres and tags)",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:600];rel(12208725);map_to_area->.g;way(area.g)[building];out center tags;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-16T20:05:39.345Z",
+      "file": "data/geo/raw/osm-gwarinpa-buildings.json",
+      "sha256": "b4b8d39e4f61c659628f43e51d331d8d4dfd9b0bbe2a16142c874031a8ecf73a",
+      "counts": {
+        "nodes": 0,
+        "ways": 13069,
+        "relations": 0
+      },
+      "use": "planning only (Gwarinpa road network master plan); not built into the game"
+    },
+    "osm-gwarinpa-places": {
+      "id": "osm-gwarinpa-places",
+      "name": "OpenStreetMap: named places and boundaries round Gwarinpa",
+      "source": "https://overpass-api.de/api/interpreter (Overpass QL: [out:json][timeout:300];(node[place][name](9.03,7.28,9.2,7.47);rel[boundary=administrative][name](9.03,7.28,9.2,7.47););out center tags;)",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-16T20:05:39.345Z",
+      "file": "data/geo/raw/osm-gwarinpa-places.json",
+      "sha256": "6f45c348096e9cc4172985083752b1d2c8d4928db41076a4d4271d5489552af7",
+      "counts": {
+        "nodes": 21,
+        "ways": 0,
+        "relations": 20
+      },
+      "use": "planning only (Gwarinpa road network master plan); not built into the game"
     }
   }
 }

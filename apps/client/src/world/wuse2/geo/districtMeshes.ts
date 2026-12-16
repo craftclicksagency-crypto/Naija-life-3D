@@ -18,8 +18,7 @@ import type { DistrictEnv } from './district';
 import type { Compound } from './compounds';
 import { VEHICLES, type Frontage, type Vehicle } from './commercial';
 import type { HedgePlaced, PatchPlaced } from './vegetation';
-import { Builder, buildFarTree, buildShrub, buildTree, clump, hash3, lin, limb, tint } from './treeMeshes';
-import { SPECIES, type TreePlaced } from './vegetation';
+import { Builder, buildShrub, hash3, lin, tint } from './treeMeshes';
 import { solarLightGeometry, utilityPoleGeometry } from './furnitureMeshes';
 
 export const LAYERS = { furniture: 0, vegetation: 1, compounds: 2, commercial: 3, vehicles: 4 } as const;
@@ -106,35 +105,6 @@ function gridAdd(B: PropBuilder, q: XZ[], gy: (x: number, z: number) => number, 
   g.computeVertexNormals();
   if (g.attributes.normal.getY(0) < 0) { for (let k = 0; k < pos.length; k += 9) for (let m = 0; m < 3; m++) { const t = pos[k + 3 + m]; pos[k + 3 + m] = pos[k + 6 + m]; pos[k + 6 + m] = t; } g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); }
   B.add(g, (p) => colour(p.x, p.z));
-}
-
-/**
- * District far/mid tree (~250 triangles): trunk, two or three lobes in the species' shape (neem:
- * offset rounded lobes; flamboyant: wide flat lobes; almond: two tiers), so switching from the
- * full tree at 75 m does not pop. Palms and frangipani use the GEO-3C.2 far version.
- */
-function buildMidTree(B: PropBuilder, t: TreePlaced) {
-  if (t.species === 'palm' || t.species === 'frangipani') { buildFarTree(B, t); return; }
-  const sp = SPECIES[t.species], H = t.height, C = t.crown;
-  const leaf = tint(sp.leaf[Math.floor(t.tint * sp.leaf.length) % sp.leaf.length], 0.5), bark = lin(sp.trunk);
-  const xf = new THREE.Matrix4().makeRotationY(t.yaw).setPosition(t.x, t.y, t.z);
-  const rb = (0.035 * H + 0.06) * t.trunkScale;
-  if (t.species === 'almond') {
-    limb(B, xf, [0, -0.1, 0], [0, 0.9 * H, 0], rb * 1.1, rb * 0.4, 5, bark);
-    clump(B, xf, [0, 0.5 * H, 0], [C * 0.95, 0.09 * H, C * 0.95], 1, t.seed, leaf, [0.4 * H, H], 0.25);
-    clump(B, xf, [0, 0.78 * H, 0], [C * 0.6, 0.08 * H, C * 0.6], 1, t.seed + 1, leaf, [0.4 * H, H], 0.25);
-    return;
-  }
-  const umbrella = t.species === 'flamboyant';
-  const lo = umbrella ? 0.72 * H : 0.42 * H;
-  limb(B, xf, [0, -0.1, 0], [0, lo + 0.4, 0], rb * 1.15, rb * 0.7, 5, bark);
-  const lobes: [number, number, number, number][] = umbrella
-    ? [[0.35, 0.85, 0.62, 0.12], [-0.4, 0.84, 0.55, 0.11], [0.0, 0.92, 0.5, 0.1]]
-    : [[0.3, 0.66, 0.62, 0.26], [-0.32, 0.7, 0.58, 0.25], [0.02, 0.84, 0.5, 0.2]];
-  lobes.forEach(([o, y, r, ry], k) => {
-    const a = k * 2.1 + (t.seed % 7);
-    clump(B, xf, [Math.cos(a) * o * C, y * H, Math.sin(a) * o * C], [C * r, H * ry, C * r], 1, t.seed + k, leaf, [lo, H], 0.22);
-  });
 }
 
 // ---- vehicles (TYPICAL proportions, generic, no badges): body, cabin with dark glazing, wheels, lights
@@ -369,7 +339,6 @@ export function buildDistrictMeshes(env: DistrictEnv, terrain: TerrainGrid, opts
     for (const s of f.slabs) { const { G } = nearOf(s.x, s.z); setL(LAYERS.furniture, s.x, s.z, G); G.rough = 0.9; G.metal = 0; slabAdd(G, s); }
     signs.push(...f.signs);
     const v = st.veg;
-    for (const t of v.trees) { const { P } = nearOf(t.x, t.z); setL(LAYERS.vegetation, t.x, t.z, P, FP); P.rough = 0.92; P.metal = 0; FP.rough = 0.92; FP.metal = 0; buildTree(P, t); buildMidTree(FP, t); }
     for (const s of v.shrubs) { const { P } = nearOf(s.x, s.z); setL(LAYERS.vegetation, s.x, s.z, P); P.rough = 0.9; P.metal = 0; buildShrub(P, s); }
     for (const h of v.hedges) { const { P } = nearOf(h.a[0], h.a[2]); setL(LAYERS.vegetation, h.a[0], h.a[2], P); P.rough = 0.92; P.metal = 0; hedgeAdd(P, h); }
     for (const pa of v.patches) { const [x, , z] = pa.points[0]; const { G } = nearOf(x, z); setL(LAYERS.vegetation, x, z, G, FG); G.rough = 1; G.metal = 0; FG.rough = 1; FG.metal = 0; patchAdd(G, pa, gy); patchAdd(FG, pa, gy); }

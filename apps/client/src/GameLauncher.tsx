@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { DEFAULT_DISTRICT, districtById } from '@naija-life/shared';
 import { accounts, isOffline, offline, type AccountDetails, type AccountSession, type GameAccount } from './accounts/accountClient';
 import { readAccountSave, storeAccountSave, type SaveV1 } from './gameplay/saveStorage';
-import { AccountScreen } from './screens/AccountScreen';
+import { AccountScreen, GuestAgeGate } from './screens/AccountScreen';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 
 interface GameProps {
@@ -100,6 +100,10 @@ export function GameLauncher() {
     return () => { active = false; };
   }, []);
 
+  // A guest with no stated age answers one question first (no adult content for an unknown age).
+  if (session && session.account.age === null && isOffline(session)) return splash
+    ? <LoadingOverlay message="Opening Naija Life" />
+    : <GuestAgeGate onConfirmed={setSession} />;
   if (session) return <>
     <SessionGame session={session} />
     {splash && <LoadingOverlay message="Opening Naija Life" />}

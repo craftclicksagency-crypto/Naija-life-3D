@@ -5,6 +5,7 @@ import { waypoint } from '../world/waypoint';
 import {
   MISSION_DESTINATIONS,
   RECRUIT_COST,
+  CUSTOM_MISSION_REWARD,
   createMissionsStore,
   type ActiveMissionProgress,
   type CrewArchetype,
@@ -38,7 +39,7 @@ export type {
   MissionsState,
   PlayerCrew,
 };
-export { MISSION_DESTINATIONS, RECRUIT_COST };
+export { CUSTOM_MISSION_REWARD, MISSION_DESTINATIONS, RECRUIT_COST };
 
 export const missions = createMissionsStore({
   payFromWallet: (vendorId, vendorName, description, amount) => {

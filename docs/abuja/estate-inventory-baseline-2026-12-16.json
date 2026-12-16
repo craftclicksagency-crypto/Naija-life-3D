@@ -1,0 +1,773 @@
+{
+ "generated": "2026-12-16T12:39:19.240Z",
+ "note": "Abuja Estate inventory before Phase 1 road work (Stage A baseline). Street frame: s along, u across.",
+ "frame": {
+  "STREET_RANGE": {
+   "start": -40,
+   "end": 330
+  },
+  "PLAYABLE": {
+   "sMin": -36,
+   "sMax": 296,
+   "uMin": -23.2,
+   "uMax": 26.6
+  },
+  "SECTION": {
+   "fenceU": -11.2,
+   "plantersOuterU": -10.55,
+   "sidewalkLeftOuter": -11.2,
+   "road": [
+    -4,
+    2.3
+   ],
+   "centreLineU": -1.5,
+   "kerbRight": [
+    2.3,
+    2.55
+   ],
+   "sidewalkRight": [
+    2.55,
+    6.6
+   ],
+   "kerbApron": [
+    6.6,
+    6.8
+   ],
+   "apron": [
+    6.8,
+    15.2
+   ],
+   "commercialFrontU": 15.5
+  },
+  "SPAWN": {
+   "s": 3.5,
+   "u": -7.6
+  }
+ },
+ "enterable": [
+  {
+   "id": "mama_chidi",
+   "name": "Mama Chidi's shop",
+   "anchor": {
+    "s": -25.6,
+    "u": -14.45
+   },
+   "width": 6.5,
+   "depth": 8.2
+  },
+  {
+   "id": "iya_bisi_kitchen",
+   "name": "Iya Bisi's Kitchen",
+   "anchor": {
+    "s": 24,
+    "u": 21.599999999999998
+   },
+   "side": "right",
+   "width": 9.4,
+   "depth": 10
+  },
+  {
+   "id": "starter_home",
+   "name": "Your starter home",
+   "anchor": {
+    "s": 11,
+    "u": -18
+   },
+   "width": 8.8,
+   "depth": 11
+  }
+ ],
+ "starterHome": {
+  "HOME_PLOT": {
+   "s0": 4,
+   "s1": 18,
+   "uBack": -23
+  },
+  "HOME_GATE": {
+   "s0": 8,
+   "s1": 11.2
+  },
+  "HOME_ADDRESS": "No. 12, Estate Close"
+ },
+ "uploadedBuildings": [
+  {
+   "id": "clinic",
+   "name": "Estate Clinic",
+   "use": "health",
+   "side": "right",
+   "s0": 154,
+   "s1": 166.93,
+   "frontU": 15.5,
+   "backU": 24.44,
+   "tall": 8.01,
+   "doorS": 159.95,
+   "placeId": "estate-clinic"
+  },
+  {
+   "id": "market",
+   "name": "Corner Market",
+   "use": "shopping",
+   "side": "right",
+   "s0": 169.93,
+   "s1": 185.54,
+   "frontU": 15.5,
+   "backU": 27.49,
+   "tall": 8,
+   "doorS": 178.36,
+   "placeId": "estate-market"
+  },
+  {
+   "id": "supermarket",
+   "name": "Estate Supermarket",
+   "use": "shopping",
+   "side": "right",
+   "s0": 188.54,
+   "s1": 204.34,
+   "frontU": 15.5,
+   "backU": 29.39,
+   "tall": 7,
+   "doorS": 196.44,
+   "placeId": "estate-supermarket"
+  },
+  {
+   "id": "store",
+   "name": "Estate Mini Mart",
+   "use": "shopping",
+   "side": "right",
+   "s0": 207.34,
+   "s1": 217.52,
+   "frontU": 15.5,
+   "backU": 21.42,
+   "tall": 6.02,
+   "doorS": 212.43,
+   "placeId": "estate-store"
+  },
+  {
+   "id": "hospital",
+   "name": "Estate General Hospital",
+   "use": "health",
+   "side": "right",
+   "s0": 220.52,
+   "s1": 257.63,
+   "frontU": 15.5,
+   "backU": 38.17,
+   "tall": 24.03,
+   "doorS": 239.07,
+   "placeId": "estate-hospital"
+  },
+  {
+   "id": "offices",
+   "name": "Capital Offices",
+   "use": "work",
+   "side": "right",
+   "s0": 260.63,
+   "s1": 290.92,
+   "frontU": 15.5,
+   "backU": 45.7,
+   "tall": 56.99,
+   "doorS": 275.77,
+   "placeId": null
+  },
+  {
+   "id": "villa",
+   "name": "Estate Villa",
+   "use": "home",
+   "side": "left",
+   "s0": 156,
+   "s1": 172.56,
+   "frontU": -14,
+   "backU": -27.29,
+   "tall": 9.98,
+   "doorS": 160.31,
+   "placeId": null
+  },
+  {
+   "id": "farmhouse",
+   "name": "Modern Farmhouse",
+   "use": "home",
+   "side": "left",
+   "s0": 175.56,
+   "s1": 192.6,
+   "frontU": -14,
+   "backU": -30.09,
+   "tall": 8,
+   "doorS": 188.34,
+   "placeId": null
+  },
+  {
+   "id": "apartments",
+   "name": "Tama Apartments",
+   "use": "home",
+   "side": "left",
+   "s0": 195.6,
+   "s1": 213.68,
+   "frontU": -14,
+   "backU": -19.77,
+   "tall": 9.49,
+   "doorS": 204.28,
+   "placeId": null
+  },
+  {
+   "id": "red-house",
+   "name": "Red House",
+   "use": "home",
+   "side": "left",
+   "s0": 216.68,
+   "s1": 227.32,
+   "frontU": -14,
+   "backU": -29.61,
+   "tall": 5.95,
+   "doorS": 221.04,
+   "placeId": null
+  },
+  {
+   "id": "haven",
+   "name": "Modern Haven",
+   "use": "home",
+   "side": "left",
+   "s0": 230.32,
+   "s1": 240.02,
+   "frontU": -14,
+   "backU": -27.57,
+   "tall": 7.52,
+   "doorS": 235.17,
+   "placeId": null
+  },
+  {
+   "id": "hearth",
+   "name": "Hearth House",
+   "use": "home",
+   "side": "left",
+   "s0": 243.02,
+   "s1": 256.35,
+   "frontU": -14,
+   "backU": -27.95,
+   "tall": 9.51,
+   "doorS": 245.95,
+   "placeId": null
+  }
+ ],
+ "streetProps": [
+  {
+   "model": "props/wheelie",
+   "s": 168.4,
+   "u": 14.6,
+   "length": 0.65,
+   "depth": 0.64,
+   "height": 1.2
+  },
+  {
+   "model": "props/bin",
+   "s": 205.9,
+   "u": 14.6,
+   "length": 1.8,
+   "depth": 1.1,
+   "height": 1.15
+  },
+  {
+   "model": "props/bench",
+   "s": 189.5,
+   "u": 14.3,
+   "length": 2.2,
+   "depth": 0.68,
+   "height": 1
+  },
+  {
+   "model": "vehicles/golf-cart",
+   "s": 232,
+   "u": 11.8,
+   "length": 2.55,
+   "depth": 1.32,
+   "height": 1.95
+  }
+ ],
+ "places": [
+  {
+   "id": "estate-mama-chidi",
+   "name": "Mama Chidi's shop",
+   "s": -25.6,
+   "u": -7.6
+  },
+  {
+   "id": "estate-iya-bisi",
+   "name": "Iya Bisi's Kitchen",
+   "s": 24,
+   "u": 4.6
+  },
+  {
+   "id": "estate-home",
+   "name": "Your home",
+   "s": 9.6,
+   "u": -8.2
+  },
+  {
+   "id": "estate-clinic",
+   "name": "Estate Clinic",
+   "s": 159.95,
+   "u": 14.2
+  },
+  {
+   "id": "estate-market",
+   "name": "Corner Market",
+   "s": 178.36,
+   "u": 14.2
+  },
+  {
+   "id": "estate-supermarket",
+   "name": "Estate Supermarket",
+   "s": 196.44,
+   "u": 14.2
+  },
+  {
+   "id": "estate-store",
+   "name": "Estate Mini Mart",
+   "s": 212.43,
+   "u": 14.2
+  },
+  {
+   "id": "estate-hospital",
+   "name": "Estate General Hospital",
+   "s": 239.07,
+   "u": 14.2
+  },
+  {
+   "id": "estate-offices",
+   "name": "Capital Offices",
+   "s": 275.77,
+   "u": 14.2
+  },
+  {
+   "id": "estate-villa",
+   "name": "Estate Villa",
+   "s": 160.31,
+   "u": -12.7
+  },
+  {
+   "id": "estate-farmhouse",
+   "name": "Modern Farmhouse",
+   "s": 188.34,
+   "u": -12.7
+  },
+  {
+   "id": "estate-apartments",
+   "name": "Tama Apartments",
+   "s": 204.28,
+   "u": -12.7
+  },
+  {
+   "id": "estate-red-house",
+   "name": "Red House",
+   "s": 221.04,
+   "u": -12.7
+  },
+  {
+   "id": "estate-haven",
+   "name": "Modern Haven",
+   "s": 235.17,
+   "u": -12.7
+  },
+  {
+   "id": "estate-hearth",
+   "name": "Hearth House",
+   "s": 245.95,
+   "u": -12.7
+  }
+ ],
+ "vehicles": [
+  {
+   "key": "p0",
+   "type": "pontiac_firebird_1970",
+   "kind": "parked",
+   "s": -21.07,
+   "u": 11.4,
+   "yaw": -1.571
+  },
+  {
+   "key": "p1",
+   "type": "toyota_century_g50",
+   "kind": "parked",
+   "s": -18.36,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p2",
+   "type": "toyota_supra_a70",
+   "kind": "parked",
+   "s": -13.28,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p3",
+   "type": "toyota_gr_corolla",
+   "kind": "parked",
+   "s": -10.64,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p4",
+   "type": "bmw_e36_m3",
+   "kind": "parked",
+   "s": -8.01,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p5",
+   "type": "mercedes_w201",
+   "kind": "parked",
+   "s": -5.51,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p6",
+   "type": "toyota_century_g50",
+   "kind": "parked",
+   "s": -0.42,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p7",
+   "type": "bmw_e36_m3",
+   "kind": "parked",
+   "s": 4.66,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p8",
+   "type": "toyota_gr_corolla",
+   "kind": "parked",
+   "s": 7.3,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p9",
+   "type": "mercedes_w201",
+   "kind": "parked",
+   "s": 9.93,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p10",
+   "type": "toyota_supra_a70",
+   "kind": "parked",
+   "s": 12.44,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p11",
+   "type": "pontiac_firebird_1970",
+   "kind": "parked",
+   "s": 14.97,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p12",
+   "type": "toyota_supra_a70",
+   "kind": "parked",
+   "s": 33.7,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p13",
+   "type": "toyota_century_g50",
+   "kind": "parked",
+   "s": 36.39,
+   "u": 11.4,
+   "yaw": -1.571
+  },
+  {
+   "key": "p14",
+   "type": "pontiac_firebird_1970",
+   "kind": "parked",
+   "s": 39.1,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p15",
+   "type": "toyota_gr_corolla",
+   "kind": "parked",
+   "s": 41.76,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p16",
+   "type": "mercedes_w201",
+   "kind": "parked",
+   "s": 44.39,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p17",
+   "type": "bmw_e36_m3",
+   "kind": "parked",
+   "s": 51.9,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p18",
+   "type": "mercedes_w201",
+   "kind": "parked",
+   "s": 54.4,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p19",
+   "type": "pontiac_firebird_1970",
+   "kind": "parked",
+   "s": 56.93,
+   "u": 11.4,
+   "yaw": 1.571
+  },
+  {
+   "key": "p20",
+   "type": "toyota_gr_corolla",
+   "kind": "parked",
+   "s": 59.59,
+   "u": 11.4,
+   "yaw": -1.571
+  },
+  {
+   "key": "r0",
+   "type": "toyota_supra_a70",
+   "kind": "road",
+   "s": 14.5,
+   "u": -0.3,
+   "yaw": 3.142
+  },
+  {
+   "key": "r1",
+   "type": "bmw_e36_m3",
+   "kind": "road",
+   "s": 44,
+   "u": -3,
+   "yaw": 0
+  },
+  {
+   "key": "r2",
+   "type": "toyota_century_g50",
+   "kind": "road",
+   "s": 62,
+   "u": 0.5,
+   "yaw": 3.142
+  },
+  {
+   "key": "r3",
+   "type": "toyota_supra_a70",
+   "kind": "road",
+   "s": 74,
+   "u": -3.1,
+   "yaw": 0
+  },
+  {
+   "key": "r4",
+   "type": "mercedes_w201",
+   "kind": "road",
+   "s": 92,
+   "u": 0.4,
+   "yaw": 3.142
+  },
+  {
+   "key": "r5",
+   "type": "bmw_e36_m3",
+   "kind": "road",
+   "s": 108,
+   "u": 0.6,
+   "yaw": 3.142
+  },
+  {
+   "key": "r6",
+   "type": "toyota_gr_corolla",
+   "kind": "road",
+   "s": 128,
+   "u": -3,
+   "yaw": 0
+  },
+  {
+   "key": "r7",
+   "type": "pontiac_firebird_1970",
+   "kind": "road",
+   "s": 150,
+   "u": 0.4,
+   "yaw": 3.142
+  }
+ ],
+ "bus": {
+  "stops": [
+   {
+    "name": "Estate Close",
+    "distance": 166
+   },
+   {
+    "name": "Market Square",
+    "distance": 349.24778563656446
+   },
+   {
+    "name": "North Shops",
+    "distance": 409.24778563656446
+   },
+   {
+    "name": "North Gate",
+    "distance": 67
+   }
+  ],
+  "busTerminals": [
+   {
+    "approach": -38,
+    "end": -79.4,
+    "turnAt": -65,
+    "direction": -1
+   },
+   {
+    "approach": 151,
+    "end": 190.4,
+    "turnAt": 176,
+    "direction": 1
+   }
+  ]
+ },
+ "colliderBoxesByLabel": {
+  "Planter": 22,
+  "Compound fence": 11,
+  "Mama Chidi's shop": 5,
+  "Mama Chidi's shop counter": 1,
+  "Mama Chidi's shop snack gondola": 1,
+  "Mama Chidi's shop hot food shelf": 1,
+  "Mama Chidi's shop drinks fridge": 1,
+  "Mama Chidi's shop back shelves": 1,
+  "Mama Chidi's shop produce table": 1,
+  "Mama Chidi's shop door leaf": 1,
+  "Residence": 8,
+  "Your starter home": 5,
+  "Your starter home partition living-bedroom": 1,
+  "Your starter home partition hall": 1,
+  "Your starter home partition kitchen-bath": 1,
+  "Your starter home partition bedroom-bath": 1,
+  "Your starter home sofa": 1,
+  "Your starter home coffee table": 1,
+  "Your starter home tv stand": 1,
+  "Your starter home kitchen counter": 1,
+  "Your starter home fridge": 1,
+  "Your starter home dining table": 1,
+  "Your starter home bed": 1,
+  "Your starter home bedside table": 1,
+  "Your starter home storage cupboard": 1,
+  "Your starter home shower screen": 1,
+  "Your starter home basin": 1,
+  "Your starter home wc": 1,
+  "Your starter home door leaf": 1,
+  "Commercial building": 11,
+  "Arcade column": 45,
+  "Stone pier": 1,
+  "Iya Bisi's Kitchen": 5,
+  "Iya Bisi's Kitchen counter": 1,
+  "Iya Bisi's Kitchen counter return": 1,
+  "Iya Bisi's Kitchen kitchen hatch": 1,
+  "Iya Bisi's Kitchen drinks cooler": 1,
+  "Iya Bisi's Kitchen table 1": 1,
+  "Iya Bisi's Kitchen table 2": 1,
+  "Iya Bisi's Kitchen table 3": 1,
+  "Iya Bisi's Kitchen plant": 1,
+  "Iya Bisi's Kitchen door leaf": 1,
+  "Estate Clinic": 8,
+  "Estate Clinic reception": 1,
+  "Estate Clinic bench": 1,
+  "Corner Market": 8,
+  "Corner Market shelves": 2,
+  "Corner Market counter": 1,
+  "Estate Supermarket": 8,
+  "Estate Supermarket shelves": 2,
+  "Estate Supermarket counter": 5,
+  "Estate Mini Mart": 8,
+  "Estate Mini Mart shelves": 2,
+  "Estate Mini Mart counter": 1,
+  "Estate General Hospital": 8,
+  "Estate General Hospital reception": 1,
+  "Estate General Hospital bench": 1,
+  "Capital Offices": 8,
+  "Capital Offices reception": 1,
+  "Capital Offices bench": 1,
+  "Estate Villa": 8,
+  "Estate Villa sofa": 1,
+  "Estate Villa cabinet": 1,
+  "Modern Farmhouse": 8,
+  "Modern Farmhouse sofa": 1,
+  "Modern Farmhouse cabinet": 1,
+  "Tama Apartments": 8,
+  "Tama Apartments sofa": 1,
+  "Tama Apartments cabinet": 1,
+  "Red House": 8,
+  "Red House sofa": 1,
+  "Red House cabinet": 1,
+  "Modern Haven": 8,
+  "Modern Haven sofa": 1,
+  "Modern Haven cabinet": 1,
+  "Hearth House": 8,
+  "Hearth House sofa": 1,
+  "Hearth House cabinet": 1,
+  "wheelie": 1,
+  "bin": 1,
+  "bench": 1,
+  "golf-cart": 1,
+  "Back of arcade": 14,
+  "Topiary planter": 1,
+  "Garden hedge": 7
+ },
+ "colliderCylindersByLabel": {
+  "Street tree": 21,
+  "Solar streetlight": 17,
+  "Shade tree": 10
+ },
+ "rooms": 15,
+ "trees": {
+  "total": 59,
+  "byModel": {
+   "palm": 22,
+   "urban": 23,
+   "conifer": 6,
+   "pine": 8
+  }
+ },
+ "geometryBatches": [
+  "pillar",
+  "plasterWhite",
+  "plasterGrey",
+  "fenceMetal",
+  "planterConcrete",
+  "planting",
+  "plasterWarm",
+  "windows",
+  "darkTrim",
+  "plasterCream",
+  "stone",
+  "leavesShrub",
+  "kerbStone",
+  "pole",
+  "lampHead",
+  "solarPanel",
+  "storefront0",
+  "storefront1",
+  "storefront2",
+  "signBand",
+  "cladding",
+  "timber",
+  "brick",
+  "planterGrey",
+  "leavesTopiary"
+ ]
+}

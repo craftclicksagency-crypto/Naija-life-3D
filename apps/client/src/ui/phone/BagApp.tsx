@@ -16,7 +16,8 @@ export const BagApp: React.FC = () => {
     busy.current.add(itemId);
     const r = economy.consumeItem(itemId);
     setTimeout(() => busy.current.delete(itemId), 350);
-    const verb = findItem(itemId)?.category === 'drink' ? 'drank' : 'ate';
+    const category = findItem(itemId)?.category;
+    const verb = category === 'drink' ? 'drank' : category === 'medicine' ? 'used' : 'ate';
     setMsg(r.ok ? { ok: true, text: `You ${verb} the ${r.value.itemName}. ${r.value.left} left.` } : { ok: false, text: r.message });
   };
 
@@ -49,7 +50,7 @@ export const BagApp: React.FC = () => {
               <span style={{ fontWeight: 800, color: '#00d67d' }}>× {it.quantity}</span>
               {food && (
                 <button type="button" className="btn-secondary" style={{ minHeight: 44, minWidth: 64, fontSize: '0.72rem' }} onClick={() => consume(it.itemId)}>
-                  {food.category === 'drink' ? 'Drink' : 'Eat'}
+                  {food.category === 'drink' ? 'Drink' : food.category === 'medicine' ? 'Use' : 'Eat'}
                 </button>
               )}
             </div>

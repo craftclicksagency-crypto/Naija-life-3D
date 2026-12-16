@@ -180,7 +180,11 @@ export async function walkTo(page: Page, touch: TouchDriver, s: number, u: numbe
       if (d < tol) return { ok: true, ms: Date.now() - t0, at: p };
       if (Date.now() - t0 > timeout) return { ok: false, reason: 'timeout', ms: Date.now() - t0, at: p };
       if (d < lastProgress.d - 0.2) lastProgress = { t: Date.now(), d };
-      else if (Date.now() - lastProgress.t > 12_000) return { ok: false, reason: 'no progress (blocked?)', ms: Date.now() - t0, at: p };
+      else if (Date.now() - lastProgress.t > 12_000) {
+        // what the player saw while the finger was still down: blocked (input but no speed) or no input at all
+        const diag = await page.evaluate(() => { const h = (window as unknown as { __naijaTest: Record<string, () => unknown> }).__naijaTest; return { motion: h.motion(), input: h.inputState?.() }; }).catch(() => null);
+        return { ok: false, reason: `no progress (blocked?) ${JSON.stringify(diag)}`, ms: Date.now() - t0, at: p };
+      }
       const b = await hooks<{ fx: number; fz: number; rx: number; rz: number }>(page, 'cameraBasis');
       const fwd = (dx * b.fx + dz * b.fz) / d;
       const right = (dx * b.rx + dz * b.rz) / d;
@@ -251,11 +255,13 @@ export async function auditLayout(page: Page, scope = 'body'): Promise<LayoutIss
       }
       return true;
     };
-    // Controls inside scrollable lists are allowed to extend beyond the viewport (they scroll).
+    // Controls inside scrollable lists or pagers are allowed to extend beyond the viewport (they scroll).
     const inScroller = (el: Element) => {
       for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
         const s = getComputedStyle(n);
         if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+        // a sideways pager (the phone's app pages): its other pages are reached by swiping, like a list by scrolling
+        if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 1) return n;
       }
       return null;
     };

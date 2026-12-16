@@ -25,7 +25,7 @@ export type OpenPanel =
   | { kind: 'home_bedroom' }
   /** A place's service menu (places and interaction framework, gameplay/services.ts). */
   | { kind: 'service'; placeId: string }
-  /** Flagship Wuse II & CBD venue panel (LandmarkPanel.tsx). */
+  /** Flagship Wuse II venue panel (LandmarkPanel.tsx). */
   | { kind: 'landmark'; venueId: string }
   /** Luxury Auto Showroom direct Dealership shortcut. */
   | { kind: 'dealership' }

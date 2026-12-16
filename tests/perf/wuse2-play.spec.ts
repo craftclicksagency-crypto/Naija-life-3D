@@ -20,7 +20,8 @@ const ev = <T,>(page: Page, fn: (w: W) => T) => page.evaluate((src) => (0, eval)
 async function startGame(page: Page) {
   await page.goto('/');
   await ensureTestAccount(page);
-  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible();
+  // the title waits behind the "Preparing Abuja Estate" cover while the first assets load (a cold dev server takes longer than 5 s)
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 120_000 });
   await startCharacterCreation(page);
   await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
@@ -595,7 +596,8 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
     for (const e of w.__abujaNet.get().graph.edges) if (e.name === 'Aminu Kano Crescent') for (const p of e.points) if (p[0] < -1355 && p[0] > -1420 && (!best || p[0] > best[0])) best = p;
     return best;
   });
-  const tilesBefore = await ev(page, (w) => w.__tiles.store.list().length);
+  // the south tile (wuse2-s1) starts 15 m from the spawn and is loaded there; the east tile must not be yet
+  const tilesBefore = await ev(page, (w) => w.__tiles.store.list().filter((t: W) => t.entry.id === 'wuse2-e1').length);
   await place(page, { x: akcEnd![0], z: akcEnd![1] });
   await page.waitForFunction(() => (window as W).__tiles.store.list().some((t: W) => t.entry.id === 'wuse2-e1'), null, { timeout: 60_000 }).catch(() => undefined);
   await page.waitForTimeout(4000);
@@ -625,12 +627,17 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   // a taxi can be sent to a destination in the tile (its route runs across the seam)
   const taxiToTile = await page.evaluate(() => { const w = window as W; const ok = w.__taxiDriver.dispatch([-1150, -1470]); const st = w.__taxiDriver.state(); w.__taxiDriver.dismiss(); return { ok, st }; });
   check('taxi: a pickup in the tile for a ride within the tile', taxiToTile.ok && taxiToTile.st === 'approaching', taxiToTile);
-  // far away, the tile is streamed out again: nothing left in physics or the scene
+  // far away, the tile is streamed out again: nothing left in physics or the scene (back at the spawn, where only
+  // the south tile wuse2-s1 stays loaded; no collider may remain for a tile that is not loaded)
   await place(page, { x: -1802.25, z: -1020.27 });
-  await page.waitForFunction(() => (window as W).__tiles.store.list().length === 0, null, { timeout: 30_000 }).catch(() => undefined);
+  await page.waitForFunction(() => !(window as W).__tiles.store.list().some((t: W) => t.entry.id === 'wuse2-e1'), null, { timeout: 30_000 }).catch(() => undefined);
   await page.waitForTimeout(1500);
-  const gone = await ev(page, (w) => ({ tiles: w.__tiles.store.list().length, colliders: (w.__physics.colliders ?? []).filter((c: W) => c.id.startsWith('tile_')).length + (w.__physics.gridColliders ?? []).filter((c: W) => c && c.id.startsWith('tile_')).length, drawn: !!w.__r3fGame.scene.getObjectByName('geo-tile-wuse2-e1'), routeLen: w.__abujaNet.get().graph.edges.length }));
-  check('streamed out far away: no tile colliders or meshes left', gone.tiles === 0 && gone.colliders === 0 && !gone.drawn, gone);
+  const gone = await ev(page, (w) => {
+    const tiles: string[] = w.__tiles.store.list().map((t: W) => t.entry.id);
+    const stray = (c: W) => c && c.id.startsWith('tile_') && !tiles.some((id) => c.id.startsWith(`tile_${id}_`));
+    return { tiles, colliders: (w.__physics.colliders ?? []).filter(stray).length + (w.__physics.gridColliders ?? []).filter(stray).length, drawn: !!w.__r3fGame.scene.getObjectByName('geo-tile-wuse2-e1'), routeLen: w.__abujaNet.get().graph.edges.length };
+  });
+  check('streamed out far away: the east tile gone, no colliders or meshes left for it (or any tile not loaded)', !gone.tiles.includes('wuse2-e1') && gone.tiles.every((id) => id === 'wuse2-s1') && gone.colliders === 0 && !gone.drawn, gone);
 
   // 16. Road walkthrough: walk from Wuse II along the Estate Link into Abuja Estate (no menu, no fee)
   const link = await ev(page, (w) => { const L = w.__link; return { T: L.T, dK: L.dK, dE: L.dE, D0: L.D0, LW: L.LW }; });

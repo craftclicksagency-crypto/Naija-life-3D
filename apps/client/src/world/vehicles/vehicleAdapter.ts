@@ -52,7 +52,10 @@ export function validateVehicleSpec(s: VehicleModelSpec): string[] {
   const e: string[] = [];
   if (!s.typeId || !/^[a-z0-9_]+$/.test(s.typeId)) e.push('typeId: lower-case letters, digits and _');
   if (!s.files?.near) e.push('files.near missing');
-  const uploaded = s.licence?.id === 'user-supplied' && s.licence.source?.startsWith('/models/vehicles/') &&
+  // the owner's uploads: the source is either in public/models/vehicles (the city fleet) or kept out of the game
+  // files in assets/source/vehicles (the uploads of 16 Dec 2026); release-blocked until their licences are recorded
+  const uploaded = s.licence?.id === 'user-supplied' &&
+    (s.licence.source?.startsWith('/models/vehicles/') || s.licence.source?.startsWith('assets/source/vehicles/')) &&
     s.files?.near?.startsWith('/models/vehicles/collection/');
   if (!uploaded && (!s.licence?.id || !ACCEPTED_LICENCES.test(s.licence.id))) e.push(`licence "${s.licence?.id}" not accepted (CC0, CC-BY, or commercial:<ref>)`);
   if (!s.licence?.author || !s.licence?.source) e.push('licence author and source required');

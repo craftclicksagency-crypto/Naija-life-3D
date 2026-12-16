@@ -18,7 +18,7 @@ import type { DistrictEnv } from '../geo/district';
 import type { XZ } from '../geo/buildingKit';
 import { distanceToTile, fetchTile, tileIndex, type LoadedTile, type TileIndexEntry } from './tileData';
 import { arrival, tileAt, tileDrivable, tileStore } from './tileStore';
-import { onLink } from '../../link/abujaLink';
+import { onWuseLink } from '../../link/abujaLink';
 
 /**
  * Streams the expansion tiles next to Wuse II (world/wuse2/tiles/tileData.ts) in and out as the player
@@ -74,12 +74,12 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
     const baseGround = physicsWorld.groundSampler ?? wuse2Ground;
     const baseFloor = physicsWorld.cameraFloor;
     const wrappedGround = (x: number, z: number) => {
-      if (onLink(x, z)) return baseGround(x, z);
+      if (onWuseLink(x, z)) return baseGround(x, z); // the drawn link (not the estate side beyond the stub, where a tile's real ground is)
       const t = tileAt(x, z);
       return t ? t.ground(x, z) : baseGround(x, z);
     };
     const wrappedFloor = (x: number, z: number) => {
-      if (onLink(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
+      if (onWuseLink(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
       const t = tileAt(x, z);
       return t ? t.groundY(x, z) + 0.45 : baseFloor ? baseFloor(x, z) : 0.4;
     };

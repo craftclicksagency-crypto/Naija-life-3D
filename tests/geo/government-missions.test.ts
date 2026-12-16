@@ -118,6 +118,8 @@ test('Presidency engine: campaign rally, election, cabinet appointment, tax rate
   assert.equal(efcc.ok, true);
   if (efcc.ok) assert.equal(efcc.seized, EFCC_SEIZURE_AMOUNT);
   assert.equal(h.getHeat(), 0);
+  // Presidency news names no real agency
+  assert.deepEqual(h.gists.filter((g) => /EFCC|DSS|Nigeria Police|Cartel/.test(g.headline + g.body)), []);
 });
 
 test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wallet, Clout & Heat', () => {
@@ -130,7 +132,7 @@ test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wall
   assert.equal(h.getWallet(), 30_000 - RECRUIT_COST);
   assert.ok(ms.get().crew.members.some((m) => m.name === 'Chinedu Sniper'));
 
-  // Complete a Cartel faction mission (+₦25,000, +30 Clout, +25 Heat) via verified ordered objectives
+  // Complete the Underworld recovery mission (+₦16,000, +20 Clout, -10 Heat) via verified ordered objectives
   const startFac = ms.startMission('fac_cartel_drop');
   assert.equal(startFac.ok, true);
   // Legacy team-execute bypass must be rejected before objectives are finished
@@ -163,21 +165,24 @@ test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wall
     inVehicle: false,
   });
   assert.equal(doneFac.ok, true);
-  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 25_000);
-  assert.equal(h.getHeat(), 65);
+  // Returning stolen goods: ordinary job pay, and it cools Heat (40 → 30).
+  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 16_000);
+  assert.equal(h.getHeat(), 30);
 
   // Create & execute a custom mission (must also earn payout through verified objectives, not team-execute bypass)
   const cust = ms.createCustomMission({
-    title: 'Aminu Kano Midnight Drop',
+    title: 'Plaza Supply Run',
     category: 'cartel',
     objectiveType: 'heist-kidnap',
     targetPlaceId: 'aminu-kano',
     assignedMemberName: 'Chinedu Sniper',
-    rewardNaira: 15_000,
     autoStart: true,
   });
   assert.equal(cust.ok, true);
   if (!cust.ok) return;
+  // Custom missions pay a fixed amount by type and are not crimes (no Heat).
+  assert.equal(cust.mission.rewardNaira, 15_000);
+  assert.equal(cust.mission.heatDelta, 0);
   assert.equal(ms.activeMission()?.id, cust.mission.id);
 
   // Premature team-execute bypass rejected on custom missions too
@@ -203,8 +208,8 @@ test('Crew builder, Faction missions & Universal Custom Mission Creator pay Wall
     inVehicle: false,
   });
   assert.equal(doneCust.ok, true);
-  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 25_000 + 15_000);
-  assert.equal(h.getHeat(), 85);
+  assert.equal(h.getWallet(), 30_000 - RECRUIT_COST + 16_000 + 15_000);
+  assert.equal(h.getHeat(), 30);
 });
 
 
@@ -228,4 +233,45 @@ test('Cabinet: fictional office holders, also in saves from earlier builds', () 
   assert.deepEqual(names().filter((n) => real.some((r) => n.includes(r))), []);
   assert.equal(gov.get().cabinet.find((c) => c.roleId === 'efcc_chairman')?.assigneeName, 'Commander Musa');
   assert.deepEqual(gov.get().cabinet.map((c) => c.roleId), old.map((c) => c.roleId));
+  // The old save's 'EFCC Chairman' title is replaced by the fictional agency's office (role id kept)
+  assert.equal(gov.get().cabinet.find((c) => c.roleId === 'efcc_chairman')?.title, 'Capital Integrity Taskforce Chair');
+  assert.deepEqual(gov.get().cabinet.filter((c) => /EFCC/.test(c.title)), []);
+  assert.deepEqual(createGovernmentStore(makeHarness().govEnv).get().cabinet.filter((c) => /EFCC/.test(c.title)), []);
+});
+
+
+// Saves from earlier builds carry crime-glamour crew text and the Club Cubana label; they load with current names.
+test('Crew and mission text from earlier builds is renamed on load; names the player typed are kept', () => {
+  const ms = createMissionsStore(makeHarness().missionEnv);
+  ms.hydrate({
+    crew: {
+      name: 'Abuja Apex Syndicate', motto: 'Power, Drip & Influence', archetype: 'drug-cartel',
+      members: [
+        { id: 'mem_seed_1', name: 'Tunde "Wheelman" Bello', role: 'Driver', skill: 84 },
+        { id: 'mem_seed_2', name: 'Musa Tactical', role: 'Bodyguard', skill: 88 },
+        { id: 'mem_x', name: 'Chinedu Sniper', role: 'Cartel Runner', skill: 80 },
+      ],
+    },
+    customMissions: [{
+      id: 'cust_old', title: 'My Op', category: 'celebrity', objectiveType: 'rally-show', targetPlaceId: 'kashim-way',
+      assignedMemberName: 'Musa Tactical', rewardNaira: 15000, cloutDelta: 30, heatDelta: 0, isCustom: true, completedCount: 0,
+      objectives: [
+        { id: 'cust_old_arrive', kind: 'reach_location', label: 'Travel to Club Cubana · Wuse II VIP Stage', placeId: 'kashim-way', radius: 20, checkpoint: true },
+        { id: 'cust_old_perform', kind: 'stage_perform', label: 'Perform live set at Club Cubana · Wuse II VIP Stage', actionLabel: 'Start Stage Set', placeId: 'kashim-way', radius: 18, checkpoint: true },
+      ],
+    }],
+    activeMissionId: 'fac_cartel_drop',
+    activeProgress: { missionId: 'fac_cartel_drop', runId: 'run_old', stepIndex: 1, checkpointStepIndex: 1, carriedItem: { id: 'cartel_package', label: 'Sealed Cartel Package' }, convoyArrived: false },
+  });
+  const crew = ms.get().crew;
+  assert.equal(crew.name, 'Abuja Apex Crew');
+  assert.deepEqual(crew.members.map((m) => [m.name, m.role]), [['Kelechi "Gears" Onwuka', 'Driver'], ['Aliyu "Shield" Bako', 'Bodyguard'], ['Chinedu Sniper', 'Lookout']]);
+  const old = ms.get().missions.find((m) => m.id === 'cust_old')!;
+  assert.equal(old.assignedMemberName, 'Aliyu "Shield" Bako');
+  assert.deepEqual(old.objectives.map((o) => o.label), ['Travel to Wuse II VIP Lounge Stage', 'Perform live set at Wuse II VIP Lounge Stage']);
+  assert.equal(ms.get().activeProgress?.stepIndex, 1);
+  assert.equal(ms.get().activeProgress?.carriedItem?.id, 'cartel_package');
+  assert.equal(ms.get().activeProgress?.carriedItem?.label, 'Recovered Stolen Goods');
+  const text = JSON.stringify(ms.get());
+  for (const retired of ['Syndicate', 'Wheelman', 'Musa Tactical', 'Cartel', 'Cubana']) assert.ok(!text.includes(retired), retired);
 });

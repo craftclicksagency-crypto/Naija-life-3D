@@ -1,0 +1,3251 @@
+{
+ "generated": "2026-12-16T20:18:31.288Z",
+ "source": "data/geo/raw/osm-wuse2-full.json (Overpass, OSM base 2026-12-16T20:12:20Z), boundary relation 12200353; © OpenStreetMap contributors, ODbL",
+ "boundary": {
+  "areaKm2": 6.46,
+  "bbox": {
+   "x": [
+    -3019.193180470971,
+    1127.9733446599228
+   ],
+   "z": [
+    -1839.4892399047967,
+    1131.4221289462876
+   ]
+  },
+  "vertices": 145
+ },
+ "roads": {
+  "waysInside": 884,
+  "byClass": {
+   "primary": {
+    "n": 10,
+    "km": 7.50826839680576,
+    "named": 10
+   },
+   "tertiary": {
+    "n": 4,
+    "km": 7.827175069439425,
+    "named": 3
+   },
+   "secondary": {
+    "n": 21,
+    "km": 18.748240292985383,
+    "named": 15
+   },
+   "residential": {
+    "n": 204,
+    "km": 40.29359554310589,
+    "named": 67
+   },
+   "motorway_link": {
+    "n": 17,
+    "km": 2.591951586243581,
+    "named": 0
+   },
+   "service": {
+    "n": 531,
+    "km": 38.04703424479054,
+    "named": 4
+   },
+   "trunk": {
+    "n": 7,
+    "km": 2.6797191854856215,
+    "named": 7
+   },
+   "unclassified": {
+    "n": 17,
+    "km": 3.164445452626144,
+    "named": 7
+   },
+   "motorway": {
+    "n": 11,
+    "km": 6.64823325530722,
+    "named": 10
+   },
+   "trunk_link": {
+    "n": 6,
+    "km": 0.6044261080648259,
+    "named": 0
+   },
+   "primary_link": {
+    "n": 14,
+    "km": 0.6140562742962044,
+    "named": 0
+   },
+   "path": {
+    "n": 6,
+    "km": 0.162651634315638,
+    "named": 0
+   },
+   "secondary_link": {
+    "n": 11,
+    "km": 0.42981889932730344,
+    "named": 0
+   },
+   "pedestrian": {
+    "n": 2,
+    "km": 0.0331125183482012,
+    "named": 0
+   },
+   "steps": {
+    "n": 4,
+    "km": 0.06346674043313756,
+    "named": 0
+   },
+   "footway": {
+    "n": 14,
+    "km": 0.6002976933566857,
+    "named": 0
+   },
+   "raceway": {
+    "n": 2,
+    "km": 0.26289688808178274,
+    "named": 0
+   },
+   "track": {
+    "n": 1,
+    "km": 0.146679278504423,
+    "named": 0
+   },
+   "tertiary_link": {
+    "n": 1,
+    "km": 0.017773183309900895,
+    "named": 0
+   },
+   "proposed": {
+    "n": 1,
+    "km": 0,
+    "named": 0
+   }
+  },
+  "namedRoads": 70,
+  "exits": [
+   "Ibrahim Babangida Way [secondary]",
+   "Kashim Ibrahim Way [secondary]",
+   "(unnamed) [motorway]",
+   "(unnamed) [secondary]",
+   "Nnamdi Azikiwe Expressway [trunk]",
+   "Nnamdi Azikiwe Expressway [motorway]",
+   "Sani Abacha Way [motorway]",
+   "Ahmadu Bello Way [primary]",
+   "Sani Abacha Way North [trunk]",
+   "Aguiyi Ironsi Street [secondary]",
+   "Sani Abacha Way South [trunk]"
+  ]
+ },
+ "namedRoadList": [
+  {
+   "name": "Nnamdi Azikiwe Expressway",
+   "classes": [
+    "trunk",
+    "motorway"
+   ],
+   "km": 10.67,
+   "ways": 3
+  },
+  {
+   "name": "Adetokunbo Ademola Crescent",
+   "classes": [
+    "secondary"
+   ],
+   "km": 8.95,
+   "ways": 3
+  },
+  {
+   "name": "Aminu Kano Crescent",
+   "classes": [
+    "secondary",
+    "tertiary"
+   ],
+   "km": 8.15,
+   "ways": 4
+  },
+  {
+   "name": "Ahmadu Bello Way",
+   "classes": [
+    "primary"
+   ],
+   "km": 7.91,
+   "ways": 10
+  },
+  {
+   "name": "Sani Abacha Way",
+   "classes": [
+    "motorway",
+    "trunk"
+   ],
+   "km": 5.62,
+   "ways": 10
+  },
+  {
+   "name": "Kashim Ibrahim Way",
+   "classes": [
+    "secondary"
+   ],
+   "km": 5.41,
+   "ways": 2
+  },
+  {
+   "name": "Ibrahim Babangida Way",
+   "classes": [
+    "secondary"
+   ],
+   "km": 4.95,
+   "ways": 6
+  },
+  {
+   "name": "Ladi Kwali Street",
+   "classes": [
+    "unclassified"
+   ],
+   "km": 1.36,
+   "ways": 2
+  },
+  {
+   "name": "Takwa Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 1.29,
+   "ways": 2
+  },
+  {
+   "name": "Lobito Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 1.18,
+   "ways": 2
+  },
+  {
+   "name": "Blantyre Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 1.12,
+   "ways": 1
+  },
+  {
+   "name": "Parakou Crescent",
+   "classes": [
+    "unclassified"
+   ],
+   "km": 1.07,
+   "ways": 1
+  },
+  {
+   "name": "Kumasi Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.99,
+   "ways": 1
+  },
+  {
+   "name": "Agadez Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.92,
+   "ways": 1
+  },
+  {
+   "name": "Monrovia Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.91,
+   "ways": 3
+  },
+  {
+   "name": "Freetown Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.88,
+   "ways": 1
+  },
+  {
+   "name": "Cairo Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.85,
+   "ways": 1
+  },
+  {
+   "name": "Alexandria Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.84,
+   "ways": 4
+  },
+  {
+   "name": "Libreville Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.81,
+   "ways": 1
+  },
+  {
+   "name": "Obasanjo Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.77,
+   "ways": 2
+  },
+  {
+   "name": "Embu Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.74,
+   "ways": 2
+  },
+  {
+   "name": "Oda Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.69,
+   "ways": 1
+  },
+  {
+   "name": "Lingu Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.67,
+   "ways": 1
+  },
+  {
+   "name": "Dar es Salaam Street",
+   "classes": [
+    "unclassified"
+   ],
+   "km": 0.67,
+   "ways": 2
+  },
+  {
+   "name": "Yalinga Street",
+   "classes": [
+    "unclassified"
+   ],
+   "km": 0.58,
+   "ways": 1
+  },
+  {
+   "name": "Nairobi Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.55,
+   "ways": 1
+  },
+  {
+   "name": "Niafounke Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.51,
+   "ways": 3
+  },
+  {
+   "name": "Memorial Drive",
+   "classes": [
+    "tertiary"
+   ],
+   "km": 0.48,
+   "ways": 1
+  },
+  {
+   "name": "Bujumbura Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.47,
+   "ways": 1
+  },
+  {
+   "name": "Misratah Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.44,
+   "ways": 1
+  },
+  {
+   "name": "Kolda Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.44,
+   "ways": 1
+  },
+  {
+   "name": "Buchanan Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.43,
+   "ways": 3
+  },
+  {
+   "name": "Dakala Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.42,
+   "ways": 1
+  },
+  {
+   "name": "Durban Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.39,
+   "ways": 1
+  },
+  {
+   "name": "Ajesa Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.38,
+   "ways": 1
+  },
+  {
+   "name": "Moundou Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.37,
+   "ways": 1
+  },
+  {
+   "name": "Atabara Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.37,
+   "ways": 1
+  },
+  {
+   "name": "Sani Abacha Way North",
+   "classes": [
+    "trunk"
+   ],
+   "km": 0.36,
+   "ways": 2
+  },
+  {
+   "name": "Sani Abacha Way South",
+   "classes": [
+    "trunk"
+   ],
+   "km": 0.36,
+   "ways": 2
+  },
+  {
+   "name": "Dar es Salam Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.35,
+   "ways": 1
+  },
+  {
+   "name": "Lamu Audu Drive",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.34,
+   "ways": 1
+  },
+  {
+   "name": "Beira Crescent",
+   "classes": [
+    "service"
+   ],
+   "km": 0.3,
+   "ways": 1
+  },
+  {
+   "name": "Adzope Crescent",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.29,
+   "ways": 1
+  },
+  {
+   "name": "Atakpame Street",
+   "classes": [
+    "residential",
+    "service"
+   ],
+   "km": 0.28,
+   "ways": 2
+  },
+  {
+   "name": "Porto Novo Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.27,
+   "ways": 1
+  },
+  {
+   "name": "Tapeta Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.27,
+   "ways": 1
+  },
+  {
+   "name": "Banjul Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.27,
+   "ways": 1
+  },
+  {
+   "name": "Aguiyi Ironsi Street",
+   "classes": [
+    "secondary"
+   ],
+   "km": 0.25,
+   "ways": 2
+  },
+  {
+   "name": "Fez Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.24,
+   "ways": 1
+  },
+  {
+   "name": "Marrakesh Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.24,
+   "ways": 1
+  },
+  {
+   "name": "Malabo Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.24,
+   "ways": 1
+  },
+  {
+   "name": "Lungi Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.23,
+   "ways": 1
+  },
+  {
+   "name": "Bangui Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.22,
+   "ways": 2
+  },
+  {
+   "name": "Kade Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.22,
+   "ways": 2
+  },
+  {
+   "name": "Pakali Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.22,
+   "ways": 1
+  },
+  {
+   "name": "Pietersburg Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.21,
+   "ways": 1
+  },
+  {
+   "name": "Casablanca Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.19,
+   "ways": 1
+  },
+  {
+   "name": "Sirakoro Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.18,
+   "ways": 1
+  },
+  {
+   "name": "Mofoti Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.17,
+   "ways": 1
+  },
+  {
+   "name": "Sibut Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.16,
+   "ways": 2
+  },
+  {
+   "name": "Eldoret Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.15,
+   "ways": 1
+  },
+  {
+   "name": "Kusti Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.13,
+   "ways": 1
+  },
+  {
+   "name": "Kokoma Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.11,
+   "ways": 1
+  },
+  {
+   "name": "Peka Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.11,
+   "ways": 1
+  },
+  {
+   "name": "Thaba Tseka Street",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.1,
+   "ways": 1
+  },
+  {
+   "name": "Buchanan Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.09,
+   "ways": 1
+  },
+  {
+   "name": "Boke Close",
+   "classes": [
+    "service"
+   ],
+   "km": 0.09,
+   "ways": 1
+  },
+  {
+   "name": "Saefadu Close",
+   "classes": [
+    "residential"
+   ],
+   "km": 0.06,
+   "ways": 1
+  },
+  {
+   "name": "Dokolo Close",
+   "classes": [
+    "unclassified"
+   ],
+   "km": 0.05,
+   "ways": 1
+  },
+  {
+   "name": "Kikuyu Close",
+   "classes": [
+    "service"
+   ],
+   "km": 0.04,
+   "ways": 1
+  }
+ ],
+ "buildings": {
+  "inside": 3724,
+  "byTag": {
+   "yes": 3588,
+   "mosque": 1,
+   "hotel": 3,
+   "commercial": 49,
+   "retail": 7,
+   "house": 55,
+   "roof": 10,
+   "construction": 3,
+   "residential": 7,
+   "apartments": 1
+  },
+  "withLevelsOrHeight": 53,
+  "inPlayable": 535
+ },
+ "landuseHa": {
+  "landuse=residential": 118,
+  "waterway=river": 20.5,
+  "landuse=commercial": 2.5,
+  "waterway=stream": 1.7,
+  "leisure=pitch": 1.2,
+  "amenity=parking": 1.1,
+  "landuse=grass": 1.1,
+  "natural=bare_rock": 0.7,
+  "landuse=retail": 0.4,
+  "amenity=restaurant": 0.4,
+  "leisure=swimming_pool": 0.1,
+  "amenity=hospital": 0.1,
+  "amenity=fountain": 0,
+  "natural=water": 0
+ },
+ "playable": [
+  {
+   "id": "wuse2 (benchmark window)",
+   "min": [
+    -1948.9882374501767,
+    -1605.1367577792844
+   ],
+   "max": [
+    -1348.9882374501767,
+    -1005.1367577792844
+   ]
+  },
+  {
+   "id": "wuse2-e1",
+   "min": [
+    -1348.9882374501651,
+    -1605.1367577792844
+   ],
+   "max": [
+    -748.9882374501651,
+    -1005.1367577792844
+   ]
+  },
+  {
+   "id": "wuse2-s1",
+   "min": [
+    -1948.9882374501901,
+    -1005.1367577790515
+   ],
+   "max": [
+    -1348.9882374501901,
+    -405.13675777905155
+   ]
+  }
+ ],
+ "estate": {
+  "areaHa": 4.9,
+  "centroid": [
+   -1982.3593014669852,
+   -695.2884361209416
+  ],
+  "insideWuse2Share": 1,
+  "realBuildingsUnder": 1,
+  "realBuildingIds": [
+   669933769
+  ],
+  "realRoadsUnder": [
+   {
+    "id": 168978861,
+    "hw": "unclassified",
+    "name": "Parakou Crescent"
+   },
+   {
+    "id": 168978868,
+    "hw": "residential",
+    "name": null
+   },
+   {
+    "id": 168978876,
+    "hw": "residential",
+    "name": "Casablanca Street"
+   },
+   {
+    "id": 168978883,
+    "hw": "residential",
+    "name": "Nairobi Street"
+   },
+   {
+    "id": 168978885,
+    "hw": "residential",
+    "name": "Dakala Street"
+   },
+   {
+    "id": 168978886,
+    "hw": "residential",
+    "name": "Misratah Street"
+   },
+   {
+    "id": 995186807,
+    "hw": "service",
+    "name": "Kikuyu Close"
+   },
+   {
+    "id": 995454721,
+    "hw": "service",
+    "name": null
+   },
+   {
+    "id": 995454722,
+    "hw": "service",
+    "name": null
+   },
+   {
+    "id": 995454723,
+    "hw": "service",
+    "name": null
+   },
+   {
+    "id": 1116221775,
+    "hw": "service",
+    "name": null
+   },
+   {
+    "id": 1138582388,
+    "hw": "service",
+    "name": null
+   }
+  ],
+  "connections": {
+   "North Gate Road end (closed gate)": {
+    "at": [
+     -2099.4984709037435,
+     -478.1563006173296
+    ],
+    "nearest": {
+     "d": 28.628886028735685,
+     "q": [
+      -2103.359578898395,
+      -506.52362266753335
+     ],
+     "id": 995186807,
+     "name": "Kikuyu Close",
+     "hw": "service"
+    }
+   },
+   "East Gate Road end (closed gate)": {
+    "at": [
+     -2087.636115424647,
+     -722.0777204868828
+    ],
+    "nearest": {
+     "d": 14.379465576236301,
+     "q": [
+      -2076.109493143095,
+      -713.4808600694635
+     ],
+     "id": 168978870,
+     "name": "Pietersburg Street",
+     "hw": "residential"
+    }
+   },
+   "Estate Link at Dokolo Close (D0)": {
+    "at": [
+     -1840.67,
+     -1001.18
+    ],
+    "nearest": {
+     "d": 0.0018942264402893067,
+     "q": [
+      -1840.668764749088,
+      -1001.178563946731
+     ],
+     "id": 995454713,
+     "name": "Dokolo Close",
+     "hw": "unclassified"
+    }
+   },
+   "Service Road turning circle": {
+    "at": [
+     -1991.804737711456,
+     -763.7416437110597
+    ],
+    "nearest": {
+     "d": 22.88010182261588,
+     "q": [
+      -2009.5178310748588,
+      -749.259054753534
+     ],
+     "id": 168978886,
+     "name": "Misratah Street",
+     "hw": "residential"
+    }
+   },
+   "Back Lane at J1": {
+    "at": [
+     -1864.1156412088667,
+     -872.5856072743728
+    ],
+    "nearest": {
+     "d": 5.401606633528553,
+     "q": [
+      -1861.197890232169,
+      -877.1313837164516
+     ],
+     "id": 168978861,
+     "name": "Parakou Crescent",
+     "hw": "unclassified"
+    }
+   }
+  }
+ },
+ "sections": [
+  {
+   "id": "[-2,0]",
+   "offset": [
+    -2,
+    0
+   ],
+   "box": {
+    "min": [
+     -3148.9882374501767,
+     -1605.1367577792844
+    ],
+    "max": [
+     -2548.9882374501767,
+     -1005.1367577792844
+    ]
+   },
+   "wuse2Share": 0,
+   "buildings": 181,
+   "roadKm": 5.9,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Nnamdi Azikiwe Expressway",
+    "Timipre Sylva Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[-2,1]",
+   "offset": [
+    -2,
+    1
+   ],
+   "box": {
+    "min": [
+     -3148.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     -2548.9882374501767,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 0.45,
+   "buildings": 106,
+   "roadKm": 8.4,
+   "majorRoads": [
+    "Nnamdi Azikiwe Expressway"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[-2,2]",
+   "offset": [
+    -2,
+    2
+   ],
+   "box": {
+    "min": [
+     -3148.9882374501767,
+     -405.1367577792844
+    ],
+    "max": [
+     -2548.9882374501767,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 0.03,
+   "buildings": 237,
+   "roadKm": 5,
+   "majorRoads": [],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[-1,0]",
+   "offset": [
+    -1,
+    0
+   ],
+   "box": {
+    "min": [
+     -2548.9882374501767,
+     -1605.1367577792844
+    ],
+    "max": [
+     -1948.9882374501767,
+     -1005.1367577792844
+    ]
+   },
+   "wuse2Share": 0.47,
+   "buildings": 85,
+   "roadKm": 8.4,
+   "majorRoads": [
+    "Aminu Kano Crescent",
+    "Nnamdi Azikiwe Expressway",
+    "Ahmadu Bello Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[-1,1]",
+   "offset": [
+    -1,
+    1
+   ],
+   "box": {
+    "min": [
+     -2548.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     -1948.9882374501767,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 146,
+   "roadKm": 6.9,
+   "majorRoads": [
+    "Aminu Kano Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0.08
+  },
+  {
+   "id": "[-1,2]",
+   "offset": [
+    -1,
+    2
+   ],
+   "box": {
+    "min": [
+     -2548.9882374501767,
+     -405.1367577792844
+    ],
+    "max": [
+     -1948.9882374501767,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 0.66,
+   "buildings": 148,
+   "roadKm": 7,
+   "majorRoads": [
+    "Kashim Ibrahim Street",
+    "Kashim Ibrahim Way",
+    "Aminu Kano Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[0,-1]",
+   "offset": [
+    0,
+    -1
+   ],
+   "box": {
+    "min": [
+     -1948.9882374501767,
+     -2205.1367577792844
+    ],
+    "max": [
+     -1348.9882374501767,
+     -1605.1367577792844
+    ]
+   },
+   "wuse2Share": 0.14,
+   "buildings": 105,
+   "roadKm": 5,
+   "majorRoads": [
+    "Nnamdi Azikiwe Expressway"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[0,0]",
+   "offset": [
+    0,
+    0
+   ],
+   "box": {
+    "min": [
+     -1948.9882374501767,
+     -1605.1367577792844
+    ],
+    "max": [
+     -1348.9882374501767,
+     -1005.1367577792844
+    ]
+   },
+   "wuse2Share": 0.97,
+   "buildings": 174,
+   "roadKm": 8.2,
+   "majorRoads": [
+    "Aminu Kano Crescent",
+    "Nnamdi Azikiwe Expressway",
+    "Ahmadu Bello Way"
+   ],
+   "existing": "wuse2 (benchmark window)",
+   "estateShare": 0
+  },
+  {
+   "id": "[0,1]",
+   "offset": [
+    0,
+    1
+   ],
+   "box": {
+    "min": [
+     -1948.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     -1348.9882374501767,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 122,
+   "roadKm": 6.5,
+   "majorRoads": [
+    "Kashim Ibrahim Way",
+    "Ahmadu Bello Way"
+   ],
+   "existing": "wuse2-s1",
+   "estateShare": 0.05
+  },
+  {
+   "id": "[0,2]",
+   "offset": [
+    0,
+    2
+   ],
+   "box": {
+    "min": [
+     -1948.9882374501767,
+     -405.1367577792844
+    ],
+    "max": [
+     -1348.9882374501767,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 281,
+   "roadKm": 6.7,
+   "majorRoads": [
+    "Aminu Kano Crescent",
+    "Kashim Ibrahim Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[0,3]",
+   "offset": [
+    0,
+    3
+   ],
+   "box": {
+    "min": [
+     -1948.9882374501767,
+     194.86324222071562
+    ],
+    "max": [
+     -1348.9882374501767,
+     794.8632422207156
+    ]
+   },
+   "wuse2Share": 0.08,
+   "buildings": 100,
+   "roadKm": 5.7,
+   "majorRoads": [
+    "Sultan Abubakar Way",
+    "Herbert Macaulay Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[1,-1]",
+   "offset": [
+    1,
+    -1
+   ],
+   "box": {
+    "min": [
+     -1348.9882374501767,
+     -2205.1367577792844
+    ],
+    "max": [
+     -748.9882374501767,
+     -1605.1367577792844
+    ]
+   },
+   "wuse2Share": 0.09,
+   "buildings": 227,
+   "roadKm": 5.5,
+   "majorRoads": [
+    "Aminu Kano Crescent",
+    "Aguiyi Ironsi Street",
+    "Nnamdi Azikiwe Expressway"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[1,0]",
+   "offset": [
+    1,
+    0
+   ],
+   "box": {
+    "min": [
+     -1348.9882374501767,
+     -1605.1367577792844
+    ],
+    "max": [
+     -748.9882374501767,
+     -1005.1367577792844
+    ]
+   },
+   "wuse2Share": 0.98,
+   "buildings": 248,
+   "roadKm": 8.6,
+   "majorRoads": [
+    "Aminu Kano Crescent",
+    "Kashim Ibrahim Way"
+   ],
+   "existing": "wuse2-e1",
+   "estateShare": 0
+  },
+  {
+   "id": "[1,1]",
+   "offset": [
+    1,
+    1
+   ],
+   "box": {
+    "min": [
+     -1348.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     -748.9882374501767,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 202,
+   "roadKm": 6.7,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Aminu Kano Crescent",
+    "Kashim Ibrahim Way",
+    "Adetokunbo Ademola Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[1,2]",
+   "offset": [
+    1,
+    2
+   ],
+   "box": {
+    "min": [
+     -1348.9882374501767,
+     -405.1367577792844
+    ],
+    "max": [
+     -748.9882374501767,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 255,
+   "roadKm": 5.6,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Adetokunbo Ademola Crescent",
+    "Aminu Kano Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[1,3]",
+   "offset": [
+    1,
+    3
+   ],
+   "box": {
+    "min": [
+     -1348.9882374501767,
+     194.86324222071562
+    ],
+    "max": [
+     -748.9882374501767,
+     794.8632422207156
+    ]
+   },
+   "wuse2Share": 0.26,
+   "buildings": 199,
+   "roadKm": 7.6,
+   "majorRoads": [
+    "Ibrahim Babangida Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[2,0]",
+   "offset": [
+    2,
+    0
+   ],
+   "box": {
+    "min": [
+     -748.9882374501767,
+     -1605.1367577792844
+    ],
+    "max": [
+     -148.9882374501767,
+     -1005.1367577792844
+    ]
+   },
+   "wuse2Share": 0.66,
+   "buildings": 253,
+   "roadKm": 4.8,
+   "majorRoads": [
+    "Aminu Kano Crescent",
+    "Kashim Ibrahim Way",
+    "Aguiyi Ironsi Street"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[2,1]",
+   "offset": [
+    2,
+    1
+   ],
+   "box": {
+    "min": [
+     -748.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     -148.9882374501767,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 276,
+   "roadKm": 7.1,
+   "majorRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Aminu Kano Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[2,2]",
+   "offset": [
+    2,
+    2
+   ],
+   "box": {
+    "min": [
+     -748.9882374501767,
+     -405.1367577792844
+    ],
+    "max": [
+     -148.9882374501767,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 290,
+   "roadKm": 7.8,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Ibrahim Babangida Way",
+    "Adetokunbo Ademola Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[2,3]",
+   "offset": [
+    2,
+    3
+   ],
+   "box": {
+    "min": [
+     -748.9882374501767,
+     194.86324222071562
+    ],
+    "max": [
+     -148.9882374501767,
+     794.8632422207156
+    ]
+   },
+   "wuse2Share": 0.51,
+   "buildings": 184,
+   "roadKm": 5.4,
+   "majorRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Ibrahim Babangida Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[3,0]",
+   "offset": [
+    3,
+    0
+   ],
+   "box": {
+    "min": [
+     -148.9882374501767,
+     -1605.1367577792844
+    ],
+    "max": [
+     451.0117625498233,
+     -1005.1367577792844
+    ]
+   },
+   "wuse2Share": 0.23,
+   "buildings": 125,
+   "roadKm": 4.7,
+   "majorRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Shehu Shagari Way",
+    "Aguiyi Ironsi Street"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[3,1]",
+   "offset": [
+    3,
+    1
+   ],
+   "box": {
+    "min": [
+     -148.9882374501767,
+     -1005.1367577792844
+    ],
+    "max": [
+     451.0117625498233,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 0.98,
+   "buildings": 289,
+   "roadKm": 6.6,
+   "majorRoads": [
+    "Ibrahim Babangida Way",
+    "Adetokunbo Ademola Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[3,2]",
+   "offset": [
+    3,
+    2
+   ],
+   "box": {
+    "min": [
+     -148.9882374501767,
+     -405.1367577792844
+    ],
+    "max": [
+     451.0117625498233,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 1,
+   "buildings": 275,
+   "roadKm": 6.5,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Ibrahim Babangida Way",
+    "Adetokunbo Ademola Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[3,3]",
+   "offset": [
+    3,
+    3
+   ],
+   "box": {
+    "min": [
+     -148.9882374501767,
+     194.86324222071562
+    ],
+    "max": [
+     451.0117625498233,
+     794.8632422207156
+    ]
+   },
+   "wuse2Share": 0.95,
+   "buildings": 125,
+   "roadKm": 5,
+   "majorRoads": [
+    "Memorial Drive",
+    "Sani Abacha Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[3,4]",
+   "offset": [
+    3,
+    4
+   ],
+   "box": {
+    "min": [
+     -148.9882374501767,
+     794.8632422207156
+    ],
+    "max": [
+     451.0117625498233,
+     1394.8632422207156
+    ]
+   },
+   "wuse2Share": 0.2,
+   "buildings": 61,
+   "roadKm": 3.6,
+   "majorRoads": [
+    "Memorial Drive",
+    "Sani Abacha Way South",
+    "Samuel Ademulegun Avenue"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[4,1]",
+   "offset": [
+    4,
+    1
+   ],
+   "box": {
+    "min": [
+     451.0117625498233,
+     -1005.1367577792844
+    ],
+    "max": [
+     1051.0117625498233,
+     -405.1367577792844
+    ]
+   },
+   "wuse2Share": 0.31,
+   "buildings": 121,
+   "roadKm": 6,
+   "majorRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Aguiyi Ironsi Street"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[4,2]",
+   "offset": [
+    4,
+    2
+   ],
+   "box": {
+    "min": [
+     451.0117625498233,
+     -405.1367577792844
+    ],
+    "max": [
+     1051.0117625498233,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 0.94,
+   "buildings": 246,
+   "roadKm": 6.8,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Adetokunbo Ademola Crescent"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[4,3]",
+   "offset": [
+    4,
+    3
+   ],
+   "box": {
+    "min": [
+     451.0117625498233,
+     194.86324222071562
+    ],
+    "max": [
+     1051.0117625498233,
+     794.8632422207156
+    ]
+   },
+   "wuse2Share": 0.83,
+   "buildings": 129,
+   "roadKm": 3.8,
+   "majorRoads": [
+    "Ahmadu Bello Way",
+    "Sani Abacha Way North",
+    "Sani Abacha Way"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[4,4]",
+   "offset": [
+    4,
+    4
+   ],
+   "box": {
+    "min": [
+     451.0117625498233,
+     794.8632422207156
+    ],
+    "max": [
+     1051.0117625498233,
+     1394.8632422207156
+    ]
+   },
+   "wuse2Share": 0.18,
+   "buildings": 63,
+   "roadKm": 5.2,
+   "majorRoads": [
+    "Sani Abacha Way North",
+    "Kur Mohammed Avenue",
+    "Sani Abacha Way South",
+    "Samuel Ademulegun Avenue",
+    "Constitution Avenue"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[5,2]",
+   "offset": [
+    5,
+    2
+   ],
+   "box": {
+    "min": [
+     1051.0117625498233,
+     -405.1367577792844
+    ],
+    "max": [
+     1651.0117625498233,
+     194.86324222071562
+    ]
+   },
+   "wuse2Share": 0.02,
+   "buildings": 57,
+   "roadKm": 4,
+   "majorRoads": [
+    "IBB Way ( Ibrahim Badamasi Babangida )"
+   ],
+   "existing": null,
+   "estateShare": 0
+  },
+  {
+   "id": "[5,3]",
+   "offset": [
+    5,
+    3
+   ],
+   "box": {
+    "min": [
+     1051.0117625498233,
+     194.86324222071562
+    ],
+    "max": [
+     1651.0117625498233,
+     794.8632422207156
+    ]
+   },
+   "wuse2Share": 0.01,
+   "buildings": 55,
+   "roadKm": 5.4,
+   "majorRoads": [
+    "IBB Way ( Ibrahim Badamasi Babangida )",
+    "Shehu Shagari Way",
+    "Kur Mohammed Avenue"
+   ],
+   "existing": null,
+   "estateShare": 0
+  }
+ ],
+ "landmarks": 167,
+ "landmarkList": [
+  {
+   "id": "n31203257",
+   "name": "Abuja",
+   "kind": "",
+   "p": [
+    582.3880796548872,
+    848.2567482390441
+   ]
+  },
+  {
+   "id": "n31384766",
+   "name": "Wuse II District",
+   "kind": "",
+   "p": [
+    -882.5790762312442,
+    -464.32758624851704
+   ]
+  },
+  {
+   "id": "n2216184200",
+   "name": "Reno's",
+   "kind": "amenity=restaurant",
+   "p": [
+    748.9393234679663,
+    -34.39314744004514
+   ]
+  },
+  {
+   "id": "n4234317389",
+   "name": "Pizzarama",
+   "kind": "amenity=fast_food",
+   "p": [
+    550.6256153452385,
+    -39.57715022738557
+   ]
+  },
+  {
+   "id": "n4236852256",
+   "name": "Bjorne Suites Ltd",
+   "kind": "tourism=hotel",
+   "p": [
+    -1361.5160720513784,
+    26.95259900111705
+   ]
+  },
+  {
+   "id": "n4637395590",
+   "name": "river plate secret garden",
+   "kind": "amenity=restaurant",
+   "p": [
+    619.3947767931955,
+    229.5604615767952
+   ]
+  },
+  {
+   "id": "n4709844289",
+   "name": "Barcelona",
+   "kind": "tourism=hotel",
+   "p": [
+    5.936539694797939,
+    -80.51817529601976
+   ]
+  },
+  {
+   "id": "n4942180722",
+   "name": "Dennis hotel",
+   "kind": "tourism=hotel",
+   "p": [
+    -2211.0424303709015,
+    -871.7259558847873
+   ]
+  },
+  {
+   "id": "n5022768921",
+   "name": "Oceanic Bakery",
+   "kind": "shop=convenience",
+   "p": [
+    577.9482493595586,
+    204.42127637576777
+   ]
+  },
+  {
+   "id": "n5180885221",
+   "name": "Duo",
+   "kind": "shop=beverages",
+   "p": [
+    -1711.417411228923,
+    -58.47869895771146
+   ]
+  },
+  {
+   "id": "n5226030821",
+   "name": "poisson",
+   "kind": "amenity=restaurant",
+   "p": [
+    -1173.9289190203021,
+    -448.5853765622014
+   ]
+  },
+  {
+   "id": "n5255985461",
+   "name": "Embassy of Greece",
+   "kind": "office=diplomatic",
+   "p": [
+    -1336.4798973676534,
+    -83.5710246526869
+   ]
+  },
+  {
+   "id": "n5622679121",
+   "name": "KFC",
+   "kind": "amenity=fast_food",
+   "p": [
+    -1403.6704086821462,
+    -149.58054043841548
+   ]
+  },
+  {
+   "id": "n6013989885",
+   "name": "JD Park",
+   "kind": "amenity=restaurant",
+   "p": [
+    -741.3392473535363,
+    -1406.5315654660808
+   ]
+  },
+  {
+   "id": "n6068305688",
+   "name": "Bature Brewery",
+   "kind": "amenity=bar",
+   "p": [
+    -998.3562832838021,
+    -272.30328076693695
+   ]
+  },
+  {
+   "id": "n6068313289",
+   "name": "Thought Pyramid Art Centre",
+   "kind": "tourism=museum",
+   "p": [
+    -2586.986901599746,
+    -470.30777867592406
+   ]
+  },
+  {
+   "id": "n6068313291",
+   "name": "Wazobia Restaurant and Bar",
+   "kind": "amenity=restaurant",
+   "p": [
+    -685.7795235854163,
+    -1403.9093051000964
+   ]
+  },
+  {
+   "id": "n6080572445",
+   "name": "amberjack studio",
+   "kind": "leisure=fitness_centre",
+   "p": [
+    -1128.443446763118,
+    138.51292225671932
+   ]
+  },
+  {
+   "id": "n6226970887",
+   "name": "Famous potatoes",
+   "kind": "amenity=bar",
+   "p": [
+    -1393.4986093616458,
+    -1487.7529809705447
+   ]
+  },
+  {
+   "id": "n6274018740",
+   "name": "Masters Energy Oil and Gas Ltd",
+   "kind": "office=company",
+   "p": [
+    -2009.2342915163379,
+    -708.1018439840991
+   ]
+  },
+  {
+   "id": "n6274018741",
+   "name": "Amicable Oil and Gas Ltd",
+   "kind": "office=company",
+   "p": [
+    -2002.5285839590379,
+    -702.5492901261896
+   ]
+  },
+  {
+   "id": "n6376352260",
+   "name": "Domus Consortium",
+   "kind": "office=yes",
+   "p": [
+    -2549.4758490107984,
+    -490.34643419494387
+   ]
+  },
+  {
+   "id": "n6700203985",
+   "name": "City Parc Bush Bar",
+   "kind": "amenity=restaurant",
+   "p": [
+    -555.1785547330657,
+    -716.1290808219928
+   ]
+  },
+  {
+   "id": "n6960416750",
+   "name": "Tulip Hair Salon & Spa",
+   "kind": "shop=hairdresser",
+   "p": [
+    -712.1143814238694,
+    -1063.3884692164138
+   ]
+  },
+  {
+   "id": "n7613039354",
+   "name": "Commodore Hotel",
+   "kind": "tourism=hotel",
+   "p": [
+    -403.0471871695416,
+    -1157.9709360183915
+   ]
+  },
+  {
+   "id": "n8284170918",
+   "name": "Spar",
+   "kind": "shop=supermarket",
+   "p": [
+    -1729.5362347768098,
+    -1295.5288578897016
+   ]
+  },
+  {
+   "id": "n8323579141",
+   "name": "Johnny Rockets",
+   "kind": "amenity=restaurant building=yes",
+   "p": [
+    -926.2051078015177,
+    -297.16485011554323
+   ]
+  },
+  {
+   "id": "n8341496208",
+   "name": "Bata",
+   "kind": "shop=shoes",
+   "p": [
+    180.49545241178788,
+    508.0050529248547
+   ]
+  },
+  {
+   "id": "n8341496209",
+   "name": "Miniso",
+   "kind": "shop=variety_store",
+   "p": [
+    167.96245935304967,
+    480.9850733077619
+   ]
+  },
+  {
+   "id": "n8341496210",
+   "name": "Shoprite",
+   "kind": "shop=supermarket",
+   "p": [
+    145.4032496403719,
+    469.48256825946737
+   ]
+  },
+  {
+   "id": "n8367220017",
+   "name": "Davision Opticals",
+   "kind": "shop=optician",
+   "p": [
+    -1663.5329799633098,
+    -1289.166438423912
+   ]
+  },
+  {
+   "id": "n8415816450",
+   "name": "Tonia Pharmacy",
+   "kind": "amenity=pharmacy",
+   "p": [
+    -2364.4446022537772,
+    -490.06960387690924
+   ]
+  },
+  {
+   "id": "n8516436323",
+   "name": "Embassy of Denmark",
+   "kind": "office=diplomatic",
+   "p": [
+    -137.8124560329566,
+    -1011.5432226167759
+   ]
+  },
+  {
+   "id": "n8629329017",
+   "name": "Muzi Kitchen",
+   "kind": "amenity=restaurant",
+   "p": [
+    -991.5620634076979,
+    -280.86369878042024
+   ]
+  },
+  {
+   "id": "n9229877615",
+   "name": "Nip N Nosh",
+   "kind": "amenity=restaurant",
+   "p": [
+    794.2997736936629,
+    560.7657144229161
+   ]
+  },
+  {
+   "id": "n9541785662",
+   "name": "Vmart",
+   "kind": "shop=supermarket",
+   "p": [
+    -1569.5699867875658,
+    -1101.3162706486182
+   ]
+  },
+  {
+   "id": "n9541785667",
+   "name": "Vmart food court",
+   "kind": "amenity=food_court",
+   "p": [
+    -1571.91145447475,
+    -1104.048230981687
+   ]
+  },
+  {
+   "id": "n9541785668",
+   "name": "The Fish Shop",
+   "kind": "shop=seafood",
+   "p": [
+    -1593.576563173102,
+    -1171.8149063288001
+   ]
+  },
+  {
+   "id": "n9577867314",
+   "name": "Grey Lounge",
+   "kind": "amenity=restaurant",
+   "p": [
+    -352.2828001534068,
+    -857.6640638329554
+   ]
+  },
+  {
+   "id": "n9577867315",
+   "name": "Today's Bukka",
+   "kind": "amenity=restaurant",
+   "p": [
+    -357.49357388984436,
+    -867.430260903202
+   ]
+  },
+  {
+   "id": "n9577867316",
+   "name": "H-Medix",
+   "kind": "shop=supermarket",
+   "p": [
+    -759.1760714472368,
+    -523.1873879997293
+   ]
+  },
+  {
+   "id": "n9577919533",
+   "name": "Beirut Lounge",
+   "kind": "amenity=restaurant",
+   "p": [
+    -750.2391382583214,
+    -482.83964062971063
+   ]
+  },
+  {
+   "id": "n9961441590",
+   "name": "Khrome",
+   "kind": "shop=hairdresser",
+   "p": [
+    -552.8590622870208,
+    -707.5684595868224
+   ]
+  },
+  {
+   "id": "n9961441591",
+   "name": "Vintage Hubb",
+   "kind": "shop=mall",
+   "p": [
+    -547.0324573796861,
+    -714.3261569704628
+   ]
+  },
+  {
+   "id": "n9961460419",
+   "name": "Vava",
+   "kind": "shop=furniture",
+   "p": [
+    -938.221266974511,
+    -287.45428347203415
+   ]
+  },
+  {
+   "id": "n9961460420",
+   "name": "Samsung",
+   "kind": "shop=electronics",
+   "p": [
+    -898.4904815211738,
+    -294.08948405249976
+   ]
+  },
+  {
+   "id": "n9968158689",
+   "name": "The Cube Café",
+   "kind": "amenity=cafe",
+   "p": [
+    -2193.6472397046205,
+    -338.3140267417766
+   ]
+  },
+  {
+   "id": "n9968183816",
+   "name": "Leather World",
+   "kind": "shop=furniture",
+   "p": [
+    -2355.791750050427,
+    -506.736801963998
+   ]
+  },
+  {
+   "id": "n9968183938",
+   "name": "Galaxy Pizza",
+   "kind": "amenity=restaurant",
+   "p": [
+    -587.0515923651001,
+    244.16039720131084
+   ]
+  },
+  {
+   "id": "n10227808118",
+   "name": "Gt Bank",
+   "kind": "amenity=bank",
+   "p": [
+    -711.5835677975235,
+    -5.569612498627976
+   ]
+  },
+  {
+   "id": "n10548919877",
+   "name": "BIG LEAGUES",
+   "kind": "shop=hairdresser",
+   "p": [
+    173.40915656109445,
+    -947.1951528044883
+   ]
+  },
+  {
+   "id": "n10992401494",
+   "name": "TOPPFCT",
+   "kind": "amenity=restaurant",
+   "p": [
+    -786.8079071530956,
+    -814.8562560445862
+   ]
+  },
+  {
+   "id": "n10993160247",
+   "name": "plumeria fragrance",
+   "kind": "shop=perfumery",
+   "p": [
+    -467.88973350743134,
+    -809.0888830142794
+   ]
+  },
+  {
+   "id": "n11017002169",
+   "name": "VOG WOMAN",
+   "kind": "shop=beauty",
+   "p": [
+    -346.1832219936104,
+    -656.2578998631798
+   ]
+  },
+  {
+   "id": "n11049395905",
+   "name": "Spice Platter",
+   "kind": "amenity=restaurant",
+   "p": [
+    -2576.5098150386316,
+    -474.8749606049387
+   ]
+  },
+  {
+   "id": "n11127484226",
+   "name": "Emab Garden",
+   "kind": "leisure=park",
+   "p": [
+    -1491.4918073439844,
+    -1493.883873929386
+   ]
+  },
+  {
+   "id": "n11196354746",
+   "name": "The Destination by Gidanka",
+   "kind": "tourism=hotel",
+   "p": [
+    -2395.8017014262614,
+    -978.0361477535916
+   ]
+  },
+  {
+   "id": "n11198574542",
+   "name": "Six_25butik & beautybar",
+   "kind": "shop=clothes",
+   "p": [
+    -465.71284713826424,
+    -825.7897491800832
+   ]
+  },
+  {
+   "id": "n11379921885",
+   "name": "SPEAKEASY_NG",
+   "kind": "amenity=bar",
+   "p": [
+    528.1702329139939,
+    304.5498408606509
+   ]
+  },
+  {
+   "id": "n11478728069",
+   "name": "Skylark Pharmacy",
+   "kind": "amenity=pharmacy",
+   "p": [
+    -1658.7417533886876,
+    77.9841345777968
+   ]
+  },
+  {
+   "id": "n11478728169",
+   "name": "The Charcoal Grill",
+   "kind": "amenity=restaurant",
+   "p": [
+    -1891.977813108402,
+    -25.980946287629195
+   ]
+  },
+  {
+   "id": "n11519115769",
+   "name": "Morr Food",
+   "kind": "amenity=restaurant",
+   "p": [
+    340.03942109768275,
+    -476.7951758306008
+   ]
+  },
+  {
+   "id": "n11771846234",
+   "name": "Fidelity Bank",
+   "kind": "amenity=bank",
+   "p": [
+    12.147970813341221,
+    89.24465827515814
+   ]
+  },
+  {
+   "id": "n11771867796",
+   "name": "Eterna",
+   "kind": "amenity=fuel",
+   "p": [
+    -518.9008574055142,
+    174.55958020919934
+   ]
+  },
+  {
+   "id": "n11773368269",
+   "name": "1st 40 Hotel",
+   "kind": "tourism=hotel",
+   "p": [
+    -2124.616767500112,
+    -998.3936679407489
+   ]
+  },
+  {
+   "id": "n11783388074",
+   "name": "ProvidusUnity Bank",
+   "kind": "amenity=bank",
+   "p": [
+    706.217323678391,
+    -82.55949251411948
+   ]
+  },
+  {
+   "id": "n11884210214",
+   "name": "Synlab",
+   "kind": "",
+   "p": [
+    -1506.9886049648912,
+    -1298.6719867734937
+   ]
+  },
+  {
+   "id": "n11886464204",
+   "name": "Booze by 1703",
+   "kind": "shop=alcohol",
+   "p": [
+    -60.70692931568719,
+    126.2077624516096
+   ]
+  },
+  {
+   "id": "n11950713430",
+   "name": "Bara’s Beauty and Aesthetics",
+   "kind": "shop=beauty",
+   "p": [
+    -613.1697810346283,
+    -654.2039120527916
+   ]
+  },
+  {
+   "id": "n12009341865",
+   "name": "Glo World",
+   "kind": "shop=telecommunication",
+   "p": [
+    -1448.3660346462532,
+    -266.58788684709
+   ]
+  },
+  {
+   "id": "n12021239993",
+   "name": "SMG GADGETS",
+   "kind": "shop=mobile_phone",
+   "p": [
+    -1405.90416058434,
+    -1339.745864940458
+   ]
+  },
+  {
+   "id": "n12046272350",
+   "name": "The Scent Clinic Nigeria",
+   "kind": "shop=perfumery",
+   "p": [
+    -68.90819758807795,
+    129.79125003959052
+   ]
+  },
+  {
+   "id": "n12046283868",
+   "name": "Madamlueur Nigeria",
+   "kind": "shop=clothes",
+   "p": [
+    -66.40163658701522,
+    124.48236407258082
+   ]
+  },
+  {
+   "id": "n12177387877",
+   "name": "Bills Restaurant and Rooftop Lounge",
+   "kind": "amenity=restaurant",
+   "p": [
+    -63.02659365135491,
+    129.00598640774842
+   ]
+  },
+  {
+   "id": "n12222764097",
+   "name": "Ancient Intelligence Football Academy",
+   "kind": "amenity=school",
+   "p": [
+    -1844.4981029940964,
+    -1417.1408679831075
+   ]
+  },
+  {
+   "id": "n12269782290",
+   "name": "ONE MORE GADGET",
+   "kind": "shop=mobile_phone",
+   "p": [
+    -1659.0460742885039,
+    -1328.9829578006174
+   ]
+  },
+  {
+   "id": "n12311885193",
+   "name": "GX Kicks",
+   "kind": "shop=shoes",
+   "p": [
+    -712.8315080160166,
+    -920.0262458226644
+   ]
+  },
+  {
+   "id": "n12330471934",
+   "name": "iPLUG ESSENTIALS STORE",
+   "kind": "shop=mobile_phone",
+   "p": [
+    -1659.1010308723235,
+    -1329.2152242076118
+   ]
+  },
+  {
+   "id": "n12347774082",
+   "name": "The Avenue Lounge",
+   "kind": "",
+   "p": [
+    -1966.940499520234,
+    -1196.949268987868
+   ]
+  },
+  {
+   "id": "n12386777529",
+   "name": "The Boom Boom Room",
+   "kind": "amenity=nightclub",
+   "p": [
+    -38.93836123689447,
+    -1046.1061106990092
+   ]
+  },
+  {
+   "id": "n12391461556",
+   "name": "Checkpoint Restaurant and Lounge",
+   "kind": "amenity=restaurant",
+   "p": [
+    -921.8024384019913,
+    -48.575924625387415
+   ]
+  },
+  {
+   "id": "n12423310654",
+   "name": "The Nail Lab",
+   "kind": "shop=beauty",
+   "p": [
+    -926.3537958573916,
+    -48.28846499719657
+   ]
+  },
+  {
+   "id": "n12467012300",
+   "name": "Breeze",
+   "kind": "amenity=restaurant",
+   "p": [
+    -857.1736674104303,
+    -951.2298916945001
+   ]
+  },
+  {
+   "id": "n12569258831",
+   "name": "Austoma",
+   "kind": "amenity=fuel",
+   "p": [
+    -2075.781113855639,
+    -1060.6378745891852
+   ]
+  },
+  {
+   "id": "n12569260283",
+   "name": "Nigerian Tulip International School",
+   "kind": "amenity=school",
+   "p": [
+    -1539.4130946947803,
+    -874.3709677641746
+   ]
+  },
+  {
+   "id": "n12569263612",
+   "name": "Nipco",
+   "kind": "amenity=fuel",
+   "p": [
+    -2136.424755115884,
+    -1182.4248867380666
+   ]
+  },
+  {
+   "id": "n12569304845",
+   "name": "Olive plaza",
+   "kind": "shop=mall",
+   "p": [
+    -2065.6843127582333,
+    -1155.8877524508862
+   ]
+  },
+  {
+   "id": "n12569308810",
+   "name": "Sims digital Center",
+   "kind": "shop=mall",
+   "p": [
+    -770.2229156407502,
+    -1175.4514425023226
+   ]
+  },
+  {
+   "id": "n12776367223",
+   "name": "Evro Restaurant & Lounge",
+   "kind": "amenity=bar",
+   "p": [
+    -249.8539543932258,
+    333.3753972997656
+   ]
+  },
+  {
+   "id": "n12843096910",
+   "name": "Wear It All luxury",
+   "kind": "shop=clothes",
+   "p": [
+    -2295.157019356935,
+    -223.59237150708213
+   ]
+  },
+  {
+   "id": "n12984960768",
+   "name": "Silverbird Cinemas",
+   "kind": "amenity=cinema",
+   "p": [
+    170.21624945808443,
+    497.9071483022999
+   ]
+  },
+  {
+   "id": "n12984960769",
+   "name": "Pandora",
+   "kind": "shop=jewelry",
+   "p": [
+    169.18270187269712,
+    466.0206364301266
+   ]
+  },
+  {
+   "id": "n12984960770",
+   "name": "Skechers",
+   "kind": "shop=shoes",
+   "p": [
+    152.08748836305148,
+    480.71969240391627
+   ]
+  },
+  {
+   "id": "n13003970817",
+   "name": "CAGE CLUB",
+   "kind": "amenity=nightclub",
+   "p": [
+    -2216.4512333638195,
+    -474.5879058834398
+   ]
+  },
+  {
+   "id": "n13119599143",
+   "name": "Nevada Lifestyle",
+   "kind": "amenity=nightclub",
+   "p": [
+    -428.6996207739229,
+    -685.4465482254745
+   ]
+  },
+  {
+   "id": "n13289259843",
+   "name": "Polaris Solicitors",
+   "kind": "office=lawyer",
+   "p": [
+    -241.43713267114217,
+    -764.4811127881985
+   ]
+  },
+  {
+   "id": "n14020304102",
+   "name": "Havana Restaurant",
+   "kind": "amenity=restaurant",
+   "p": [
+    -43.533554810037245,
+    -1061.4687254544115
+   ]
+  },
+  {
+   "id": "n14024364122",
+   "name": "The School Bus Stop",
+   "kind": "",
+   "p": [
+    -1792.9600576543698,
+    -1212.790332009783
+   ]
+  },
+  {
+   "id": "n14024364222",
+   "name": "Banex Pedestrian Bridge",
+   "kind": "",
+   "p": [
+    -2066.110575228046,
+    -1415.9793496823404
+   ]
+  },
+  {
+   "id": "n14024364240",
+   "name": "Ace Bridge Limited",
+   "kind": "",
+   "p": [
+    -252.59554860095886,
+    -746.9175957203843
+   ]
+  },
+  {
+   "id": "n14024364245",
+   "name": "The Bridge 360 Show",
+   "kind": "",
+   "p": [
+    -792.4102477831018,
+    -1030.8398306483869
+   ]
+  },
+  {
+   "id": "n14230086715",
+   "name": "Wema Bank",
+   "kind": "amenity=bank",
+   "p": [
+    -1699.2219875434732,
+    -1174.418411414139
+   ]
+  },
+  {
+   "id": "n14230143045",
+   "name": "First Trust Mortgage Bank",
+   "kind": "amenity=bank",
+   "p": [
+    -1682.4125066028466,
+    -1191.9370487652486
+   ]
+  },
+  {
+   "id": "n14230327913",
+   "name": "IT Gadgets Warehouse",
+   "kind": "shop=electronics",
+   "p": [
+    -1506.438441802888,
+    -1311.9220809016842
+   ]
+  },
+  {
+   "id": "n14291788546",
+   "name": "Kilo’s Kubicle",
+   "kind": "amenity=cafe",
+   "p": [
+    -650.2952828667862,
+    62.374170385999605
+   ]
+  },
+  {
+   "id": "n14304226275",
+   "name": "Global Institute of Workplace Skills Training (GIWOST)",
+   "kind": "amenity=training",
+   "p": [
+    -2374.8231682032833,
+    -847.5577804372879
+   ]
+  },
+  {
+   "id": "n14386303321",
+   "name": "Sake Sunset",
+   "kind": "amenity=restaurant",
+   "p": [
+    -1197.3889426520411,
+    -1550.6459530452266
+   ]
+  },
+  {
+   "id": "w176843653",
+   "name": "Wakkis",
+   "kind": "amenity=restaurant building=yes",
+   "p": [
+    -801.2990822153041,
+    -1049.4012279628078
+   ]
+  },
+  {
+   "id": "w176881023",
+   "name": "Standard Chartered",
+   "kind": "amenity=bank building=yes",
+   "p": [
+    605.2273176211453,
+    -127.31842226458248
+   ]
+  },
+  {
+   "id": "w176881027",
+   "name": "Zenith Bank",
+   "kind": "amenity=bank building=yes",
+   "p": [
+    626.4117231281467,
+    -141.46251946731937
+   ]
+  },
+  {
+   "id": "w176918845",
+   "name": "Al-Nour Mosque",
+   "kind": "amenity=place_of_worship building=mosque",
+   "p": [
+    24.836543072978035,
+    -368.4569599385839
+   ]
+  },
+  {
+   "id": "w176919880",
+   "name": "Old Banex Plaza",
+   "kind": "building=yes",
+   "p": [
+    -1594.9362339960303,
+    -1369.2814945217456
+   ]
+  },
+  {
+   "id": "w176919887",
+   "name": "Sharif Plaza",
+   "kind": "building=yes",
+   "p": [
+    -1821.1522535124118,
+    -1214.2228154725394
+   ]
+  },
+  {
+   "id": "w176919888",
+   "name": "Tantilizers",
+   "kind": "amenity=fast_food building=yes",
+   "p": [
+    -1851.9170599562374,
+    -1164.634722984
+   ]
+  },
+  {
+   "id": "w176919889",
+   "name": "Yamoyus Petrol Station",
+   "kind": "amenity=fuel building=yes",
+   "p": [
+    -1965.9668448940863,
+    -1100.5927985166697
+   ]
+  },
+  {
+   "id": "w181525275",
+   "name": "VFS Global in Nigeria",
+   "kind": "building=yes",
+   "p": [
+    926.3139413990566,
+    61.6308506838811
+   ]
+  },
+  {
+   "id": "w181530441",
+   "name": "Peniel Apartments",
+   "kind": "building=yes",
+   "p": [
+    287.9162893205245,
+    -896.8436701944382
+   ]
+  },
+  {
+   "id": "w181530442",
+   "name": "Peniel Apartments",
+   "kind": "building=yes",
+   "p": [
+    307.46634144136743,
+    -968.5443488805322
+   ]
+  },
+  {
+   "id": "w181530443",
+   "name": "Peniel Apartments",
+   "kind": "building=yes",
+   "p": [
+    270.53107249797057,
+    -941.9774956814712
+   ]
+  },
+  {
+   "id": "w181530462",
+   "name": "Peniel Apartments",
+   "kind": "tourism=apartment building=yes",
+   "p": [
+    223.2021893782574,
+    -994.3693409621017
+   ]
+  },
+  {
+   "id": "w181530471",
+   "name": "Diamond",
+   "kind": "amenity=bank building=yes",
+   "p": [
+    -816.9088962411597,
+    -439.2549492002232
+   ]
+  },
+  {
+   "id": "w181530474",
+   "name": "Keystone",
+   "kind": "amenity=bank building=yes",
+   "p": [
+    -791.8941313740935,
+    -447.94111856105735
+   ]
+  },
+  {
+   "id": "w181530478",
+   "name": "Ecobank",
+   "kind": "amenity=bank building=yes",
+   "p": [
+    -592.000196143099,
+    -696.5375866082264
+   ]
+  },
+  {
+   "id": "w181653526",
+   "name": "Jevinik",
+   "kind": "amenity=restaurant building=yes",
+   "p": [
+    -269.5304546704409,
+    364.52321177536055
+   ]
+  },
+  {
+   "id": "w211790123",
+   "name": "UBA",
+   "kind": "amenity=bank building=yes",
+   "p": [
+    810.0025817543694,
+    -263.4145253747369
+   ]
+  },
+  {
+   "id": "w212189426",
+   "name": "Silverbird Cinemas & Shopping Centre",
+   "kind": "shop=mall building=yes",
+   "p": [
+    163.69884770209657,
+    485.64207214758704
+   ]
+  },
+  {
+   "id": "w218599847",
+   "name": "Park 'N' Shop",
+   "kind": "shop=mall building=retail",
+   "p": [
+    -1750.8058917355918,
+    -1292.222789149589
+   ]
+  },
+  {
+   "id": "w218601805",
+   "name": "Samsung",
+   "kind": "shop=electronics building=commercial",
+   "p": [
+    -1957.9039549122122,
+    -1134.2564773448644
+   ]
+  },
+  {
+   "id": "w248402627",
+   "name": "Emab Plaza",
+   "kind": "building=retail",
+   "p": [
+    -1549.4843305609995,
+    -1463.8421750090552
+   ]
+  },
+  {
+   "id": "w248402647",
+   "name": "Emab Plaza",
+   "kind": "building=retail",
+   "p": [
+    -1479.6714628571112,
+    -1446.3998035605532
+   ]
+  },
+  {
+   "id": "w263615197",
+   "name": "Federal Road Maintenance Agency (FERMA)",
+   "kind": "amenity=public_building building=yes",
+   "p": [
+    -824.0853431229266,
+    -911.386975632291
+   ]
+  },
+  {
+   "id": "w299278167",
+   "name": "Shehu Musa Yar’Adua Centre",
+   "kind": "building=yes",
+   "p": [
+    213.4992682367039,
+    808.5759454644563
+   ]
+  },
+  {
+   "id": "w300348530",
+   "name": "Salamander",
+   "kind": "amenity=cafe building=yes",
+   "p": [
+    -2486.471165019867,
+    -542.4890573354903
+   ]
+  },
+  {
+   "id": "w514247013",
+   "name": "Abuja House Gombe",
+   "kind": "building=house",
+   "p": [
+    -1231.6698464232227,
+    -1345.2016344992212
+   ]
+  },
+  {
+   "id": "w572272765",
+   "name": "Domino's Pizza",
+   "kind": "building=retail",
+   "p": [
+    -748.5548905826791,
+    -853.8743035717968
+   ]
+  },
+  {
+   "id": "w642754327",
+   "name": "Beverly Hills Holidays and Resort",
+   "kind": "tourism=hotel building=yes",
+   "p": [
+    -2372.1839112435637,
+    -528.8072820828762
+   ]
+  },
+  {
+   "id": "w669933769",
+   "name": "Masters Energy Building",
+   "kind": "building=commercial",
+   "p": [
+    -2004.3106609831234,
+    -711.0546704694196
+   ]
+  },
+  {
+   "id": "w712903753",
+   "name": "Exclusive stores",
+   "kind": "shop=department_store;supermarket building=yes",
+   "p": [
+    433.39627284096406,
+    -602.9407322044717
+   ]
+  },
+  {
+   "id": "w743690568",
+   "name": "L and N Kitchen",
+   "kind": "amenity=restaurant building=commercial",
+   "p": [
+    -719.2020081696281,
+    -806.3751316879876
+   ]
+  },
+  {
+   "id": "w776646793",
+   "name": "Mandi",
+   "kind": "amenity=restaurant building=yes",
+   "p": [
+    -931.6029869771482,
+    -200.61172886572314
+   ]
+  },
+  {
+   "id": "w776646819",
+   "name": "Chicken Republic",
+   "kind": "amenity=fast_food building=yes",
+   "p": [
+    -671.4073946825868,
+    58.94295011139475
+   ]
+  },
+  {
+   "id": "w777033934",
+   "name": "Venus Medicare Ltd",
+   "kind": "office=insurance building=yes",
+   "p": [
+    -582.7165350580595,
+    216.37726849091374
+   ]
+  },
+  {
+   "id": "w777033935",
+   "name": "Chocolate Mall",
+   "kind": "shop=mall building=yes",
+   "p": [
+    -603.0989387422452,
+    225.3025370511293
+   ]
+  },
+  {
+   "id": "w778635334",
+   "name": "Secret Garden",
+   "kind": "amenity=restaurant building=yes",
+   "p": [
+    683.7843225408109,
+    590.3802980646724
+   ]
+  },
+  {
+   "id": "w780720767",
+   "name": "H-Medix",
+   "kind": "shop=supermarket building=yes",
+   "p": [
+    178.75170897305577,
+    27.605829971076066
+   ]
+  },
+  {
+   "id": "w780720790",
+   "name": "4U Supermarket",
+   "kind": "shop=supermarket building=yes",
+   "p": [
+    -0.21376535871619437,
+    12.296469816588797
+   ]
+  },
+  {
+   "id": "w891293840",
+   "name": "Drumstix",
+   "kind": "amenity=fast_food building=commercial",
+   "p": [
+    -1925.6257937796952,
+    -1146.0349632982397
+   ]
+  },
+  {
+   "id": "w891293846",
+   "name": "LG Office",
+   "kind": "building=commercial",
+   "p": [
+    -1869.3886888676554,
+    -1063.2507839331327
+   ]
+  },
+  {
+   "id": "w893779905",
+   "name": "Petroleum Technology Development Fund",
+   "kind": "office=government building=yes",
+   "p": [
+    324.79785179887205,
+    638.9370327256989
+   ]
+  },
+  {
+   "id": "w1040226506",
+   "name": "109 Plaza",
+   "kind": "building=commercial",
+   "p": [
+    -744.4479343537532,
+    -524.5269789907616
+   ]
+  },
+  {
+   "id": "w1087952127",
+   "name": "Institut français du Nigéria",
+   "kind": "office=educational_institution building=yes",
+   "p": [
+    -2183.8781201165457,
+    -343.3679997186176
+   ]
+  },
+  {
+   "id": "w1087952159",
+   "name": "Hustle & Bustle",
+   "kind": "amenity=nightclub building=yes",
+   "p": [
+    -2103.9391217185766,
+    -190.03628514145967
+   ]
+  },
+  {
+   "id": "w1199776974",
+   "name": "Emab Plaza",
+   "kind": "building=retail",
+   "p": [
+    -1535.4348445652536,
+    -1410.2439158071531
+   ]
+  },
+  {
+   "id": "w1274785881",
+   "name": "Annish Unisex Salon & Spa",
+   "kind": "shop=beauty building=commercial",
+   "p": [
+    -1398.925301926941,
+    -1475.020672648982
+   ]
+  },
+  {
+   "id": "w1279904786",
+   "name": "Ancient Intelligence Football Academy",
+   "kind": "building=yes",
+   "p": [
+    -1852.0129905441681,
+    -1412.1025088757742
+   ]
+  },
+  {
+   "id": "w1291331237",
+   "name": "Promel Hotel",
+   "kind": "tourism=hotel building=yes",
+   "p": [
+    -1960.5708178453212,
+    -478.6004342231754
+   ]
+  },
+  {
+   "id": "w435783757",
+   "name": "Migration Health Assessment Center - Abuja",
+   "kind": "amenity=hospital",
+   "p": [
+    -1340.4127335403714,
+    -1587.5860339922172
+   ]
+  },
+  {
+   "id": "w563951532",
+   "name": "Lobito Creek",
+   "kind": "",
+   "p": [
+    757.5988366407232,
+    -506.03300319006667
+   ]
+  },
+  {
+   "id": "w563951533",
+   "name": "Lobito Creek",
+   "kind": "",
+   "p": [
+    1122.9148224907935,
+    180.6026230204734
+   ]
+  },
+  {
+   "id": "w564128100",
+   "name": "Lobito Creek",
+   "kind": "",
+   "p": [
+    963.2540179276764,
+    -191.0276094417633
+   ]
+  },
+  {
+   "id": "w564128101",
+   "name": "Lobito Creek",
+   "kind": "",
+   "p": [
+    778.3328047593947,
+    -491.88188554462977
+   ]
+  },
+  {
+   "id": "w780665713",
+   "name": "Limi Children`s Hospital",
+   "kind": "amenity=hospital",
+   "p": [
+    284.5353656703842,
+    172.56394486149827
+   ]
+  },
+  {
+   "id": "w794633672",
+   "name": "Rockview Hotel Royale",
+   "kind": "tourism=hotel",
+   "p": [
+    566.0373469639184,
+    -226.1365132789506
+   ]
+  },
+  {
+   "id": "w794633673",
+   "name": "Chelsea Hotel Abuja",
+   "kind": "tourism=hotel",
+   "p": [
+    610.2684220282891,
+    -160.3685898693744
+   ]
+  },
+  {
+   "id": "w794633680",
+   "name": "Rockview Classic Hotel",
+   "kind": "tourism=hotel",
+   "p": [
+    423.37174848656076,
+    -374.4747234662209
+   ]
+  },
+  {
+   "id": "w999889096",
+   "name": "The Junkyard Grill",
+   "kind": "amenity=restaurant",
+   "p": [
+    619.7670630191209,
+    700.1625199341448
+   ]
+  },
+  {
+   "id": "w999889102",
+   "name": "Keje Grill",
+   "kind": "amenity=restaurant",
+   "p": [
+    -691.6268527928726,
+    -704.5113754925085
+   ]
+  }
+ ]
+}

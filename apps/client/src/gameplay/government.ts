@@ -29,7 +29,7 @@ export const government = createGovernmentStore({
   setPillar: (pillar) => economy.setPillar(pillar),
   setHeatZero: () => {
     const cur = economy.get().streetHeat;
-    if (cur > 0) economy.addHeat(-cur, 'Presidential / EFCC order');
+    if (cur > 0) economy.addHeat(-cur, 'Presidential / Capital Integrity Taskforce order');
   },
   postGist: (input) => economy.postGist(input),
 });

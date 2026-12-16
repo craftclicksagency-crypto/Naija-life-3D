@@ -12,7 +12,13 @@ Tick a box (`- [x]`) only when the item is verified: it works in the real game, 
 applies, and the evidence (screenshot, recording or test count) is linked in the report. A phase is done when its gate
 box is ticked. Details for every item are in §4.
 
-**Where we are:** Phase 01, asset audit and integration. Pre-work and the asset inventory were done on 14 Dec (§9). On the owner's request, the Phase 02 character-creation layout (§10.1) was built early; Phase 01 continues.
+**Where we are:** Phase 01, asset audit and integration. Pre-work and the asset inventory were done on 14 Dec (§9). Several items were built early at the owner's request:
+
+- the Phase 02 character-creation layout (§10.1);
+- on 15–16 Dec, the owner's Estate buildings (Phase 03);
+- on 16 Dec, the design system (§10.5, from Phase 08).
+
+On 16 Dec the owner decided to finish the design system and then follow the phase order. The next work is the Phase 01 gate, then Phase 02.
 
 ### Player journey: definition of complete (§4.1)
 
@@ -54,9 +60,15 @@ box is ticked. Details for every item are in §4.
 - [x] Meshy AI characters recorded in `docs/asset-register.md` (licence terms still to come from the owner)
 - [x] Stop shipping unused raw files in the build: 907 MB → 216 MB (`Street guy.glb` 77 MB, source child models, `Bitch*.glb`, `white_mesh.glb`, `wuse_2_city.glb`)
 - [ ] Licence records: Wuse II boutique GLB, MediaPipe face model, Meshy characters, garments, city vehicles; `asset-register.md` brought up to date
-- [x] Clip bindings checked: `Dance`, `SprayCash`, `Sit` are safe hooks that fall back to standing until the owner supplies the clips (§11 R4). `Idle_6` compared on screen and rejected (lopsided stance, hand lost in the sleeve); reason recorded in `characterAssets.ts`
+  - *16 Dec 2026: recorded from the owner's statements (Meshy AI Pro, owner's rights): the boutique kit, the clothing uploads and shop garments, the old outfit bodies, the props, the trees, the Abuja City Gate and the 15 city vehicles. Still open:*
+    - *the MediaPipe face-model bundle licence (the library is Apache-2.0; no official statement covers the bundle);*
+    - *renaming "Porsche GT", "Jeep Overland" and "Puch RS" (the release gate now has an owner-made record type);*
+    - *painting out the marks the 16 Dec full-resolution badge review found: "CUPRA LEON" on the City Hatch, a monogram on the Celebrity SUV's wheel caps, "RS" and plates on the Puch, and the Porsche marks. 10 of the 15 city vehicles pass the gate (`docs/asset-register.md`);*
+    - *source pages for the seven uploaded real-make cars;*
+    - *before release, the coat of arms on the gate and the store's trade dress.*
+- [x] Clip bindings checked: `Dance`, `GiveCash` (named `SprayCash` until 16 Dec), `Sit` are safe hooks that fall back to standing until the owner supplies the clips (§11 R4). `Idle_6` compared on screen and rejected (lopsided stance, hand lost in the sleeve); reason recorded in `characterAssets.ts`
 - [ ] Real names (owner decision, 14 Dec: "we want to use Nigerian real locations and names"). A real place or business may appear only at its real position from OpenStreetMap, with ODbL credit (CLAUDE.md rules 5–6). "Club Cubana" is not in OSM in Wuse II and sits at an invented position: it needs OSM evidence of a real Abuja branch and its real position, or the business's permission, before release. Real brand names also need the trademark review already flagged in §2.
-- [ ] CBD tile with invented OSM IDs reported to the owner and Crusher (do not edit)
+- [x] CBD tile with invented OSM IDs reported to the owner and Crusher. *16 Dec, owner approved option A: the `cbd` tile is deleted and the square rebuilt from real OSM as Wuse II tile `wuse2-s1` (136 buildings, 58 roads). The office and vault venues are now fictional names at real OSM buildings, and Eagle Square is map-only. Evidence: `tests/geo/tiles.test.ts` (every id in the raw OSM download, no 99xxxxx ids in `public/geo`), `docs/abuja/expansion-tiles.md` §5.*
 - [x] Dead code removed with the owner's approval: `WuseStreetScene`, `DevelopmentTestScene`, `StreetProps`, `RoadAndSidewalk`, `EnvironmentLighting`, `ui/Header` (recoverable from git)
 - [ ] **Gate:** inventory written, baselines recorded, game runs on both phones, every shipped vehicle under the licence gate
 
@@ -69,6 +81,7 @@ box is ticked. Details for every item are in §4.
 - [ ] Wardrobe in the §10.2 layout: model on the left, equipped-slot column, item grid with category tabs on the right. *Built 14 Dec (`wardrobe/WardrobeScreen.tsx`), opened from the phone's Wardrobe and Clothes Shop apps: tap previews on the real character, Wear / Buy / Put on confirm through the existing economy calls; Fila, Shades and Chain toggles are back. Flow and layout audit pass at 640×360, 812×375 and 390×844. Still open: real-phone check; accessory tiles use emoji until the capture script renders them; no "Space" footer until Crusher's inventory gives a capacity; Sprint 3 test still expects the removed "Senator suit".*
 - [ ] Starter home No. 12: exterior, furniture, doors; no floating or misaligned objects
 - [ ] Arrival-in-Abuja and wake-up-at-home opening, with no new loading screen
+  - *16 Dec 2026: the owner's Abuja City Gate model is ready for it (Meshy AI Pro, owner's rights; `models/landmarks/{hq/,}abuja-city-gate.glb`, 250k and 40k triangles). Owner decision: the gate appears only in this opening, as you drive in from the airport road, and is never placed in the playable Estate or Wuse II. Its coat of arms needs a review before release (`docs/asset-register.md`).*
 - [ ] Onboarding hints (skippable, shown once)
 - [ ] UI button and notification sounds, licences recorded
 - [ ] Screenshots: desktop, portrait phone, landscape phone
@@ -81,6 +94,7 @@ box is ticked. Details for every item are in §4.
 ### Phase 03: Abuja Estate (Days 5–6). Journey 03–06
 
 - [ ] Visual pass: Estate roads, kerbs, drainage, houses, streetlights, street props
+  - *16 Dec (revised the same day on the owner's instructions): the owner's 12 uploaded buildings stand as made, without cut-outs or added gates, on an extension of the Estate street past the original frontage (s 154–291). The original Estate houses, shop blocks and fence are restored, and the street now ends at a low wall at s ≈ 297. Each building shows its full-detail copy up close (about 250k triangles, 2048 px) and a light copy further away and on Low. Its own front door offers Enter, which leads to a furnished room inside; Exit returns you to the door. The supermarket has five of the uploaded counters with products, and the market and mini mart one each. Their counters sell food and drinks, and the clinic and hospital sell medicine, through the existing service panel. The four uploaded trees replace every earlier tree. The fence railings now run to s 150 (they were a black panel past s 80). Evidence: `test-results/ui-shots/estate-buildings.spec.ts` (Enter, buy and Exit in the supermarket, clinic and villa: desktop and portrait); `png/estate-sheet-fronts.png`, `estate-sheet-inside2.png`, `estate-sheet-restored*.png`; `tests/geo/estate-extension.test.ts`. Copies of six of them (supermarket, market, clinic, villa, apartments, hearth) also stand in Wuse II on real OSM footprints chosen to match each model's size and recorded height (`world/wuse2/wuse2CopyPlan.ts`); the supermarket, market and clinic sell at their doors (`test-results/ui-shots/wuse2-copies.spec.ts`, `png/w2copy-aerial-sheet.png`). Still to do: a health stat (medicine does nothing yet); proper furniture models; the store's sign and stripes resemble a real chain (see `docs/asset-register.md`).*
 - [ ] Mama Chidi's shop and Iya Bisi's restaurant exteriors
 - [ ] Natural tone mapping and colour grading (no heavy bloom); before/after screenshots
 - [ ] Pedestrian and basic traffic presentation (no behaviour changes)
@@ -147,6 +161,7 @@ box is ticked. Details for every item are in §4.
 - [ ] Phase 06: Politician package
 - [ ] Phase 06: Musician package
 - [ ] Phase 06: Underworld package (fictional drama and redemption)
+  - Started 16 Dec 2026 (owner: "Street Runner and Mask Man go in Underworld scenes"). The Underworld career suggests Street Runner for men. A shakedown or ambush now has a street scene (`world/ThreatScene.tsx`): Street Runner and Mask Man follow the player's footsteps, stand in front of them, and run off and fade once it is resolved. Checked on screen at 390×844 and 1600×720 (`test-results/ui-shots/png/threat-*.png`). The career suggests Young Hustler (`woman_hustler`) for women (owner decision, 16 Dec). Still open: a dialogue or HUD prompt in the world instead of the phone only, and the redemption chapters.
 - [ ] Phase 06: 8 faction missions reworked into chapters
 - [ ] Phase 07: NPC appearance variations (modular)
 - [ ] Phase 07: Employment, shopping and dining animations; daily activities
@@ -201,7 +216,7 @@ Status words: **Done** = implemented and present in code. **Partial** = exists b
 | **Audio assets** (F10 audio) | **Missing** | There are **no** audio files in `public/`. Horn and music are synthesised (`engine/audio/*`). |
 | **Build size: the biggest mobile blocker** (F11) | **Critical** | `npm run build` output is **866 MB**. Character GLBs ship unoptimised at **40 to 77 MB each** (for example `Street guy.glb` 77 MB, child models 44 to 54 MB, `Meshy_AI_Ankara_Elegance` 49 MB). One JS chunk, `flagshipVenues`, is 2.9 MB (723 kB gzipped). A Play Store base APK is limited to 150 MB, and phones will run out of memory. |
 | Asset hygiene | Fix now | `Meshy_AI_Bitch_20261211_animate.glb` (used as "Zara") and `Bitch.glb`/`Bitch 2.glb` have offensive file names. AI-generated (Meshy) models have no licence record in `docs/asset-register.md`. |
-| Real-business check (handoff rule 5) | Verify | The mission location label "Club Cubana · Wuse II VIP Stage" (`missionsCore.ts:65`) may name a real business. Confirm that it is fictional or rename it. |
+| Real-business check (handoff rule 5) | Verify | The mission location label "Club Cubana · Wuse II VIP Stage" (`missionsCore.ts:65`) may name a real business. Confirm that it is fictional or rename it. **16 Dec:** renamed "Wuse II VIP Lounge Stage" (owner-approved story fixes). |
 | Build health | See §8 | Type-check passes (`tsc --noEmit`, no errors). Build and geo results are recorded in §8. |
 
 **Summary:** the December 13 update gives you a strong base: launcher, accounts, characters, cars, a city, a phone and
@@ -380,12 +395,13 @@ limited to development builds, foreign brand names removed, NPC name clashes). T
 
 | Item | Where | Owner of the fix |
 |---|---|---|
-| A guest has `age: null`, and `App.tsx` treats that as an adult, so the default (guest) build opens crime, romance, nightclub and payment content with no age check. Needs an age or 18+ confirmation for guests. | `accountClient.ts:125`, `App.tsx:176` | Crusher (accounts), owner (age rating) |
-| Crime pays more than lawful work and repeats without limit: Street Hold-Up (₦4,500–9,000 a tap, no cooldown; Fire also robs), Vault Heist (+₦30,000), kidnap mission (₦35,000), cartel drop (₦25,000), player-set heist rewards, Fight Off Ambush (+₦5,000). The roadmap says Underworld is "fictional drama and redemption only". | `armoryCore.ts`, `landmarkActionsCore.ts`, `missionsCore.ts`, `underworldCore.ts` | Crusher (rewards), owner |
-| Extortion and threats earn clout ("Chairman" +10, "Respect earned" +25). | `underworldCore.ts:114,121` | Crusher |
-| An adult save can switch to a child look and keep weapons, spouse, crew and heat. | `App.tsx` (`manageCharacter`) | Crusher (save state), owner |
-| The CBD tile uses invented OSM ids (99000xx, 9910001+) and an invented "Eagle Square Boulevard" (CLAUDE.md rules 4–6). | `public/geo/tiles/cbd/tile.json` | Crusher (world data) |
-| Real Nigerian agencies in crime and pardon storylines (EFCC, DSS, Police, Central Bank); Club Cubana at an invented Wuse II position; invented venues on real streets (Skyview Lounge on Adetokunbo Ademola). | missions, armoury, presidency and events text | Owner decision |
+| A guest has `age: null`, and `App.tsx` treats that as an adult, so the default (guest) build opens crime, romance, nightclub and payment content with no age check. Needs an age or 18+ confirmation for guests. **Fixed 16 Dec (owner approved):** guests are asked their age once before the title (`GuestAgeGate`, `setGuestAge`); under 18 gets the family city and child looks. Checked on screen (`test-results/ui-shots/png/age-gate-*.png`); the age is stored on the device only. | `accountClient.ts:125`, `App.tsx:176` | Crusher (accounts), owner (age rating) |
+| Crime pays more than lawful work and repeats without limit: Street Hold-Up (₦4,500–9,000 a tap, no cooldown; Fire also robs), Vault Heist (+₦30,000), kidnap mission (₦35,000), cartel drop (₦25,000), player-set heist rewards, Fight Off Ambush (+₦5,000). The roadmap says Underworld is "fictional drama and redemption only". **Fixed 16 Dec (owner approved):** no robbery or heist pays; the hold-up button and the Vault Heist are removed. The rescue missions pay ₦16,000 and ₦20,000 with Heat going down. Custom-mission pay is fixed per type (₦12,000–15,000), and fighting off an ambush gives Clout, not cash. Covered by `tests/geo/armory-romance.test.ts`, `government-missions.test.ts` and `abuja-cbd-landmarks.test.ts`. | `armoryCore.ts`, `landmarkActionsCore.ts`, `missionsCore.ts`, `underworldCore.ts` | Crusher (rewards), owner |
+| Extortion and threats earn clout ("Chairman" +10, "Respect earned" +25). **Fixed 16 Dec:** paying and intimidating give no Clout; only fighting off an ambush does (+30). | `underworldCore.ts` | Crusher |
+| An adult save can switch to a child look and keep weapons, spouse, crew and heat. **Fixed 16 Dec:** Manage character offers only looks on the saved side, and the confirm handler refuses a switch. Test: `tests/mobile/01-entry-layout.spec.ts` "an adult save cannot switch to a child look". | `App.tsx` (`manageCharacter`) | Crusher (save state), owner |
+| The CBD tile uses invented OSM ids (99000xx, 9910001+) and an invented "Eagle Square Boulevard" (CLAUDE.md rules 4–6). **Fixed 16 Dec (owner approved option A):** the tile and `build-cbd-tile.mjs` are deleted. The square (offset [0,1]) is rebuilt from real OSM (retrieved 2026-12-16) as Wuse II tile `wuse2-s1`. The office and vault venues are now "Harmattan Towers" (OSM way 891293871) and "Irongate Bullion Vault" (OSM way 1274879768). Eagle Square is not a venue, and it has no map position. Covered by `tests/geo/tiles.test.ts` and `abuja-cbd-landmarks.test.ts`; see `docs/abuja/expansion-tiles.md` §5. | `public/geo/tiles/cbd/tile.json` (deleted) | Crusher (world data) |
+| Real Nigerian agencies in crime and pardon storylines (EFCC, DSS, Police, Central Bank); Club Cubana at an invented Wuse II position; invented venues on real streets (Skyview Lounge on Adetokunbo Ademola). **Partly fixed 16 Dec:** agencies became the fictional "Capital Integrity Taskforce" (first "Anti-Graft Bureau", a name the owner rejected the same day) and "Abuja Safety Reward Fund"; Club Cubana became "Wuse II VIP Lounge"; old saves are migrated (`retiredText.ts`, guarded by `tests/geo/story-text.test.ts`). Still open: Skyview Lounge (`EventsApp.tsx`, `MessagesApp.tsx`) and the mission targets that sit on real streets. | missions, armoury, presidency and events text | Owner decision |
+| Naira spraying: a "Spray ₦1k" HUD button with flying banknotes, a "Spray Naira on Dancefloor" nightclub action, and "Naira Rain" gist and wedding text. Throwing or scattering naira notes is an offence under the CBN Act s.21. **Fixed 16 Dec (owner decision):** replaced by a cash tip, handed over: HUD "🤝 Tip ₦1k" (key G, same ₦1,000 cost and +15 Clout, to a street vendor) and "🤝 Tip the DJ" at the VIP Lounge (same ₦1,000, +20 Clout). The flying-notes effect is deleted; the `spray_cash` animation state is now `give_cash` (clip hook `GiveCash`, standing until a clip exists). Old saves are migrated by exact phrase (`retiredText.ts`); `tests/geo/story-text.test.ts` fails if spraying text returns. | `demoEconomy.ts` (`tipCash`), `gameplay/cashTip.ts`, `InGameHUD.tsx`, `landmarkActionsCore.ts`, gist and romance text | Crusher (economy), owner |
 
 ---
 
@@ -472,14 +488,14 @@ The two-week slice targets those gaps on the Hustler path only.
 
 | Problem | Rule | Owner |
 |---|---|---|
-| **The CBD tile has invented building IDs labelled as OSM ODbL data**, and it can stream as 3D. CLAUDE.md says CBD is mapped-only. | 4, 5, 6 | Owner and Crusher (geo data). Report it; do not edit coordinates. |
-| "Club Cubana" names what appears to be a real Abuja business, at an invented position (`flagshipVenues.ts`, `missionsCore.ts:65`). | 5 | Sulex renames the label; Crusher owns the mission text. |
+| **The CBD tile has invented building IDs labelled as OSM ODbL data**, and it can stream as 3D. CLAUDE.md says CBD is mapped-only. **Fixed 16 Dec:** the tile is deleted and its square rebuilt from real OSM as Wuse II (`wuse2-s1`); see §4 and `docs/abuja/expansion-tiles.md` §5. | 4, 5, 6 | Owner and Crusher (geo data). Report it; do not edit coordinates. |
+| "Club Cubana" names what appears to be a real Abuja business, at an invented position (`flagshipVenues.ts`, `missionsCore.ts:65`). **Renamed 16 Dec** to the fictional "Wuse II VIP Lounge". | 5 | Sulex renames the label; Crusher owns the mission text. |
 | `niger-life-building-001.glb` (Wuse II boutique) is in game with no author or licence, and outside the release gate. | Licence | Sulex |
 | The MediaPipe face-scan model and the Meshy, user-supplied and garment models have no licence records. `docs/asset-register.md` is out of date. | Licence | Sulex |
-| Character configs bind clips that don't exist (`Dance`, `SprayCash`, `Sit`). A real idle clip (`Idle_6`) is embedded but unused. | Quality | Sulex |
+| Character configs bind clips that don't exist (`Dance`, `GiveCash`, `Sit`). A real idle clip (`Idle_6`) is embedded but unused. | Quality | Sulex |
 | **Unused files are still shipped in the build:** raw uploads such as `Street guy.glb` (77 MB), the source child models, `Bitch.glb`/`Bitch 2.glb`, `white_mesh.glb` and `wuse_2_city.glb`. Removing them from the build output is the cheapest size win. | Size | Sulex |
 | Dead code: `WuseStreetScene.tsx`, `DevelopmentTestScene.tsx`, `components/StreetProps.tsx`, `RoadAndSidewalk.tsx`, `EnvironmentLighting.tsx`, `ui/Header.tsx`. | Hygiene | Sulex (remove only with the owner's approval, rule 15) |
-| The gunshot and naira-spray sounds ignore distance (they bypass the spatial panner). | Audio | Sulex |
+| The gunshot sound ignores distance (it bypasses the spatial panner). The cash-tip chime is the player's own UI sound, so it is not positional. | Audio | Sulex |
 
 ## 10. Interface layout direction (owner's references, 14 Dec 2026)
 
@@ -520,6 +536,48 @@ Rules shared by all three screens:
 ### 10.4 The rest of the UI (Phase 08)
 
 Once the three screens exist, their panel, tab, tile and button styles become shared components for the phone apps, shops and HUD in the Phase 08 consistency pass.
+
+### 10.5 Design system (owner's second reference set, 16 Dec 2026)
+
+The owner supplied about 40 screenshots of another life-simulation game's phone and menus, and asked us to adopt
+its design system "so it goes with our storyline". The owner decided on 16 Dec:
+
+- Design system first. New life systems come later.
+- Keep the Naija Life dark glass look and Nigerian green. Take only the layout and organisation.
+- Use our own Naija app names. No real brands or celebrities.
+
+This pulls part of the §10.4 consistency pass forward.
+
+Built. The shared pieces are in `apps/client/src/index.css` under "Design system" (`ds-*` classes): kicker, card,
+pill list rows, empty state, buttons, segmented control, switch, tab chips, sheet head and close button.
+
+- **Phone home** (`ui/phone/PhoneHome.tsx`, `ui/phone/nextStep.ts`). The first page is **Today**:
+  - the real time and date, and the place;
+  - a story card with the player's next step: Mama Chidi's parcel run, then the first salary, then the first ride into Wuse II;
+  - app search.
+
+  Swipe for app pages of 12, with page dots. The apps are ordered by the story: Jobs, Wallet, Bag, Messages,
+  Locations, Rides first.
+- **HUD top bar** (`ui/InGameHUD.tsx`). One status pill holds the brand, place, clout and heat, with the wallet chip
+  nested inside. Round buttons sit on the right. Tapping the name opens the player sheet.
+- **Player sheet** (`ui/PlayerSheet.tsx`). Tab chips **Profile**, **Bag** and **Settings** sit over the existing
+  Citizen ID, Bag and Settings screens. It is a bottom sheet on portrait phones and a side panel elsewhere. The pause
+  menu's Citizen card opens it.
+- **Settings** (`ui/SettingsBody.tsx`). A segmented graphics preset, rows that show what the preset sets, a mute
+  switch and a volume row.
+
+Not built, on purpose: the reference's Needs, Goals, Skills and People tabs, and its privacy, security and help
+pages. Each waits until the game has the system behind it, because a tab with nothing real behind it would be fake
+functionality.
+
+Checked on 16 Dec 2026:
+
+- Scratch specs in `test-results/ui-shots/` (`phone-home`, `hud-pill`, `player-sheet`) at 390×844, 640×360 and 1600×720. The layout audits are clean.
+- Screenshots: `png/phone-*`, `png/hud-pill-*`, `png/sheet-*` and `png/settings-*`.
+- The mobile regression was run, with exact counts in the 16 Dec milestone report.
+- The story card's "Open Jobs" button made `/Jobs/i` ambiguous in three specs. Those specs now tap the Jobs app by its own name.
+
+Still open: a check on a real phone, and the shops and other phone apps, which have not yet been moved to the `ds-*` pieces.
 
 ## 11. Model requests: what the owner supplies, in the order the phases need it
 

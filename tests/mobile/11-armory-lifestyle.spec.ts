@@ -21,13 +21,13 @@ test('Sprint 6: Armory, Underworld Threat, VIP Companion Intimacy & Family Dynas
   // Trigger & resolve Area Boy Shakedown via Pay (-₦2k)
   await page.getByTestId('trigger-thug-btn').click();
   await page.getByTestId('resolve-shakedown-pay').click();
-  await expect(page.getByTestId('lifestyle-feedback')).toContainText('settled');
+  await expect(page.getByTestId('lifestyle-feedback')).toContainText('You paid and they let you pass');
 
-  // 3. Meet Baddie (Chioma) & Trigger Bedroom Intimacy
+  // 3. Date Ebele (companion id chioma) & Trigger Bedroom Intimacy
   await page.getByTestId('tab-companions').click();
   await page.getByTestId('meet-companion-chioma').click();
   await page.getByTestId('intimacy-action-btn').click();
-  await expect(page.getByTestId('lifestyle-feedback')).toContainText('Chioma');
+  await expect(page.getByTestId('lifestyle-feedback')).toContainText('Ebele');
 
   // 4. Marriage, Owambe Wedding & Family Dynasty Heir
   await page.getByTestId('tab-family').click();
@@ -39,6 +39,7 @@ test('Sprint 6: Armory, Underworld Threat, VIP Companion Intimacy & Family Dynas
   // 5. Close phone and confirm HUD combat buttons are visible while armed on foot
   await page.getByRole('button', { name: 'Close phone' }).click();
   await expect(page.getByTestId('fire-weapon-btn')).toBeVisible();
-  await expect(page.getByTestId('robbery-action-btn')).toBeVisible();
+  // The Street Hold-Up button was removed (owner decision, 15 Dec): crime is a consequence, not a HUD action.
+  await expect(page.getByTestId('robbery-action-btn')).toHaveCount(0);
 });
 

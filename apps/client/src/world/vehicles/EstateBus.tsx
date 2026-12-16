@@ -1,7 +1,7 @@
 ﻿import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { busPose, busSteer, busTerminals, BUS_KEY, serviceStart, stepService, stops, terminalCentre, terminalHeight, terminalWidth } from '../../gameplay/busService';
+import { busPose, busSteer, busTerminals, BUS_KEY, inBusPath, serviceStart, stepService, stops, terminalCentre, terminalHeight, terminalWidth } from '../../gameplay/busService';
 import { externalMotion } from '../../gameplay/vehicleDriving';
 import { vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
 import { createCharacterMotion, localPlayerMotion } from '../../engine/playerMotion';
@@ -125,15 +125,8 @@ export function EstateBus({ paused }: { paused: boolean }) {
     if (paused) return;
     const w = bus.world!;
     const occ = vehicleOccupancy.get().occupied;
-    const dx = Math.sin(w.yaw), dz = Math.cos(w.yaw);
-    function ahead(x: number, z: number, length: number, width: number, yaw: number) {
-      const along = (x-w.x)*dx + (z-w.z)*dz;
-      const across = Math.abs((x-w.x)*dz - (z-w.z)*dx);
-      const relative = yaw - w.yaw;
-      const halfLength = (Math.abs(Math.cos(relative))*length + Math.abs(Math.sin(relative))*width) / 2;
-      const halfWidth = (Math.abs(Math.sin(relative))*length + Math.abs(Math.cos(relative))*width) / 2;
-      return along > 0 && along < 5.7 + halfLength + service.speed * .65 && across < 1.38 + halfWidth;
-    }
+    const self = { x: w.x, z: w.z, yaw: w.yaw, halfLength: fleetSpecOf(bus.type)!.size.length / 2, speed: service.speed };
+    const ahead = (x: number, z: number, length: number, width: number, yaw: number) => inBusPath(self, x, z, length, width, yaw);
     const me = localPlayerMotion.position;
     const blocked = (!occ && ahead(me.x,me.z,.65,.65,w.yaw)) || dynamicPlacementList().some(p => {
       if (p === bus || p.location !== bus.location || !p.world) return false;

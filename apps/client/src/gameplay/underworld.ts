@@ -5,7 +5,7 @@ import { missions } from './missions';
 import { armory, bindArmoryThreatBridge } from './armory';
 import { romance } from './romance';
 import {
-  KIDNAP_BOUNTY,
+  AMBUSH_CLOUT,
   KIDNAP_RANSOM,
   SHAKEDOWN_FEE,
   THREAT_LABELS,
@@ -17,7 +17,7 @@ import {
 } from './underworldCore';
 
 export type { KidnapChoice, ShakedownChoice, ThreatKind, UnderworldState };
-export { KIDNAP_BOUNTY, KIDNAP_RANSOM, SHAKEDOWN_FEE, THREAT_LABELS };
+export { AMBUSH_CLOUT, KIDNAP_RANSOM, SHAKEDOWN_FEE, THREAT_LABELS };
 
 /**
  * Street threats: Area Boy shakedowns and kidnap ambushes. Triggered on demand from the

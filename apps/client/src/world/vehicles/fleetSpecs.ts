@@ -27,6 +27,8 @@ export interface FleetManifestEntry {
   track: number;
   steering: { centre: [number, number, number]; axis: [number, number, number]; radius: number } | null;
   drive: 'left-hand' | 'right-hand' | 'unknown';
+  /** Seat height (m above the ground) where the build measured one (the uploaded SUVs); otherwise SEAT_Y. */
+  seatY?: number;
 }
 
 function cityVehicle(vehicleClass: VehicleModelSpec['vehicleClass'], capacity: number) {
@@ -59,6 +61,14 @@ const GAME: Record<string, { vehicleClass: VehicleModelSpec['vehicleClass']; doo
   police_two: cityVehicle('suv', 4),
   patrol: cityVehicle('saloon', 4),
   bus_city: cityVehicle('minibus', 24),
+  // the owner's uploads of 16 Dec 2026 (uploadedFleet.json)
+  escalade_2021: cityVehicle('suv', 5),
+  land_cruiser_2022: cityVehicle('suv', 5),
+  bmw_7_e38: cityVehicle('saloon', 5),
+  suburban: cityVehicle('suv', 5),
+  maybach_vision6: cityVehicle('coupe', 2),
+  cyber_car: cityVehicle('suv', 5),
+  defender_130: cityVehicle('suv', 5),
   w201_1982: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned', 'taxi'], driving: { maxSpeed: 24, maxReverse: 6, accel: 7.5, brake: 14, maxSteer: 0.6 } },
   century_1997: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 25, maxReverse: 6, accel: 8.0, brake: 14, maxSteer: 0.56 } },
   gr_corolla_2023: { vehicleClass: 'hatchback', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 28, maxReverse: 6.5, accel: 10.5, brake: 16, maxSteer: 0.62 } },
@@ -81,11 +91,12 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
   const side = Math.sign(sw[0]) || 1; // +1: left-hand drive (driver on +X)
   const seatZ = sw[2] - 0.62, rearZ = seatZ - 0.9;
   const sx = Math.abs(sw[0]);
+  const seatY = m.seatY ?? SEAT_Y;
   const seats: VehicleModelSpec['seats'] = [
-    { id: 'driver', local: [side * sx, SEAT_Y, seatZ] },
-    { id: 'front_passenger', local: [-side * sx, SEAT_Y, seatZ] },
+    { id: 'driver', local: [side * sx, seatY, seatZ] },
+    { id: 'front_passenger', local: [-side * sx, seatY, seatZ] },
   ];
-  if (game.capacity > 2) seats.push({ id: 'rear_left', local: [0.36, SEAT_Y, rearZ] }, { id: 'rear_right', local: [-0.36, SEAT_Y, rearZ] });
+  if (game.capacity > 2) seats.push({ id: 'rear_left', local: [0.36, seatY, rearZ] }, { id: 'rear_right', local: [-0.36, seatY, rearZ] });
   const bike = game.vehicleClass === 'motorcycle';
   const bus = game.vehicleClass === 'minibus';
   if (bike) seats.splice(0, seats.length, { id: 'driver', local: [0, height * 0.60, -0.36] });
@@ -136,7 +147,7 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
       { id: 'behind', label: 'behind the car', local: [0, -end] },
       { id: 'front', label: 'in front of the car', local: [0, end] },
     ],
-    eye: [side * sx, Math.min(height - 0.12, SEAT_Y + EYE_ABOVE_SEAT), seatZ + 0.05],
+    eye: [side * sx, Math.min(height - 0.12, seatY + EYE_ABOVE_SEAT), seatZ + 0.05],
   };
 }
 

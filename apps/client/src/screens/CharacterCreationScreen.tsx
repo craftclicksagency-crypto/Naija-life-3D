@@ -32,7 +32,8 @@ const CAREER_CHARACTERS: Record<CareerPillar, Record<BodyTypeId, string>> = {
   celebrity: { male: 'm_starter_casual', female: 'f_starter_zara' },
   politician: { male: 'm_starter_ankara', female: 'f_starter_ankara' },
   mogul: { male: 'm_starter_kaftan', female: 'f_starter_long' },
-  cartel: { male: 'm_starter_sentinel', female: 'f_starter_casual' },
+  // Owner decision 16 Dec 2026: women in the Underworld career start as the Young Hustler (woman_hustler).
+  cartel: { male: 'm_starter_runner', female: 'f_starter_hustler' },
   security: { male: 'm_starter_police', female: 'f_starter_amara' },
 };
 
@@ -50,7 +51,10 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
   React.useLayoutEffect(() => { if (content.current) content.current.scrollTop = 0; }, [tab]);
   const [pillar, setPillar] = useState<CareerPillar>(editing ? economy.get().pillar : 'celebrity');
   const [likeness, setLikeness] = useState<CharacterLikeness>(editing?.appearance.likeness ?? { mode: 'preset', status: 'none' });
-  const starters = starterOutfits(bodyTypeId, true);
+  // A saved character keeps its side of the child/adult line: an adult save switched to a child look would carry
+  // adult progress (weapons, romance, marriage) into a child's game. A child account only ever sees child looks.
+  const childSide = editing ? isChild(editing.appearance.assetId) : ageRestricted ? true : null;
+  const starters = starterOutfits(bodyTypeId, true).filter(o => childSide === null || isChild(STARTER_MODELS[o.id]) === childSide);
   const [choices, setChoices] = useState<Partial<Record<BodyTypeId, string>>>(() => {
     if (!editing) return {};
     const selected = starterOutfits(bodyTypeId, true).find(outfit => STARTER_MODELS[outfit.id] === editing.appearance.assetId);
@@ -96,7 +100,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
       setChoices({});
       return;
     }
-    const looks = starterOutfits(nextBody, true).filter(o => isChild(STARTER_MODELS[o.id]) === ageRestricted);
+    const looks = starterOutfits(nextBody, true).filter(o => isChild(STARTER_MODELS[o.id]) === (childSide ?? false));
     const nextLook = pick(looks).id;
     setChoices(previous => ({ ...previous, [nextBody]: nextLook }));
     if (isChild(STARTER_MODELS[nextLook])) setSkinTone(pick([null, ...MELANIN_SWATCHES.map(sw => sw.hex)]));

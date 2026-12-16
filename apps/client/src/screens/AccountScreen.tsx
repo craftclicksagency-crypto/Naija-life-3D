@@ -13,6 +13,39 @@ export function OpeningArtwork() {
   );
 }
 
+/**
+ * Guests (no account) state their age before playing. Until they do the game treats nobody as an adult:
+ * an unknown age must not unlock adult content (romance, armory, nightlife).
+ */
+export function GuestAgeGate({ onConfirmed }: { onConfirmed: (session: AccountSession) => void }) {
+  const [error, setError] = useState('');
+  function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      onConfirmed(offline.setGuestAge(Number(new FormData(event.currentTarget).get('age'))));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Please try again.');
+    }
+  }
+  return (
+    <main className="game-opening account-opening">
+      <OpeningArtwork />
+      <div className="opening-content">
+        <OpeningTitle />
+        <section className="account-panel opening-actions" aria-labelledby="age-title">
+          <h2 id="age-title">How old are you?</h2>
+          <form className="account-form" onSubmit={confirm}>
+            <p>We ask once. Players under 18 get the family version of the city. Your answer stays on this device.</p>
+            <label>Age<input name="age" type="number" min="1" max="120" step="1" inputMode="numeric" required autoFocus /></label>
+            {error && <p className="account-error" role="alert">{error}</p>}
+            <button type="submit" className="opening-primary">Continue</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  );
+}
+
 export function OpeningTitle() {
   return <header>
     <p className="opening-location"><span aria-hidden="true" />Abuja, Nigeria</p>

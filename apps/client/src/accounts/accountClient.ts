@@ -120,6 +120,13 @@ export const offline = {
     setToken(OFFLINE_TOKEN);
     return { token: OFFLINE_TOKEN, account: profile, save: null };
   },
+  /** A guest states their age once (stored on this device); the child-account rules depend on it. */
+  setGuestAge(age: number): AccountSession {
+    if (!Number.isInteger(age) || age < 1 || age > 120) throw new Error('Enter your age as a whole number.');
+    const profile = { ...(readOfflineProfile() ?? { id: 'guest', username: 'Guest', fullName: '', location: '', state: '' }), age };
+    writeOfflineProfile(profile);
+    return { token: OFFLINE_TOKEN, account: profile, save: null };
+  },
   guest(): AccountSession {
     const profile = readOfflineProfile() ?? {
       id: 'guest', username: 'Guest', fullName: '', age: null, location: '', state: '',

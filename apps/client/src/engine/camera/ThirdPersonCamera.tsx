@@ -6,6 +6,7 @@ import { physicsWorld } from '../physics/collision';
 import { cameraMode } from './cameraMode';
 import { localPlayerMotion } from '../playerMotion';
 import { boarding } from '../../gameplay/boarding';
+import { playerPlacement } from '../playerPlacement';
 
 /** Exterior camera around an occupied vehicle (orbit and zoom still work). */
 export interface VehicleCameraView {
@@ -87,6 +88,9 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1
     }
 
     const spherical = sphericalRef.current;
+    // a placement that asked for it (entering or leaving a building): straight behind the player, no swing
+    const snapYaw = vehicleView ? null : playerPlacement.takeCameraYaw();
+    if (snapYaw !== null) spherical.yaw = snapYaw - Math.PI;
     if (vehicleView !== lastVehicle.current) {
       if (vehicleView && !lastVehicle.current) {
         // Entering: start behind the car at the vehicle distance.
@@ -179,6 +183,7 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1
     } else {
       smoothedLookTarget.current.lerp(targetOffset, followFactor);
     }
+    if (snapYaw !== null) smoothedLookTarget.current.copy(targetOffset);
 
     // Match the rendered chassis exactly on the road plane. Only damp suspension height.
     if (vehicleView) {
@@ -214,6 +219,7 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1
       if (hit < wanted) {
         targetDist = Math.max(0.35, hit - 0.35);
       }
+      if (snapYaw !== null) smoothedDist.current = targetDist;
       const pullingIn = targetDist < smoothedDist.current;
       const distRate = pullingIn ? 24 : 10;
       smoothedDist.current = THREE.MathUtils.lerp(smoothedDist.current, targetDist, 1 - Math.exp(-distRate * delta));
@@ -237,7 +243,8 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1
       setNear(Math.max(normalNear.current, Math.floor((depth - clearance) * 10) / 10));
     } else {
       const camFactor = 1.0 - Math.exp(-18 * delta);
-      camera.position.lerp(desiredCamPos.current, camFactor);
+      if (snapYaw !== null) camera.position.copy(desiredCamPos.current);
+      else camera.position.lerp(desiredCamPos.current, camFactor);
     }
 
     // 5. Look at the smoothed target

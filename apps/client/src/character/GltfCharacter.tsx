@@ -27,7 +27,7 @@ import { generateHumanProceduralClips } from './animation/proceduralHumanAnimati
 import { deriveStandingPoseClip, prepareEmbeddedClips, PreparedClipReport } from './animation/clipPipeline';
 import type { CharacterMotion } from '../engine/playerMotion';
 import { useEconomy } from '../gameplay/demoEconomy';
-import { activeNairaBurst } from '../gameplay/nairaSpray';
+import { tipGestureActive } from '../gameplay/cashTip';
 import { WEAPONS, useArmory } from '../gameplay/armory';
 import { outfitStyleFor } from '../wardrobe/catalogue';
 import {
@@ -682,7 +682,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const usesAuthoredOutfitTextures =
     assetConfig.id === 'street_resident' ||
     isNewResident(assetConfig.id) ||
-    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'kareem' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'politician_agbada' ||
     assetConfig.id === 'musician_star' ||
     assetConfig.id === 'business_mogul' ||
@@ -693,7 +693,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const preservesAuthoredPbr =
     isNewResident(assetConfig.id) ||
     assetConfig.glbUrl === POLITICIAN_URL ||
-    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'kareem' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'woman_muslim' ||
     assetConfig.id === 'woman_ankara' ||
     assetConfig.id === 'citizen_female';
@@ -836,14 +836,15 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       const a = Math.max(0, Math.min(1, fade()));
       for (const m of ownedMats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = a; }
     }
-    const spraying = Boolean(props.isLocalPlayer && assetConfig.clipBindings.spray_cash && activeNairaBurst());
+    // Handing a cash tip over: only while standing, so the character never slides across the ground in a standing pose.
+    const tipping = Boolean(props.isLocalPlayer && assetConfig.clipBindings.give_cash && tipGestureActive());
     if (motion) {
-      const animState = spraying ? 'spray_cash' : motion.animation;
+      const animState = tipping && Math.hypot(motion.velocity.x, motion.velocity.z) < 0.3 ? 'give_cash' : motion.animation;
       animator.update(animState, Math.hypot(motion.velocity.x, motion.velocity.z), stepDelta, motion.playbackRate);
       return;
     }
     const { animation: state, velocity: v, playbackRate: rate } = inputRef.current;
-    animator.update(spraying ? 'spray_cash' : state, Math.hypot(v.x, v.z), stepDelta, rate);
+    animator.update(tipping && Math.hypot(v.x, v.z) < 0.3 ? 'give_cash' : state, Math.hypot(v.x, v.z), stepDelta, rate);
   });
 
   const { rotationOffset, scale } = assetConfig;

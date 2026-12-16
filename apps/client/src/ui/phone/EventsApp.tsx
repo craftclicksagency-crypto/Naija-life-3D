@@ -6,9 +6,9 @@ export const EventsApp: React.FC = () => {
     {
       id: 'event_rooftop_01',
       title: 'Wuse 2 Rooftop Sundowner Mixer',
-      venue: 'Skyview Lounge, Adetokunbo Ademola',
+      venue: 'Skyview Lounge, Wuse II',
       dateTime: 'Tonight at 19:30 FCT',
-      description: 'Adults-only social evening with Afrobeats DJ, fictional drink vouchers, and networking.',
+      description: 'Adults-only social evening with Afrobeats DJ, drink vouchers, and networking.',
       isPrivate: false,
       capacity: 40,
       rsvps: 18,
@@ -18,7 +18,7 @@ export const EventsApp: React.FC = () => {
     {
       id: 'event_art_02',
       title: 'Abuja Contemporary Art & Fashion Showcase',
-      venue: 'Aminu Kano Cultural Hub',
+      venue: 'Wuse II Cultural Hub',
       dateTime: 'Saturday 16:00 FCT',
       description: 'Private exhibition featuring Nigerian textiles, sculpture, and design dialogue.',
       isPrivate: true,

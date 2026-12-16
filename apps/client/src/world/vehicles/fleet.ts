@@ -1,5 +1,6 @@
 import cityFleet from './cityFleet.json';
 import manifest from './fleetManifest.json';
+import uploadedFleet from './uploadedFleet.json';
 import { vehicleModels, type VehicleModelSpec } from './vehicleAdapter';
 import { fleetSpec, type FleetManifestEntry } from './fleetSpecs';
 import type { SeatGeometry } from '../../character/SeatedFigure';
@@ -9,8 +10,10 @@ import type { SeatGeometry } from '../../character/SeatedFigure';
  * each registered through the vehicle adapter only if its spec passes validation (licence, measured
  * wheels, driving setup). The withdrawn models (vehicleRegistry.ts) are never registered; the Buick
  * Riviera, Toyota Corolla and Toyota Hiace files were dropped and are not built.
+ * Then the city fleet (cityFleet.json) and the owner's uploaded cars of 16 Dec 2026 (uploadedFleet.json, built by
+ * build-fleet.mjs --uploaded): for sale at the dealership, licences not yet recorded (release-blocked).
  */
-export const FLEET_MANIFEST = { ...manifest, ...cityFleet } as unknown as Record<string, FleetManifestEntry>;
+export const FLEET_MANIFEST = { ...manifest, ...cityFleet, ...uploadedFleet } as unknown as Record<string, FleetManifestEntry>;
 
 /** Registration results (the readiness report and tests read them). */
 export const fleetRegistration: Record<string, { ok: boolean; errors: string[] }> = {};

@@ -95,7 +95,9 @@ export const STREET_RANGE = { start: -40, end: 330 };
 // Chidi's shop and the plot walls seal the left side everywhere else.
 // uMax reaches inside Iya Bisi's Kitchen (back wall at u ≈ 26.5); commercial blocks and the
 // "back of arcade" colliders between them seal the rest of the right side.
-export const PLAYABLE = { sMin: -36, sMax: 146, uMin: -23.2, uMax: 26.6 };
+// sMax: the street runs on past the original frontage to the owner's uploaded buildings
+// (world/buildings/estateAdditions.ts, s 154 … 291) and ends at a low wall just beyond.
+export const PLAYABLE = { sMin: -36, sMax: 296, uMin: -23.2, uMax: 26.6 };
 
 /** Reference camera, measured from the photo (eye 1.3 m above the left sidewalk). */
 export const REFERENCE_CAMERA = {
@@ -129,6 +131,10 @@ const curve = new THREE.CatmullRomCurve3(
   'centripetal'
 );
 const curveLength = curve.getLength();
+/** s of the curve's last point. Past it the frame runs on straight along the end tangent (estate roads, north stub). */
+const S_END = CURVE_POINTS[0][0] + curveLength;
+const _endP = curve.getPointAt(1);
+const _endT = curve.getTangentAt(1);
 
 /**
  * Arc-length fraction for a given s. s is measured along the street from the reference
@@ -147,6 +153,11 @@ const _t = new THREE.Vector3();
 export function streetPoint(s: number, u: number, y = 0, out = new THREE.Vector3()): THREE.Vector3 {
   // behind the street's first point the line continues straight (the Estate Link stretch)
   if (s < CURVE_POINTS[0][0]) return out.set(u, y, -s);
+  if (s > S_END) {
+    // past the curve's end the line continues straight along its end tangent
+    const d = s - S_END;
+    return out.set(_endP.x + _endT.x * d - _endT.z * u, y, _endP.z + _endT.z * d + _endT.x * u);
+  }
   const t = tForS(s);
   curve.getPointAt(t, _p);
   curve.getTangentAt(t, _t); // points toward -Z (ahead)
@@ -197,8 +208,9 @@ export function worldToStreet(x: number, z: number, out = { s: 0, u: 0 }): { s: 
   const window = Math.round(25 / SAMPLE_STEP);
   let best = -1;
   let bestD = Infinity;
-  const lo = Math.max(0, guess - window);
-  const hi = Math.min(SAMPLE_COUNT - 1, guess + window);
+  // past the sampled range the last samples still project exactly (the frame is straight there)
+  const lo = Math.min(SAMPLE_COUNT - 1, Math.max(0, guess - window));
+  const hi = Math.min(SAMPLE_COUNT - 1, Math.max(0, guess + window));
   for (let i = lo; i <= hi; i++) {
     const dx = x - S[i * 4];
     const dz = z - S[i * 4 + 1];
@@ -222,7 +234,45 @@ export function worldToStreet(x: number, z: number, out = { s: 0, u: 0 }): { s: 
   // Tangent points ahead; right-hand normal = (-tz, tx)
   out.s = SAMPLE_START + best * SAMPLE_STEP + (dx * tx + dz * tz);
   out.u = dx * -tz + dz * tx;
+  // Far from the centre line (the estate roads reach 110 m out) the projection from the nearest sample is off by
+  // up to ~0.1 m where the street bends: refine twice against the frame interpolated at the estimate.
+  for (let k = 0; k < 2; k++) refine(S, x, z, out);
+  // past the curve's end the frame is the straight line streetPoint uses: invert it exactly
+  if (out.s > S_END) {
+    const dx = x - _endP.x, dz = z - _endP.z;
+    out.s = S_END + dx * _endT.x + dz * _endT.z;
+    out.u = dx * -_endT.z + dz * _endT.x;
+  }
   return out;
+}
+
+function refine(S: Float32Array, x: number, z: number, out: { s: number; u: number }) {
+  const idx = (out.s - SAMPLE_START) / SAMPLE_STEP;
+  const i = Math.min(SAMPLE_COUNT - 2, Math.max(0, Math.floor(idx)));
+  const f = idx - i; // outside [0, 1] only past either end, where the frame is straight
+  const a = i * 4, b = a + 4;
+  const px = S[a] + (S[b] - S[a]) * f, pz = S[a + 1] + (S[b + 1] - S[a + 1]) * f;
+  let tx = S[a + 2] + (S[b + 2] - S[a + 2]) * Math.min(1, Math.max(0, f)), tz = S[a + 3] + (S[b + 3] - S[a + 3]) * Math.min(1, Math.max(0, f));
+  const L = Math.hypot(tx, tz) || 1;
+  tx /= L; tz /= L;
+  const dx = x - px, dz = z - pz;
+  out.s += dx * tx + dz * tz;
+  out.u = dx * -tz + dz * tx;
+}
+
+/** Walking surface height across the main street's measured cross-section (street frame). */
+export function crossSectionGround(s: number, u: number): number {
+  if (u <= SECTION.sidewalkLeftOuter) return HEIGHTS.sidewalkLeft;
+  const k = leftKerbBounds(s);
+  if (u <= k.kerb) return HEIGHTS.sidewalkLeft;
+  if (u <= k.channel) return HEIGHTS.stoneKerb - 0.02;
+  if (u <= k.gutter) return HEIGHTS.channel; // slab channel, covers and grates are walkable
+  if (u <= k.edge) return HEIGHTS.gutter;
+  if (u <= SECTION.road[1]) return HEIGHTS.road;
+  if (u <= SECTION.kerbRight[1]) return HEIGHTS.kerbRight;
+  if (u <= SECTION.sidewalkRight[1]) return HEIGHTS.sidewalkRight;
+  if (u <= SECTION.kerbApron[1]) return HEIGHTS.sidewalkRight;
+  return HEIGHTS.apron;
 }
 
 /** Deterministic pseudo-random generator so the street looks the same on every load. */

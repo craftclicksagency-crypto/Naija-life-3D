@@ -10,9 +10,11 @@ import { GeometryBatcher, localMatrix, meterBox, streetMatrix } from './batcher'
  * Solar streetlight (reference): tall tapered grey pole, angled solar panel on a
  * bracket at the top, curved arm reaching over the road with a slim lamp head.
  * `side` = +1 when the arm reaches toward +u (left-side lights), -1 for right-side.
+ * `yaw` turns the whole light about its pole (radians, relative to the street heading): the estate
+ * roads' lights stand beside roads that do not run along the main street.
  */
-export function buildSolarLight(b: GeometryBatcher, s: number, u: number, y: number, side: 1 | -1, height = 8.2) {
-  const m = streetMatrix(s, u, y);
+export function buildSolarLight(b: GeometryBatcher, s: number, u: number, y: number, side: 1 | -1, height = 8.2, yaw = 0) {
+  const m = streetMatrix(s, u, y, yaw);
   // Base plate and pole
   b.add('pole', new THREE.CylinderGeometry(0.2, 0.22, 0.25, 10), localMatrix(m, 0, 0.12, 0));
   b.add('pole', new THREE.CylinderGeometry(0.065, 0.11, height, 10), localMatrix(m, 0, height / 2, 0));

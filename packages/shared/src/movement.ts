@@ -16,7 +16,7 @@ export type AnimationState =
   | 'turn'
   | 'wave'
   | 'dance'
-  | 'spray_cash'
+  | 'give_cash'
   | 'sit_down'
   | 'seated_idle'
   | 'stand_up'

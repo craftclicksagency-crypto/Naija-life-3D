@@ -1,8 +1,8 @@
 /**
- * Wuse II vertical-slice place sites (ARTISTIC positions by rule) + Flagship Wuse II & CBD venues:
+ * Wuse II vertical-slice place sites (ARTISTIC positions by rule) + flagship Wuse II venues:
  *  - generic place types from the places registry, each at the front of a real building;
- *  - 3 iconic Wuse II venues (Club Cubana VIP Lounge, NaijaBeats Studio, Abuja Luxury Auto Showroom);
- *  - 3 iconic Central Business District (CBD) venues (Eagle Square, Financial Towers, Central Vault).
+ *  - 3 iconic Wuse II venues (Wuse II VIP Lounge, NaijaBeats Studio, Abuja Luxury Auto Showroom);
+ *  - 2 fictional venues on real OSM buildings in the south tile wuse2-s1 (Harmattan Towers, Irongate Bullion Vault).
  */
 import { districtById } from '@naija-life/shared';
 import { buildMassing, classify, emptyMesh, orient, outward, type XZ } from './geo/buildingKit';

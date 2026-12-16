@@ -44,21 +44,27 @@ export function defaultCabinet(): CabinetMember[] {
   return [
     { roleId: 'vice_president', title: 'Vice President', assigneeName: 'Sen. Haliru Maikano (NPC)' },
     { roleId: 'fct_minister', title: 'FCT Minister (Abuja Authority)', assigneeName: 'Chief Ebiye Tamuno (NPC)' },
-    { roleId: 'efcc_chairman', title: 'EFCC Chairman', assigneeName: 'Barr. Folake Adeniran (NPC)' },
+    { roleId: 'efcc_chairman', title: 'Capital Integrity Taskforce Chair', assigneeName: 'Barr. Folake Adeniran (NPC)' },
     { roleId: 'igp', title: 'Inspector General of Police (IGP)', assigneeName: 'IGP Bitrus Danladi (NPC)' },
     { roleId: 'commerce_minister', title: 'Minister of Petroleum & Commerce', assigneeName: 'Dr. Chinwe Nwosu (NPC)' },
   ];
 }
 
-/** Earlier builds named the cabinet after real office holders. Saves made then get the fictional cast on load. */
+/** Earlier builds named the cabinet after real office holders and a real agency. Saves made then get the fictional cast and current office titles on load. */
 const RETIRED_REAL_NAMES = new Set([
   'Sen. Kashim Shettima (NPC)', 'Chief Nyesom W. (NPC)', 'Ola Olukoyede (NPC)', 'IGP Kayode Egbetokun (NPC)', 'Dr. Doris Uzoka (NPC)',
 ]);
 function withFictionalCast(saved: CabinetMember[]): CabinetMember[] {
   const cast = defaultCabinet();
-  return saved.map((m) => (m && RETIRED_REAL_NAMES.has(m.assigneeName)
-    ? { ...m, assigneeName: cast.find((c) => c.roleId === m.roleId)?.assigneeName ?? 'Vacant (NPC)' }
-    : m));
+  return saved.map((m) => {
+    if (!m) return m;
+    const seat = cast.find((c) => c.roleId === m.roleId);
+    // Office titles are not player-editable, so a save always shows the current title ('EFCC Chairman' was retired).
+    const title = seat?.title ?? m.title;
+    return RETIRED_REAL_NAMES.has(m.assigneeName)
+      ? { ...m, title, assigneeName: seat?.assigneeName ?? 'Vacant (NPC)' }
+      : { ...m, title };
+  });
 }
 
 function initialGovernmentState(): GovernmentState {
@@ -207,14 +213,14 @@ export function createGovernmentStore(env: GovernmentEnv) {
 
     triggerEfccOperation(mode: 'crackdown' | 'amnesty'): { ok: true; seized: number } | { ok: false; message: string } {
       if (!state.isPresident && env.getPillar() !== 'politician') {
-        return { ok: false, message: 'Only the President or Government track can order EFCC operations.' };
+        return { ok: false, message: 'Only the President or Government track can order Capital Integrity Taskforce operations.' };
       }
       env.setHeatZero();
       if (mode === 'crackdown') {
         env.postGist({
           tag: 'POLITICS',
-          headline: `🚨 EFCC & Police Crackdown: ₦${EFCC_SEIZURE_AMOUNT.toLocaleString()} Seized in Abuja!`,
-          body: `Joint tactical teams swept cartel safehouses. Street Heat cleared to 0% and assets forfeited to Treasury.`,
+          headline: `🚨 Capital Integrity Taskforce Crackdown: ₦${EFCC_SEIZURE_AMOUNT.toLocaleString()} Seized in Abuja!`,
+          body: `Taskforce investigators raided underworld hideouts. Street Heat cleared to 0% and recovered assets returned to the Treasury.`,
         });
         commit({
           ...state,

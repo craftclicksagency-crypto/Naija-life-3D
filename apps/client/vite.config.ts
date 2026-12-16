@@ -48,7 +48,7 @@ export default defineConfig({
         // (characterAssets.ts keeps their names as `source`). white_mesh is an old test mesh.
         for(const name of ['9_Years_Old_Boy_','10_Years_Old_boy_','Boy_13_years','7 Years Old Girl','9 Years Old girl','12 Years Old Girl',
           'Bike Rider','Street guy','Meshy_AI_Zara_20261211_animate','Meshy_AI_Character_2_20261211_animate',
-          'Meshy_AI_Ankara_Elegance_20261211_animate','Meshy_AI_Emerald_Grace_20261208_animate','Meshy_AI_Regal_Ankara_Grace_20261209_animate','Meshy_AI_Iron_Sentinel_20261212_animate','Meshy_AI_Minimalist_Portrait_20261214_animate','police','politician','young Hustler','women Character (Mus)','Women Character (christ)','Driver','Mama Chidi','women hustler','Mask Man','Shadow','Streen Runner','white_mesh'])
+          'Meshy_AI_Ankara_Elegance_20261211_animate','Meshy_AI_Emerald_Grace_20261208_animate','Meshy_AI_Regal_Ankara_Grace_20261209_animate','Meshy_AI_Iron_Sentinel_20261212_animate','Meshy_AI_Minimalist_Portrait_20261214_animate','AK Character','Sulex Character (2)','police','politician','young Hustler','women Character (Mus)','Women Character (christ)','Driver','Mama Chidi','women hustler','Mask Man','Shadow','Streen Runner','white_mesh'])
           originals.add(path.join(source,'models','characters',name+'.glb'));
         // Output of the developer "export city to GLB" button; the game never loads it.
         originals.add(path.join(source,'models','wuse_2_city.glb'));

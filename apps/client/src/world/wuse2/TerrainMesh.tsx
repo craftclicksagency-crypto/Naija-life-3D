@@ -32,9 +32,10 @@ export function ensureWuse2TerrainResources(T: TerrainGrid, groundY: (x: number,
 
 /**
  * True when a terrain vertex (5 m grid) is inside or adjacent to the Estate Link corridor
- * south of the Wuse II data edge (z >= -1006, i.e. inside the CBD expansion tile).
- * Depressing these vertices below LINK_Y prevents the CBD tile's beige terrain from
- * burying the Estate Link asphalt, kerbs, and lane markings.
+ * south of the Wuse II data edge (z >= -1006, i.e. inside the south expansion tile wuse2-s1).
+ * Depressing these vertices below LINK_Y prevents the tile's terrain, where it is higher than
+ * the link, from burying the Estate Link asphalt, kerbs, and lane markings. Where the real
+ * ground is lower, the link's retaining walls (LinkRoad) go down to it.
  */
 function underEstateLink(x: number, z: number): boolean {
   if (z < -1008) return false;

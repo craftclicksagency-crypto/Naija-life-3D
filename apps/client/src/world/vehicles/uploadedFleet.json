@@ -1,0 +1,923 @@
+{
+  "escalade_2021": {
+    "id": "escalade_2021",
+    "name": "2021 Cadillac Escalade",
+    "source": "2021 cadillac escalade.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "cc6c60d2ceb9cef35d011c9cf28c282e3dab973a8efdee5740c872130b6d8c4a",
+    "sourceMB": 18.04,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/2021 cadillac escalade.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/escalade_2021_near.glb",
+      "MB": 1.789,
+      "triangles": 127775,
+      "sourceTriangles": 413854,
+      "afterSimplify": 127775,
+      "bodyTarget": 28435,
+      "texturesAveraged": 1,
+      "primitivesRecoloured": 39,
+      "partTriangles": {
+        "body": 116210,
+        "wheel_FL": 2840,
+        "wheel_FR": 2843,
+        "wheel_RL": 2918,
+        "wheel_RR": 2964
+      },
+      "primitives": 40,
+      "materials": 23,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.379,
+      "width": 2.374,
+      "height": 1.97
+    },
+    "scaleApplied": 11.75546,
+    "centredOnWheelsBy": 0.013,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.861,
+          0.418,
+          1.7
+        ],
+        "radius": 0.418,
+        "width": 0.304
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.861,
+          0.418,
+          1.699
+        ],
+        "radius": 0.418,
+        "width": 0.304
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.861,
+          0.418,
+          -1.363
+        ],
+        "radius": 0.418,
+        "width": 0.304
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.861,
+          0.418,
+          -1.364
+        ],
+        "radius": 0.418,
+        "width": 0.304
+      }
+    ],
+    "wheelBase": 3.063,
+    "track": 1.722,
+    "steering": {
+      "centre": [
+        0.423,
+        1.33,
+        0.63
+      ],
+      "axis": [
+        0,
+        -0.364,
+        0.931
+      ],
+      "radius": 0.18
+    },
+    "drive": "left-hand",
+    "seatY": 0.97,
+    "materialNotes": [
+      "transmission→blend: EPlastic_Clear_004.001",
+      "transmission→blend: EGlass_Red_Tint_002.001",
+      "glass made see-through (alpha 0.35): EGlass_Amber_004.001",
+      "glass made see-through (alpha 0.35): Glass_surr.001",
+      "steering wheel fused to the dashboard: centre, axis and radius measured by hand from cabin slices; it does not turn"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/escalade_2021_mid.glb",
+      "MB": 1.014,
+      "triangles": 50755,
+      "sourceTriangles": 413854,
+      "afterSimplify": 50755,
+      "bodyTarget": 7219,
+      "texturesAveraged": 3,
+      "primitivesRecoloured": 38,
+      "partTriangles": {
+        "body": 41974,
+        "wheel_FL": 1955,
+        "wheel_FR": 1940,
+        "wheel_RL": 2408,
+        "wheel_RR": 2478
+      },
+      "primitives": 40,
+      "materials": 23,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/escalade_2021_far.glb",
+      "MB": 0.051,
+      "triangles": 3970,
+      "sourceTriangles": 286738,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "land_cruiser_2022": {
+    "id": "land_cruiser_2022",
+    "name": "2022 Toyota Land Cruiser",
+    "source": "2022 Toyota Land cruiser.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "8109a57ccb22501857a73162577cd1c4f5a2f885ee6cae6e4f457cb1efefc53f",
+    "sourceMB": 14.74,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/2022 Toyota Land cruiser.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/land_cruiser_2022_near.glb",
+      "MB": 1.793,
+      "triangles": 123603,
+      "sourceTriangles": 398685,
+      "afterSimplify": 123603,
+      "bodyTarget": 28258,
+      "texturesAveraged": 6,
+      "primitivesRecoloured": 14,
+      "partTriangles": {
+        "body": 111861,
+        "wheel_FL": 3064,
+        "wheel_FR": 2944,
+        "wheel_RL": 2872,
+        "wheel_RR": 2862
+      },
+      "primitives": 36,
+      "materials": 17,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.985,
+      "width": 2.288,
+      "height": 1.959
+    },
+    "scaleApplied": 0.85221,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.83,
+          0.415,
+          1.56
+        ],
+        "radius": 0.401,
+        "width": 0.266
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.83,
+          0.401,
+          1.56
+        ],
+        "radius": 0.401,
+        "width": 0.266
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.83,
+          0.415,
+          -1.304
+        ],
+        "radius": 0.401,
+        "width": 0.266
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.83,
+          0.415,
+          -1.304
+        ],
+        "radius": 0.401,
+        "width": 0.266
+      }
+    ],
+    "wheelBase": 2.864,
+    "track": 1.66,
+    "steering": {
+      "centre": [
+        0.44,
+        1.27,
+        0.48
+      ],
+      "axis": [
+        0,
+        -0.415,
+        0.91
+      ],
+      "radius": 0.18
+    },
+    "drive": "left-hand",
+    "seatY": 0.91,
+    "materialNotes": [
+      "transmission→blend: TMI_Glass_011",
+      "transmission→blend: phong1",
+      "transmission→blend: TMI_Glass_Light_005",
+      "steering wheel fused to the dashboard: centre, axis and radius measured by hand from cabin slices; it does not turn"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/land_cruiser_2022_mid.glb",
+      "MB": 0.498,
+      "triangles": 19835,
+      "sourceTriangles": 398685,
+      "afterSimplify": 19835,
+      "bodyTarget": 6020,
+      "texturesAveraged": 7,
+      "primitivesRecoloured": 14,
+      "partTriangles": {
+        "body": 9855,
+        "wheel_FL": 2634,
+        "wheel_FR": 2626,
+        "wheel_RL": 2354,
+        "wheel_RR": 2366
+      },
+      "primitives": 33,
+      "materials": 15,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/land_cruiser_2022_far.glb",
+      "MB": 0.041,
+      "triangles": 3943,
+      "sourceTriangles": 221183,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "bmw_7_e38": {
+    "id": "bmw_7_e38",
+    "name": "BMW 7 Series (E38)",
+    "source": "BMW 7 SERIES.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "c50898b4fc9a8983d03f5da6a2b09e8239faf009a080ddbe98c0dd878515826c",
+    "sourceMB": 15.52,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/BMW 7 SERIES.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/bmw_7_e38_near.glb",
+      "MB": 1.102,
+      "triangles": 73666,
+      "sourceTriangles": 210011,
+      "afterSimplify": 73666,
+      "bodyTarget": 1976,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 24,
+      "partTriangles": {
+        "body": 39642,
+        "wheel_FL": 7832,
+        "wheel_FR": 7864,
+        "wheel_RL": 7913,
+        "wheel_RR": 7941,
+        "steering_wheel": 2474
+      },
+      "primitives": 41,
+      "materials": 23,
+      "textures": 7,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.98,
+      "width": 2.062,
+      "height": 1.412
+    },
+    "scaleApplied": 1.00589,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.779,
+          0.344,
+          1.492
+        ],
+        "radius": 0.347,
+        "width": 0.242
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.779,
+          0.344,
+          1.492
+        ],
+        "radius": 0.347,
+        "width": 0.242
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.779,
+          0.344,
+          -1.372
+        ],
+        "radius": 0.347,
+        "width": 0.242
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.779,
+          0.344,
+          -1.372
+        ],
+        "radius": 0.347,
+        "width": 0.242
+      }
+    ],
+    "wheelBase": 2.864,
+    "track": 1.558,
+    "steering": {
+      "centre": [
+        0.413,
+        0.759,
+        0.459
+      ],
+      "axis": [
+        0.066,
+        -0.338,
+        0.939
+      ],
+      "radius": 0.174
+    },
+    "drive": "left-hand",
+    "seatY": 0.45,
+    "materialNotes": [
+      "transmission→blend: TMI_Glass_Light_005",
+      "glass made see-through (alpha 0.35): glass",
+      "glass made see-through (alpha 0.35): glass.001"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/bmw_7_e38_mid.glb",
+      "MB": 0.712,
+      "triangles": 49311,
+      "sourceTriangles": 210011,
+      "afterSimplify": 49311,
+      "bodyTarget": -15531,
+      "texturesAveraged": 1,
+      "primitivesRecoloured": 19,
+      "partTriangles": {
+        "body": 17780,
+        "wheel_FL": 7817,
+        "wheel_FR": 7861,
+        "wheel_RL": 7914,
+        "wheel_RR": 7939
+      },
+      "primitives": 36,
+      "materials": 23,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/bmw_7_e38_far.glb",
+      "MB": 0.042,
+      "triangles": 4027,
+      "sourceTriangles": 185343,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "suburban": {
+    "id": "suburban",
+    "name": "Chevrolet Suburban",
+    "source": "Chevrolet Suburban.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "44b82d0ef34649f1dfe00765f29ef9196771c7351cf68a5f44f4f9c105b0e68f",
+    "sourceMB": 4.99,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/Chevrolet Suburban.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/suburban_near.glb",
+      "MB": 1.044,
+      "triangles": 70221,
+      "sourceTriangles": 120572,
+      "afterSimplify": 70221,
+      "bodyTarget": 24600,
+      "texturesAveraged": 3,
+      "primitivesRecoloured": 22,
+      "partTriangles": {
+        "body": 58821,
+        "wheel_FL": 2926,
+        "wheel_FR": 2810,
+        "wheel_RL": 2836,
+        "wheel_RR": 2828
+      },
+      "primitives": 37,
+      "materials": 17,
+      "textures": 7,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.65,
+      "width": 2.167,
+      "height": 1.871
+    },
+    "scaleApplied": 0.62379,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.836,
+          0.425,
+          1.812
+        ],
+        "radius": 0.425,
+        "width": 0.264
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.836,
+          0.425,
+          1.812
+        ],
+        "radius": 0.425,
+        "width": 0.264
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.836,
+          0.425,
+          -1.554
+        ],
+        "radius": 0.425,
+        "width": 0.264
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.836,
+          0.425,
+          -1.554
+        ],
+        "radius": 0.425,
+        "width": 0.264
+      }
+    ],
+    "wheelBase": 3.366,
+    "track": 1.672,
+    "steering": {
+      "centre": [
+        0.42,
+        1.25,
+        0.81
+      ],
+      "axis": [
+        0,
+        -0.295,
+        0.956
+      ],
+      "radius": 0.18
+    },
+    "drive": "left-hand",
+    "seatY": 0.89,
+    "materialNotes": [
+      "steering wheel fused to the dashboard: centre, axis and radius measured by hand from cabin slices; it does not turn"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/suburban_mid.glb",
+      "MB": 0.537,
+      "triangles": 25064,
+      "sourceTriangles": 120572,
+      "afterSimplify": 25064,
+      "bodyTarget": 6979,
+      "texturesAveraged": 5,
+      "primitivesRecoloured": 23,
+      "partTriangles": {
+        "body": 16043,
+        "wheel_FL": 2338,
+        "wheel_FR": 2357,
+        "wheel_RL": 2156,
+        "wheel_RR": 2170
+      },
+      "primitives": 36,
+      "materials": 16,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/suburban_far.glb",
+      "MB": 0.048,
+      "triangles": 3968,
+      "sourceTriangles": 120572,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "maybach_vision6": {
+    "id": "maybach_vision6",
+    "name": "Mercedes-Maybach Vision 6",
+    "source": "Mercedes Maybach Vision 6 only.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "4526cd07d5ac64508bab6b67ff27bc96d58e1e68053a80b5b01c4e1446c18bfe",
+    "sourceMB": 14.28,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/Mercedes Maybach Vision 6 only.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/maybach_vision6_near.glb",
+      "MB": 1.346,
+      "triangles": 40555,
+      "sourceTriangles": 222564,
+      "afterSimplify": 40555,
+      "bodyTarget": 28809,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 12,
+      "partTriangles": {
+        "body": 29364,
+        "wheel_FL": 2799,
+        "wheel_FR": 2797,
+        "wheel_RL": 2798,
+        "wheel_RR": 2797
+      },
+      "primitives": 24,
+      "materials": 9,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.699,
+      "width": 2.286,
+      "height": 1.326
+    },
+    "scaleApplied": 0.99954,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.895,
+          0.379,
+          1.915
+        ],
+        "radius": 0.379,
+        "width": 0.274
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.895,
+          0.379,
+          1.915
+        ],
+        "radius": 0.379,
+        "width": 0.274
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.858,
+          0.379,
+          -1.381
+        ],
+        "radius": 0.379,
+        "width": 0.46
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.858,
+          0.379,
+          -1.381
+        ],
+        "radius": 0.379,
+        "width": 0.46
+      }
+    ],
+    "wheelBase": 3.296,
+    "track": 1.753,
+    "steering": null,
+    "drive": "unknown",
+    "seatY": 0.45,
+    "materialNotes": [
+      "transmission→blend: Ruby Glass",
+      "glass made see-through (alpha 0.35): Mosaic Glass (Red Glass)",
+      "glass made see-through (alpha 0.35): Car windshield glass",
+      "glass made see-through (alpha 0.35): Dispersed Glass",
+      "glass made see-through (alpha 0.35): inner camera glass"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/maybach_vision6_mid.glb",
+      "MB": 0.427,
+      "triangles": 15999,
+      "sourceTriangles": 222564,
+      "afterSimplify": 15999,
+      "bodyTarget": 10510,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 12,
+      "partTriangles": {
+        "body": 10509,
+        "wheel_FL": 1417,
+        "wheel_FR": 1395,
+        "wheel_RL": 1355,
+        "wheel_RR": 1323
+      },
+      "primitives": 23,
+      "materials": 8,
+      "textures": 5,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/maybach_vision6_far.glb",
+      "MB": 0.037,
+      "triangles": 3964,
+      "sourceTriangles": 220932,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "cyber_car": {
+    "id": "cyber_car",
+    "name": "Cyber Car",
+    "source": "cyber car 01.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "3f8019d73f61b28a3be75510fe09b50beefd5044ed519f3635f9d9e2189663ad",
+    "sourceMB": 19.27,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/cyber car 01.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/cyber_car_near.glb",
+      "MB": 2.482,
+      "triangles": 123050,
+      "sourceTriangles": 337410,
+      "afterSimplify": 123050,
+      "bodyTarget": 24446,
+      "texturesAveraged": 2,
+      "primitivesRecoloured": 28,
+      "partTriangles": {
+        "body": 107496,
+        "wheel_FL": 3260,
+        "wheel_FR": 3282,
+        "wheel_RL": 3283,
+        "wheel_RR": 3325,
+        "steering_wheel": 2404
+      },
+      "primitives": 32,
+      "materials": 15,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.999,
+      "width": 2.123,
+      "height": 1.805
+    },
+    "scaleApplied": 0.20504,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.797,
+          0.425,
+          1.522
+        ],
+        "radius": 0.425,
+        "width": 0.379
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.797,
+          0.425,
+          1.522
+        ],
+        "radius": 0.425,
+        "width": 0.379
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.818,
+          0.425,
+          -1.292
+        ],
+        "radius": 0.425,
+        "width": 0.379
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.818,
+          0.425,
+          -1.293
+        ],
+        "radius": 0.425,
+        "width": 0.379
+      }
+    ],
+    "wheelBase": 2.814,
+    "track": 1.615,
+    "steering": {
+      "centre": [
+        -0.389,
+        1.161,
+        0.556
+      ],
+      "axis": [
+        0.119,
+        -0.321,
+        0.94
+      ],
+      "radius": 0.154
+    },
+    "drive": "right-hand",
+    "seatY": 0.801,
+    "materialNotes": [],
+    "mid": {
+      "file": "/models/vehicles/collection/cyber_car_mid.glb",
+      "MB": 0.827,
+      "triangles": 41016,
+      "sourceTriangles": 337410,
+      "afterSimplify": 41016,
+      "bodyTarget": 7197,
+      "texturesAveraged": 5,
+      "primitivesRecoloured": 22,
+      "partTriangles": {
+        "body": 32213,
+        "wheel_FL": 2167,
+        "wheel_FR": 2182,
+        "wheel_RL": 2198,
+        "wheel_RR": 2256
+      },
+      "primitives": 27,
+      "materials": 15,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/cyber_car_far.glb",
+      "MB": 0.05,
+      "triangles": 3958,
+      "sourceTriangles": 337410,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "defender_130": {
+    "id": "defender_130",
+    "name": "Land Rover Defender 130",
+    "source": "land rover defender.glb",
+    "suppliedFrom": "Owner upload, 16 Dec 2026 (free download site; page not recorded)",
+    "sha256": "808fa285c7d821d4c0f7aa24112b86ebc7fd67efbf78d1fccbcb26486c2e3955",
+    "sourceMB": 27.11,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/land rover defender.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/defender_130_near.glb",
+      "MB": 1.919,
+      "triangles": 78601,
+      "sourceTriangles": 141536,
+      "afterSimplify": 78601,
+      "bodyTarget": 22660,
+      "texturesAveraged": 52,
+      "primitivesRecoloured": 59,
+      "partTriangles": {
+        "body": 61261,
+        "wheel_FL": 4008,
+        "wheel_FR": 4028,
+        "wheel_RL": 3978,
+        "wheel_RR": 3986,
+        "steering_wheel": 1340
+      },
+      "primitives": 59,
+      "materials": 33,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.37,
+      "width": 2.103,
+      "height": 2.006
+    },
+    "scaleApplied": 0.99987,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.847,
+          0.405,
+          1.801
+        ],
+        "radius": 0.405,
+        "width": 0.256
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.847,
+          0.405,
+          1.801
+        ],
+        "radius": 0.405,
+        "width": 0.256
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.838,
+          0.408,
+          -1.219
+        ],
+        "radius": 0.405,
+        "width": 0.256
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.838,
+          0.408,
+          -1.219
+        ],
+        "radius": 0.405,
+        "width": 0.256
+      }
+    ],
+    "wheelBase": 3.02,
+    "track": 1.686,
+    "steering": {
+      "centre": [
+        0.454,
+        1.189,
+        0.67
+      ],
+      "axis": [
+        0,
+        -0.537,
+        0.844
+      ],
+      "radius": 0.207
+    },
+    "drive": "left-hand",
+    "seatY": 0.829,
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): MR_glass",
+      "glass made see-through (alpha 0.35): Clear_glass",
+      "glass made see-through (alpha 0.35): Dark_glass"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/defender_130_mid.glb",
+      "MB": 0.884,
+      "triangles": 29945,
+      "sourceTriangles": 141536,
+      "afterSimplify": 29945,
+      "bodyTarget": 3565,
+      "texturesAveraged": 53,
+      "primitivesRecoloured": 55,
+      "partTriangles": {
+        "body": 17510,
+        "wheel_FL": 3100,
+        "wheel_FR": 3149,
+        "wheel_RL": 3086,
+        "wheel_RR": 3100
+      },
+      "primitives": 58,
+      "materials": 33,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/defender_130_far.glb",
+      "MB": 0.048,
+      "triangles": 4076,
+      "sourceTriangles": 116628,
+      "primitives": 1,
+      "materials": 1
+    }
+  }
+}

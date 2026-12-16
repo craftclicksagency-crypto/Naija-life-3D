@@ -26,6 +26,7 @@ export type CharacterAssetId =
   | 'zara'
   | 'iron_sentinel'
   | 'sulex'
+  | 'kareem'
   | 'police_officer'
   | 'young_hustler'
   | 'taxi_driver'
@@ -95,6 +96,7 @@ export const STARTER_MODELS: Record<string, CharacterAssetId> = {
   f_starter_zara: 'zara',
   m_starter_sentinel: 'iron_sentinel',
   m_starter_sulex: 'sulex',
+  m_starter_kareem: 'kareem',
   m_starter_police: 'police_officer',
   m_starter_hustler: 'young_hustler',
   m_starter_driver: 'taxi_driver',
@@ -184,8 +186,8 @@ const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'disp
     turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
     wave: { clip: 'Dance', clipMatch: ['dance'] },
     dance: { clip: 'Dance', clipMatch: ['dance'] },
-    spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
-    action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+    give_cash: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
+    action: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
     sit_down: { clip: 'Sit', clipMatch: ['sit'] },
     seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
     stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
@@ -193,8 +195,8 @@ const POLITICIAN_AGBADA_BASE: Omit<CharacterAssetConfig, 'id' | 'gender' | 'disp
   stateFallbacks: {
     wave: ['dance', 'action', 'idle'],
     dance: ['wave', 'idle'],
-    spray_cash: ['action', 'dance', 'idle'],
-    action: ['spray_cash', 'dance', 'idle'],
+    give_cash: ['idle'],
+    action: ['give_cash', 'dance', 'idle'],
     sit_down: ['seated_idle', 'idle'],
     seated_idle: ['sit_down', 'idle'],
     stand_up: ['idle'],
@@ -263,8 +265,8 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       turn: { clip: 'Walking', clipMatch: ['walk', 'stage_walk'], timeScale: 0.7 },
       wave: { clip: 'Stage_Walk', clipMatch: ['dance', 'stage_walk'] },
       dance: { clip: 'Stage_Walk', clipMatch: ['dance', 'stage_walk'] },
-      spray_cash: { clip: 'Stage_Walk', clipMatch: ['spray', 'cash', 'stage_walk'] },
-      action: { clip: 'Stage_Walk', clipMatch: ['spray', 'cash', 'stage_walk'] },
+      give_cash: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
+      action: { clip: 'Stage_Walk', clipMatch: ['stage_walk'] },
       sit_down: { clip: 'Sit', clipMatch: ['sit'] },
       seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
       stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
@@ -272,7 +274,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     stateFallbacks: {
       wave: ['dance', 'idle'],
       dance: ['wave', 'idle'],
-      spray_cash: ['dance', 'idle'],
+      give_cash: ['idle'],
       action: ['dance', 'idle'],
       sit_down: ['seated_idle', 'idle'],
       seated_idle: ['sit_down', 'idle'],
@@ -321,8 +323,8 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       turn: { clip: 'Walking', clipMatch: ['walk'], timeScale: 0.7 },
       wave: { clip: 'Dance', clipMatch: ['dance'] },
       dance: { clip: 'Dance', clipMatch: ['dance'] },
-      spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
-      action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      give_cash: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
+      action: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
       sit_down: { clip: 'Sit', clipMatch: ['sit'] },
       seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
       stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking' },
@@ -330,7 +332,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     stateFallbacks: {
       wave: ['dance', 'idle'],
       dance: ['wave', 'idle'],
-      spray_cash: ['dance', 'idle'],
+      give_cash: ['idle'],
       action: ['dance', 'idle'],
       sit_down: ['seated_idle', 'idle'],
       seated_idle: ['sit_down', 'idle'],
@@ -378,8 +380,8 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       turn: { clip: 'Walking_Woman', clipMatch: ['walking_woman', 'walk'], timeScale: 0.7 },
       wave: { clip: 'Dance', clipMatch: ['dance'] },
       dance: { clip: 'Dance', clipMatch: ['dance'] },
-      spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
-      action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      give_cash: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
+      action: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
       sit_down: { clip: 'Sit', clipMatch: ['sit'] },
       seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
       stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
@@ -387,7 +389,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     stateFallbacks: {
       wave: ['dance', 'idle'],
       dance: ['wave', 'idle'],
-      spray_cash: ['dance', 'idle'],
+      give_cash: ['idle'],
       action: ['dance', 'idle'],
       sit_down: ['seated_idle', 'idle'],
       seated_idle: ['sit_down', 'idle'],
@@ -465,9 +467,11 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
   // Owner uploads (Meshy, Walking and Running only), optimised with npm run optimize:character and
   // checked with verify-character (all checks passed).
   iron_sentinel: meshyWalker('iron_sentinel', 'Iron Sentinel', 'Meshy_AI_Iron_Sentinel_20261212_animate.glb', 106,
-    'Cartel Syndicate look, 14 Dec 2026. 50.5 MB -> 10.9 MB.'),
-  sulex: meshyWalker('sulex', 'Sulex', 'Meshy_AI_Minimalist_Portrait_20261214_animate.glb', 97,
-    'The owner\'s own character, 15 Dec 2026. 41.3 MB -> 7.7 MB.'),
+    'Owner upload (Meshy), 14 Dec 2026. 50.5 MB -> 10.9 MB.'),
+  sulex: meshyWalker('sulex', 'Sulex', 'Sulex Character (2).glb', 108,
+    'Replacement owner upload. 92.34 MB to 9.38 MB.', '/models/characters/sulex.glb?v=2'),
+  kareem: meshyWalker('kareem', 'Kareem', 'AK Character.glb', 99,
+    'Owner upload. 35.00 MB to 7.14 MB. The 360 spin jump clip is preserved in the GLB.'),
   young_hustler: meshyWalker('young_hustler', 'Young Hustler', 'young Hustler.glb', 98,
     'Street hustler, owner upload 15 Dec 2026. 43.8 MB -> 9.3 MB.'),
   // Owner uploads 15 Dec 2026: the driver (ride-hailing and traffic cars), Mama Chidi (the older hustler who
@@ -534,8 +538,8 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
       turn: { clip: 'Walking_Woman', clipMatch: ['walking_woman', 'walk'], timeScale: 0.7 },
       wave: { clip: 'Dance', clipMatch: ['dance'] },
       dance: { clip: 'Dance', clipMatch: ['dance'] },
-      spray_cash: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
-      action: { clip: 'SprayCash', clipMatch: ['spray', 'cash'] },
+      give_cash: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
+      action: { clip: 'GiveCash', clipMatch: ['give_cash', 'hand_over', 'handover'] },
       sit_down: { clip: 'Sit', clipMatch: ['sit'] },
       seated_idle: { clip: 'Sit', clipMatch: ['sit'] },
       stand_up: { clip: DERIVED_STANDING_CLIP, derivedFrom: 'Walking_Woman' },
@@ -543,7 +547,7 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     stateFallbacks: {
       wave: ['dance', 'idle'],
       dance: ['wave', 'idle'],
-      spray_cash: ['dance', 'idle'],
+      give_cash: ['idle'],
       action: ['dance', 'idle'],
       sit_down: ['seated_idle', 'idle'],
       seated_idle: ['sit_down', 'idle'],
@@ -648,7 +652,7 @@ export function resolveClipBinding(
  * Politician / default resolves to `politician_agbada`.
  */
 /** A Meshy character that ships only Walking and Running (standing pose derived from Walking). */
-function meshyWalker(id: 'iron_sentinel' | 'sulex' | 'police_officer' | 'politician_agbada' | 'young_hustler' | 'taxi_driver' | 'mama_chidi' | 'woman_hustler' | 'mask_man' | 'shadow_figure' | 'street_runner', displayName: string, source: string, kTris: number, note: string, glbUrl = '/models/characters/' + id + '.glb',
+function meshyWalker(id: 'iron_sentinel' | 'sulex' | 'kareem' | 'police_officer' | 'politician_agbada' | 'young_hustler' | 'taxi_driver' | 'mama_chidi' | 'woman_hustler' | 'mask_man' | 'shadow_figure' | 'street_runner', displayName: string, source: string, kTris: number, note: string, glbUrl = '/models/characters/' + id + '.glb',
   opts: { gender?: 'male' | 'female'; walkSpeed?: number } = {}): CharacterAssetConfig {
   const walkSpeed = opts.walkSpeed ?? 2.3;
   return {
@@ -680,7 +684,7 @@ function meshyWalker(id: 'iron_sentinel' | 'sulex' | 'police_officer' | 'politic
       status: 'ready', expectedSkeleton: 'Mixamo', license: 'User supplied',
       referenceSource: '/models/characters/' + source,
       referenceCoverage: 'full_body',
-      sourceNotes: note + ' WebP textures (4096 -> 2048 colour and normal, 1024 roughness).',
+      sourceNotes: note + ' WebP textures (up to 2048 px for colour and normal, 1024 px for roughness).',
     },
   };
 }
@@ -754,7 +758,7 @@ function residentModel(id: ChildId | 'rider' | 'street_guy', displayName: string
 const NPC_COPIES: Partial<Record<CharacterAssetId, string>> = {
   amara: 'amara', zara: 'zara', ankara_elegance: 'ankara_elegance', woman_muslim: 'woman_muslim', citizen_female: 'woman_muslim',
   woman_ankara: 'woman_ankara', street_guy: 'street_guy', young_hustler: 'young_hustler', woman_hustler: 'woman_hustler',
-  shadow_figure: 'shadow_figure', mama_chidi: 'mama_chidi', taxi_driver: 'taxi_driver', politician_agbada: 'politician_agbada',
+  shadow_figure: 'shadow_figure', mask_man: 'mask_man', street_runner: 'street_runner', mama_chidi: 'mama_chidi', taxi_driver: 'taxi_driver', politician_agbada: 'politician_agbada',
   boy9: 'boy9', boy10: 'boy10', boy13: 'boy13', girl7: 'girl7', girl9: 'girl9', girl12: 'girl12', rider: 'rider', red_rider: 'red_rider',
 };
 

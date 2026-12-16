@@ -89,7 +89,7 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile, username, onMan
         </div>
       </div>
 
-      <button type="button" className="btn-primary" onClick={onManageAccount}>Save and open account profile</button>
+      <button type="button" className="btn-primary" style={{ minHeight: 44 }} onClick={onManageAccount}>Save and open account profile</button>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>Switch Power Pillar</div>

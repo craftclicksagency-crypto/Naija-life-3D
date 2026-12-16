@@ -60,3 +60,19 @@ test('a child character uses the same title and save flow', async ({ page }) => 
   await page.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
 });
+
+// Story audit (15 Dec 2026): editing a saved character never moves it across the child/adult line, so an adult's
+// weapons, romance and marriage cannot follow them into a child's game (and a child save cannot become an adult).
+test('an adult save cannot switch to a child look in Manage character', async ({ page }) => {
+  await enterWorld(page);
+  await page.getByRole('button', { name: 'Pause menu' }).tap();
+  await page.getByRole('button', { name: /Leave World/ }).tap();
+  await page.getByRole('button', { name: /^Leave World$/ }).tap();
+  await page.getByRole('button', { name: 'Profile', exact: true }).tap();
+  await page.getByRole('button', { name: 'Manage character', exact: true }).tap();
+  const looks = page.locator('.studio-looks img');
+  await expect(looks.first()).toBeVisible();
+  const shown = await looks.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src.split('/').pop()!.replace('.webp', '')));
+  expect(shown.length, 'the editor still offers adult looks').toBeGreaterThan(0);
+  expect(shown.filter((id) => /^(boy|girl)\d+$/.test(id)), 'no child looks for an adult save').toEqual([]);
+});

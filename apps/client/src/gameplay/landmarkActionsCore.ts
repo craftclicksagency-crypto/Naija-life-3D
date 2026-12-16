@@ -13,7 +13,8 @@ export interface LandmarkActionResult {
 }
 
 export interface LandmarkEnv {
-  sprayCash: (amount: number) => { ok: true } | { ok: false; message: string };
+  /** A cash tip handed over to one person (never thrown: spraying naira is an offence under the CBN Act s.21). */
+  tipCash: (amount: number, recipient: { id: string; name: string; phrase: string }) => { ok: true } | { ok: false; message: string };
   payForService: (vendorId: string, vendorName: string, description: string, amount: number) => { ok: true } | { ok: false; message: string };
   creditEarnings: (sourceId: string, sourceName: string, description: string, amount: number) => { ok: true } | { ok: false; message: string };
   addClout: (amount: number, reason?: string) => number;
@@ -31,9 +32,9 @@ export function landmarkActionsFor(venueId: string): LandmarkActionDef[] {
     case 'w2-nightclub':
       return [
         {
-          id: 'spray-dancefloor',
-          label: '💸 Spray Naira on Dancefloor (₦1,000 → +20 ⭐ Clout)',
-          description: 'Make it rain crisp Naira notes on the VIP dancefloor.',
+          id: 'tip-dj',
+          label: '🤝 Tip the DJ (₦1,000 → +20 ⭐ Clout)',
+          description: 'Hand the VIP Lounge DJ a ₦1,000 tip for keeping the dancefloor full.',
         },
         {
           id: 'vip-table',
@@ -72,38 +73,21 @@ export function landmarkActionsFor(venueId: string): LandmarkActionDef[] {
           description: 'Inspect specs, test-drive, and purchase cars.',
         },
       ];
-    case 'cbd-eagle-square':
-      return [
-        {
-          id: 'presidential-rally',
-          label: '🇳🇬 Host a National Presidential Rally (+25% Approval, +60 ⭐ Clout)',
-          description: 'Address the nation from the Eagle Square ceremonial podium.',
-        },
-        {
-          id: 'attend-national-event',
-          label: '🎺 Attend National Event (+15 ⭐ Clout)',
-          description: 'Join the national parade and celebration.',
-        },
-      ];
-    case 'cbd-skyscrapers':
+    case 'w2-towers':
       return [
         {
           id: 'corporate-merger',
           label: '🏙️ Execute Corporate Merger / Dividend Payout (+₦12,000, +40 ⭐ Clout)',
-          description: 'Close a high-rise boardroom deal in the Financial Towers.',
+          description: 'Close a boardroom deal at Harmattan Towers.',
         },
       ];
-    case 'cbd-vault':
+    case 'w2-vault':
       return [
-        {
-          id: 'vault-heist',
-          label: '💣 High-Stakes Vault Heist (+₦30,000, +40 🔥 Heat)',
-          description: 'Requires an equipped weapon from the Armory.',
-        },
+        // The Vault Heist was removed (owner decision, 15 Dec 2026): no robbery pays.
         {
           id: 'bullion-escort',
           label: '🛡️ Armored Bullion Escort (+₦18,000, +45 ⭐ Clout)',
-          description: 'Run a high-security Central Bank bullion transfer.',
+          description: 'Run a high-security bullion transfer.',
         },
       ];
     default:
@@ -111,27 +95,29 @@ export function landmarkActionsFor(venueId: string): LandmarkActionDef[] {
   }
 }
 
+const VIP_LOUNGE_DJ = { id: 'w2-nightclub-dj', name: 'VIP Lounge DJ', phrase: 'the VIP Lounge DJ' };
+
 export function executeLandmarkActionWith(env: LandmarkEnv, venueId: string, actionId: string): LandmarkActionResult {
   if (venueId === 'w2-nightclub') {
-    if (actionId === 'spray-dancefloor') {
-      const r = env.sprayCash(1000);
+    if (actionId === 'tip-dj') {
+      const r = env.tipCash(1000, VIP_LOUNGE_DJ);
       if (!r.ok) return { ok: false, message: r.message };
-      env.addClout(5, 'Club Cubana dancefloor bonus');
-      return { ok: true, message: '💸 Sprayed ₦1,000 on the Club Cubana dancefloor! +20 ⭐ Clout.' };
+      env.addClout(5, 'VIP Lounge DJ tip bonus');
+      return { ok: true, message: '🤝 You tipped the VIP Lounge DJ ₦1,000! +20 ⭐ Clout.' };
     }
     if (actionId === 'vip-table') {
       const pay = env.payForService(
         'w2-nightclub',
-        'Club Cubana VIP Lounge',
+        'Wuse II VIP Lounge',
         'VIP Champagne Table',
         5000,
       );
       if (!pay.ok) return { ok: false, message: pay.message };
-      env.addClout(45, 'Club Cubana VIP Champagne Table');
+      env.addClout(45, 'VIP Lounge Champagne Table');
       const met = env.meetTopCompanion();
       env.postGist({
         tag: 'CLOUT',
-        headline: '🥂 VIP Champagne Popping at Club Cubana Wuse II!',
+        headline: '🥂 VIP Champagne Popping at the Wuse II VIP Lounge!',
         body: `Spotted at a ₦5,000 VIP table${met.companionName ? ` with ${met.companionName}` : ''}. +45 ⭐ Clout!`,
         cloutDelta: 45,
       });
@@ -170,77 +156,31 @@ export function executeLandmarkActionWith(env: LandmarkEnv, venueId: string, act
     }
   }
 
-  if (venueId === 'cbd-eagle-square') {
-    if (actionId === 'presidential-rally') {
-      const nextApproval = env.boostApproval(25);
-      env.addClout(60, 'Eagle Square Presidential Rally');
-      env.postGist({
-        tag: 'POLITICS',
-        headline: `🇳🇬 Historic Rally at Eagle Square! (${nextApproval}% Approval)`,
-        body: 'Crowds packed Abuja CBD for the national address. +25% Approval & +60 ⭐ Clout!',
-        cloutDelta: 60,
-      });
-      return {
-        ok: true,
-        message: `🇳🇬 National Rally at Eagle Square complete! Approval ${nextApproval}% (+25%), +60 ⭐ Clout.`,
-      };
-    }
-    if (actionId === 'attend-national-event') {
-      env.addClout(15, 'Eagle Square National Event');
-      return { ok: true, message: '🎺 Attended the Eagle Square National Parade! +15 ⭐ Clout.' };
-    }
-  }
-
-  if (venueId === 'cbd-skyscrapers') {
+  if (venueId === 'w2-towers') {
     if (actionId === 'corporate-merger') {
       const credit = env.creditEarnings(
-        'cbd-skyscrapers',
-        'Abuja Glass Financial Towers',
+        'w2-towers',
+        'Harmattan Towers',
         'Corporate Merger & Dividend Payout',
         12000,
       );
       if (!credit.ok) return { ok: false, message: credit.message };
-      env.addClout(40, 'CBD Corporate Merger');
+      env.addClout(40, 'Harmattan Towers Corporate Merger');
       env.postGist({
         tag: 'WHIP',
-        headline: '🏙️ Mega Corporate Merger Closed in Abuja CBD!',
-        body: 'Financial Towers boardroom deal cleared ₦12,000 dividend payout (+40 ⭐ Clout).',
+        headline: '🏙️ Mega Corporate Merger Closed at Harmattan Towers!',
+        body: 'Harmattan Towers boardroom deal cleared ₦12,000 dividend payout (+40 ⭐ Clout).',
         cloutDelta: 40,
       });
       return { ok: true, message: '🏙️ Corporate Merger closed! +₦12,000 & +40 ⭐ Clout.' };
     }
   }
 
-  if (venueId === 'cbd-vault') {
-    if (actionId === 'vault-heist') {
-      if (!env.hasEquippedWeapon()) {
-        return {
-          ok: false,
-          message: '🔒 Vault Heist requires an equipped weapon from the Armory (Phone → Lifestyle / Armory).',
-        };
-      }
-      const credit = env.creditEarnings(
-        'cbd-vault',
-        'Central Commercial Vault',
-        'High-Stakes Vault Heist',
-        30000,
-      );
-      if (!credit.ok) return { ok: false, message: credit.message };
-      const heat = env.addHeat(40, 'Central Commercial Vault Heist');
-      env.postGist({
-        tag: 'CRIME',
-        headline: '🚨 BREAKING: Central Commercial Vault Breached in CBD!',
-        body: `Masked syndicate escaped with ₦30,000 in bullion! Street Heat surged to ${heat} 🔥.`,
-      });
-      return {
-        ok: true,
-        message: `💣 Vault Heist succeeded! +₦30,000 & +40 🔥 Street Heat (now ${heat}).`,
-      };
-    }
+  if (venueId === 'w2-vault') {
     if (actionId === 'bullion-escort') {
       const credit = env.creditEarnings(
-        'cbd-vault',
-        'Central Commercial Vault',
+        'w2-vault',
+        'Irongate Bullion Vault',
         'Armored Bullion Escort',
         18000,
       );

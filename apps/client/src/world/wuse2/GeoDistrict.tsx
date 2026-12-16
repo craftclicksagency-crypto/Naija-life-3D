@@ -1,3 +1,4 @@
+import { UploadedTrees } from '../UploadedTrees';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -142,7 +143,7 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
     // signs: one merged mesh with a canvas atlas of the OSM names (VERIFIED text)
     const signMesh = buildSigns(signs);
     const tris = { near: cells.reduce((t, c) => t + c.tris, 0), far: (plan.meshes.far.pos.length + plan.meshes.farGround.pos.length) / 9, signs: (signMesh.geometry.attributes.position.count / 3) | 0 };
-    return { cells, far, farGround, signMesh, mat, gmat, depth, tris, buildMs: performance.now() - t0 + plan.meshes.ms, nx, nearState: [] as boolean[] };
+    return { trees: env.streets.flatMap(st => st.veg.trees), cells, far, farGround, signMesh, mat, gmat, depth, tris, buildMs: performance.now() - t0 + plan.meshes.ms, nx, nearState: [] as boolean[] };
   }, [plan, terrain, gy, uniforms]);
   useEffect(() => () => {
     if (!assets) return;
@@ -249,6 +250,7 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
   if (!show || !assets) return null;
   return (
     <group name="wuse2-district-environment">
+      {layers.vegetation && <UploadedTrees sites={assets.trees} />}
       {assets.cells.map((c) => <primitive key={c.cell} object={c.props} />)}
       <primitive object={assets.far} />
       <primitive object={assets.signMesh} />

@@ -12,7 +12,8 @@ import { useActiveLocation } from '../../world/activeLocation';
 import { CONNECTED_AREAS, isConnectedArea, playerAbuja, useAbujaNetwork, abujaNet } from '../../world/link/networkStore';
 import { estateGamePlaces } from '../../world/link/estatePlaces';
 import { FLAGSHIP_VENUES } from '../../world/wuse2/wuse2Places';
-import { estateStreetLine } from '../../world/link/abujaNetwork';
+import { estateStreetLine, estateSUToAbuja } from '../../world/link/abujaNetwork';
+import { GROUNDS, estateNetworkRoads } from '../../world/streetlife/estateRoads';
 import { LINK_CENTRELINE, estateToAbuja, estateYawToAbuja } from '../../world/link/abujaLink';
 import { nearestEdge } from '../../world/wuse2/geo/roadGraph';
 import { PLAYABLE, streetPoint } from '../../world/streetlife/layout';
@@ -299,7 +300,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
       pts(fx.outline); ctx.closePath(); ctx.fillStyle = 'rgba(245,166,35,0.14)'; ctx.fill();
       ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(245,166,35,0.9)'; ctx.stroke();
       const pxPerM = v.ppd / (M_PER_DEG * Math.cos((invMercY(v.cy) * Math.PI) / 180));
-      for (const line of [fx.link, fx.street]) {
+      for (const line of [fx.link, fx.street, ...fx.roads]) {
         pts(line); ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.lineWidth = Math.max(2, 12 * pxPerM); ctx.strokeStyle = '#a8957a'; ctx.stroke();
         ctx.lineWidth = Math.max(1.4, 7 * pxPerM); ctx.strokeStyle = '#4a5058'; ctx.stroke();
@@ -601,16 +602,18 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
 };
 
 /** Abuja Estate's outline, the Estate Link and the estate street on the map (fictional placement), computed once. */
-let fictionalCache: { outline: LonLat[]; link: LonLat[]; street: LonLat[]; centre: LonLat; linkMid: LonLat } | null = null;
+let fictionalCache: { outline: LonLat[]; link: LonLat[]; street: LonLat[]; roads: LonLat[][]; centre: LonLat; linkMid: LonLat } | null = null;
 function fictional() {
   if (fictionalCache) return fictionalCache;
   const ll = (X: number, Z: number): LonLat => { const g = worldToGeo(X, Z); return [g.lon, g.lat]; };
-  const side = (u: number) => { const out: LonLat[] = []; for (let s = PLAYABLE.sMin; s <= PLAYABLE.sMax; s += 6) { const p = streetPoint(s, u); out.push(ll(...estateToAbuja(p.x, p.z))); } return out; };
-  const outline = [...side(PLAYABLE.uMin), ...side(PLAYABLE.uMax).reverse()];
+  // the estate's perimeter wall (Phase 1 Stage B: the grounds around the street and its own roads)
+  const side = (u: number) => { const out: LonLat[] = []; for (let s = GROUNDS.sMin; s <= GROUNDS.sMax + 0.01; s += (GROUNDS.sMax - GROUNDS.sMin) / 60) { const p = streetPoint(s, u); out.push(ll(...estateToAbuja(p.x, p.z))); } return out; };
+  const outline = [...side(GROUNDS.uMin), ...side(GROUNDS.uMax).reverse()];
+  const roads = estateNetworkRoads().map((r) => r.points.map((su) => ll(...estateSUToAbuja(su))));
   const link = LINK_CENTRELINE.map(([X, Z]) => ll(X, Z));
   const street = estateStreetLine(6).map(([X, Z]) => ll(X, Z));
   const c = streetPoint((PLAYABLE.sMin + PLAYABLE.sMax) / 2, 0);
-  fictionalCache = { outline, link, street, centre: ll(...estateToAbuja(c.x, c.z)), linkMid: link[1] };
+  fictionalCache = { outline, link, street, roads, centre: ll(...estateToAbuja(c.x, c.z)), linkMid: link[1] };
   return fictionalCache;
 }
 

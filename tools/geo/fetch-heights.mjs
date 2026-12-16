@@ -79,7 +79,7 @@ record({
   licence: 'CC BY 4.0 or ODbL 1.0 at the user\'s choice; used under ODbL 1.0',
   attribution: 'Google Open Buildings 2.5D Temporal (Sirko et al., 2023). Contains modified Copernicus Sentinel-2 data.',
   retrieved: new Date().toISOString(),
-  file: 'data/geo/raw/heights-window.bin',
+  file: rel(path.join(RAW, 'heights-window.bin')),
   sha256: sha256(bin),
   window: { crs: 'EPSG:32632', minE, minN, maxE, maxN, resolution: '0.5 m pixels, ~4 m effective' },
   confidence: 'approximate: model-derived heights from 10 m Sentinel-2 imagery; unreliable for small buildings; not verified on site',

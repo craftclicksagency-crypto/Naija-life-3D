@@ -92,6 +92,12 @@ export const PROFILE = {
   wall: 0.25,      // boundary wall at the verge edge
   heights: { road: 0, kerb: 0.18, sidewalk: 0.18, verge: 0.12 },
 } as const;
+/**
+ * Wuse II side: depth of the corridor's retaining walls below the verge. South of the data the real ground
+ * (OSM terrain of tile wuse2-s1) falls up to 4.6 m below the link (measured along the walls), so the
+ * corridor's sides and the stub's end go down past it, and nothing walks or drives under them.
+ */
+export const RETAINING_DEPTH = 6;
 /** Half-width to the outer face of the boundary walls. */
 export const HALF_WIDTH = PROFILE.road + PROFILE.kerb + PROFILE.sidewalk + PROFILE.verge + PROFILE.wall;
 
@@ -131,6 +137,31 @@ export function onLink(X: number, Z: number): { side: 'wuse' | 'estate'; seg: nu
   });
   return best;
 }
+/**
+ * Where a point lies on the part of the link that the Wuse II world draws and walls in: the Wuse II side
+ * plus the stub past the gate, inside the walls (corridorPolygons('wuse'); onLink's rectangles reach a
+ * little past the walls at the bends). The rest of the estate side is not part of the
+ * Wuse II world: there the ground is an expansion tile's real OSM ground (wuse2-s1 covers this square), so
+ * ground, the gate swap and the road network use this test, not the whole corridor. Null if outside.
+ */
+export function onWuseLink(X: number, Z: number): ReturnType<typeof onLink> {
+  const l = onLink(X, Z);
+  if (!l) return null;
+  wusePolys ??= corridorPolygons('wuse');
+  return wusePolys.some((poly) => inConvex(poly, X, Z)) ? l : null;
+}
+let wusePolys: XZ[][] | null = null;
+function inConvex(poly: XZ[], x: number, z: number): boolean {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const c = (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (Math.abs(c) < 1e-9) continue;
+    if (sign === 0) sign = Math.sign(c);
+    else if (Math.sign(c) !== sign) return false;
+  }
+  return true;
+}
 /** Surface height of the link at a lateral offset v (road, kerb, sidewalk, verge). */
 export function linkHeightAt(v: number): number {
   const a = Math.abs(v), p = PROFILE;
@@ -144,6 +175,15 @@ export function onLinkRoad(X: number, Z: number): boolean {
   return !!l && Math.abs(l.v) <= PROFILE.road + PROFILE.kerb;
 }
 
+/**
+ * Wuse II: the outer side of the bend at the gate (T), where the side walls of the Wuse II piece and the stub
+ * end apart and leave a gap. The closing wall runs between their ends (wall centrelines, Abuja frame).
+ */
+export function gateBendClosure(): [XZ, XZ] {
+  const sg = dK[0] * dE[1] - dK[1] * dE[0] > 0 ? -1 : 1; // outer side: opposite the turn (as LinkRoad's fillBend)
+  const v = HALF_WIDTH - PROFILE.wall / 2;
+  return [[T[0] - dK[1] * sg * v, T[1] + dK[0] * sg * v], [T[0] - dE[1] * sg * v, T[1] + dE[0] * sg * v]];
+}
 /** Convex walkable areas (Abuja frame) of one world's pieces, with the corners at the turns filled. */
 export function corridorPolygons(world: 'wuse' | 'estate'): XZ[][] {
   const inner = HALF_WIDTH - PROFILE.wall;
@@ -169,20 +209,26 @@ function hull(pts: XZ[]): XZ[] {
   return [...lower.slice(0, -1), ...upper.slice(0, -1)];
 }
 
-/** The gate: the line through T across the estate side. Past it (into the estate side) belongs to Abuja Estate. */
+/**
+ * The gate is the mitre line of the bend at T, where the Wuse II piece (along dK) meets the estate piece (along
+ * dE): the line through T across the bisector of the two directions. GATE_N points across it into the estate.
+ */
+export const GATE_N: XZ = ((x: number, z: number): XZ => { const L = Math.hypot(x, z); return [x / L, z / L]; })(dK[0] + dE[0], dK[1] + dE[1]);
+const acrossGate = (X: number, Z: number) => (X - T[0]) * GATE_N[0] + (Z - T[1]) * GATE_N[1];
+/** Past the gate (into the estate side) belongs to Abuja Estate. */
 export function pastGate(X: number, Z: number): boolean {
-  return local([X, Z], T, dE).a > 0 && local([X, Z], T, [-dK[0], -dK[1]]).a < 0;
+  return acrossGate(X, Z) > 0;
 }
 /**
- * Signed distance past the gate along the corridor: positive on the estate side, negative on the
- * Wuse II side, null off the link. Crossings use a margin (GATE_MARGIN) so a swap never bounces back.
+ * Signed distance (m) across the gate line: positive on the estate side, negative on the Wuse II side, null off
+ * the link. Crossings use a margin (GATE_MARGIN) so a swap never bounces back. It is one straight line, so the
+ * distance is continuous and grows steadily along any drive through the bend, in every lane. (It used to be the
+ * distance along whichever piece was laterally nearer: off the centreline at the bend that jumped by up to 3 m,
+ * so a car driving on through the gate counted as crossing it forward, back and forward again, and the two areas
+ * handed the passenger back and forth: tests/geo/estate-link.test.ts.)
  */
 export function gateCoord(X: number, Z: number): number | null {
-  const g = onLink(X, Z);
-  if (!g) return null;
-  if (g.seg === 2) return g.a;
-  if (g.seg === 1) return g.a - LW;
-  return g.a - Math.hypot(D0[0] - E[0], D0[1] - E[1]) - LW;
+  return onLink(X, Z) ? acrossGate(X, Z) : null;
 }
 export const GATE_MARGIN = 0.6;
 /** Distance (m) to the gate (for preloading the other world before the player reaches it). */

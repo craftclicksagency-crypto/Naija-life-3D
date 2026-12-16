@@ -13,12 +13,18 @@ import {
   streetYaw,
 } from './layout';
 import { streetMaterials as M } from './materials';
+import { CORRIDOR, J2_CUT, MAIN_STREET_END } from './estateRoads';
 
 /**
  * Road, kerbs, sidewalks, drainage channel and markings following the street curve.
  * Repeated small parts (kerb blocks, drain covers, grates, dashes, bay lines) are
  * InstancedMeshes: one draw call per part type.
+ *
+ * The street ends at the roundabout approach (MAIN_STREET_END; the estate roads' surfaces take over
+ * there), its right side opens at the Clinic Road mouth (J2_CUT), and its side strips stop at the
+ * estate's compound walls (CORRIDOR); see estateRoads.ts.
  */
+const inJ2 = (s: number) => s > J2_CUT.s0 && s < J2_CUT.s1;
 
 interface Placement {
   s: number;
@@ -75,7 +81,7 @@ const Strip: React.FC<{
   to?: number;
   sides?: { baseY: number; left?: boolean; right?: boolean };
   step?: number;
-}> = ({ u, y, material, from = STREET_RANGE.start, to = STREET_RANGE.end, sides, step }) => {
+}> = ({ u, y, material, from = STREET_RANGE.start, to = MAIN_STREET_END, sides, step }) => {
   const [u0, u1] = u;
   const { baseY, left, right } = sides ?? {};
   // Primitive/stable deps: callers pass inline arrays/objects, which must not rebuild geometry per render.
@@ -102,7 +108,7 @@ const DRAIN_DETAIL_END = 95;
 const INLET_SPACING = 7.5;
 
 export const RoadCorridor: React.FC<{ quality: 'low' | 'medium' | 'high' }> = ({ quality }) => {
-  const { start, end } = STREET_RANGE;
+  const start = STREET_RANGE.start, end = MAIN_STREET_END;
 
   const parts = useMemo(() => {
     const kerbBlock = new THREE.BoxGeometry(0.25, 0.2, 0.5);
@@ -124,6 +130,7 @@ export const RoadCorridor: React.FC<{ quality: 'low' | 'medium' | 'high' }> = ({
     const apronBlack: Placement[] = [];
     let i = 0;
     for (let s = start; s < end; s += 0.5, i++) {
+      if (inJ2(s + 0.25)) continue; // Clinic Road mouth
       (i % 2 ? black : white).push({ s: s + 0.25, u: (SECTION.kerbRight[0] + SECTION.kerbRight[1]) / 2, y: HEIGHTS.kerbRight + 0.005 });
       if (s < 60) {
         (i % 2 ? apronBlack : apronWhite).push({
@@ -204,11 +211,13 @@ export const RoadCorridor: React.FC<{ quality: 'low' | 'medium' | 'high' }> = ({
       {/* Right side: alternating black/white kerb, sidewalk, apron kerb, parking apron */}
       <StreetInstances geometry={parts.kerbBlock} material={M.kerbWhite()} placements={parts.white} />
       <StreetInstances geometry={parts.kerbBlock} material={M.kerbBlack()} placements={parts.black} />
-      <Strip u={SECTION.sidewalkRight} y={HEIGHTS.sidewalkRight} material={M.slabsRight()} sides={{ baseY: 0, left: true, right: true }} />
+      <Strip u={SECTION.sidewalkRight} y={HEIGHTS.sidewalkRight} material={M.slabsRight()} to={J2_CUT.s0} sides={{ baseY: 0, left: true, right: true }} />
+      <Strip u={SECTION.sidewalkRight} y={HEIGHTS.sidewalkRight} material={M.slabsRight()} from={J2_CUT.s1} sides={{ baseY: 0, left: true, right: true }} />
       <StreetInstances geometry={parts.apronKerb} material={M.kerbWhite()} placements={parts.apronWhite} />
       <StreetInstances geometry={parts.apronKerb} material={M.kerbBlack()} placements={parts.apronBlack} />
-      <Strip u={[SECTION.kerbApron[1], 40]} y={HEIGHTS.apron} material={M.apron()} sides={{ baseY: 0, left: true }} />
-      <Strip u={[-40, SECTION.sidewalkLeftOuter]} y={HEIGHTS.sidewalkLeft} material={M.planting()} />
+      <Strip u={[SECTION.kerbApron[1], CORRIDOR.u1]} y={HEIGHTS.apron} material={M.apron()} to={J2_CUT.s0} sides={{ baseY: 0, left: true }} />
+      <Strip u={[SECTION.kerbApron[1], CORRIDOR.u1]} y={HEIGHTS.apron} material={M.apron()} from={J2_CUT.s1} sides={{ baseY: 0, left: true }} />
+      <Strip u={[CORRIDOR.u0, SECTION.sidewalkLeftOuter]} y={HEIGHTS.sidewalkLeft} material={M.planting()} />
 
       {/* Markings */}
       <StreetInstances geometry={parts.dash} material={M.roadPaint()} placements={parts.dashes} />

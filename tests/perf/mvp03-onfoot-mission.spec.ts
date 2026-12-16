@@ -56,7 +56,7 @@ test('MVP-03: On-foot delivery mission (fac_mogul_supply) skip guard, item custo
 
   // 1. Open Phone -> Jobs -> Accept Business Mogul supply run
   await page.getByRole('button', { name: 'Phone' }).click();
-  await page.getByRole('button', { name: /Jobs/i }).click();
+  await page.getByRole('button', { name: /^Jobs\b/ }).click(); // the Jobs app, not the story card's 'Open Jobs'
   await page.getByTestId('start-mission-fac_mogul_supply').click();
   await expect(page.getByTestId('active-mission-card')).toContainText('Abuja Wholesale Supply Chain');
   await page.getByRole('button', { name: 'Close phone' }).click();

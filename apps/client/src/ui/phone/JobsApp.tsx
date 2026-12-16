@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CAREER_PILLARS, type CareerPillar } from '@naija-life/shared';
 import { DELIVERY_JOB, economy, jobObjective, jobState, useEconomy } from '../../gameplay/demoEconomy';
 import {
+  CUSTOM_MISSION_REWARD,
   MISSION_DESTINATIONS,
   RECRUIT_COST,
   missions,
@@ -28,7 +29,7 @@ const STATE_LABEL: Record<ReturnType<typeof jobState>, { text: string; color: st
 
 const CREW_ARCHETYPES: Array<{ id: CrewArchetype; label: string }> = [
   { id: 'government-cabinet', label: 'Government Cabinet' },
-  { id: 'drug-cartel', label: 'Drug Cartel' },
+  { id: 'drug-cartel', label: 'Underworld Crew' },
   { id: 'business-conglomerate', label: 'Business Conglomerate' },
   { id: 'music-entourage', label: 'Music Entourage' },
   { id: 'tactical-squad', label: 'Tactical Squad' },
@@ -40,7 +41,7 @@ const MEMBER_ROLES: CrewMemberRole[] = [
   'Enforcer',
   'Fixer',
   'Campaign Manager',
-  'Cartel Runner',
+  'Lookout',
 ];
 
 /**
@@ -70,7 +71,6 @@ export const JobsApp: React.FC = () => {
   const [customObjType, setCustomObjType] = useState<MissionObjectiveType>('heist-kidnap');
   const [customPlaceId, setCustomPlaceId] = useState<MissionTargetPlaceId>('aminu-kano');
   const [customMember, setCustomMember] = useState(mState.crew.members[0]?.name ?? 'Solo');
-  const [customReward, setCustomReward] = useState(15000);
 
   const accept = () => {
     const r = economy.acceptJob();
@@ -385,7 +385,7 @@ export const JobsApp: React.FC = () => {
               [
                 { id: 'all', label: 'All Ops' },
                 { id: 'politician', label: '🏛️ Govt' },
-                { id: 'cartel', label: '🕶️ Cartel' },
+                { id: 'cartel', label: '🕶️ Underworld' },
                 { id: 'mogul', label: '💎 Mogul' },
                 { id: 'celeb_sec', label: '🎤/🛡️ VIP' },
               ] as const
@@ -508,7 +508,7 @@ export const JobsApp: React.FC = () => {
             <input
               className="form-input"
               data-testid="recruit-member-name"
-              placeholder="e.g. Chinedu Sniper"
+              placeholder="e.g. Uzoma Eke"
               value={recruitName}
               onChange={(e) => setRecruitName(e.target.value)}
             />
@@ -577,7 +577,7 @@ export const JobsApp: React.FC = () => {
             <input
               className="form-input"
               data-testid="custom-mission-title"
-              placeholder="e.g. Aminu Kano Midnight Drop"
+              placeholder="e.g. Plaza Supply Run"
               value={customTitle}
               onChange={(e) => setCustomTitle(e.target.value)}
             />
@@ -606,7 +606,7 @@ export const JobsApp: React.FC = () => {
               >
                 <option value="delivery">Delivery</option>
                 <option value="escort">Escort</option>
-                <option value="heist-kidnap">Heist / Kidnap</option>
+                <option value="heist-kidnap">Rescue / Recovery</option>
                 <option value="rally-show">Rally / VIP Show</option>
               </select>
             </label>
@@ -640,18 +640,10 @@ export const JobsApp: React.FC = () => {
                 ))}
               </select>
             </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.72rem' }}>
-              Reward (₦5k–₦30k)
-              <input
-                className="form-input"
-                type="number"
-                min={5000}
-                max={30000}
-                step={1000}
-                value={customReward}
-                onChange={(e) => setCustomReward(Number(e.target.value) || 15000)}
-              />
-            </label>
+            <div data-testid="custom-mission-pay" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.72rem' }}>
+              Pay
+              <strong style={{ fontSize: '0.9rem' }}>₦{CUSTOM_MISSION_REWARD[customObjType].toLocaleString()}</strong>
+            </div>
           </div>
           <button
             type="button"
@@ -665,7 +657,6 @@ export const JobsApp: React.FC = () => {
                 objectiveType: customObjType,
                 targetPlaceId: customPlaceId,
                 assignedMemberName: customMember,
-                rewardNaira: customReward,
                 autoStart: true,
               });
               if (!r.ok) {

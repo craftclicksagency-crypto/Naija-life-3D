@@ -44,8 +44,35 @@ test('the release gate also covers the city fleet: a city vehicle without a veri
   const shipped = shippedVehicles();
   for (const id of [...Object.keys(manifest), ...Object.keys(city)]) assert.ok(id in shipped, `${id}: checked by the gate`);
   const blocked = new Set(licenceBlockers(shipped, register).map((b: string) => b.split(':')[0]));
-  const verified = new Set(register.vehicles.filter((v: { status: string }) => v.status === 'verified').map((v: { id: string }) => v.id));
+  const records = [...register.vehicles, ...(register.ownerMade ?? [])];
+  const verified = new Set(records.filter((v: { status: string }) => v.status === 'verified').map((v: { id: string }) => v.id));
   for (const id of Object.keys(city)) assert.equal(blocked.has(id), !verified.has(id), `${id}: blocked unless verified`);
+});
+
+test('owner-made models (owner decision, 16 Dec 2026): the owner\'s statement clears the rights, a brand concern still blocks', () => {
+  type Owned = { id: string; status: string; concerns: string[]; licence: string; tool: string; statedOn: string; title: string; creator: string };
+  const owned: Owned[] = register.ownerMade;
+  const city = JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/cityFleet.json', 'utf8'));
+  // every city vehicle has exactly one record, in the owner-made list, and none is also a downloaded record
+  assert.deepEqual(owned.map((v) => v.id).sort(), Object.keys(city).sort());
+  for (const v of owned) {
+    assert.ok(!register.vehicles.some((d: { id: string }) => d.id === v.id), `${v.id}: one record only`);
+    for (const k of ['title', 'creator', 'tool', 'statedOn', 'licence', 'status'] as const) assert.ok(v[k], `${v.id}: ${k}`);
+    if (v.status !== 'verified') assert.ok(v.concerns.length > 0, `${v.id}: an unresolved record says why`);
+  }
+  // the city cars named after real makers stay blocked until renamed
+  for (const id of ['sport_porsche', 'city_jeep', 'puch']) assert.equal(owned.find((v) => v.id === id)?.status, 'unresolved', id);
+  // the rules: a complete, verified owner-made record clears; missing fields, an unresolved status or a second record block
+  const ok = { id: 'x', title: 'X', creator: 'The owner', tool: 'Meshy AI Pro', statedOn: '2026-12-16', licence: 'commercial:owner-made', status: 'verified', concerns: [] };
+  const gate = (rec: object, extra: object = {}) => licenceBlockers({ x: {} }, { ...register, vehicles: [], ownerMade: [rec], ...extra });
+  assert.deepEqual(gate(ok), []);
+  assert.match(gate({ ...ok, tool: '' }).join(), /record incomplete \(tool\)/);
+  assert.match(gate({ ...ok, status: 'unresolved', concerns: ['brand'] }).join(), /unresolved/);
+  assert.match(gate({ ...ok, licence: 'CC-BY-NC-4.0' }).join(), /does not allow commercial/);
+  assert.match(gate(ok, { vehicles: [{ ...register.vehicles[0], id: 'x' }] }).join(), /two licence records/);
+  // Century and Supra are still blocked
+  const blocked = new Set(licenceBlockers(shippedVehicles(), register).map((b: string) => b.split(':')[0]));
+  assert.ok(blocked.has('century_1997') && blocked.has('supra_1987'));
 });
 
 test('withdrawn models are not shipped anywhere (Buick Riviera, Corolla E100, Hiace, Silver Lightning)', () => {

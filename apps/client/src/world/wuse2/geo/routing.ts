@@ -44,8 +44,8 @@ function project(e: GraphEdge, x: number, z: number): Proj {
 }
 
 /** The candidate edges nearest a point (a few, so a one-way street does not trap a route). */
-function nearestEdges(g: RoadGraph, x: number, z: number, maxDist: number, k = 3): Proj[] {
-  return g.edges.map((e) => project(e, x, z)).filter((p) => p.d <= maxDist).sort((a, b) => a.d - b.d).slice(0, k);
+function nearestEdges(g: RoadGraph, x: number, z: number, maxDist: number, k = 3, only?: (e: GraphEdge) => boolean): Proj[] {
+  return (only ? g.edges.filter(only) : g.edges).map((e) => project(e, x, z)).filter((p) => p.d <= maxDist).sort((a, b) => a.d - b.d).slice(0, k);
 }
 
 /** Points of an edge between stations s0 and s1 (in travel order; s1 < s0 runs backwards). */
@@ -103,8 +103,12 @@ function travelSign(e: GraphEdge, s: number, yaw: number): -1 | 0 | 1 {
  * never turns back along its first street (no U-turn): a car facing away from its destination turns
  * round legally, at a junction or round a block.
  */
-export function routeBetween(g: RoadGraph, ax: number, az: number, bx: number, bz: number, mode: RouteMode = 'drive', maxSnap = 60, heading?: number): Route | null {
-  const A0 = nearestEdges(g, ax, az, maxSnap), B = nearestEdges(g, bx, bz, maxSnap, mode === 'drive' ? 6 : 3);
+/**
+ * `snap` (optional): which edges the start (`a`) and the end (`b`) may snap to, e.g. only the roads on the far side of a
+ * wall from a nearer street (Abuja Estate's own roads). Without it, the nearest edges of any road.
+ */
+export function routeBetween(g: RoadGraph, ax: number, az: number, bx: number, bz: number, mode: RouteMode = 'drive', maxSnap = 60, heading?: number, snap?: { a?: (e: GraphEdge) => boolean; b?: (e: GraphEdge) => boolean }): Route | null {
+  const A0 = nearestEdges(g, ax, az, maxSnap, 3, snap?.a), B = nearestEdges(g, bx, bz, maxSnap, mode === 'drive' ? 6 : 3, snap?.b);
   // a vehicle starts on the road it is on (the nearest, or one as near at a junction), not one further off
   const A = heading !== undefined && mode === 'drive' ? A0.filter((a) => a.d <= A0[0].d + 3) : A0;
   if (!A.length || !B.length) return null;

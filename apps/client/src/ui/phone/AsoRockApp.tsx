@@ -212,12 +212,12 @@ export const AsoRockApp: React.FC<{ citizenName?: string }> = ({ citizenName = '
               const r = government.triggerEfccOperation('crackdown');
               setNotice(
                 r.ok
-                  ? { ok: true, text: `EFCC Crackdown complete! Street Heat 0% · ₦${r.seized.toLocaleString()} seized.` }
+                  ? { ok: true, text: `Capital Integrity Taskforce raid complete! Street Heat 0% · ₦${r.seized.toLocaleString()} recovered.` }
                   : { ok: false, text: r.message },
               );
             }}
           >
-            🚨 Launch EFCC Anti-Cartel Raid / Pardon
+            🚨 Order Capital Integrity Taskforce Raid
           </button>
         </div>
       )}

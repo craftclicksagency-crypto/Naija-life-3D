@@ -1,3 +1,4 @@
+import { UploadedTrees } from '../UploadedTrees';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -7,24 +8,11 @@ import { planVegetation, vegInputFrom, type VegetationPlan } from './geo/vegetat
 import { ajesaFurniturePlan } from './GeoStreetFurniture';
 import { markShadowsDirty, markShadowsDirtySoon } from './geo/shadowDirty';
 
-/**
- * GEO-3C.2 sample (dev viewer only, AJESA STREET ONLY, awaiting approval): street trees, palms,
- * shrubs, low hedges and grass patches placed by rule (geo/vegetation.ts). Every placement is
- * ARTISTIC (purple in the Evidence view): OSM maps no vegetation here.
- *
- * Integrated-GPU budget: opaque low-poly crowns (clumps of displaced icosahedra with baked
- * vertex-colour shading: darker underside and interior, lighter sunlit top), no alpha leaf cards,
- * so no transparency sorting and no overdraw from layered cards. One shared Lambert material.
- * Every tree is built from its own seed (branching, clump layout, density, trunk proportions) and
- * merged into street chunks of ~100 m: a near version (full) and a far version (~10 % of the
- * triangles), switched per chunk by distance; chunks give frustum culling. Only near chunks cast
- * shadows. Test hooks: window.__geoVegetation (summary), window.__geoVegLook(view).
- */
 const STREET = 'Ajesa Street';
-const NEAR = 130, CHUNK = 100;
+const NEAR = 130;
 
-import { Builder, buildFarTree, buildShrub, buildTree, hash3, tint } from './geo/treeMeshes';
-export { Builder, buildFarTree, buildShrub, buildTree, hash3, lin, tint } from './geo/treeMeshes';
+import { Builder, buildShrub, hash3, tint } from './geo/treeMeshes';
+export { Builder, buildShrub, hash3, lin, tint } from './geo/treeMeshes';
 
 /**
  * One shared material for all vegetation: MeshStandardMaterial (so it gets the same sky light as
@@ -78,20 +66,6 @@ export const GeoVegetation: React.FC<Props> = ({ show, evidence, buildings, road
     const v = plan.veg;
     const mat = foliageMaterial(false), groundMat = foliageMaterial(true);
     const evArt = new THREE.MeshBasicMaterial({ color: '#8c5cf5' });
-    // Chunks along the street (by the tree's station s): near (full) and far versions.
-    const n = Math.max(1, Math.ceil(Math.max(...v.trees.map((t) => t.s), 1) / CHUNK));
-    const chunks: { near: THREE.Mesh; far: THREE.Mesh; box: THREE.Box3; nearTris: number; farTris: number; trees: number }[] = [];
-    for (let k = 0; k < n; k++) {
-      const trees = v.trees.filter((t) => Math.min(n - 1, Math.floor(t.s / CHUNK)) === k);
-      if (!trees.length) continue;
-      const Bn = new Builder(), Bf = new Builder();
-      for (const t of trees) { buildTree(Bn, t); buildFarTree(Bf, t); }
-      const near = new THREE.Mesh(Bn.geometry(), mat), far = new THREE.Mesh(Bf.geometry(), mat);
-      near.castShadow = true; near.receiveShadow = true; far.receiveShadow = true;
-      near.name = `veg-near-${k}`; far.name = `veg-far-${k}`;
-      far.visible = false;
-      chunks.push({ near, far, box: near.geometry.boundingBox!.clone(), nearTris: Bn.triangles, farTris: Bf.triangles, trees: trees.length });
-    }
     // Ground planting (shrubs, topiaries, hedges, grass patches): one merged mesh, near only.
     const G = new Builder();
     for (const s of v.shrubs) buildShrub(G, s);
@@ -122,26 +96,19 @@ export const GeoVegetation: React.FC<Props> = ({ show, evidence, buildings, road
     const ground = new THREE.Mesh(G.geometry(), groundMat);
     ground.receiveShadow = true; ground.castShadow = true; ground.name = 'veg-ground';
     const tri = {
-      treesNear: chunks.reduce((s, c) => s + c.nearTris, 0), treesFar: chunks.reduce((s, c) => s + c.farTris, 0),
+      treesNear: v.trees.length * 14, treesFar: v.trees.length * 4,
       planting: groundTris0, patches: G.triangles - groundTris0,
     };
     const gbox = ground.geometry.boundingBox ?? new THREE.Box3();
-    return { chunks, ground, gbox, mat, groundMat, evArt, triangles: tri, buildMs: performance.now() - t0, lod: [] as boolean[] };
+    return { ground, gbox, mat, groundMat, evArt, triangles: tri, buildMs: performance.now() - t0 };
   }, [plan]);
-  useEffect(() => () => { for (const c of assets.chunks) { c.near.geometry.dispose(); c.far.geometry.dispose(); } assets.ground.geometry.dispose(); }, [assets]);
+  useEffect(() => () => { assets.ground.geometry.dispose(); assets.mat.dispose(); assets.groundMat.dispose(); assets.evArt.dispose(); }, [assets]);
   useEffect(() => { markShadowsDirty(); }, [show, assets]);
   useEffect(() => {
-    for (const c of assets.chunks) { (c.near as THREE.Mesh).material = evidence ? assets.evArt : assets.mat; (c.far as THREE.Mesh).material = evidence ? assets.evArt : assets.mat; }
     (assets.ground as THREE.Mesh).material = evidence ? assets.evArt : assets.groundMat;
   }, [evidence, assets]);
-  // Distance detail per chunk (3D distance to the chunk's box): near within NEAR m, far beyond.
-  // per-chunk near/far state on the mesh set (a rebuilt set, e.g. StrictMode, starts undecided)
   useFrame(({ camera }) => {
     let changed = false;
-    assets.chunks.forEach((c, k) => {
-      const near = c.box.distanceToPoint(camera.position) < NEAR;
-      if (assets.lod[k] !== near) { assets.lod[k] = near; c.near.visible = near; c.far.visible = !near; changed = true; }
-    });
     const g = assets.gbox.distanceToPoint(camera.position) < NEAR - 20;
     if (assets.ground.visible !== g) { assets.ground.visible = g; changed = true; }
     if (changed) markShadowsDirtySoon();
@@ -157,7 +124,7 @@ export const GeoVegetation: React.FC<Props> = ({ show, evidence, buildings, road
       road: STREET, truth: v.truth,
       counts: { trees: v.trees.length, shrubs: v.shrubs.filter((s) => s.kind === 'shrub').length, topiaries: v.shrubs.filter((s) => s.kind === 'topiary').length, hedges: v.hedges.length, patches: v.patches.length },
       bySpecies, zones: { sidewalk: v.trees.filter((t) => t.zone === 'sidewalk').length, frontage: v.trees.filter((t) => t.zone === 'frontage').length },
-      triangles: assets.triangles, chunks: assets.chunks.length, drawCallsMax: assets.chunks.length + 1,
+      triangles: assets.triangles, drawCallsMax: 9,
       skipped: v.skipped, ms: Math.round(plan.ms), buildMs: Math.round(assets.buildMs),
       trees: v.trees.map((t) => ({ species: t.species, x: +t.x.toFixed(2), z: +t.z.toFixed(2), height: +t.height.toFixed(2), crown: +t.crown.toFixed(2), zone: t.zone })),
     };
@@ -203,7 +170,7 @@ export const GeoVegetation: React.FC<Props> = ({ show, evidence, buildings, road
   if (!show) return null;
   return (
     <group name="geo3c2-vegetation">
-      {assets.chunks.map((c) => <React.Fragment key={c.near.name}><primitive object={c.near} /><primitive object={c.far} /></React.Fragment>)}
+      <UploadedTrees sites={plan.veg.trees} />
       <primitive object={assets.ground} />
     </group>
   );

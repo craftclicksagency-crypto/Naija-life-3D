@@ -8,7 +8,7 @@ import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world
 import { playerEvents } from '../engine/playerEvents';
 import { BasketChip, JobTracker } from './GameplayHUD';
 import { useEconomy } from '../gameplay/demoEconomy';
-import { triggerNairaSpray } from '../gameplay/nairaSpray';
+import { triggerCashTip } from '../gameplay/cashTip';
 import { MISSION_DESTINATIONS, missions, useMissions } from '../gameplay/missions';
 import { useConvoy } from '../gameplay/convoy';
 import { armory, useArmory } from '../gameplay/armory';
@@ -21,6 +21,8 @@ interface InGameHUDProps {
   onTogglePhone: () => void;
   onToggleChat: () => void;
   onOpenPause: () => void;
+  /** Opens the player sheet (profile, bag, settings). */
+  onOpenProfile?: () => void;
   onOpenJobs: () => void;
   isPhoneOpen: boolean;
   isChatOpen: boolean;
@@ -31,6 +33,8 @@ interface InGameHUDProps {
   onOpenLocations?: () => void;
   /** Non-blocking 2.5s HUD banner shown when crossing between districts by road. */
   roadBanner?: string | null;
+  vehicleHud: React.ReactNode;
+  districtHud?: React.ReactNode;
 }
 
 /**
@@ -44,6 +48,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   onTogglePhone,
   onToggleChat,
   onOpenPause,
+  onOpenProfile,
   onOpenJobs,
   isPhoneOpen,
   isChatOpen,
@@ -51,6 +56,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   estateTools = true,
   onOpenLocations,
   roadBanner = null,
+  vehicleHud,
+  districtHud,
 }) => {
   const { x, z } = playerTransform.position;
   const place = estateTools ? locationName(x, z) : null;
@@ -62,18 +69,18 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   const activeOp = missions.activeMission();
   // Phones (short landscape or narrow portrait) get a smaller minimap so it never covers the view ahead.
   const miniSize = typeof window !== 'undefined' && (window.innerHeight <= 480 || window.innerWidth <= 480) ? 84 : 104;
-  const [sprayToast, setSprayToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [hudToast, setHudToast] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const handleSpray = () => {
-    const res = triggerNairaSpray(1000);
-    setSprayToast({ ok: res.ok, text: res.message });
+  const handleTip = () => {
+    const res = triggerCashTip(1000);
+    setHudToast({ ok: res.ok, text: res.message });
   };
 
   useEffect(() => {
-    if (!sprayToast) return;
-    const t = setTimeout(() => setSprayToast(null), 2400);
+    if (!hudToast) return;
+    const t = setTimeout(() => setHudToast(null), 2400);
     return () => clearTimeout(t);
-  }, [sprayToast]);
+  }, [hudToast]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -83,8 +90,8 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
         return;
       }
-      const res = triggerNairaSpray(1000);
-      setSprayToast({ ok: res.ok, text: res.message });
+      const res = triggerCashTip(1000);
+      setHudToast({ ok: res.ok, text: res.message });
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -93,7 +100,9 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   return (
     <>
       <header className="game-header" role="banner">
-        <div className="hud-brand">
+        {/* One status pill: who and where you are, plus your money (design system, 16 Dec 2026). */}
+        <div className="hud-pill">
+        <button type="button" className="hud-brand" {...tapProps(() => onOpenProfile?.())} title="Your profile, bag and settings" aria-label={`Your profile: ${citizenName}`}>
           <span className="hud-brand-title">
             NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
           </span>
@@ -108,7 +117,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
               </span>
             )}
           </span>
-        </div>
+        </button>
 
         <button
           type="button"
@@ -120,8 +129,9 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           <span className="hud-wallet-label">WALLET</span>
           <span className="hud-wallet-amount">₦{walletBalance.toLocaleString()}</span>
         </button>
+        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+        <div className="hud-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
           <button type="button" className="btn-icon hud-btn" {...tapProps(onTogglePhone)} aria-pressed={isPhoneOpen} title="Phone" aria-label="Phone">
             📱
           </button>
@@ -134,27 +144,30 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         </div>
       </header>
 
-      {/* Minimap: its own top-left slot, clear of the view ahead and of the right-hand buttons */}
-      <div className="hud-left-stack ui-interactive">
+      <div className="hud-top-row">
+      <div className="hud-minimap ui-interactive">
         {estateTools && (
           <button type="button" aria-label="Minimap — open the map" title="Open the map" data-testid="estate-minimap" {...tapProps(() => onOpenLocations?.())}
             style={{ padding: 0, border: 'none', background: 'none', borderRadius: '50%', cursor: 'pointer' }}>
-            <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} size={miniSize} />
+            <Minimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} size={miniSize} headingUp />
           </button>
         )}
         {!estateTools && <GeoMinimap playerX={x} playerZ={z} rotationY={playerTransform.rotationY} size={miniSize} onOpenMap={onOpenLocations} />}
       </div>
 
+      <div className="hud-vehicle-slot">{vehicleHud}</div>
+      <div className="hud-right-rail">
+      {districtHud}
       <div className="hud-right-stack ui-interactive">
         {!vehicleOcc && <>
         <button
           type="button"
-          className="glass-panel hud-route hud-route-start hud-spray"
-          data-testid="spray-cash-button"
-          title="Spray ₦1,000 Naira (Key: G)"
-          {...tapProps(handleSpray)}
+          className="glass-panel hud-route hud-route-start hud-tip"
+          data-testid="tip-cash-button"
+          title="Tip ₦1,000, handed over (Key: G)"
+          {...tapProps(handleTip)}
         >
-          💸 Spray ₦1k
+          🤝 Tip ₦1k
         </button>
         {armoryState.equippedWeapon !== 'none' && !vehicleOcc && (
           <div style={{ display: 'flex', gap: 6 }}>
@@ -166,33 +179,17 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
               {...tapProps(() => {
                 const r = armory.fireEquippedWeapon();
                 if (!r.ok) {
-                  setSprayToast({ ok: false, text: r.message });
+                  setHudToast({ ok: false, text: r.message });
                 } else if (r.outcome === 'defended') {
-                  setSprayToast({ ok: true, text: '🛡️ Threat neutralized! +20 ⭐ Clout' });
+                  setHudToast({ ok: true, text: '🛡️ Threat neutralized! +20 ⭐ Clout' });
                 } else if (r.outcome === 'robbery') {
-                  setSprayToast({ ok: true, text: `💰 Street Hold-Up: +₦${(r.amount ?? 0).toLocaleString()} (+🔥 Heat)` });
+                  setHudToast({ ok: false, text: '🚨 The victim raised the alarm. You got nothing (+🔥 Heat, −⭐ Clout)' });
                 } else {
-                  setSprayToast({ ok: true, text: '🔫 Shot fired!' });
+                  setHudToast({ ok: true, text: '🔫 Shot fired!' });
                 }
               })}
             >
               🔫 Fire / Defend
-            </button>
-            <button
-              type="button"
-              className="glass-panel hud-route"
-              data-testid="robbery-action-btn"
-              style={{ minHeight: 44, padding: '6px 10px', color: '#fbbf24', fontWeight: 800, fontSize: '0.72rem', cursor: 'pointer' }}
-              {...tapProps(() => {
-                const r = armory.executeRobberyAction('street-robbery');
-                setSprayToast(
-                  r.ok
-                    ? { ok: true, text: `💰 Street Hold-Up! +₦${r.amount.toLocaleString()} (🔥 ${r.heat}%)` }
-                    : { ok: false, text: r.message },
-                );
-              })}
-            >
-              💰 Street Hold-Up
             </button>
           </div>
         )}
@@ -248,30 +245,27 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         {estateTools && <RouteTracker />}
         </>}
       </div>
+      </div>
+      </div>
 
-      {sprayToast && (
+      {hudToast && (
         <div
-          className="glass-panel"
+          className="glass-panel hud-toast"
           role="status"
           aria-live="polite"
-          data-testid="spray-toast"
+          data-testid="hud-toast"
           style={{
-            position: 'fixed',
-            top: 102,
-            left: '50%',
-            transform: 'translateX(-50%)',
             padding: '7px 14px',
-            borderRadius: 999,
-            border: `1px solid ${sprayToast.ok ? 'rgba(74, 222, 128, 0.5)' : 'rgba(248, 113, 113, 0.5)'}`,
+            border: `1px solid ${hudToast.ok ? 'rgba(74, 222, 128, 0.5)' : 'rgba(248, 113, 113, 0.5)'}`,
             background: 'rgba(9, 20, 15, 0.88)',
-            color: sprayToast.ok ? '#86efac' : '#fca5a5',
+            color: hudToast.ok ? '#86efac' : '#fca5a5',
             fontWeight: 700,
             fontSize: '0.84rem',
             pointerEvents: 'none',
             zIndex: 46,
           }}
         >
-          {sprayToast.text}
+          {hudToast.text}
         </div>
       )}
 

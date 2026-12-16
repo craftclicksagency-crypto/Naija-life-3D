@@ -11,9 +11,14 @@ export interface MotorcadeMember {
   start: number;
 }
 
+/** The President's car: the 2021 Cadillac Escalade (owner decision, 16 Dec 2026), in the middle of the politician's motorcade. */
+export const PRESIDENT_CAR = 'escalade_2021';
+
 export function formation(vip: Vip): MotorcadeMember[] {
+  // politician: the Escalade carries the President (the middle car); the Century, which carried them until
+  // 16 Dec 2026, stays in the motorcade as an escort in place of the second Jeep
   const cars = vip === 'politician'
-    ? ['police_one','police_two','city_jeep','century_1997','car_two','city_jeep','patrol']
+    ? ['police_one','police_two','city_jeep',PRESIDENT_CAR,'car_two','century_1997','patrol']
     : vip === 'celebrity'
       ? ['patrol','sport_porsche','star_limo','car_two']
       : ['police_two','car_4k','car_two','car_d'];

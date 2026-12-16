@@ -1,13 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import { closestOnRoad, type DistrictMap, type MapRoad } from '../world/mapData';
 import type { Waypoint } from '../world/waypoint';
 import type { Guidance } from '../world/navigation';
+import { mapRotation } from './map/mapRotation';
 
 type XZ = [number, number];
 
 interface GeoMapProps {
   map: DistrictMap;
-  /** Map centre (world metres, NL-WUSE2-TM: x east, z south). North is up. */
+  /** Map centre (world metres, NL-WUSE2-TM: x east, z south). */
   centre: XZ;
   /** Half-width of the view in metres. */
   view: number;
@@ -17,6 +18,7 @@ interface GeoMapProps {
   /** Route guidance (drawn under the markers). */
   guidance?: Guidance | null;
   circular?: boolean;
+  headingUp?: boolean;
   /** Street names drawn (nearest to the centre first). */
   maxLabels?: number;
   showMarkers?: boolean;
@@ -31,13 +33,15 @@ const ROAD_FILL = '#3d4248';
 const WALK_FILL = '#a8957a';
 
 /**
- * North-up map of a geographic district from the published map data (OSM road centrelines and
+ * Map of a geographic district from the published map data (OSM road centrelines and
  * names, data bounds, place markers). The area outside the district's data is shaded as unmapped.
  */
-export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player, waypoint, guidance = null, circular = false, maxLabels = 2, showMarkers = true, showExits = false, onPick, cars = [] }) => {
+export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player, waypoint, guidance = null, circular = false, headingUp = false, maxLabels = 2, showMarkers = true, showExits = false, onPick, cars = [] }) => {
   const scale = size / (2 * view);
-  const sx = (x: number) => (x - centre[0]) * scale + size / 2;
-  const sy = (z: number) => (z - centre[1]) * scale + size / 2;
+  const mid = size / 2;
+  const rotation = mapRotation(headingUp && player ? player.rotationY - Math.PI : 0, size);
+  const bearing = rotation.degrees;
+  const toScreen = (x: number, z: number) => rotation.point((x - centre[0]) * scale + mid, (z - centre[1]) * scale + mid);
   // Roads, the unmapped shade, street labels and the route are drawn in map coordinates (metres × scale)
   // inside one group moved by the centre: following the player changes only that group's transform,
   // not every path (the minimap updates ten times a second while the player moves).
@@ -113,7 +117,7 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, view, size, scale, maxLabels, circular, qx, qz]);
 
-  // The road and label layers are the same elements between updates, so React does not compare them again.
+  // Road paths stay cached as the player moves and turns.
   const roadLayer = useMemo(() => (
     <>
       {map.roads.map((r, i) => <path key={`w${i}`} d={paths[i]} fill="none" stroke={WALK_FILL} strokeWidth={Math.max(2, (r.widthM + 5) * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
@@ -123,13 +127,16 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   const font = Math.max(7, Math.min(11, size / 26));
   const labelLayer = useMemo(() => (
     <>
-      {labels.map((l) => (
-        <text key={l.name} x={l.x} y={l.y} transform={`rotate(${l.deg} ${l.x} ${l.y})`} textAnchor="middle" dominantBaseline="middle" fontSize={font} fontWeight={700} fill="#fff" stroke="rgba(0,0,0,0.75)" strokeWidth={2.4} paintOrder="stroke" fontFamily="system-ui" style={{ pointerEvents: 'none' }}>
-          {l.name}
-        </text>
-      ))}
+      {labels.map((l) => {
+        const upsideDown = Math.cos((l.deg + bearing) * Math.PI / 180) < 0;
+        return (
+          <text key={l.name} x={l.x} y={l.y} transform={`rotate(${l.deg + (upsideDown ? 180 : 0)} ${l.x} ${l.y})`} textAnchor="middle" dominantBaseline="middle" fontSize={font} fontWeight={700} fill="#fff" stroke="rgba(0,0,0,0.75)" strokeWidth={2.4} paintOrder="stroke" fontFamily="system-ui" style={{ pointerEvents: 'none' }}>
+            {l.name}
+          </text>
+        );
+      })}
     </>
-  ), [labels, font]);
+  ), [labels, font, bearing]);
 
   const inView = (x: number, y: number, m: number) => (circular ? Math.hypot(x - size / 2, y - size / 2) < size / 2 - m : x > m && x < size - m && y > m && y < size - m);
   const edgeArrow = (x: number, y: number, colour: string, key: string) => {
@@ -144,7 +151,9 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   const b = map.bounds;
   // marker and route are in the Abuja frame (= Wuse II world coordinates): drawn wherever they are
   const wp = waypoint;
-  const clipId = `geomap-clip-${size}`;
+  const clipId = useId();
+  const [northX, northY] = rotation.point(mid, 10);
+  const outerPad = rotation.transform ? size / 2 : 2;
 
   return (
     <svg
@@ -155,35 +164,37 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
       onClick={onPick ? (e) => {
         const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
         const px = ((e.clientX - r.left) / r.width) * size, py = ((e.clientY - r.top) / r.height) * size;
-        onPick((px - size / 2) / scale + centre[0], (py - size / 2) / scale + centre[1]);
+        const [x, y] = rotation.point(px, py, true);
+        onPick((x - mid) / scale + centre[0], (y - mid) / scale + centre[1]);
       } : undefined}
     >
       {circular && <defs><clipPath id={clipId}><circle cx={size / 2} cy={size / 2} r={size / 2} /></clipPath></defs>}
       <g clipPath={circular ? `url(#${clipId})` : undefined}>
         <rect width={size} height={size} fill="#55604a" />
-        <g transform={`translate(${tx.toFixed(1)},${ty.toFixed(1)})`}>
+        <g transform={`${rotation.transform ?? ''} translate(${tx.toFixed(1)},${ty.toFixed(1)})`} data-testid={headingUp ? 'minimap-roads' : undefined}>
         {roadLayer}
         {/* Unmapped: outside the district's data */}
-        <path d={`M${(-2 - tx).toFixed(1)},${(-2 - ty).toFixed(1)}h${size + 4}v${size + 4}h${-(size + 4)}Z M${b.min[0] * scale},${b.min[1] * scale}H${b.max[0] * scale}V${b.max[1] * scale}H${b.min[0] * scale}Z`} fill="rgba(14,18,14,0.62)" fillRule="evenodd" />
+        <path d={`M${(-outerPad - tx).toFixed(1)},${(-outerPad - ty).toFixed(1)}h${size + 2 * outerPad}v${size + 2 * outerPad}h${-(size + 2 * outerPad)}Z M${b.min[0] * scale},${b.min[1] * scale}H${b.max[0] * scale}V${b.max[1] * scale}H${b.min[0] * scale}Z`} fill="rgba(14,18,14,0.62)" fillRule="evenodd" />
         <rect x={b.min[0] * scale} y={b.min[1] * scale} width={(b.max[0] - b.min[0]) * scale} height={(b.max[1] - b.min[1]) * scale} fill="none" stroke="rgba(0,214,125,0.7)" strokeDasharray="4 3" strokeWidth={1.2} />
         {labelLayer}
         {route && (
           <path d={route} fill="none" stroke="#3b82f6" strokeWidth={Math.max(2.5, 3.2 * scale)} strokeLinecap="round" strokeLinejoin="round" opacity={0.9} data-testid="route-line" />
         )}
         </g>
-        {showExits && map.exits.map((e, i) => (
-          <circle key={`x${i}`} cx={sx(e.x)} cy={sy(e.z)} r={3} fill="none" stroke="#e5e7eb" strokeWidth={1.2}>
+        {showExits && map.exits.map((e, i) => {
+          const [x, y] = toScreen(e.x, e.z);
+          return <circle key={`x${i}`} cx={x} cy={y} r={3} fill="none" stroke="#e5e7eb" strokeWidth={1.2}>
             <title>{`${e.road ?? 'Road'} continues ${e.side} (not built yet)`}</title>
-          </circle>
-        ))}
+          </circle>;
+        })}
         {showMarkers && map.markers.map((m) => {
-          const x = sx(m.x), y = sy(m.z);
+          const [x, y] = toScreen(m.x, m.z);
           return inView(x, y, 4) ? (
             <circle key={m.id} cx={x} cy={y} r={Math.max(3.5, size / 40)} fill={m.colour} stroke="#fff" strokeWidth={1.3}><title>{m.label}</title></circle>
           ) : null;
         })}
         {wp && (() => {
-          const x = sx(wp.x), y = sy(wp.z);
+          const [x, y] = toScreen(wp.x, wp.z);
           return inView(x, y, 7) ? (
             <g key="wp" transform={`translate(${x},${y})`} aria-label={`Marker: ${wp.label}`}>
               <path d="M0,0 C-5,-6 -6,-9 -6,-11 A6,6 0 1 1 6,-11 C6,-9 5,-6 0,0 Z" fill="#ef4444" stroke="#fff" strokeWidth={1.3} />
@@ -191,17 +202,20 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
             </g>
           ) : edgeArrow(x, y, '#ef4444', 'wp-edge');
         })()}
-        {cars.map((c, i) => (
-          <g key={`car${i}`} transform={`translate(${sx(c.x)},${sy(c.z)}) rotate(${((Math.PI - c.yaw) * 180) / Math.PI})`} aria-label={c.label} data-testid="map-ride-car">
+        {cars.map((c, i) => {
+          const [x, y] = toScreen(c.x, c.z);
+          return <g key={`car${i}`} transform={`translate(${x},${y}) rotate(${((Math.PI - c.yaw) * 180) / Math.PI + bearing})`} aria-label={c.label} data-testid="map-ride-car">
             <rect x={-3.5} y={-6} width={7} height={12} rx={2} fill="#22c55e" stroke="#fff" strokeWidth={1.2} /><title>{c.label}</title>
-          </g>
-        ))}
-        {player && (
-          <g transform={`translate(${sx(player.x)},${sy(player.z)}) rotate(${((Math.PI - player.rotationY) * 180) / Math.PI})`}>
+          </g>;
+        })}
+        {player && (() => {
+          const [x, y] = toScreen(player.x, player.z);
+          const heading = headingUp ? 0 : ((Math.PI - player.rotationY) * 180) / Math.PI;
+          return <g transform={`translate(${x},${y}) rotate(${heading})`} data-testid={headingUp ? 'minimap-player' : undefined}>
             <path d="M0,-7 L5,5 L0,2.5 L-5,5 Z" fill="#ffffff" stroke="#0b1118" strokeWidth={1.2} />
-          </g>
-        )}
-        <text x={size / 2} y={10} textAnchor="middle" fontSize={8} fontWeight={700} fill="rgba(255,255,255,0.85)" fontFamily="system-ui">N</text>
+          </g>;
+        })()}
+        <text x={northX} y={northY} textAnchor="middle" dominantBaseline="middle" fontSize={8} fontWeight={700} fill="rgba(255,255,255,0.85)" fontFamily="system-ui">N</text>
       </g>
     </svg>
   );

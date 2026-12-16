@@ -11,7 +11,7 @@ import { activeLocationId } from '../world/activeLocation';
 const ZOOMS = [40, 80, 160]; // metres from centre to edge
 
 /**
- * Circular minimap of a geographic district (north up), in the same frame and style as the Abuja
+ * Circular heading-up minimap of a geographic district, in the same style as the Abuja
  * Estate minimap: roads and street names from OSM, the mapped-area edge, places, the Locations
  * marker. Tap it to open the Locations app; − / + zoom.
  */
@@ -42,7 +42,7 @@ export const GeoMinimap: React.FC<{ playerX: number; playerZ: number; rotationY:
         {...(onOpenMap ? tapProps(onOpenMap) : {})}
         style={{ display: 'block', padding: 0, width: size, height: size, borderRadius: '50%', overflow: 'hidden', border: '2px solid rgba(0, 214, 125, 0.55)', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.6)', background: '#55604a', flexShrink: 0, cursor: onOpenMap ? 'pointer' : undefined }}
       >
-        <GeoMap map={map} centre={[playerX, playerZ]} view={ZOOMS[zoom]} size={size} player={{ x: playerX, z: playerZ, rotationY }} waypoint={wp} guidance={guide} circular maxLabels={zoom === 0 ? 1 : 2} cars={cars} />
+        <GeoMap map={map} centre={[playerX, playerZ]} view={ZOOMS[zoom]} size={size} player={{ x: playerX, z: playerZ, rotationY }} waypoint={wp} guidance={guide} circular headingUp maxLabels={zoom === 0 ? 1 : 2} cars={cars} />
       </button>
       <div style={{ display: 'flex', gap: 4 }}>
         {zoomBtn('−', 'Zoom minimap out', 1, zoom === ZOOMS.length - 1)}

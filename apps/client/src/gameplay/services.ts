@@ -8,13 +8,40 @@ import { SHOP_CATALOGUE, economy, findItem } from './demoEconomy';
  * taxi rank) is coming soon: moving around Abuja is the phone's Locations app (free), interstate
  * travel the Travel app.
  */
-const name = (placeId: string) => placeById(placeId)?.name ?? 'Place';
+/**
+ * Abuja Estate's shops and clinics (fictional, world/buildings/estateAdditions.ts): their counters open this
+ * same service menu. They are not in the shared places registry, which holds real-world and Wuse II places.
+ */
+const ESTATE_SERVICE_PLACES: Record<string, { name: string; services: ServiceKind[] }> = {
+  'estate-supermarket': { name: 'Estate Supermarket', services: ['shopping'] },
+  'estate-market': { name: 'Corner Market', services: ['shopping'] },
+  'estate-store': { name: 'Estate Mini Mart', services: ['shopping'] },
+  'estate-clinic': { name: 'Estate Clinic', services: ['healthcare'] },
+  'estate-hospital': { name: 'Estate General Hospital', services: ['healthcare'] },
+  // copies of the same buildings in Wuse II, on real OSM footprints (world/wuse2/wuse2CopyPlan.ts): generic, unnamed
+  'w2-supermarket': { name: 'Supermarket', services: ['shopping'] },
+  'w2-market': { name: 'Grocery market', services: ['shopping'] },
+  'w2-clinic': { name: 'Clinic pharmacy', services: ['healthcare'] },
+};
+/** A place that offers services: the shared registry first, then the Estate's own. */
+export function servicePlace(placeId: string): { name: string | null; services: readonly ServiceKind[] } | null {
+  return placeById(placeId) ?? ESTATE_SERVICE_PLACES[placeId] ?? null;
+}
+const name = (placeId: string) => servicePlace(placeId)?.name ?? 'Place';
 const priced = (ids: string[]) => ids.map((id) => findItem(id)).filter(Boolean).map((i) => ({ id: `buy:${i!.id}`, label: i!.name, price: i!.price, itemId: i!.id }));
 
 /** What each generic vendor sells (existing catalogue items only). */
 const STOCK: Record<string, string[]> = {
   'w2-kiosk': ['water', 'zobo', 'chapman', 'puff_puff', 'meat_pie'],
   'w2-suya': ['suya_wrap', 'water', 'zobo'],
+  'estate-supermarket': ['bread', 'noodles', 'garri', 'biscuits', 'plantain_chips', 'malt', 'yoghurt', 'water', 'zobo', 'chapman'],
+  'estate-market': ['garri', 'plantain_chips', 'puff_puff', 'meat_pie', 'water', 'zobo'],
+  'estate-store': ['biscuits', 'noodles', 'malt', 'water', 'chapman'],
+  'estate-clinic': ['paracetamol', 'ors', 'first_aid'],
+  'estate-hospital': ['paracetamol', 'ors', 'first_aid', 'antimalarial'],
+  'w2-supermarket': ['bread', 'noodles', 'garri', 'biscuits', 'plantain_chips', 'malt', 'yoghurt', 'water', 'zobo', 'chapman'],
+  'w2-market': ['garri', 'plantain_chips', 'puff_puff', 'meat_pie', 'water', 'zobo'],
+  'w2-clinic': ['paracetamol', 'ors', 'first_aid'],
 };
 const buy = (placeId: string, actionId: string): ServiceOutcome => {
   const itemId = actionId.replace(/^buy:/, '');
@@ -46,7 +73,12 @@ export const SERVICE_HANDLERS: Record<ServiceKind, ServiceHandler> = {
     menu: () => ({ kind: 'transport', title: 'Local transport', available: false, actions: [], note: 'Taxis, buses and keke are coming soon. To get around Abuja, use 📍 Locations on your phone.' }),
     run: () => ({ ok: false, message: 'Local transport is coming soon.' }),
   },
-  healthcare: notYet('healthcare', 'Pharmacy'),
+  // Places with medicine in STOCK sell it (the Estate clinic and hospital); the rest open later.
+  healthcare: {
+    kind: 'healthcare',
+    menu: (p) => (STOCK[p]?.length ? { kind: 'healthcare', title: 'Pharmacy', available: true, actions: priced(STOCK[p]) } : notYet('healthcare', 'Pharmacy').menu(p)),
+    run: (p, a) => (STOCK[p]?.length ? buy(p, a) : { ok: false, message: 'Not available yet.' }),
+  },
   hotel: notYet('hotel', 'Hotel'),
   recreation: notYet('recreation', 'Recreation'),
   employment: notYet('employment', 'Jobs'),
@@ -54,10 +86,10 @@ export const SERVICE_HANDLERS: Record<ServiceKind, ServiceHandler> = {
 };
 
 export function placeMenus(placeId: string): ServiceMenu[] {
-  return (placeById(placeId)?.services ?? []).map((k) => SERVICE_HANDLERS[k].menu(placeId));
+  return (servicePlace(placeId)?.services ?? []).map((k) => SERVICE_HANDLERS[k].menu(placeId));
 }
 export function runService(placeId: string, kind: ServiceKind, actionId: string): ServiceOutcome {
-  const p = placeById(placeId);
+  const p = servicePlace(placeId);
   if (!p || !p.services.includes(kind)) return { ok: false, message: 'Not offered here.' };
   return SERVICE_HANDLERS[kind].run(placeId, actionId);
 }

@@ -9,7 +9,7 @@ import {
   type OwnedWeaponId,
 } from '../../gameplay/armory';
 import {
-  KIDNAP_BOUNTY,
+  AMBUSH_CLOUT,
   KIDNAP_RANSOM,
   SHAKEDOWN_FEE,
   THREAT_LABELS,
@@ -92,7 +92,7 @@ export const LifeStyleApp: React.FC = () => {
             cursor: 'pointer',
           }}
         >
-          🥂 Baddies
+          🥂 Dating
         </button>
         <button
           type="button"
@@ -262,37 +262,40 @@ export const LifeStyleApp: React.FC = () => {
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#fca5a5' }}>
               ⚠️ Underworld Street Threats
             </div>
-            {uw.activeThreat === 'none' && !import.meta.env.DEV ? (
-              // In a player's game threats come from the street (underworld.ts: a roll every 3 minutes, only at high
-              // Clout or Street Heat). The two "Test" triggers below are development tools, like the wallet top-up.
-              <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>
-                Quiet for now. Trouble finds people with a big name or high Street Heat, so stay alert in the city.
-              </div>
-            ) : uw.activeThreat === 'none' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                <button
-                  type="button"
-                  data-testid="trigger-thug-btn"
-                  onClick={() => {
-                    const r = underworld.triggerThreat('thug-shakedown');
-                    setFeedback({ ok: r.ok, text: r.message });
-                  }}
-                  style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#b45309', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
-                >
-                  Test Thug Shakedown
-                </button>
-                <button
-                  type="button"
-                  data-testid="trigger-kidnap-btn"
-                  onClick={() => {
-                    const r = underworld.triggerThreat('kidnap-ambush');
-                    setFeedback({ ok: r.ok, text: r.message });
-                  }}
-                  style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#991b1b', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
-                >
-                  Test Kidnap Ambush
-                </button>
-              </div>
+            {uw.activeThreat === 'none' ? (
+              // DEV first, so the production build drops the test triggers entirely (import.meta.env.DEV is a constant).
+              import.meta.env.DEV ? (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <button
+                    type="button"
+                    data-testid="trigger-thug-btn"
+                    onClick={() => {
+                      const r = underworld.triggerThreat('thug-shakedown');
+                      setFeedback({ ok: r.ok, text: r.message });
+                    }}
+                    style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#b45309', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                  >
+                    Test Thug Shakedown
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="trigger-kidnap-btn"
+                    onClick={() => {
+                      const r = underworld.triggerThreat('kidnap-ambush');
+                      setFeedback({ ok: r.ok, text: r.message });
+                    }}
+                    style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#991b1b', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                  >
+                    Test Kidnap Ambush
+                  </button>
+                </div>
+              ) : (
+                // In a player's game threats come from the street (underworld.ts: a roll every 3 minutes, only at high
+                // Clout or Street Heat). The "Test" triggers above are development tools, like the wallet top-up.
+                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>
+                  Quiet for now. Trouble finds people with a big name or high Street Heat, so stay alert in the city.
+                </div>
+              )
             ) : uw.activeThreat === 'thug-shakedown' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ fontSize: '0.74rem', color: '#fff', fontWeight: 700 }}>
@@ -310,7 +313,7 @@ export const LifeStyleApp: React.FC = () => {
                   }}
                   style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
                 >
-                  💵 Pay Settlement (-₦{SHAKEDOWN_FEE.toLocaleString()} → +10 ⭐)
+                  💵 Pay Them Off (-₦{SHAKEDOWN_FEE.toLocaleString()})
                 </button>
                 <button
                   type="button"
@@ -321,7 +324,7 @@ export const LifeStyleApp: React.FC = () => {
                   }}
                   style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
                 >
-                  🔫 Draw Weapon &amp; Intimidate (+25 ⭐, +10 🔥)
+                  🔫 Draw Weapon (+10 🔥)
                 </button>
                 <button
                   type="button"
@@ -352,7 +355,7 @@ export const LifeStyleApp: React.FC = () => {
                   }}
                   style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
                 >
-                  🔫 Fight Off Ambush (+50 ⭐, +₦{KIDNAP_BOUNTY.toLocaleString()})
+                  🔫 Fight Off Ambush (+{AMBUSH_CLOUT} ⭐)
                 </button>
                 <button
                   type="button"

@@ -3,6 +3,7 @@ import { streetPoint } from '../streetlife/layout';
 import { MAMA_CHIDI } from '../buildings/mamaChidi';
 import { RESTAURANT } from '../buildings/restaurant';
 import { HOME_GATE } from '../buildings/starterHome';
+import { ESTATE_ADDITIONS } from '../buildings/estateAdditions';
 import { estateToAbuja } from './abujaLink';
 
 /**
@@ -15,6 +16,13 @@ export const ESTATE_PLACES: EstatePlace[] = [
   { id: 'estate-mama-chidi', name: MAMA_CHIDI.name, category: 'shopping', detail: 'Provisions shop', s: MAMA_CHIDI.anchor.s, u: -7.6 },
   { id: 'estate-iya-bisi', name: RESTAURANT.name, category: 'food', detail: 'Restaurant', s: RESTAURANT.anchor.s, u: 4.6 },
   { id: 'estate-home', name: 'Your home', category: 'other', detail: 'Starter home, No. 12', s: (HOME_GATE.s0 + HOME_GATE.s1) / 2, u: -8.2 },
+  // The owner's uploaded buildings on the street's extension; the target is the pavement at each front door.
+  ...ESTATE_ADDITIONS.map((d): EstatePlace => ({
+    id: 'estate-' + d.id, name: d.name,
+    category: d.use === 'home' ? 'other' : d.use,
+    detail: { home: 'House', shopping: 'Shop', health: d.id === 'hospital' ? 'Hospital' : 'Clinic', work: 'Offices' }[d.use],
+    s: d.outside.s, u: d.outside.u,
+  })),
 ];
 
 /** Game places for the destination list (Abuja frame position and the fictional map position). */

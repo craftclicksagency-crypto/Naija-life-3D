@@ -66,6 +66,28 @@ export async function loadNormalised(cfg) {
     else seen.add(m);
   }
 
+  // Half-modelled sources (a mirror modifier not applied before export): every part lying wholly on the +x side
+  // gets a mirrored copy across x = 0 (source space). transformMesh reverses the winding (and tangent handedness)
+  // of a mirroring matrix itself, so the copy faces outward.
+  if (cfg.mirrorX) {
+    const halves = [];
+    scene.traverse((n) => { if (n.getMesh() && getBounds(n).min[0] > -0.03) halves.push(n); });
+    for (const n of halves) {
+      const mesh = doc.createMesh(n.getMesh().getName() + '_mirror');
+      for (const p of n.getMesh().listPrimitives()) {
+        if (p.getMode() !== 4) continue;
+        // own accessors: the mirror must not move the original half
+        const q = doc.createPrimitive().setMode(4).setMaterial(p.getMaterial());
+        for (const sem of p.listSemantics()) q.setAttribute(sem, p.getAttribute(sem).clone());
+        if (p.getIndices()) q.setIndices(p.getIndices().clone());
+        mesh.addPrimitive(q);
+      }
+      const W = n.getWorldMatrix();
+      transformMesh(mesh, [-W[0], W[1], W[2], W[3], -W[4], W[5], W[6], W[7], -W[8], W[9], W[10], W[11], -W[12], W[13], W[14], W[15]]);
+      scene.addChild(doc.createNode(n.getName() + '_mirror').setMesh(mesh));
+    }
+  }
+
   // Normalising matrix N = T · Ryaw · S (nose → +Z, real length, centred, tyres on y = 0),
   // composed with each mesh node's original world matrix and baked into the vertices.
   const b0 = getBounds(scene);

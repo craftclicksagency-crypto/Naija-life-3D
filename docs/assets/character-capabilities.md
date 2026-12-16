@@ -35,11 +35,11 @@ Triangle budgets (Visual Asset Master Checklist §19): main playable character 1
 A clip name means the state has its own clip. `↳ name` means the state has no clip of its own and falls back to
 another state's clip (for example, wave playing a walk). `—` means nothing plays.
 
-| Id | idle | walk | run | turn | wave | dance | spray_cash | action | sit_down | seated_idle | stand_up |
+| Id | idle | walk | run | turn | wave | dance | give_cash | action | sit_down | seated_idle | stand_up |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `citizen_male` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `politician_agbada` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
-| `musician_star` | derived:standing | Walking | Running | Walking | Stage_Walk | Stage_Walk | Stage_Walk | Stage_Walk | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `musician_star` | derived:standing | Walking | Running | Walking | Stage_Walk | Stage_Walk | ↳ derived:standing | Stage_Walk | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `business_mogul` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `woman_muslim` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `boy9` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
@@ -58,49 +58,50 @@ another state's clip (for example, wave playing a walk). `—` means nothing pla
 | `citizen_female` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `street_resident` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 
-## Bindings that point to clips missing from the file (44)
+## Bindings that point to clips missing from the file (45)
 
 - `citizen_male` wave: binds `Dance`, which is not in the file
 - `citizen_male` dance: binds `Dance`, which is not in the file
-- `citizen_male` spray_cash: binds `SprayCash`, which is not in the file
-- `citizen_male` action: binds `SprayCash`, which is not in the file
+- `citizen_male` give_cash: binds `GiveCash`, which is not in the file
+- `citizen_male` action: binds `GiveCash`, which is not in the file
 - `citizen_male` sit_down: binds `Sit`, which is not in the file
 - `citizen_male` seated_idle: binds `Sit`, which is not in the file
 - `politician_agbada` wave: binds `Dance`, which is not in the file
 - `politician_agbada` dance: binds `Dance`, which is not in the file
-- `politician_agbada` spray_cash: binds `SprayCash`, which is not in the file
-- `politician_agbada` action: binds `SprayCash`, which is not in the file
+- `politician_agbada` give_cash: binds `GiveCash`, which is not in the file
+- `politician_agbada` action: binds `GiveCash`, which is not in the file
 - `politician_agbada` sit_down: binds `Sit`, which is not in the file
 - `politician_agbada` seated_idle: binds `Sit`, which is not in the file
+- `musician_star` give_cash: binds `GiveCash`, which is not in the file
 - `musician_star` sit_down: binds `Sit`, which is not in the file
 - `musician_star` seated_idle: binds `Sit`, which is not in the file
 - `business_mogul` wave: binds `Dance`, which is not in the file
 - `business_mogul` dance: binds `Dance`, which is not in the file
-- `business_mogul` spray_cash: binds `SprayCash`, which is not in the file
-- `business_mogul` action: binds `SprayCash`, which is not in the file
+- `business_mogul` give_cash: binds `GiveCash`, which is not in the file
+- `business_mogul` action: binds `GiveCash`, which is not in the file
 - `business_mogul` sit_down: binds `Sit`, which is not in the file
 - `business_mogul` seated_idle: binds `Sit`, which is not in the file
 - `woman_muslim` wave: binds `Dance`, which is not in the file
 - `woman_muslim` dance: binds `Dance`, which is not in the file
-- `woman_muslim` spray_cash: binds `SprayCash`, which is not in the file
-- `woman_muslim` action: binds `SprayCash`, which is not in the file
+- `woman_muslim` give_cash: binds `GiveCash`, which is not in the file
+- `woman_muslim` action: binds `GiveCash`, which is not in the file
 - `woman_muslim` sit_down: binds `Sit`, which is not in the file
 - `woman_muslim` seated_idle: binds `Sit`, which is not in the file
 - `woman_ankara` wave: binds `Dance`, which is not in the file
 - `woman_ankara` dance: binds `Dance`, which is not in the file
-- `woman_ankara` spray_cash: binds `SprayCash`, which is not in the file
-- `woman_ankara` action: binds `SprayCash`, which is not in the file
+- `woman_ankara` give_cash: binds `GiveCash`, which is not in the file
+- `woman_ankara` action: binds `GiveCash`, which is not in the file
 - `woman_ankara` sit_down: binds `Sit`, which is not in the file
 - `woman_ankara` seated_idle: binds `Sit`, which is not in the file
 - `citizen_female` wave: binds `Dance`, which is not in the file
 - `citizen_female` dance: binds `Dance`, which is not in the file
-- `citizen_female` spray_cash: binds `SprayCash`, which is not in the file
-- `citizen_female` action: binds `SprayCash`, which is not in the file
+- `citizen_female` give_cash: binds `GiveCash`, which is not in the file
+- `citizen_female` action: binds `GiveCash`, which is not in the file
 - `citizen_female` sit_down: binds `Sit`, which is not in the file
 - `citizen_female` seated_idle: binds `Sit`, which is not in the file
 - `street_resident` wave: binds `Dance`, which is not in the file
 - `street_resident` dance: binds `Dance`, which is not in the file
-- `street_resident` spray_cash: binds `SprayCash`, which is not in the file
-- `street_resident` action: binds `SprayCash`, which is not in the file
+- `street_resident` give_cash: binds `GiveCash`, which is not in the file
+- `street_resident` action: binds `GiveCash`, which is not in the file
 - `street_resident` sit_down: binds `Sit`, which is not in the file
 - `street_resident` seated_idle: binds `Sit`, which is not in the file

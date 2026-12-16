@@ -34,7 +34,7 @@ The other three squares (north-west, south-west, south-east) have no roads cross
 - It has the strongest road continuity: Aminu Kano Crescent, the benchmark's own street, runs straight on into it.
 - It leads toward Maitama: the north-east square, 93 % Maitama by footprint, is the natural next tile.
 
-**Not chosen: the south square**, because the fictional Estate Link runs there and real data would overlap it.
+**Not chosen first: the south square**, because the fictional Estate Link runs there and real data would overlap it. It was built second, on 16 Dec 2026 (`wuse2-s1`, §5), with the link corridor kept clear.
 
 ## 2. The east tile: data
 
@@ -76,7 +76,51 @@ There are no real business names and no invented landmarks. The tile holds no pl
 
 ## 4. Limits and next steps
 
-- **Coverage:** one tile, so the playable area is the window plus the east square (1.2 × 0.6 km). **Maitama, Wuse I, the CBD and Garki are mapped-only, not playable.** The north-east tile (Maitama) is the next step: the same commands with a new entry in `tiles.mjs`.
+- **Coverage:** two tiles, so the playable area is the window plus the east and south squares (three 600 m squares). **Maitama, Wuse I, the CBD and Garki are mapped-only, not playable.** The north-east tile (Maitama) is the next step: the same commands with a new entry in `tiles.mjs`.
 - **Cost:** with both areas drawn, standing near the seam renders about 460 k triangles instead of about 285 k. GPU time rises with it on the HD 620 (see performance.md). A tile's far buildings should get a cheaper far version before more tiles are added.
 - **Places:** no places of the tile are interactive yet. That needs place records with verified positions first.
 - **Registry:** the district registry still gives Wuse II's bounds as the benchmark window; the tile extends what is loaded, not the registry record.
+
+## 5. The south tile `wuse2-s1` (16 Dec 2026)
+
+Offset [0, 1], the 600 m square south of the window (x −1949…−1349, z −1005…−405). It replaces the `cbd` square that stood there until 16 Dec: 5 hand-drawn roads, an invented "Eagle Square Boulevard" and 7 game-design buildings with made-up OSM ids (99000xx, 99100xx). The district audit (§1) shows this square is Wuse II, not the Central Business District. The `cbd` tile, its feature file and `tools/geo/build-cbd-tile.mjs` are deleted (git keeps the history). **The real Central Business District stays mapped-only.**
+
+Built with `GEO_TILE=wuse2-s1` by the same commands as the east tile (fetch-osm, fetch-dem, fetch-imagery, fetch-ms-footprints, fetch-heights, align, estimate-heights, build-benchmark, build-roads, build-district-plan, build-street-features, build-tile-index). Manifest, validation and alignment: `data/geo/tiles/wuse2-s1/`.
+
+| Item | Source | Status |
+|---|---|---|
+| Roads (58 ways, 14 named) | OpenStreetMap API `map.json` for the tile's bbox, retrieved 2026-12-16 07:08 UTC (1,241 nodes, 212 ways, 4 relations) | Ahmadu Bello Way (dual carriageway), Kashim Ibrahim Way, Dar es Salaam Street, Monrovia Street, Dokolo Close, Parakou Crescent, Nairobi Street, Dakala Street, Misratah Street, Oda Crescent, Embu Street, 44 unnamed. Widths are **estimates** |
+| Footprints (136) | OSM: 117 Microsoft imports, 18 hand-traced, 1 traced from Bing | Positions as in OSM; checked against Microsoft ML footprints (release 2026-02-03) |
+| Heights | Open Buildings 2.5D Temporal 2023 (123; raster shifted E −2.5 m, N −0.5 m by the alignment analysis), OSM building:levels × 3.2 m (2) | 125 of 136 with a height (**approximate**); 11 unknown |
+| Terrain | Copernicus DEM GLO-30, same vertical reference as Wuse II (494.94 m) | Approximate. The ground falls south of the window: up to 4.6 m below the Estate Link road next to it |
+| Imagery | Sentinel-2 L2A S2B_32PLR_20251127 | 10 m true colour |
+| Street features | OSM nodes in the square | None found (0) |
+
+**The Estate Link corridor** (the fictional road from Dokolo Close to the Abuja Estate gate, `world/link/abujaLink.ts`) lies inside this square. Nothing moved: not the Estate, not the link road.
+- No OSM building stands in the corridor; the nearest, way 891293852, is about 12 m from it.
+- Real Ahmadu Bello Way (ways 582886063 and 582886064) crosses the fictional link at about (−1840, −952). The link walls cut it, so it has two dead ends at the corridor. The network test checks that no route edge passes through the corridor.
+- `build-roads.mjs` (tile mode) draws no tile road surface inside the corridor (`corridorPolygons('wuse')`), and it adds the Wuse II roads within 30 m of the tile to the surfaces, so a Wuse II street at the seam (Ajesa Street) has no gap.
+- In game, `onWuseLink` (the corridor as drawn in Wuse II) decides where the link's level ground wins over the tile terrain. `LinkRoad.tsx` and `linkPhysics.ts` draw and collide retaining walls `RETAINING_DEPTH` (6 m) deep under the side walls, the stub end and a short closure at the gate bend. The link's flat open-ground plane is hidden while a tile covers the gate (`Wuse2World.tsx`).
+- `LinkWatcher` changes world only on the corridor itself, so walking on the tile's ground beside the corridor's estate side does not send the player to the Estate.
+- The Estate side of the link (in the Estate world) is unchanged.
+
+**Venues.** The flagship office and vault venues are now fictional names at real OSM buildings (`world/wuse2/flagshipVenues.ts`, `osmBuilding`):
+- **Harmattan Towers**: OSM way 891293871 (about 1,350 m², 15 m high), centre (−1446.86, −884.26).
+- **Irongate Bullion Vault**: OSM way 1274879768 (Microsoft import, about 1,550 m², 11 m), centre (−1628.24, −890.66).
+
+Their ids are `w2-towers` and `w2-vault` (were `cbd-skyscrapers` and `cbd-vault`). Old save text is migrated by exact phrase (`gameplay/retiredText.ts`). The Bullion Escort and the boardroom deal keep their rewards. Eagle Square is no longer a venue: the places registry lists it as not collected, with no position, so it is not on the map either.
+
+**Tests:** `tests/geo/tiles.test.ts` covers the south tile:
+- adjacency;
+- every building and road id is in the raw OSM download (sha256 checked against the manifest);
+- no 99xxxxx ids or game-design footprints anywhere in `public/geo`;
+- the south seam;
+- the corridor is clear;
+- routes.
+
+`tests/geo/abuja-cbd-landmarks.test.ts` covers the venues.
+
+**Limits:**
+- In OSM, most of the square's streets (Ahmadu Bello Way, Kashim Ibrahim Way, Parakou and Oda Crescents) do not join the window's network inside the window. From the spawn, the route finder reaches Monrovia Street and a few service roads in the tile, about 1.7 km of 8.5 km of route-network length.
+- The tile starts 15 m south of the Wuse II spawn, so it loads at the spawn. A free-camera view there measured 634 k triangles and 145 draw calls (16 Dec, dev server, with other work in progress). `tests/perf/wuse2-play.spec.ts` §15b still assumes no tile is loaded at the spawn; it was not run here.
+- The native app copies (`apps/client/android`, `ios`, git-ignored) keep the old `cbd` files until the next build and `cap sync`.

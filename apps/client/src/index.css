@@ -555,15 +555,11 @@ html, body, #root {
 .hud-btn[aria-pressed='true'] { border-color: #00d67d; }
 
 .hud-right-stack {
-  position: absolute;
-  top: calc(var(--safe-top) + var(--hud-top-height) + 10px);
-  right: calc(var(--safe-right) + 12px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  z-index: 15;
-  max-width: min(240px, 46vw);
+  max-width: 100%;
 }
 .hud-route { padding: 0; font-size: 0.7rem; color: #c5d4e0; width: 100%; }
 .hud-route-start { padding: 10px 12px; min-height: 44px; color: #fff; font-weight: 700; cursor: pointer; text-align: left; }
@@ -573,6 +569,8 @@ html, body, #root {
 }
 .hud-route-body { padding: 0 10px 10px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; }
 .hud-route-btn { flex: 1; min-height: 44px; padding: 4px 8px; font-size: 0.72rem; }
+/* Short HUD result toast (tips, purchases, hold-ups); colours set inline */
+.hud-toast { position: fixed; top: 102px; left: 50%; transform: translateX(-50%); border-radius: 999px; }
 .hud-notice {
   position: absolute;
   top: calc(var(--safe-top) + var(--hud-top-height) + 12px);
@@ -588,6 +586,24 @@ html, body, #root {
   pointer-events: none;
   max-width: calc(100vw - 32px);
   text-align: center;
+}
+/*
+ * Narrow portrait: the right stack (Tip, guided walk, jobs) fills the width beside the minimap, so a
+ * centred toast or notice covered it. They sit in the free column under the minimap instead
+ * (top row + minimap 104 px, or 84 px at 480 px wide or less, + a gap).
+ */
+@media (max-width: 600px) and (orientation: portrait) {
+  .hud-toast, .hud-notice {
+    top: calc(var(--safe-top) + var(--hud-top-height) + 124px);
+    left: calc(var(--safe-left) + 12px);
+    transform: none;
+    max-width: min(46vw, 240px);
+    border-radius: 16px;
+    text-align: left;
+  }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .hud-toast, .hud-notice { top: calc(var(--safe-top) + var(--hud-top-height) + 104px); }
 }
 
 /* ---------- Pause menu ---------- */
@@ -980,21 +996,42 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   .storage-cols .menu-list { max-height: none; flex: 1; overflow-y: auto; }
 }
 
-/* ── HUD layout v2 (14 Dec 2026) ──────────────────────────────────
-   Minimap in its own top-left slot (never across the view ahead), right-hand
-   pills stacked in one column, compact header and prompts on phones.
-   Touch targets stay 44 px; on phones the visible shape is drawn smaller inside. */
-.hud-left-stack {
+/* The map takes the first column; vehicle controls wrap inside the next column. */
+.hud-top-row {
   position: absolute;
   top: calc(var(--safe-top) + var(--hud-top-height) + 10px);
   left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
   z-index: 15;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) fit-content(min(240px, 34vw));
+  align-items: start;
+  gap: 8px;
+}
+.hud-minimap { grid-column: 1; grid-row: 1 / span 2; }
+.hud-vehicle-slot { grid-column: 2; grid-row: 1; min-width: 0; }
+.hud-vehicle-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.hud-right-rail {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  justify-self: end;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 4px;
 }
-.hud-spray { color: #4ade80; font-weight: 800; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .hud-top-row { grid-template-columns: max-content minmax(0, 1fr); }
+  .hud-right-rail { grid-column: 2; justify-self: stretch; width: 100%; }
+  .hud-top-row:has(.hud-vehicle-controls) .hud-right-rail { grid-row: 2; }
+}
+.hud-tip { color: #4ade80; font-weight: 800; }
 
 /* Bus-stop panel (Abuja Estate B1 line) */
 .bus-panel {
@@ -1024,20 +1061,83 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   color: #071f16;
 }
 
-/* Phone home screen */
-.phone-body { padding: 14px; }
-.phone-clock { text-align: center; margin: 14px 0 24px; }
-.phone-clock-time { font-size: 1.4rem; font-weight: 800; color: #fff; }
-.phone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+/* ---------- Design system (16 Dec 2026) ----------
+ * Organisation after the owner's reference screens (bottom sheets, tab chips, list rows, cards, segmented
+ * controls); the look stays Naija Life's own dark glass with Nigerian green. Shared by the phone, the player
+ * sheet and Settings. */
+.ds-kicker { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-naija-gold); }
+.ds-card { background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 22px; padding: 14px 16px; }
+.ds-section { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); margin: 14px 4px 8px; }
+.ds-list { display: flex; flex-direction: column; gap: 8px; }
+.ds-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--color-border); border-radius: 999px;
+  color: var(--color-text-main); font: inherit; text-align: left; cursor: pointer;
+}
+.ds-row:active { background: rgba(255, 255, 255, 0.09); }
+.ds-row-icon { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; }
+.ds-row-title { flex: 1; font-weight: 700; font-size: 0.86rem; }
+.ds-row-trail { color: var(--color-text-muted); font-size: 1.1rem; }
+.ds-empty { padding: 12px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.04); color: var(--color-text-muted); font-size: 0.8rem; }
+.ds-btn {
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.08); color: var(--color-text-main); font: inherit; font-weight: 800; font-size: 0.82rem; cursor: pointer;
+}
+.ds-btn-primary { background: var(--color-action-fill); border-color: rgba(0, 214, 125, 0.55); color: #fff; box-shadow: 0 4px 14px rgba(0, 135, 81, 0.35); }
+.ds-btn:active { transform: scale(0.97); }
+
+/* Phone home: Today page, then swipeable app pages with dots */
+.phone-body { padding: 0; }
+.phone-home { display: flex; flex-direction: column; height: 100%; min-height: 100%; }
+.phone-pager {
+  flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.phone-pager::-webkit-scrollbar { display: none; }
+.phone-page { flex: 0 0 100%; scroll-snap-align: start; overflow-y: auto; padding: 14px 14px 6px; box-sizing: border-box; }
+.phone-today {
+  background:
+    radial-gradient(120% 60% at 20% 0%, rgba(0, 214, 125, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(0, 135, 81, 0.10), rgba(245, 166, 35, 0.06) 70%, transparent);
+}
+.phone-time { font-family: var(--font-display); font-size: 3rem; font-weight: 800; line-height: 1; color: #fff; letter-spacing: -0.02em; margin-top: 6px; }
+.phone-date { font-size: 0.8rem; color: var(--color-text-muted); margin: 6px 0 16px; }
+.phone-step {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; padding: 14px;
+  border-radius: 22px; background: linear-gradient(135deg, rgba(0, 135, 81, 0.28), rgba(14, 21, 30, 0.92) 70%);
+  border: 1px solid var(--color-border-accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.phone-step-icon { font-size: 2rem; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: rgba(255, 255, 255, 0.06); }
+.phone-step-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 800; color: #fff; margin: 2px 0; }
+.phone-step-body { font-size: 0.76rem; color: #c5d4e0; line-height: 1.35; }
+.phone-step-btn { grid-column: 1 / -1; justify-self: stretch; }
+.phone-search {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0 16px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--color-border);
+}
+.phone-search input { flex: 1; min-height: 44px; background: none; border: none; outline: none; color: #fff; font: inherit; font-size: 0.86rem; }
+.phone-search input::placeholder { color: var(--color-text-muted); }
+.phone-search-results { margin-top: 10px; }
+.phone-swipe-hint { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 16px; background: none; border: none; color: var(--color-naija-green-bright); font: inherit; font-weight: 700; font-size: 0.76rem; cursor: pointer; }
+.phone-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; padding-top: 8px; }
 .phone-app {
   background: none; border: none; display: flex; flex-direction: column; align-items: center;
-  gap: 6px; cursor: pointer; position: relative; min-height: 44px;
+  gap: 6px; cursor: pointer; position: relative; min-height: 44px; padding: 0; color: inherit; font: inherit;
 }
 .phone-app-icon {
-  width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-  font-size: 1.5rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--app, #334155) 70%, #fff 8%), color-mix(in srgb, var(--app, #334155) 85%, #000 35%));
+  border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-.phone-app-name { font-size: 0.74rem; color: #fff; font-weight: 600; }
+.phone-app-badge {
+  position: absolute; top: -5px; right: calc(50% - 36px); background: var(--color-naija-green-bright); color: #04110b;
+  font-size: 0.6rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.phone-app-name { font-size: 0.7rem; color: #fff; font-weight: 600; text-align: center; line-height: 1.15; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.phone-dots { display: flex; justify-content: center; padding: 0 0 2px; }
+.phone-dot { width: 44px; height: 44px; background: none; border: none; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.phone-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.32); transition: width 0.2s, background 0.2s; }
+.phone-dot.on::before { width: 18px; border-radius: 4px; background: var(--color-naija-green-bright); }
 
 /* Phones in landscape (short screens) */
 @media (max-height: 480px) {
@@ -1070,16 +1170,15 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   .hud-btn:hover { background: none; }
   .hud-btn[aria-pressed='true']::before { border-color: #00d67d; }
 
-  .hud-left-stack { top: calc(var(--safe-top) + 44px + 6px); left: calc(var(--safe-left) + 10px); }
-  .hud-right-stack {
-    top: calc(var(--safe-top) + 44px + 4px);
+  .hud-top-row {
+    top: calc(var(--safe-top) + var(--hud-top-height) + 6px);
+    left: calc(var(--safe-left) + 10px);
     right: calc(var(--safe-right) + 8px);
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0;
-    max-width: min(210px, 34vw);
   }
-  /* Spray / guided walk: slim pills inside a 44 px tap area */
+  .hud-right-stack {
+    gap: 0;
+  }
+  /* Tip / guided walk: slim pills inside a 44 px tap area */
   .hud-right-stack > .hud-route-start {
     position: relative; isolation: isolate; width: auto; min-height: 44px; padding: 0 12px;
     background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -1104,12 +1203,20 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
   /* Phone: wider and shorter, more apps per row, no fake status bar */
   .smartphone-container { width: min(420px, 64vw); height: calc(100% - 12px); }
   .phone-status { display: none !important; }
-  .phone-body { padding: 8px 10px; }
-  .phone-clock { margin: 0 0 8px; }
-  .phone-clock-time { font-size: 0.95rem; }
-  .phone-grid { grid-template-columns: repeat(5, 1fr); gap: 6px 4px; }
+  .phone-page { padding: 8px 10px 2px; }
+  .phone-time { font-size: 1.8rem; margin-top: 0; }
+  .phone-date { margin: 2px 0 8px; font-size: 0.72rem; }
+  .phone-step { grid-template-columns: auto 1fr auto; padding: 8px 10px; gap: 4px 10px; border-radius: 18px; }
+  .phone-step-icon { width: 40px; height: 40px; font-size: 1.4rem; border-radius: 12px; }
+  .phone-step-title { font-size: 0.9rem; }
+  .phone-step-body { font-size: 0.68rem; }
+  .phone-step-btn { grid-column: auto; padding: 0 12px; font-size: 0.72rem; }
+  .phone-search { min-height: 44px; margin-top: 8px; }
+  .phone-swipe-hint { margin-top: 2px; }
+  .phone-grid { grid-template-columns: repeat(6, 1fr); gap: 6px 4px; padding-top: 2px; }
   .phone-app { gap: 3px; }
-  .phone-app-icon { width: 40px; height: 40px; border-radius: 12px; font-size: 1.1rem; }
+  .phone-app-icon { width: 42px; height: 42px; border-radius: 13px; font-size: 1.15rem; }
+  .phone-app-badge { right: calc(50% - 28px); }
   .phone-app-name { font-size: 0.6rem; }
 }
 /* Narrow portrait: bus panel above the joystick / action-button row (same as .interact-dock) */
@@ -1120,3 +1227,178 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
 body:has(.bus-panel) .interact-dock { bottom: calc(var(--safe-bottom) + 110px); }
 @media (max-height: 480px) { body:has(.bus-panel) .interact-dock { bottom: calc(var(--safe-bottom) + 74px); } }
 @media (max-width: 600px) and (orientation: portrait) { body:has(.bus-panel) .interact-dock { bottom: calc(var(--safe-bottom) + 250px); } }
+
+/* Phone home fills the phone body (the pager scrolls sideways; each page scrolls down on its own) */
+.phone-body:has(.phone-home) { display: flex; flex-direction: column; overflow: hidden; }
+.phone-home { flex: 1; min-height: 0; }
+
+/* ---------- Top bar: one status pill (design system, 16 Dec 2026) ----------
+   The full-width strip became a floating row: on the left one glass pill (brand, place, clout and heat, with
+   the wallet chip nested inside); on the right round glass buttons. The gaps between them pass touches through
+   to the game view. Positions and heights are unchanged, so everything placed below the header stays put. */
+.game-header {
+  background: transparent;
+  border-bottom: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+}
+.game-header > * { pointer-events: auto; }
+.hud-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 1 auto;
+  height: 48px;
+  padding: 0 2px 0 16px;
+  border-radius: 999px;
+  background: rgba(8, 11, 15, 0.8);
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.hud-pill .hud-brand { flex-shrink: 1; }
+.hud-btn {
+  border-radius: 50%;
+  background: rgba(8, 11, 15, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+@media (max-width: 400px) {
+  .hud-pill { gap: 6px; padding-left: 12px; }
+}
+/* Phones in landscape: the 44 px tap areas stay; the visible shapes are drawn by ::before (see above). */
+@media (max-height: 480px) {
+  .hud-pill { height: 44px; gap: 4px; padding: 0 0 0 14px; }
+  .hud-btn { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .hud-btn::before { border-radius: 50%; background: rgba(8, 11, 15, 0.8); }
+}
+/* Status pill centred in the top bar, and slimmer (16 Dec 2026). Only where there is room for it to sit in the
+   middle without running into the round buttons on the right; narrow portrait phones keep it on the left. */
+@media (min-width: 601px) {
+  .hud-pill {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: calc(100% - 2 * 176px);
+  }
+  .hud-actions { margin-left: auto; }
+}
+/* Smaller pill on desktop and tablets; phones in landscape keep their 44 px tap areas (rules above). */
+@media (min-width: 601px) and (min-height: 481px) {
+  .hud-pill { height: 40px; gap: 8px; padding: 0 2px 0 14px; }
+  .hud-pill .hud-brand { min-height: 36px; }
+  .hud-brand-title { font-size: 0.8rem; line-height: 1.1; }
+  .hud-location { font-size: 0.6rem; }
+  .hud-wallet { min-height: 34px; padding: 1px 10px; border-radius: 18px; }
+  .hud-wallet-label { font-size: 0.44rem; }
+  .hud-wallet-amount { font-size: 0.74rem; line-height: 1.15; }
+}
+/* Sides swapped (16 Dec 2026): Phone, Chat and Pause buttons on the left of the top bar; the minimap on the right. */
+.hud-actions { order: -1; }
+@media (min-width: 601px) { .hud-actions { margin-left: 0; margin-right: auto; } }
+.hud-top-row { grid-template-columns: fit-content(min(240px, 34vw)) minmax(0, 1fr) max-content; }
+.hud-minimap { grid-column: 3; }
+.hud-right-rail { grid-column: 1; justify-self: start; align-items: flex-start; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .hud-top-row { grid-template-columns: minmax(0, 1fr) max-content; }
+  .hud-minimap { grid-column: 2; }
+  .hud-vehicle-slot { grid-column: 1; }
+  .hud-right-rail { grid-column: 1; justify-self: stretch; }
+  .hud-toast, .hud-notice { left: auto; right: calc(var(--safe-right) + 12px); text-align: right; }
+}
+
+/* ---------- Settings, player sheet, chips (design system, 16 Dec 2026) ---------- */
+.hud-pill .hud-brand {
+  background: none; border: none; padding: 0; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; min-height: 44px; justify-content: center;
+}
+.ds-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.ds-sheet-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 800; color: #fff; margin: 0; }
+.ds-close {
+  width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.06); color: var(--color-text-main); font-size: 1rem; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
+}
+.settings-panel {
+  position: absolute; top: 72px; right: 16px; z-index: 50;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px);
+  overflow-y: auto; touch-action: pan-y;
+  padding: 14px 16px 16px; border-radius: 24px;
+}
+.ds-settings .ds-section:first-child { margin-top: 6px; }
+.ds-seg {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--color-border);
+}
+.ds-seg-opt {
+  min-height: 44px; border-radius: 999px; border: none; background: none; color: var(--color-text-muted);
+  font: inherit; font-weight: 800; font-size: 0.82rem; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.ds-seg-opt.on { background: var(--color-action-fill); color: #fff; box-shadow: 0 4px 12px rgba(0, 135, 81, 0.35); }
+.ds-hint { font-size: 0.72rem; color: var(--color-text-muted); margin: 8px 6px 10px; }
+.ds-row-static { cursor: default; }
+.ds-row-static:active { background: rgba(255, 255, 255, 0.05); }
+.ds-row-value { font-weight: 800; font-size: 0.8rem; color: var(--color-text-main); white-space: nowrap; }
+.ds-row-sub { display: block; font-size: 0.68rem; font-weight: 600; color: var(--color-text-muted); }
+.ds-row-shrink { flex: none; }
+.ds-range { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--color-naija-green-bright); }
+.ds-switch { position: relative; width: 52px; height: 44px; flex: none; border: none; background: none; cursor: pointer; padding: 0; }
+.ds-switch::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 26px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid var(--color-border); transition: background 0.15s;
+}
+.ds-switch::after {
+  content: ''; position: absolute; top: 12px; left: 4px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; transition: transform 0.15s;
+}
+.ds-switch.on::before { background: var(--color-naija-green); border-color: rgba(0, 214, 125, 0.6); }
+.ds-switch.on::after { transform: translateX(24px); }
+
+.ds-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; flex: none; }
+.ds-chips::-webkit-scrollbar { display: none; }
+.ds-chip {
+  flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.05); color: var(--color-text-main); font: inherit; font-weight: 800; font-size: 0.8rem;
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+}
+.ds-chip.on { background: rgba(0, 214, 125, 0.16); border-color: rgba(0, 214, 125, 0.6); color: var(--color-naija-green-bright); }
+
+/* Player sheet: a side panel; a bottom sheet on portrait phones */
+.player-sheet-backdrop { position: absolute; inset: 0; z-index: 70; background: rgba(4, 7, 10, 0.45); }
+.player-sheet {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--hud-top-height) + 8px);
+  right: calc(var(--safe-right) + 16px);
+  bottom: calc(var(--safe-bottom) + 16px);
+  width: min(400px, calc(100vw - 32px));
+  display: flex; flex-direction: column;
+  padding: 14px 16px 0; border-radius: 26px; overflow: hidden;
+}
+.player-sheet-grab { display: none; }
+.player-sheet-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; flex: none; }
+.player-sheet-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--color-naija-green-bright); flex: none; }
+.player-sheet-who { flex: 1; min-width: 0; }
+.player-sheet-name { font-family: var(--font-display); font-weight: 800; font-size: 1rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-sheet-role { font-size: 0.72rem; color: var(--color-naija-green-bright); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-sheet-stats { display: flex; flex-direction: column; align-items: flex-end; font-weight: 800; font-size: 0.76rem; color: #fff; flex: none; }
+.player-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; touch-action: pan-y; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .player-sheet {
+    left: 0; right: 0; bottom: 0; top: auto; width: auto;
+    height: 78%; max-height: calc(100% - var(--safe-top) - var(--hud-top-height) - 16px);
+    border-radius: 26px 26px 0 0; padding-bottom: var(--safe-bottom);
+  }
+  .player-sheet-grab { display: block; width: 40px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); margin: -4px auto 10px; flex: none; }
+}
+@media (max-height: 480px) {
+  .player-sheet { top: calc(var(--safe-top) + 8px); bottom: calc(var(--safe-bottom) + 8px); padding-top: 10px; }
+  .player-sheet-head { padding-bottom: 6px; }
+  .player-sheet-avatar { width: 40px; height: 40px; }
+  .ds-chips { padding-bottom: 6px; }
+  .settings-panel { top: calc(var(--safe-top) + 8px); }
+}

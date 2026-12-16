@@ -24,6 +24,7 @@ import path from 'node:path';
 import ClipperLib from 'clipper-lib';
 import * as THREE from 'three';
 import { OUT as OUT_FILES, ROOT, TILE } from './lib.mjs';
+import { PROFILE as LINK_PROFILE, corridorPolygons } from '../../apps/client/src/world/link/abujaLink.ts';
 
 const GREY = path.join(OUT_FILES.dir, OUT_FILES.grey);
 const OUT = path.join(OUT_FILES.dir, OUT_FILES.roads);
@@ -88,16 +89,31 @@ function exPolys(paths) {
 }
 
 // ---------------------------------------------------------------- inputs
-const roads = grey.roads.map((r) => ({ ...r, est: widthEstimate(r), path: toPath(r.points) }));
+const wuse2Grey = TILE ? JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/client/src/world/wuse2/geo/wuse2-benchmark.json'), 'utf8')) : null;
+// Next to Wuse II, also Wuse II's own roads that come within 30 m of the tile: a road running along the shared edge
+// (Ajesa Street comes to 3 m from the south edge) has no node in the tile's download, yet its surface reaches into the
+// 5 m strip the tile draws on Wuse II's side. They shape the surfaces only; the tile's road list stays its own ways.
+const nearTile = (r) => {
+  const t = grey.terrain, x0 = t.origin[0] - 30, z0 = t.origin[1] - 30, x1 = t.origin[0] + (t.size - 1) * t.step + 30, z1 = t.origin[1] + (t.heights.length / t.size - 1) * t.step + 30;
+  return r.points.some((a, i) => { const b = r.points[i + 1] ?? a; return Math.max(a[0], b[0]) >= x0 && Math.min(a[0], b[0]) <= x1 && Math.max(a[1], b[1]) >= z0 && Math.min(a[1], b[1]) <= z1; });
+};
+const neighbourRoads = wuse2Grey ? wuse2Grey.roads.filter((r) => !grey.roads.some((g) => g.osmId === r.osmId) && nearTile(r)) : [];
+const tileRoads = grey.roads.map((r) => ({ ...r, est: widthEstimate(r), path: toPath(r.points) }));
+const roads = [...tileRoads, ...neighbourRoads.map((r) => ({ ...r, est: widthEstimate(r), path: toPath(r.points) }))];
 const [ox, oz] = grey.terrain.origin;
 const sizeM = (grey.terrain.size - 1) * grey.terrain.step;
 // The surface stops 5 m inside the data window. An expansion tile's side that faces the Wuse II window
 // reaches 5 m into it instead, so its surfaces meet Wuse II's exactly (same centrelines, same estimates).
 const seam = (dx, dz) => (TILE && TILE.offset[0] === dx && TILE.offset[1] === dz ? -5 : 5);
 const WIN = [[ox + seam(1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + sizeM - seam(0, -1)], [ox + seam(1, 0), oz + sizeM - seam(0, -1)]];
-const windowPath = [toPath(WIN)];
+// The fictional Estate Link (apps/client/src/world/link/abujaLink.ts, ARTISTIC) runs from the OSM end of
+// Dokolo Close south through the square below the window (tile wuse2-s1) on its own walled corridor,
+// drawn by LinkRoad. A tile draws no road surface inside that corridor (walls included), so nothing real
+// is drawn through the fictional road; the OSM centrelines themselves are unchanged.
+const linkCorridor = TILE ? buffer(corridorPolygons('wuse').map(toPath), LINK_PROFILE.wall + 0.25, EndType.etClosedPolygon) : [];
+const windowPath = linkCorridor.length ? diff([toPath(WIN)], linkCorridor) : [toPath(WIN)];
 // next to Wuse II, its buildings by the seam also stop the sidewalks
-const wuse2Buildings = TILE ? JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/client/src/world/wuse2/geo/wuse2-benchmark.json'), 'utf8')).buildings : [];
+const wuse2Buildings = wuse2Grey ? wuse2Grey.buildings : [];
 const buildings = union([...grey.buildings, ...wuse2Buildings].map((b) => toPath(b.footprint)));
 
 const byWidth = (extra, filter = () => true) => union(roads.filter(filter).flatMap((r) => buffer([r.path], r.est.w / 2 + extra(r))));
@@ -269,7 +285,7 @@ const out = {
   generated: new Date().toISOString(),
   source: 'derived from OSM centrelines in wuse2-benchmark.json (© OpenStreetMap contributors, ODbL); widths and profile are estimates',
   crossSection: { laneWidthM: LANE, profile: PROFILE, sidewalk: SIDEWALK, reference: 'docs/street-life-reconstruction.md (Wuse 2 reference photograph); not surveyed on this street', status: 'estimate' },
-  roads: roads.map((r) => ({ osmId: r.osmId, name: r.name, highway: r.highway, lanes: r.lanes, oneway: r.oneway, widthM: r.est.w, widthStatus: 'estimate', widthBasis: r.est.basis, kerbed: kerbed(r) })),
+  roads: tileRoads.map((r) => ({ osmId: r.osmId, name: r.name, highway: r.highway, lanes: r.lanes, oneway: r.oneway, widthM: r.est.w, widthStatus: 'estimate', widthBasis: r.est.basis, kerbed: kerbed(r) })),
   markings: markingInfo,
   layers,
   validation,

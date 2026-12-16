@@ -10,7 +10,17 @@ export async function ensureTestAccount(page: Page) {
     const accountId = typeof guest?.id === 'string' && guest.id;
     if (accountId) sessionStorage.setItem('naija-test.save-key', 'naija-life-3d.save.account.' + accountId);
     return Boolean(accountId);
-  })) return;
+  })) {
+    // Guest builds (no accounts) ask a guest's age once before the title screen; the test player is an adult.
+    const ageGate = page.getByRole('heading', { name: 'How old are you?' });
+    await ageGate.or(page.getByRole('button', { name: /^(Play|New game|Continue)$/ })).first().waitFor({ timeout: 60_000 });
+    if (await ageGate.isVisible()) {
+      await page.getByLabel('Age').fill('30');
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
+      await ageGate.waitFor({ state: 'detached' });
+    }
+    return;
+  }
   if (await page.evaluate(key => !!sessionStorage.getItem(key), tokenKey)) return;
   const response = await page.request.post(new URL('/api/accounts/signup', base).href, { data: {
     username: 'qa_' + randomUUID().replaceAll('-', '').slice(0, 18), password: randomUUID(), fullName: 'Test Citizen',

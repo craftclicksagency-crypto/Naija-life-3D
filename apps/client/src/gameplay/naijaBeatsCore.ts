@@ -72,7 +72,7 @@ export function seededChartTracks(): MusicTrack[] {
     {
       id: 'seed_wuse_nights',
       title: 'Wuse II Midnight',
-      artist: 'DJ Zuzu ft. Starboy',
+      artist: 'DJ Zuzu ft. Kola Blaze',
       genre: 'afrobeats',
       bpm: 104,
       source: 'chart-seed',
@@ -83,7 +83,7 @@ export function seededChartTracks(): MusicTrack[] {
     {
       id: 'seed_maitama_log',
       title: 'Maitama Log Drum',
-      artist: 'Kamo Piano',
+      artist: 'Kubwa Keys',
       genre: 'amapiano',
       bpm: 112,
       source: 'chart-seed',
@@ -94,7 +94,7 @@ export function seededChartTracks(): MusicTrack[] {
     {
       id: 'seed_banex_cruise',
       title: 'Aminu Kano Cruise',
-      artist: 'Seyi Vibes Live',
+      artist: 'Seyi Waves Live',
       genre: 'street-pop',
       bpm: 118,
       source: 'chart-seed',

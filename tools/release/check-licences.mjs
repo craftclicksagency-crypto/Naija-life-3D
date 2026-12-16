@@ -13,6 +13,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const REQUIRED = ['title', 'creator', 'sourceUrl', 'licence', 'licenceUrl', 'status'];
+/**
+ * Owner-made models (owner decision, 16 Dec 2026): models the owner generated themselves (Meshy AI Pro) have no source page.
+ * Their record, in the register's `ownerMade` list, names the tool and when the owner stated the rights. The owner's
+ * statement is the evidence (embedded file metadata never is). Trademarks are not covered by it: a record with a brand
+ * concern stays 'unresolved'.
+ */
+const REQUIRED_OWNER_MADE = ['title', 'creator', 'tool', 'statedOn', 'licence', 'status'];
 const ALLOWED = /^(CC0-1\.0|CC-BY-[0-9.]+|commercial:.+)$/;
 
 /**
@@ -36,10 +43,10 @@ export function withdrawnFiles(dirs) {
   return out;
 }
 
-/** Every vehicle model the game ships, by id: the approved fleet plus the city fleet. */
+/** Every vehicle model the game ships, by id: the approved fleet, the city fleet and the owner's uploaded cars. */
 export function shippedVehicles(root = ROOT) {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(root, 'apps/client/src/world/vehicles', f), 'utf8'));
-  return { ...read('fleetManifest.json'), ...read('cityFleet.json') };
+  return { ...read('fleetManifest.json'), ...read('cityFleet.json'), ...read('uploadedFleet.json') };
 }
 
 /** Problems that block a release (empty = release allowed). */
@@ -47,10 +54,13 @@ export function licenceBlockers(manifest, register) {
   const out = [];
   if (!register.modifications) out.push('register: no description of the modifications (CC BY requires indicating changes)');
   const byId = new Map(register.vehicles.map((v) => [v.id, v]));
+  const ownerMade = new Map((register.ownerMade ?? []).map((v) => [v.id, v]));
   for (const id of Object.keys(manifest)) {
-    const r = byId.get(id);
+    if (byId.has(id) && ownerMade.has(id)) { out.push(`${id}: two licence records (downloaded and owner-made)`); continue; }
+    const owned = ownerMade.has(id);
+    const r = owned ? ownerMade.get(id) : byId.get(id);
     if (!r) { out.push(`${id}: no licence record`); continue; }
-    const missing = REQUIRED.filter((k) => !r[k]);
+    const missing = (owned ? REQUIRED_OWNER_MADE : REQUIRED).filter((k) => !r[k]);
     if (missing.length) out.push(`${id}: record incomplete (${missing.join(', ')})`);
     if (r.licence && !ALLOWED.test(r.licence)) out.push(`${id}: licence ${r.licence} does not allow commercial release`);
     if (r.status !== 'verified') out.push(`${id}: ${r.status ?? 'unknown'}: ${(r.concerns ?? []).join(' ') || 'not verified'}`);
@@ -67,7 +77,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (blockers.length) {
     console.error(`Release blocked: ${blockers.length} licence issue(s) in the shipped vehicle models.\n`);
     for (const b of blockers) console.error(`  - ${b}\n`);
-    console.error('Resolve them (verify the origin, or remove the model from the fleet with the owner\'s approval) and update assets/licences/vehicles.json.');
+    console.error('Resolve them (verify the origin, or remove the model from the fleet with the owner\'s approval) and update assets/licences/vehicles.json (downloaded models in vehicles, the owner\'s own models in ownerMade).');
     process.exit(1);
   }
   console.log(`Licences OK: ${Object.keys(manifest).length} vehicle models verified.`);

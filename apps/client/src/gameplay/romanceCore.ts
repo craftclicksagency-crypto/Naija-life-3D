@@ -16,10 +16,10 @@ export interface CompanionSpec {
 }
 
 export const COMPANIONS: CompanionSpec[] = [
-  { id: 'chioma', name: 'Chioma', title: 'Wuse II Influencer', cloutRequired: 0, dateCost: 3_000, vibe: 'Rooftop lounges, ring lights & small chops', scandalRisk: 0.35 },
-  { id: 'amaka', name: 'Amaka', title: 'Club Hostess', cloutRequired: 60, dateCost: 4_000, vibe: 'VIP tables, shisha & Amapiano till dawn', scandalRisk: 0.3 },
+  { id: 'chioma', name: 'Ebele', title: 'Wuse II Influencer', cloutRequired: 0, dateCost: 3_000, vibe: 'Rooftop lounges, ring lights & small chops', scandalRisk: 0.35 },
+  { id: 'amaka', name: 'Nneka', title: 'Club Hostess', cloutRequired: 60, dateCost: 4_000, vibe: 'VIP tables, live DJs & Amapiano till dawn', scandalRisk: 0.3 },
   { id: 'tomi', name: 'Tomi', title: 'Luxury Stylist', cloutRequired: 120, dateCost: 5_000, vibe: 'Designer fittings & Jabi Lake brunches', scandalRisk: 0.2 },
-  { id: 'zainab', name: 'Zainab', title: 'Maitama Model', cloutRequired: 180, dateCost: 6_500, vibe: 'Runway afterparties & Maitama mansions', scandalRisk: 0.45 },
+  { id: 'zainab', name: 'Hadiza', title: 'Maitama Model', cloutRequired: 180, dateCost: 6_500, vibe: 'Runway afterparties & Maitama mansions', scandalRisk: 0.45 },
 ];
 export const companionById = (id: string) => COMPANIONS.find((c) => c.id === id);
 
@@ -52,6 +52,14 @@ export interface RomanceEnv {
   postGist: (input: { headline: string; body: string; tag: 'CLOUT' | 'SCANDAL' | 'POLITICS' | 'CRIME' | 'WHIP'; cloutDelta?: number }) => void;
   random?: () => number;
 }
+
+/** Companions renamed so they no longer share names with street NPCs (ids kept). Saved log lines follow on load. */
+const RETIRED_COMPANION_LINES: ReadonlyArray<readonly [string, string]> = [
+  ['with Chioma (Wuse II Influencer)', 'with Ebele (Wuse II Influencer)'],
+  ['with Amaka (Club Hostess)', 'with Nneka (Club Hostess)'],
+  ['with Zainab (Maitama Model)', 'with Hadiza (Maitama Model)'],
+];
+const withCurrentCompanionNames = (line: string) => RETIRED_COMPANION_LINES.reduce((s, [o, n]) => s.split(o).join(n), line);
 
 const initial = (): RomanceState => ({
   activeCompanionId: null,
@@ -88,7 +96,7 @@ export function createRomanceStore(env: RomanceEnv) {
       return state.activeCompanionId ? companionById(state.activeCompanionId)?.name ?? null : null;
     },
 
-    /** Family Dynasty protection: heirs halve EFCC / kidnap ransom losses. */
+    /** Family Dynasty protection: heirs halve kidnap ransom losses. */
     familyProtectionMultiplier(): number {
       return state.children.length > 0 ? 0.5 : 1;
     },
@@ -114,7 +122,7 @@ export function createRomanceStore(env: RomanceEnv) {
         env.postGist({
           tag: 'SCANDAL',
           headline: `👀 Who Was That Leaving Estate Close at 3AM? ${partner} Spotted!`,
-          body: 'Blog sources claim a certain high-Clout Abuja big boy had company last night. Gist is spreading fast!',
+          body: 'Blog sources claim a certain high-Clout Abuja big name had company last night. Gist is spreading fast!',
         });
       }
       commit({
@@ -145,7 +153,7 @@ export function createRomanceStore(env: RomanceEnv) {
       env.postGist({
         tag: 'CLOUT',
         headline: `💍 Owambe of the Year! ${p} Weds into ${familyName}`,
-        body: `Aso-ebi everywhere, Naira raining on the dance floor — Wuse II stood still (+${WEDDING_CLOUT} ⭐).`,
+        body: `Aso-ebi everywhere, gifts piled high at the couple's table — Wuse II stood still (+${WEDDING_CLOUT} ⭐).`,
         cloutDelta: WEDDING_CLOUT,
       });
       commit({ ...state, spouseName: p, familyName, activeCompanionId: null, milestones: note(`💍 Married ${p} — ${familyName} founded.`) });
@@ -180,7 +188,7 @@ export function createRomanceStore(env: RomanceEnv) {
         spouseName: typeof s.spouseName === 'string' ? s.spouseName : null,
         familyName: typeof s.familyName === 'string' ? s.familyName : null,
         children: Array.isArray(s.children) ? s.children.filter((c) => typeof c === 'string').slice(0, 8) : [],
-        milestones: Array.isArray(s.milestones) ? s.milestones.filter((c) => typeof c === 'string').slice(0, 10) : [],
+        milestones: Array.isArray(s.milestones) ? s.milestones.filter((c) => typeof c === 'string').slice(0, 10).map(withCurrentCompanionNames) : [],
       });
     },
 

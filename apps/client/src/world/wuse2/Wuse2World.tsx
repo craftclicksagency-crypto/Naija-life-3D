@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DisposeOnLeave } from '../DisposeOnLeave';
-import { NairaSprayEffect } from '../effects/NairaSprayEffect';
 import { MusicBillboard } from '../effects/MusicBillboard';
 import { StreetNpcLayer } from '../StreetNpcLayer';
 import { buildWuse2NpcSpecs } from './wuse2Npcs';
@@ -12,6 +11,8 @@ import { districtMap, type MapRoad } from '../mapData';
 import { physicsWorld } from '../../engine/physics/collision';
 import { GeoRoads, ensureWuse2RoadParts } from './GeoRoads';
 import { StyledBuildings, prewarmWuse2BuildingsAsync } from './GeoBuildings';
+import { Wuse2EstateCopies } from './Wuse2EstateCopies';
+import { WUSE2_COPY_IDS } from './wuse2CopyPlan';
 import { GeoStreetFurniture } from './GeoStreetFurniture';
 import { GeoVegetation, ajesaVegetationPlan } from './GeoVegetation';
 import { GeoDistrict } from './GeoDistrict';
@@ -24,7 +25,7 @@ import { useAbujaNetwork } from '../link/networkStore';
 import type { DistrictEnv } from './geo/district';
 import { distToRing } from './geo/streetFurniture';
 import { markShadowsDirty, takeShadowsDirty } from './geo/shadowDirty';
-import { ALL_IDS, BOUNDS, BOUTIQUE_ID, D, DETAIL_IDS, OBSTACLES, ROAD_GRAPH, ROAD_LAYERS, ROAD_META, STYLED_BUILDINGS, T, groundY, onDrivableLayer, onLayer, onRoadSurface, roadDistance, wuse2Ground } from './wuse2Data';
+import { BOUNDS, BOUTIQUE_ID, D, DETAIL_IDS, OBSTACLES, ROAD_GRAPH, ROAD_LAYERS, ROAD_META, STYLED_BUILDINGS, T, groundY, onDrivableLayer, onLayer, onRoadSurface, roadDistance, wuse2Ground } from './wuse2Data';
 import { ensureWuse2BuildingPrisms, registerAjesaColliders, registerDistrictColliders, registerWuse2Base, vehicleFootprint } from './wuse2Physics';
 import { FLAGSHIP_VENUES, wuse2PlaceSites } from './wuse2Places';
 import { Wuse2Landmarks } from './Wuse2Landmarks';
@@ -33,7 +34,7 @@ import { routeBetween } from './geo/routing';
 import { LinkRoad } from '../link/LinkRoad';
 import { LinkWatcher } from '../link/LinkWatcher';
 import { registerLinkWuse, withLinkRoad } from '../link/linkPhysics';
-import { LINK_CENTRELINE, LINK_NAME, onLink } from '../link/abujaLink';
+import { LINK_CENTRELINE, LINK_NAME, T as LINK_GATE, onLink } from '../link/abujaLink';
 import { ESTATE_STREET_NAME, estateStreetLine } from '../link/abujaNetwork';
 import { laneOffsets, lanePath } from '../../gameplay/autoDrive';
 import { VEHICLE_TYPES } from '../vehicles/vehicleRegistry';
@@ -69,6 +70,8 @@ export interface Wuse2WorldProps {
 }
 
 const DISTRICT = districtById('wuse-2')!;
+/** Styled OSM buildings, without those drawn by a copy of an uploaded building (wuse2CopyPlan.ts). */
+const STYLED_IDS = D.buildings.map((b) => b.osmId).filter((id) => !WUSE2_COPY_IDS.has(id));
 const onCarriageway = (x: number, z: number) => onLayer('asphalt', x, z) || onLayer('markings', x, z);
 const LAYERS_ALL = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: VEHICLE_MODELS_ACTIVE }; // parked cars withheld with the models
 // shared cached models (also used in Abuja Estate): never disposed on leaving
@@ -152,7 +155,7 @@ export function prewarmWuse2(gl?: THREE.WebGLRenderer, camera?: THREE.Camera, sh
 
     await prewarmWuse2BuildingsAsync({
       buildings: STYLED_BUILDINGS,
-      ids: ALL_IDS,
+      ids: STYLED_IDS,
       detailIds: DETAIL_IDS,
       groundY,
       roadDistance,
@@ -217,6 +220,16 @@ const Sun: React.FC<{ shadows: boolean; size: number; focusRef: React.MutableRef
 
 /** Terrain mesh of the Wuse II window (TerrainMesh.tsx; expansion tiles draw theirs the same way). */
 const Terrain: React.FC = () => <TerrainMesh T={T} groundY={groundY} />;
+/**
+ * The Estate Link as Wuse II draws it. Its flat open ground stands in for the land south of the data only
+ * while no expansion tile is loaded there; with the south tile (wuse2-s1, real OSM ground) loaded, the tile
+ * is the ground and the link stands on its own walls (LinkRoad's retaining walls).
+ */
+const WuseLinkRoad: React.FC<{ shadows: boolean }> = ({ shadows }) => {
+  useSyncExternalStore(tileStore.subscribe, tileStore.version, tileStore.version);
+  const tiled = tileStore.list().some((t) => t.inside(LINK_GATE[0], LINK_GATE[1]));
+  return <LinkRoad world="wuse" groundClipZ={tiled ? Infinity : BOUNDS.max[1] + 0.3} shadows={shadows} terrainAt={(x, z) => (z < BOUNDS.max[1] ? groundY(x, z) : null)} />;
+};
 
 /** Drivable cars (dynamic placements on the road graph near the spawn). */
 const CAR_TYPE = 'mercedes_w201' as const;
@@ -402,10 +415,10 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       <Sun shadows={shadows} size={shadowMapSize} focusRef={focusRef} />
       <Terrain />
       <GeoRoads groundY={groundY} show />
-      <LinkRoad world="wuse" groundClipZ={BOUNDS.max[1] + 0.3} shadows={shadows} terrainAt={(x, z) => (z < BOUNDS.max[1] ? groundY(x, z) : null)} />
+      <WuseLinkRoad shadows={shadows} />
       {playActive && <LinkWatcher world="wuse" />}
       {mountStage >= 1 && (
-        <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={ALL_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail={quality !== 'low'} renderLabel={() => null} />
+        <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={STYLED_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail={quality !== 'low'} renderLabel={() => null} />
       )}
       {mountStage >= 2 && (
         <>
@@ -418,6 +431,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       )}
       {base && VEHICLE_MODELS_ACTIVE && <Wuse2Cars />}
       {base && <Places onOpenService={() => undefined} />}
+      {base && <Wuse2EstateCopies active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
       {/* Isolate async GLTF/tile subtrees in local Suspense boundaries so nothing can ever suspend the base world */}
       {base && mountStage >= 2 && <React.Suspense fallback={null}><Wuse2Landmarks /></React.Suspense>}
       {/* after the base physics (it clears the physics world when it registers) */}
@@ -440,7 +454,6 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
           />
         </React.Suspense>
       )}
-      <NairaSprayEffect />
       <React.Suspense fallback={null}>
         <MusicBillboard
           position={[
@@ -476,7 +489,7 @@ export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boo
   const stream = streamDecision('abuja-geo', playerX, playerZ, 12); // the spawn is 15 m from the south edge
   const edge = !nearEdge ? null : inWuse && stream.kind === 'edge' && stream.beyond !== 'unmapped' ? `Entering ${stream.beyond.displayName}` : "You've reached the edge of the area open to explore. More of Abuja is coming soon.";
   return (
-    <div className="glass-panel" data-testid="wuse2-hud" style={{ position: 'absolute', top: 'calc(58px + env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 21, maxWidth: 'calc(100vw - 24px)', overflow: 'hidden', textOverflow: 'ellipsis', padding: '4px 10px', fontSize: '0.72rem', color: '#e5e7eb', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+    <div className="glass-panel" data-testid="wuse2-hud" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', padding: '4px 10px', fontSize: '0.72rem', color: '#e5e7eb', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
       {edge && <div data-testid="map-edge" style={{ color: '#fcd34d' }}>{edge}</div>}
       <b data-testid="hud-district">{district}</b>{road ? ` · ${road}` : ''}{driving ? ` · ${Math.round(Math.abs(drivingState.speed) * 3.6)} km/h${compass ? ` · road runs ${compass}` : ''}` : ''}
     </div>

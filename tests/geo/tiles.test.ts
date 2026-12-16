@@ -1,6 +1,6 @@
 /**
  * Expansion tiles (tools/geo/tiles.mjs → apps/client/public/geo/tiles, streamed by world/wuse2/tiles):
- * the east tile sits exactly next to the Wuse II window on the same grid, shares its terrain edge and
+ * the east tile (and the south tile, wuse2-s1, below) sits exactly next to the Wuse II window on the same grid, shares its terrain edge and
  * vertical reference, has no building twice, comes from verified sources with attribution, and its
  * road surfaces meet Wuse II's at the seam. With the tile, the road network runs across the seam: routes
  * from Wuse II into the tile stay on the mapped surfaces. Run: npm run test:geo
@@ -9,7 +9,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { deriveTile, type TileIndexEntry } from '../../apps/client/src/world/wuse2/tiles/tileData.ts';
-import { buildAbujaNetwork, surfacesOf } from '../../apps/client/src/world/link/abujaNetwork.ts';
+import { ESTATE_STREET_ID, LINK_ROAD_ID, buildAbujaNetwork, surfacesOf } from '../../apps/client/src/world/link/abujaNetwork.ts';
+import { HALF_WIDTH, LINK_CENTRELINE, LINK_Y, PROFILE, RETAINING_DEPTH, STUB, T, dE, onLink, onLinkRoad, onWuseLink, worldSegments } from '../../apps/client/src/world/link/abujaLink.ts';
+import { createHash } from 'node:crypto';
 import { makeGroundY } from '../../apps/client/src/world/wuse2/geo/siteFns.ts';
 import { makeLayerTest } from '../../apps/client/src/world/wuse2/geo/streetFurniture.ts';
 
@@ -95,4 +97,168 @@ test('with the tile loaded, the road network runs across the seam and stays on t
   // without the tile, the same destination is beyond the network
   const r0 = without.route(spawn[0], spawn[1], inTile[0], inTile[1], 'drive');
   assert.ok(!r0 || Math.hypot(r0.points.at(-1)![0] - inTile[0], r0.points.at(-1)![1] - inTile[1]) > 30, 'not reachable without the tile');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The south tile (wuse2-s1, offset [0, 1]): real OpenStreetMap Wuse II south of the window, built by the same
+// pipeline (2026-12-16). It replaced an invented "cbd" square (hand-drawn roads and buildings with made-up OSM ids).
+// The fictional Estate Link runs through it on its own walled corridor: the tile leaves the corridor free.
+// ---------------------------------------------------------------------------------------------------------------
+const south = index.tiles.find((t) => t.id === 'wuse2-s1')!;
+const sDir = 'apps/client/public/geo/tiles/wuse2-s1';
+const sGrey = read(`${sDir}/tile.json`), sRoads = read(`${sDir}/roads.json`), sPlan = read(`${sDir}/plan.json`);
+const sTile = deriveTile(south, sGrey, sRoads, makeGroundY(WT));
+const sRawFile = 'data/geo/tiles/wuse2-s1/raw/osm-benchmark.json';
+
+test('the south tile is the 600 m square below the window, on the same grid and vertical reference; no invented tile is left', () => {
+  assert.ok(south, 'wuse2-s1 is in the tile index');
+  assert.deepEqual(south.offset, [0, 1]);
+  assert.equal(south.districtId, 'wuse-2');
+  assert.equal(index.tiles.some((t) => t.id === 'cbd'), false, 'the invented cbd tile is not registered');
+  assert.equal(fs.existsSync('apps/client/public/geo/tiles/cbd'), false, 'the invented cbd tile data is gone');
+  assert.ok(Math.abs(south.bounds.min[1] - wuseBounds.max[1]) < 1e-6, 'shares the south edge');
+  assert.ok(Math.abs(south.bounds.min[0] - wuseBounds.min[0]) < 1e-6 && Math.abs(south.bounds.max[0] - wuseBounds.max[0]) < 1e-6);
+  assert.ok(Math.abs(south.bounds.max[1] - south.bounds.min[1] - 600) < 1e-6);
+  assert.equal(sGrey.grid.name, W.grid.name);
+  assert.equal(sGrey.grid.referenceElevation, W.grid.referenceElevation, 'heights relative to the same reference');
+  // the shared terrain edge: the tile's first row is the window's last row
+  const T = sGrey.terrain, n = T.size, last = (WT.heights.length / WT.size - 1) * WT.size;
+  for (let i = 0; i < n; i++) assert.ok(Math.abs(T.heights[i] - WT.heights[last + i]) < 0.02, `column ${i}`);
+  const gW = makeGroundY(WT), gT = makeGroundY(T);
+  for (let x = wuseBounds.min[0] + 1; x < wuseBounds.max[0]; x += 37) assert.ok(Math.abs(gW(x, wuseBounds.max[1] - 0.01) - gT(x, south.bounds.min[1] + 0.01)) < 0.05);
+});
+
+test('the south tile is real OSM data: every road and building id is in the OSM download, attribution kept, nothing invented', (t) => {
+  const ids = new Set(W.buildings.map((b: { osmId: number }) => b.osmId));
+  assert.ok(sGrey.buildings.length >= 100, `${sGrey.buildings.length} buildings`);
+  for (const b of sGrey.buildings) {
+    assert.ok(!ids.has(b.osmId), `building ${b.osmId} only in Wuse II's data`);
+    assert.ok(b.footprint.length >= 3 && /^osm/.test(b.footprintSource), `${b.osmId}: footprint from OSM (${b.footprintSource})`);
+    assert.ok(b.height == null || b.heightSource !== 'unknown', 'a height has a source');
+    assert.equal((b as { name?: string }).name, undefined, 'no business names copied');
+  }
+  assert.ok(sGrey.datasets.some((d: { licence: string; attribution: string }) => /ODbL/.test(d.licence) && /OpenStreetMap/.test(d.attribution)));
+  for (const r of sGrey.roads) assert.ok(r.osmId > 0 && (r.name === null || typeof r.name === 'string'));
+  // the roads that cross from the window keep their OSM names
+  for (const name of ['Ahmadu Bello Way', 'Monrovia Street', 'Dokolo Close']) assert.ok(sGrey.roads.some((r: { name: string }) => r.name === name), name);
+  assert.ok(sPlan.streets.length > 0);
+  // provenance: the ids are the downloaded OSM ways (the raw download is git-ignored; checked where it exists)
+  if (!fs.existsSync(sRawFile)) { t.diagnostic('raw OSM download not present: id provenance not checked here'); return; }
+  const rawBuf = fs.readFileSync(sRawFile);
+  const manifest = read('data/geo/tiles/wuse2-s1/manifest.json').datasets['osm-benchmark'];
+  assert.equal(createHash('sha256').update(rawBuf).digest('hex'), manifest.sha256, 'raw download is the one in the manifest');
+  const ways = new Map<number, { tags?: Record<string, string> }>(JSON.parse(rawBuf.toString()).elements.filter((e: { type: string }) => e.type === 'way').map((e: { id: number }) => [e.id, e]));
+  for (const b of sGrey.buildings) assert.ok(ways.get(b.osmId)?.tags?.building, `building ${b.osmId} is an OSM building way`);
+  for (const r of sGrey.roads) {
+    const w = ways.get(r.osmId);
+    assert.ok(w?.tags?.highway, `road ${r.osmId} is an OSM highway way`);
+    assert.equal(r.name ?? null, w!.tags!.name ?? null, `road ${r.osmId}: name exactly as in OSM`);
+  }
+});
+
+test('no invented geography anywhere in public/geo: no made-up OSM ids, no game-design footprints', () => {
+  const hits: string[] = [];
+  const scan = (o: unknown, where: string) => {
+    if (Array.isArray(o)) { o.forEach((e, i) => scan(e, `${where}[${i}]`)); return; }
+    if (!o || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o)) {
+      // the removed cbd tile used 9900001–9900005 (roads) and 9910001–9910007 (buildings)
+      if ((k === 'osmId' || k === 'osmNode' || k === 'building') && typeof v === 'number' && v >= 9_900_000 && v < 9_920_000) hits.push(`${where}.${k}=${v}`);
+      if (k === 'footprintSource' && v === 'game-design') hits.push(`${where}.${k}`);
+      if (typeof v === 'object') scan(v, `${where}.${k}`);
+    }
+  };
+  const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.json') ? [`${dir}/${e.name}`] : []));
+  for (const f of [...files('apps/client/public/geo/tiles'), ...files('apps/client/public/geo/features')]) scan(read(f), f);
+  assert.deepEqual(hits, []);
+  assert.equal(fs.existsSync('tools/geo/build-cbd-tile.mjs'), false, 'the generator of the invented tile is gone');
+});
+
+test('south seam: Wuse II surfaces stop where the tile surfaces start, and the ground runs on across it', () => {
+  const onW = makeLayerTest(WR.layers), onT = makeLayerTest(sRoads.layers);
+  const seamZ = wuseBounds.max[1] - 5;
+  let wuseRoad = 0, matched = 0;
+  for (let x = wuseBounds.min[0] + 6; x < wuseBounds.max[0] - 6; x += 0.5) {
+    if (onWuseLink(x, seamZ + 0.4)) continue; // Dokolo Close's end: the Estate Link paves the strip there (LinkRoad), not the tile
+    const w = onW('asphalt', x, seamZ - 0.4), t = onT('asphalt', x, seamZ + 0.4);
+    if (w) { wuseRoad++; if (t) matched++; }
+    assert.ok(!onT('asphalt', x, seamZ - 0.6) || !onW('asphalt', x, seamZ - 0.6), `overlap at x ${x}`);
+    assert.ok(!onW('asphalt', x, seamZ + 0.6), `Wuse II surface past the seam at x ${x}`);
+  }
+  assert.ok(wuseRoad > 10, `road crossings sampled ${wuseRoad}`);
+  assert.ok(matched / wuseRoad > 0.9, `asphalt continues across the seam: ${matched} of ${wuseRoad}`);
+  for (let x = wuseBounds.min[0] + 6; x < wuseBounds.max[0] - 6; x += 3) {
+    if (!(onW('asphalt', x, seamZ - 0.4) && onT('asphalt', x, seamZ + 0.4))) continue;
+    const wuseGround = makeGroundY(WT)(x, seamZ - 0.4) + (WR.layers.asphalt.height ?? 0);
+    assert.ok(Math.abs(wuseGround - sTile.ground(x, seamZ + 0.4)) < 0.25, `ground step at x ${x}: ${(wuseGround - sTile.ground(x, seamZ + 0.4)).toFixed(2)} m`);
+  }
+});
+
+test('the Estate Link corridor stays free: no tile building, road surface or street object inside it; the link walls reach the real ground', () => {
+  const inLink = (x: number, z: number) => { const l = onWuseLink(x, z); return !!l && Math.abs(l.v) < HALF_WIDTH - 0.05; };
+  for (const b of sGrey.buildings) assert.ok(!b.footprint.some(([x, z]: XZ) => inLink(x, z)), `building ${b.osmId} in the link corridor`);
+  for (const [name, L] of Object.entries(sRoads.layers) as [string, { pos: number[]; idx: number[] }][]) {
+    for (let i = 0; i < L.idx.length; i += 3) {
+      const [a, b, c] = [L.idx[i], L.idx[i + 1], L.idx[i + 2]];
+      const x = (L.pos[2 * a] + L.pos[2 * b] + L.pos[2 * c]) / 3, z = (L.pos[2 * a + 1] + L.pos[2 * b + 1] + L.pos[2 * c + 1]) / 3;
+      assert.ok(!inLink(x, z), `${name} triangle at (${x.toFixed(1)}, ${z.toFixed(1)}) in the link corridor`);
+    }
+  }
+  const items: string[] = [];
+  const scan = (o: unknown, where: string) => {
+    if (Array.isArray(o)) { o.forEach((e, i) => scan(e, `${where}[${i}]`)); return; }
+    if (!o || typeof o !== 'object') return;
+    const p = o as { x?: unknown; z?: unknown };
+    if (typeof p.x === 'number' && typeof p.z === 'number' && inLink(p.x, p.z)) items.push(where);
+    for (const [k, v] of Object.entries(o)) if (typeof v === 'object') scan(v, `${where}.${k}`);
+  };
+  scan(sPlan, 'plan');
+  assert.deepEqual(items, [], 'street furniture, trees or vehicles in the link corridor');
+  // the real ground falls below the link south of the data: the retaining walls go deeper than the lowest point
+  const g = makeGroundY(sGrey.terrain);
+  let lowest = Infinity;
+  for (const s of worldSegments('wuse')) for (let a = Math.max(0, s.from); a <= s.to; a += 1) for (const v of [-HALF_WIDTH, HALF_WIDTH]) {
+    const x = s.a0[0] + s.d[0] * a - s.d[1] * v, z = s.a0[1] + s.d[1] * a + s.d[0] * v;
+    if (sTile.inside(x, z)) lowest = Math.min(lowest, g(x, z));
+  }
+  assert.ok(lowest < LINK_Y, 'the tile ground does fall below the link here');
+  assert.ok(LINK_Y + PROFILE.heights.verge - RETAINING_DEPTH < lowest - 0.5, `retaining walls reach ${LINK_Y + PROFILE.heights.verge - RETAINING_DEPTH} m, ground down to ${lowest.toFixed(2)} m`);
+  // past the stub the estate side is not Wuse II's: the tile ground is used there (no invisible link shelf, no swap)
+  const beyond: XZ = [T[0] + dE[0] * (STUB + 20), T[1] + dE[1] * (STUB + 20)];
+  assert.ok(onLink(beyond[0], beyond[1]) && !onWuseLink(beyond[0], beyond[1]) && sTile.inside(beyond[0], beyond[1]));
+  assert.ok(onWuseLink(T[0] + dE[0] * 5, T[1] + dE[1] * 5), 'the stub itself is the drawn link');
+});
+
+test('with the south tile loaded, routes run on into it, and no real road is routed through the link walls', () => {
+  const S = read('apps/client/public/geo/streets/wuse-2.json');
+  const have = new Set(S.roads.map((r: { osmId: number }) => r.osmId));
+  const extra = sGrey.roads.filter((r: { osmId: number }) => !have.has(r.osmId)).map((r: { osmId: number; name: string | null; highway: string; lanes: number | null; oneway: boolean; points: XZ[] }) => ({ osmId: r.osmId, name: r.name, highway: r.highway, lanes: r.lanes, oneway: r.oneway, width: 7, xz: r.points }));
+  const boxes = [wuseBounds, south.bounds];
+  const surf = surfacesOf(boxes);
+  assert.ok(Math.abs(surf[0].max[1] - surf[1].min[1]) < 1e-6, 'no gap at the seam');
+  const net = buildAbujaNetwork([...S.roads, ...extra], boxes);
+  const spawn: XZ = [-1802.25, -1020.27];
+  // Monrovia Street dips into the tile from the window: its deepest point there. (Most of the tile's streets, Ahmadu
+  // Bello Way among them, join Wuse II's network only west of the window in OSM, so they are not reached from the spawn.)
+  const inTile = (sTile.grey.roads.find((r: { name: string }) => r.name === 'Monrovia Street')!.points as XZ[]).filter((p) => sTile.inside(p[0], p[1])).sort((p, q) => q[1] - p[1])[0];
+  assert.ok(inTile && inTile[1] > south.bounds.min[1] + 20, 'a Monrovia Street point inside the tile');
+  const r = net.route(spawn[0], spawn[1], inTile[0], inTile[1], 'drive');
+  assert.ok(r && Math.hypot(r.points.at(-1)![0] - inTile[0], r.points.at(-1)![1] - inTile[1]) < 15, 'a drive route from the Wuse II spawn into the tile');
+  const inSurface = (x: number, z: number) => surf.some((b) => x >= b.min[0] - 0.01 && x <= b.max[0] + 0.01 && z >= b.min[1] - 0.01 && z <= b.max[1] + 0.01);
+  for (const [x, z] of r!.points) assert.ok(inSurface(x, z) || !!onLink(x, z), `route point (${x.toFixed(1)}, ${z.toFixed(1)})`);
+  // Ahmadu Bello Way crosses the fictional link's corridor: the network cuts it there (two dead ends, no edge through the walls)
+  for (const e of net.graph.edges) {
+    if (e.osmId === LINK_ROAD_ID || e.osmId === ESTATE_STREET_ID || e.osmId === 995454713) continue;
+    for (let i = 0; i + 1 < e.points.length; i++) {
+      const [a, b] = [e.points[i], e.points[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+      for (let k = 1; k < n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; assert.ok(!onWuseLink(x, z) || Math.abs(onWuseLink(x, z)!.v) > HALF_WIDTH - 1.2, `${e.name ?? e.osmId} runs through the link at (${x.toFixed(1)}, ${z.toFixed(1)})`); }
+    }
+  }
+  assert.ok(net.graph.edges.some((e) => e.name === 'Ahmadu Bello Way' && e.points.some(([x, z]) => sTile.inside(x, z))), 'Ahmadu Bello Way runs on in the tile');
+  // and the estate is still reached by the link from the spawn (both directions)
+  const G: XZ = LINK_CENTRELINE[2];
+  for (const [from, to] of [[spawn, G], [G, spawn]] as [XZ, XZ][]) {
+    const lr = net.route(from[0], from[1], to[0], to[1], 'drive');
+    assert.ok(lr && Math.hypot(lr.points.at(-1)![0] - to[0], lr.points.at(-1)![1] - to[1]) < 15 && lr.points.some(([x, z]) => onLinkRoad(x, z)), 'Wuse II ↔ Estate by the link with the tile loaded');
+  }
 });

@@ -50,6 +50,7 @@ import { WorldEntryScreen } from './screens/WorldEntryScreen';
 import { InGameHUD } from './ui/InGameHUD';
 import { PhoneShell } from './ui/phone/PhoneShell';
 import { PlayerCardModal } from './ui/PlayerCardModal';
+import { PlayerSheet, type PlayerSheetTab } from './ui/PlayerSheet';
 import { AdminModal } from './ui/AdminModal';
 import { ChatBox } from './ui/ChatBox';
 import { HelpPanel } from './ui/HelpPanel';
@@ -58,6 +59,7 @@ import { PerfStats } from './ui/PerfStats';
 import { MobileControls } from './ui/MobileControls';
 import { PauseMenu } from './ui/PauseMenu';
 import { JobMarkers, RouteMarkers } from './world/streetlife/RouteMarkers';
+import { ThreatScene } from './world/ThreatScene';
 import { CheckoutPanel, ShelfPanel } from './ui/ShopPanels';
 import { RestaurantOrderPanel, RestaurantTablePanel } from './ui/RestaurantPanels';
 import { BedroomPanel, StoragePanel } from './ui/HomePanels';
@@ -208,6 +210,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
   const [phoneInitialApp, setPhoneInitialApp] = useState<string | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isPlayerCardOpen, setIsPlayerCardOpen] = useState(false);
+  const [playerSheetTab, setPlayerSheetTab] = useState<PlayerSheetTab | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -324,6 +327,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     isPhoneOpen ||
     isMapOpen ||
     isPlayerCardOpen ||
+    playerSheetTab !== null ||
     isAdminOpen ||
     isSettingsOpen ||
     isHelpOpen ||
@@ -562,6 +566,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     setIsPhoneOpen(false);
     setIsChatOpen(false);
     setIsPlayerCardOpen(false);
+    setPlayerSheetTab(null);
     setIsAdminOpen(false);
     setIsSettingsOpen(false);
     setIsHelpOpen(false);
@@ -582,6 +587,8 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
       CHARACTER_ASSETS.woman_ankara.glbUrl,
       CHARACTER_ASSETS.amara.glbUrl,
       CHARACTER_ASSETS.zara.glbUrl,
+      CHARACTER_ASSETS.kareem.glbUrl,
+      CHARACTER_ASSETS.sulex.glbUrl,
       ...Object.values(CHARACTER_ASSETS).filter(a => isNewResident(a.id)).map(a => a.glbUrl),
     ]) {
       if (url) {
@@ -610,12 +617,13 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
       const key = e.key.toLowerCase();
       if (key !== 'escape' && key !== 'p') return;
       if (isMapOpen) return; // the map handles its own keys
-      if (isSettingsOpen || isHelpOpen || isPlayerCardOpen || isAdminOpen || isPhoneOpen || isShopOpen) {
+      if (isSettingsOpen || isHelpOpen || isPlayerCardOpen || playerSheetTab !== null || isAdminOpen || isPhoneOpen || isShopOpen) {
         if (key === 'escape') {
           setShopPanel(null);
           setIsSettingsOpen(false);
           setIsHelpOpen(false);
           setIsPlayerCardOpen(false);
+          setPlayerSheetTab(null);
           setIsAdminOpen(false);
           setIsPhoneOpen(false);
         }
@@ -625,7 +633,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeScreen, isSettingsOpen, isHelpOpen, isPlayerCardOpen, isAdminOpen, isPhoneOpen, isShopOpen, isMapOpen]);
+  }, [activeScreen, isSettingsOpen, isHelpOpen, isPlayerCardOpen, playerSheetTab, isAdminOpen, isPhoneOpen, isShopOpen, isMapOpen]);
 
   const handleOpenPhoneWithApp = (appId: string) => {
     setPhoneInitialApp(appId);
@@ -640,7 +648,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     profile.appearance.assetId === 'musician_star' ||
     profile.appearance.assetId === 'business_mogul' ||
     profile.appearance.assetId === 'woman_muslim' ||
-    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'iron_sentinel' || profile.appearance.assetId === 'sulex' || profile.appearance.assetId === 'police_officer' || profile.appearance.assetId === 'young_hustler' || profile.appearance.assetId === 'taxi_driver' || profile.appearance.assetId === 'mama_chidi' || profile.appearance.assetId === 'woman_hustler' || profile.appearance.assetId === 'mask_man' || profile.appearance.assetId === 'shadow_figure' || profile.appearance.assetId === 'street_runner' || profile.appearance.assetId === 'ankara_elegance' ||
+    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'iron_sentinel' || profile.appearance.assetId === 'sulex' || profile.appearance.assetId === 'kareem' || profile.appearance.assetId === 'police_officer' || profile.appearance.assetId === 'young_hustler' || profile.appearance.assetId === 'taxi_driver' || profile.appearance.assetId === 'mama_chidi' || profile.appearance.assetId === 'woman_hustler' || profile.appearance.assetId === 'mask_man' || profile.appearance.assetId === 'shadow_figure' || profile.appearance.assetId === 'street_runner' || profile.appearance.assetId === 'ankara_elegance' ||
     profile.appearance.assetId === 'woman_ankara' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
@@ -768,6 +776,8 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
             {location.id === DEFAULT_DISTRICT && <RouteMarkers playerRef={shadowFocusRef} />}
             {/* Delivery job beacon (pickup / drop-off) */}
             {location.id === DEFAULT_DISTRICT && !childPlayer && <JobMarkers />}
+            {/* Underworld threats: Street Runner and Mask Man walk up while a shakedown or ambush is open */}
+            {activeScreen === 'world' && !childPlayer && <ThreatScene paused={isMenuOpen} />}
 
             {/* Performance Sampling Monitor & Cinematic Lighting/PBR Enhancer */}
             <GraphicsEnhancer quality={settings.quality} />
@@ -805,6 +815,8 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
             editing={editingCharacter}
             onConfirmCharacter={(newProfile) => {
               if (editingCharacter && saved) {
+                // Same rule as the editor's look list: an edit never moves a save across the child/adult line.
+                if (isChild(newProfile.appearance.assetId) !== isChild(editingCharacter.appearance.assetId)) return;
                 useAccountSave({ ...saved, displayName: newProfile.displayName, appearance: newProfile.appearance,
                   roleTitle: newProfile.roleTitle, economy: economy.snapshot() });
                 setProfile(newProfile);
@@ -871,6 +883,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
                 }}
                 onToggleChat={() => setIsChatOpen((prev) => !prev)}
                 onOpenPause={() => setIsPauseOpen(true)}
+                onOpenProfile={() => { setIsPhoneOpen(false); setPlayerSheetTab('profile'); }}
                 onOpenJobs={() => {
                   setPhoneInitialApp('jobs');
                   setIsPhoneOpen(true);
@@ -881,12 +894,13 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
                 estateTools={location.id === DEFAULT_DISTRICT}
                 onOpenLocations={() => openMap()}
                 roadBanner={roadBanner}
+                vehicleHud={<DrivingHUD touch={touchDevice} />}
+                districtHud={location.id === 'wuse-2' && location.phase === 'ready' && (
+                  <Suspense fallback={null}>
+                    <Wuse2HudLazy playerX={playerTransform.position.x} playerZ={playerTransform.position.z} driving={!!occupiedVehicle?.drivable} />
+                  </Suspense>
+                )}
               />)}</WithPlayer>
-              {location.id === 'wuse-2' && location.phase === 'ready' && (
-                <Suspense fallback={null}>
-                  <WithPlayer>{(t) => <Wuse2HudLazy playerX={t.position.x} playerZ={t.position.z} driving={!!occupiedVehicle?.drivable} />}</WithPlayer>
-                </Suspense>
-              )}
 
               <PauseMenu
                 isOpen={isPauseOpen}
@@ -901,7 +915,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
                 }}
                 onOpenCitizenCard={() => {
                   setIsPauseOpen(false);
-                  setIsPlayerCardOpen(true);
+                  setPlayerSheetTab('profile');
                 }}
                 onResetSpawn={() => {
                   setIsPauseOpen(false);
@@ -951,7 +965,6 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
                 <BedroomPanel onClose={() => setShopPanel(null)} />
               )}
               <TaxiPanel />
-              <DrivingHUD touch={typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches} />
               {shopPanel?.kind === 'service' && <ServicePanel placeId={shopPanel.placeId} onClose={() => setShopPanel(null)} onTravel={(to) => travel(to)} />}
               {shopPanel?.kind === 'landmark' && (
                 <Suspense fallback={<LoadingOverlay message="Loading this location" onBack={() => setShopPanel(null)} />}>
@@ -1010,7 +1023,19 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
               wearer={{ assetId: playerAssetId, gender: playerGender, appearance: profile.appearance, name: profile.displayName, child: childPlayer }}
             />)}</WithPlayer>
 
-            {/* Player Card Modal */}
+            {/* Player sheet: Profile, Bag and Settings tabs (design system) */}
+            <PlayerSheet
+              tab={playerSheetTab}
+              onTab={setPlayerSheetTab}
+              onClose={() => setPlayerSheetTab(null)}
+              profile={profile}
+              username={account.username}
+              onManageAccount={() => { setPlayerSheetTab(null); setProfileOnMenu(true); handleLeaveWorld(); }}
+              settings={effectiveSettings}
+              onUpdateSettings={setSettings}
+            />
+
+            {/* Player Card Modal (another player's card; the dev toolbar previews it) */}
             <PlayerCardModal
               isOpen={isPlayerCardOpen}
               onClose={() => setIsPlayerCardOpen(false)}

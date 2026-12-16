@@ -25,6 +25,7 @@ import { findOutfit, ownedGarments, type ClothingSlot, type EquippedClothes } fr
 import { BODY_TYPES } from '../character/bodyTypes';
 import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 import { HOME_ADDRESS, HOME_STATIONS, HOME_STORAGE_CAPACITY, STARTER_HOME } from '../world/buildings/starterHome';
+import { withCurrentText } from './retiredText';
 
 /**
  * Local demo economy: wallet, delivery job and shop.
@@ -78,7 +79,24 @@ export const RESTAURANT_COUNTER = {
   radius: RESTAURANT_STATIONS.counter.radius + 0.4,
 };
 /** Every food and drink item the player can hold (shop stock and restaurant menu). */
-export const ALL_ITEMS: ShopItem[] = [...SHOP_CATALOGUE, ...RESTAURANT_MENU];
+/**
+ * What the shops and clinics on the Estate street's extension sell (gameplay/services.ts STOCK), on top
+ * of the shop and restaurant items. Generic goods only: no brand names. Fictional prices in naira.
+ */
+export const ESTATE_GOODS: ShopItem[] = [
+  { id: 'bread', name: 'Sliced bread', category: 'food', price: 1200, emoji: '🍞', description: 'A soft family loaf, baked this morning.' },
+  { id: 'noodles', name: 'Instant noodles', category: 'food', price: 350, emoji: '🍜', description: 'One pack, ready in three minutes.' },
+  { id: 'garri', name: 'Garri (1 kg)', category: 'food', price: 1500, emoji: '🥣', description: 'White garri for soaking or eba.' },
+  { id: 'biscuits', name: 'Biscuits', category: 'food', price: 300, emoji: '🍪', description: 'A pack of crunchy cream biscuits.' },
+  { id: 'plantain_chips', name: 'Plantain chips', category: 'food', price: 400, emoji: '🍌', description: 'Salted plantain chips in a sealed bag.' },
+  { id: 'malt', name: 'Malt drink', category: 'drink', price: 600, emoji: '🥤', description: 'A chilled can of non-alcoholic malt.' },
+  { id: 'yoghurt', name: 'Yoghurt', category: 'drink', price: 800, emoji: '🥛', description: 'Sweetened drinking yoghurt, kept cold.' },
+  { id: 'paracetamol', name: 'Paracetamol (strip)', category: 'medicine', price: 500, emoji: '💊', description: 'For headaches and fever. Follow the dose on the pack.' },
+  { id: 'ors', name: 'Oral rehydration salts', category: 'medicine', price: 300, emoji: '🧂', description: 'One sachet, mixed in clean water.' },
+  { id: 'first_aid', name: 'First-aid kit', category: 'medicine', price: 4500, emoji: '🩹', description: 'Plasters, gauze, antiseptic and tape.' },
+  { id: 'antimalarial', name: 'Antimalarial course', category: 'medicine', price: 3500, emoji: '💊', description: 'A full course, dispensed by the hospital pharmacy.' },
+];
+export const ALL_ITEMS: ShopItem[] = [...SHOP_CATALOGUE, ...RESTAURANT_MENU, ...ESTATE_GOODS];
 export const findItem = (id: string) => ALL_ITEMS.find((i) => i.id === id);
 export type Fulfilment = 'takeaway' | 'dine_in';
 /** Checkout must happen at the counter (same rule a server would enforce). */
@@ -95,6 +113,15 @@ export interface GistPost {
   timestamp: string;
   cloutDelta?: number;
 }
+
+/** Who receives a cash tip. `phrase` is how gist and wallet text name them ("a street vendor"). */
+export interface TipRecipient {
+  id: string;
+  name: string;
+  phrase: string;
+}
+/** The HUD Tip button: a tip handed to a street vendor near the player. */
+export const STREET_TIP_RECIPIENT: TipRecipient = { id: 'street_vendor', name: 'Street Vendor', phrase: 'a street vendor' };
 
 export interface EconomyState {
   balance: number;
@@ -169,8 +196,8 @@ const defaultGistFeed = (): GistPost[] => [
   {
     id: 'gist_seed_01',
     handle: '@NaijaGistLive',
-    headline: 'Naira Rain on Adetokunbo Ademola! 💸',
-    body: 'Wuse II rooftop high-rollers spotted shutting down the boulevard with crisp mint bundles and Cuban gold.',
+    headline: 'Rooftop Owambe Lights Up Wuse II! 🎉',
+    body: 'Wuse II rooftop high-rollers spotted shutting down the boulevard in fresh aso-ebi and Cuban gold.',
     tag: 'CLOUT',
     timestamp: 'Just now',
     cloutDelta: 15,
@@ -538,7 +565,19 @@ export const economy = {
       clout: Number.isFinite(raw.clout) ? Math.max(0, Math.round(raw.clout)) : 100,
       streetHeat: Number.isFinite(raw.streetHeat) ? Math.max(0, Math.min(100, Math.round(raw.streetHeat))) : 0,
       pillar,
-      gistFeed: Array.isArray(raw.gistFeed) && raw.gistFeed.length > 0 ? raw.gistFeed : defaultGistFeed(),
+      gistFeed: Array.isArray(raw.gistFeed) && raw.gistFeed.length > 0
+        ? raw.gistFeed.map((g) => (g && typeof g.headline === 'string' && typeof g.body === 'string'
+          ? { ...g, headline: withCurrentText(g.headline), body: withCurrentText(g.body) }
+          : g))
+        : defaultGistFeed(),
+      transactions: raw.transactions.map((t) => (t && typeof t === 'object'
+        ? {
+            ...t,
+            senderName: typeof t.senderName === 'string' ? withCurrentText(t.senderName) : t.senderName,
+            recipientName: typeof t.recipientName === 'string' ? withCurrentText(t.recipientName) : t.recipientName,
+            description: typeof t.description === 'string' ? withCurrentText(t.description) : t.description,
+          }
+        : t)),
       wardrobe: {
         ...baseW,
         owned, equipped,
@@ -762,33 +801,33 @@ export const economy = {
   },
 
   /**
-   * Sprays Naira cash in the street / Owambe:
-   * Deducts `amount` from wallet, adds +15 Clout per ₦1,000 sprayed, and posts to NaijaGist.
+   * A cash tip, handed over to one person (never thrown: scattering naira notes is an offence under the CBN Act s.21).
+   * Deducts `amount` from the wallet, adds +15 Clout per ₦1,000 tipped, and posts to NaijaGist.
    */
-  sprayCash(amount = 1000): ActionResult<{ transaction: WalletTransaction; cloutAdded: number; balanceAfter: number; cloutAfter: number }> {
-    if (!Number.isInteger(amount) || amount <= 0) return fail('invalid_amount', 'Enter a valid spray amount.');
+  tipCash(amount = 1000, recipient: TipRecipient = STREET_TIP_RECIPIENT): ActionResult<{ transaction: WalletTransaction; cloutAdded: number; balanceAfter: number; cloutAfter: number }> {
+    if (!Number.isInteger(amount) || amount <= 0) return fail('invalid_amount', 'Enter a valid tip amount.');
     if (amount > state.balance) {
-      return fail('insufficient_funds', `Not enough Naira to spray: ₦${amount.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
+      return fail('insufficient_funds', `Not enough Naira to tip: ₦${amount.toLocaleString()} needed, ₦${state.balance.toLocaleString()} available.`);
     }
     const cloutAdded = Math.max(1, Math.round((amount / 1000) * 15));
     const balanceAfter = state.balance - amount;
     const cloutAfter = state.clout + cloutAdded;
     const tx: WalletTransaction = {
-      id: newId('tx_spray'),
+      id: newId('tx_tip'),
       senderId: SELF_ID,
       senderName: 'You',
-      recipientId: 'street_crowd',
-      recipientName: 'Abuja Street Crowd',
+      recipientId: recipient.id,
+      recipientName: recipient.name,
       amount,
       timestamp: Date.now(),
-      description: 'Sprayed Cash (Owambe / Street Flex)',
+      description: `Cash tip for ${recipient.phrase}`,
       status: 'completed',
     };
     const gist: GistPost = {
       id: newId('gist'),
       handle: '@NaijaGistLive',
-      headline: `💸 Money Rain! ₦${amount.toLocaleString()} Sprayed Live on the Street!`,
-      body: `Crisp green notes flying in the air as a ${roleTitleForPillar(state.pillar, cloutAfter)} shuts down the block (+${cloutAdded} ⭐ Clout)!`,
+      headline: `🤝 Big Heart! ₦${amount.toLocaleString()} Tip for ${recipient.phrase}!`,
+      body: `A ${roleTitleForPillar(state.pillar, cloutAfter)} tipped ${recipient.phrase}, hand to hand (+${cloutAdded} ⭐ Clout)!`,
       tag: 'CLOUT',
       timestamp: 'Just now',
       cloutDelta: cloutAdded,
@@ -912,7 +951,7 @@ export const economy = {
   /** Eats or drinks one item from the Bag. Each call removes exactly one. */
   consumeItem(itemId: string): ActionResult<{ itemName: string; left: number }> {
     const item = findItem(itemId);
-    if (!item) return fail('unknown_item', "That can't be eaten.");
+    if (!item) return fail('unknown_item', "That can't be used.");
     const have = state.inventory[itemId] ?? 0;
     if (have < 1) return fail('invalid_state', `You have no ${item.name} left.`);
     const inventory = { ...state.inventory };

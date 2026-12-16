@@ -5,7 +5,7 @@ import { localPlayerMotion } from '../../engine/playerMotion';
 import { getLoadedWorld, preloadWorld, prewarmLoadedWorld } from '../worldLoaders';
 import { CHARACTER_ASSETS } from '../../character/config/characterAssets';
 import * as link from './abujaLink';
-import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord } from './abujaLink';
+import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord, onWuseLink } from './abujaLink';
 
 if (import.meta.env?.DEV) (window as unknown as { __link: unknown }).__link = link;
 
@@ -66,7 +66,9 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate'; prewarmAtSpawn?: 
       prewarmStarted.current = true;
       void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, gl.shadowMap.enabled));
     }
-    if (world === 'wuse' && g > GATE_MARGIN) {
+    // in Wuse II only on the drawn link (the stub past the gate): the rest of the estate side lies inside the
+    // south tile (wuse2-s1), whose real ground a player can walk on without being swapped into the estate
+    if (world === 'wuse' && g > GATE_MARGIN && onWuseLink(X, Z)) {
       const [x, z] = abujaToEstate(X, Z);
       fired.current = true;
       handler?.({ to: 'abuja-estate', x, y: p.y - ESTATE_DY, z, yaw: abujaYawToEstate(yaw) });
