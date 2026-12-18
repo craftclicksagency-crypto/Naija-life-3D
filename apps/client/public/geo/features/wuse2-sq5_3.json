@@ -1,0 +1,8 @@
+{
+ "area": "wuse2-sq5_3",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq5_3/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": []
+}

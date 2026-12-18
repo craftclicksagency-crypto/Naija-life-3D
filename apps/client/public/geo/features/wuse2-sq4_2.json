@@ -1,0 +1,134 @@
+{
+ "area": "wuse2-sq4_2",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq4_2/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "signals",
+   "osmNode": 932084727,
+   "world": [
+    667.28,
+    -103.53
+   ],
+   "road": {
+    "osmId": 28906874,
+    "name": "Adetokunbo Ademola Crescent",
+    "dir": [
+     -0.7533,
+     0.6576
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11793831744,
+   "world": [
+    673.92,
+    -94.63
+   ],
+   "road": {
+    "osmId": 176881031,
+    "name": "Adetokunbo Ademola Crescent",
+    "dir": [
+     0.7639,
+     -0.6453
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11793831746,
+   "world": [
+    506.78,
+    50.21
+   ],
+   "road": {
+    "osmId": 176881031,
+    "name": "Adetokunbo Ademola Crescent",
+    "dir": [
+     0.7404,
+     -0.6722
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11793831747,
+   "world": [
+    498.13,
+    27.05
+   ],
+   "road": {
+    "osmId": 4863141,
+    "name": "Ahmadu Bello Way",
+    "dir": [
+     0.7187,
+     0.6953
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11793831748,
+   "world": [
+    529.27,
+    39.81
+   ],
+   "road": {
+    "osmId": 563951529,
+    "name": "Ahmadu Bello Way",
+    "dir": [
+     -0.6024,
+     -0.7982
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 11793831749,
+   "world": [
+    523.47,
+    20.92
+   ],
+   "road": {
+    "osmId": 28906874,
+    "name": "Adetokunbo Ademola Crescent",
+    "dir": [
+     -0.7578,
+     0.6525
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  }
+ ]
+}

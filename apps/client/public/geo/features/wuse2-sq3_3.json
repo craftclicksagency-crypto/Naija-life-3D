@@ -1,0 +1,29 @@
+{
+ "area": "wuse2-sq3_3",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq3_3/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "calming",
+   "osmNode": 5588572602,
+   "world": [
+    184.32,
+    577.16
+   ],
+   "road": {
+    "osmId": 897491538,
+    "name": "Lamu Audu Drive",
+    "dir": [
+     0.6867,
+     0.727
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_calming": "bump"
+   }
+  }
+ ]
+}

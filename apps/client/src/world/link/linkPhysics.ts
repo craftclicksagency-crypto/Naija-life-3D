@@ -1,8 +1,9 @@
 import { physicsWorld } from '../../engine/physics/collision';
 import {
-  ESTATE_DY, HALF_WIDTH, LINK_Y, PROFILE, RETAINING_DEPTH, abujaToEstate, corridorPolygons, estateToAbuja, gateBendClosure, linkHeightAt, onLink, onLinkRoad, worldSegments, type XZ,
+  ESTATE_DY, HALF_WIDTH, LINK_GATE, LINK_Y, PROFILE, RETAINING_DEPTH, abujaToEstate, corridorPolygons, estateToAbuja, gateBendClosure, gateLegs, linkHeightAt, onLink, onLinkRoad, worldSegments, type XZ,
 } from './abujaLink';
 import { J1_ALONG, LINK_J1_SIDE } from '../streetlife/estateRoads';
+import { onJunctionAbw, openingOnSegment } from './linkJunction';
 
 /**
  * Estate Link physics in the active world: the corridor is added to the walkable area (bounds
@@ -22,13 +23,18 @@ function walls(world: 'wuse' | 'estate', toWorld: (p: XZ) => XZ, base: number) {
     for (const sg of [-1, 1]) {
       // the estate side's left wall opens at J1, where the estate's Back Lane joins (estateRoads.ts)
       const gap = world === 'estate' && s.side === 'estate' && !s.stub && sg === LINK_J1_SIDE ? J1_ALONG : null;
-      const pieces: [number, number][] = gap ? [[from, gap.a0], [gap.a1, s.to]] : [[from, s.to]];
+      let pieces: [number, number][] = gap ? [[from, gap.a0], [gap.a1, s.to]] : [[from, s.to]];
+      // Wuse II Stage B: the walls open where Ahmadu Bello Way crosses (linkJunction.ts), on each side where it does
+      const o = openingOnSegment(s, sg * v);
+      if (o) pieces = pieces.flatMap(([a0, a1]): [number, number][] => [[a0, Math.min(a1, o[0])], [Math.max(a0, o[1]), a1]]).filter(([a0, a1]) => a1 - a0 > 0.05);
       for (const [a0, a1] of pieces) physicsWorld.addSegment(`link_wall_${n++}`, P(a0, sg * v), P(a1, sg * v), PROFILE.wall, bottom, base + WALL_H, 'Wall');
     }
     if (s.stub) physicsWorld.addSegment(`link_wall_${n++}`, P(s.to, -v), P(s.to, v), PROFILE.wall, bottom, base + WALL_H, 'Wall'); // end of the stub
   }
   // Wuse II: the outer side of the gate bend, where the two pieces' walls leave a gap
   if (world === 'wuse') { const [c0, c1] = gateBendClosure(); physicsWorld.addSegment(`link_wall_${n++}`, toWorld(c0), toWorld(c1), PROFILE.wall, bottom, base + WALL_H, 'Wall'); }
+  // the gate's legs at T (both worlds draw the gate: LinkGate.tsx); the road through the opening stays clear
+  gateLegs().forEach((leg, i) => physicsWorld.addPolygon(`link_gate_leg_${i}`, leg.map(toWorld), bottom, base + LINK_GATE.height * LINK_GATE.scale, 'Gate'));
   return n;
 }
 
@@ -44,6 +50,8 @@ export function registerLinkWuse(isOutsideData: (x: number, z: number) => boolea
   const linkGround = (x: number, z: number) => {
     const l = onLink(x, z);
     if (!l) return null;
+    // the junction with Ahmadu Bello Way: off the link's carriageway the ground is the tile's (GeoTiles)
+    if (onJunctionAbw(x, z)) return null;
     if (isOutsideData(x, z)) return linkHeightAt(l.v);
     if (l.seg !== 0 || hasSurface(x, z) || Math.abs(l.v) > PROFILE.road + PROFILE.kerb + PROFILE.sidewalk) return null;
     return Math.max(LINK_Y, terrainY(x, z)) + (linkHeightAt(l.v) - LINK_Y);

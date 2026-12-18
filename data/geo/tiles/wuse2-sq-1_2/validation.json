@@ -1,0 +1,103 @@
+{
+  "generated": "2026-12-17T14:27:10.393Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 63,
+    "named": 12,
+    "withLanes": 14,
+    "withWidth": 0,
+    "aminuKanoWays": 1
+  },
+  "junctions": [
+    {
+      "osmNode": 1873251188,
+      "with": "Libreville Crescent",
+      "withHighway": "residential",
+      "lat": 9.0774074,
+      "lon": 7.4625768
+    },
+    {
+      "osmNode": 5578179756,
+      "with": "Libreville Crescent",
+      "withHighway": "residential",
+      "lat": 9.0756515,
+      "lon": 7.4640963
+    },
+    {
+      "osmNode": 1808719822,
+      "with": "Parakou Crescent",
+      "withHighway": "unclassified",
+      "lat": 9.0809056,
+      "lon": 7.4653021
+    },
+    {
+      "osmNode": 1919348801,
+      "with": "Parakou Crescent",
+      "withHighway": "unclassified",
+      "lat": 9.0744882,
+      "lon": 7.4656694
+    },
+    {
+      "osmNode": 1854269564,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833963,
+      "lon": 7.4752568
+    },
+    {
+      "osmNode": 1873251185,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739954,
+      "lon": 7.4663548
+    },
+    {
+      "osmNode": 1854269487,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739261,
+      "lon": 7.4664578
+    },
+    {
+      "osmNode": 1854269563,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833202,
+      "lon": 7.4753682
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 301,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 162,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -29.84,
+      -8.57
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "generated": "2026-12-17T14:27:20.014Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 9,
+    "named": 7,
+    "withLanes": 4,
+    "withWidth": 0,
+    "aminuKanoWays": 0
+  },
+  "junctions": [],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 0,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 90,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -46.06,
+      -14.26
+    ]
+  }
+}

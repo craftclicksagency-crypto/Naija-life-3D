@@ -1,0 +1,114 @@
+{
+  "note": "OSM ways (© OpenStreetMap contributors, ODbL) a Stage C.2 connector square keeps beyond the arterials and the Wuse II roads, because they are on the OSM connection of a separate piece of the network. Written by tools/geo/connector-ways.ts; built sections: 35.",
+  "ways": [
+    {
+      "osmId": 172161664,
+      "name": "Bissau Street",
+      "highway": "residential",
+      "connectors": [
+        "wuse2-sq-1_3"
+      ],
+      "reason": "joins Makeni Street, Massenya Street (wuse2-sq-1_2, wuse2-sq-1_3) to the main network (shortest OSM connection 160 m)"
+    },
+    {
+      "osmId": 783790963,
+      "name": null,
+      "highway": "residential",
+      "connectors": [
+        "wuse2-sq1_3"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq1_3) to the main network (shortest OSM connection 188 m)"
+    },
+    {
+      "osmId": 783790962,
+      "name": null,
+      "highway": "residential",
+      "connectors": [
+        "wuse2-sq1_3"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq1_3) to the main network (shortest OSM connection 188 m)"
+    },
+    {
+      "osmId": 794487061,
+      "name": null,
+      "highway": "service",
+      "connectors": [
+        "wuse2-sq3_4"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq3_4) to the main network (shortest OSM connection 43 m)"
+    },
+    {
+      "osmId": 564467241,
+      "name": null,
+      "highway": "service",
+      "connectors": [
+        "wuse2-sq3_4"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq3_4) to the main network (shortest OSM connection 43 m)"
+    },
+    {
+      "osmId": 564467242,
+      "name": null,
+      "highway": "service",
+      "connectors": [
+        "wuse2-sq3_4"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq3_4) to the main network (shortest OSM connection 43 m)"
+    },
+    {
+      "osmId": 169167579,
+      "name": "Uruguay Street",
+      "highway": "unclassified",
+      "connectors": [
+        "wuse2-sq1_-1",
+        "wuse2-sq2_-1"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq1_-1) to the main network (shortest OSM connection 210 m)"
+    },
+    {
+      "osmId": 783814379,
+      "name": null,
+      "highway": "residential",
+      "connectors": [
+        "wuse2-sq1_-1"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq1_-1, wuse2-e1) to the main network (shortest OSM connection 296 m)"
+    },
+    {
+      "osmId": 219652267,
+      "name": null,
+      "highway": "residential",
+      "connectors": [
+        "wuse2-sq1_3"
+      ],
+      "reason": "joins an unnamed road (wuse2-sq2_3) to the main network (shortest OSM connection 292 m)"
+    },
+    {
+      "osmId": 794487059,
+      "name": null,
+      "highway": "service",
+      "connectors": [
+        "wuse2-sq3_4"
+      ],
+      "reason": "one-way gap: its legal entry: unnamed roads (wuse2-sq3_4), legal OSM path 37 m (one-way rules obeyed)"
+    },
+    {
+      "osmId": 794487060,
+      "name": null,
+      "highway": "service",
+      "connectors": [
+        "wuse2-sq3_4"
+      ],
+      "reason": "one-way gap: its legal entry: unnamed roads (wuse2-sq3_4), legal OSM path 37 m (one-way rules obeyed)"
+    },
+    {
+      "osmId": 794420654,
+      "name": null,
+      "highway": "service",
+      "connectors": [
+        "wuse2-sq3_4"
+      ],
+      "reason": "one-way gap: its legal exit: unnamed roads (wuse2-sq3_4), legal OSM path 14 m (one-way rules obeyed)"
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "generated": "2026-12-17T14:27:11.579Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 72,
+    "named": 18,
+    "withLanes": 7,
+    "withWidth": 0,
+    "aminuKanoWays": 2
+  },
+  "junctions": [
+    {
+      "osmNode": 1854269484,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0734765,
+      "lon": 7.4706693
+    },
+    {
+      "osmNode": 956510945,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0733996,
+      "lon": 7.4707372
+    },
+    {
+      "osmNode": 956510948,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0762451,
+      "lon": 7.4725314
+    },
+    {
+      "osmNode": 1854269513,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0762966,
+      "lon": 7.4724442
+    },
+    {
+      "osmNode": 1802135539,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0834804,
+      "lon": 7.4753313
+    },
+    {
+      "osmNode": 1854269564,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833963,
+      "lon": 7.4752568
+    },
+    {
+      "osmNode": 1873251185,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739954,
+      "lon": 7.4663548
+    },
+    {
+      "osmNode": 317919949,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739131,
+      "lon": 7.4663016
+    },
+    {
+      "osmNode": 1803307190,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0738436,
+      "lon": 7.4664015
+    },
+    {
+      "osmNode": 1854269487,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739261,
+      "lon": 7.4664578
+    },
+    {
+      "osmNode": 1854269563,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833202,
+      "lon": 7.4753682
+    },
+    {
+      "osmNode": 1803307275,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833872,
+      "lon": 7.4754403
+    },
+    {
+      "osmNode": 1854269538,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0798544,
+      "lon": 7.4767066
+    },
+    {
+      "osmNode": 956510963,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0797943,
+      "lon": 7.4767746
+    },
+    {
+      "osmNode": 1803318774,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822974,
+      "lon": 7.4769756
+    },
+    {
+      "osmNode": 1854302238,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822306,
+      "lon": 7.4769051
+    },
+    {
+      "osmNode": 1851953201,
+      "with": "Embu Street",
+      "withHighway": "residential",
+      "lat": 9.0776387,
+      "lon": 7.4737235
+    },
+    {
+      "osmNode": 1854269527,
+      "with": "Embu Street",
+      "withHighway": "residential",
+      "lat": 9.0776951,
+      "lon": 7.4736494
+    },
+    {
+      "osmNode": 1854269529,
+      "with": "Embu Street",
+      "withHighway": "residential",
+      "lat": 9.0783111,
+      "lon": 7.4743477
+    },
+    {
+      "osmNode": 1851953206,
+      "with": "Embu Street",
+      "withHighway": "residential",
+      "lat": 9.0782533,
+      "lon": 7.474415
+    },
+    {
+      "osmNode": 1854269543,
+      "with": "Eldoret Close",
+      "withHighway": "residential",
+      "lat": 9.0808588,
+      "lon": 7.4772501
+    },
+    {
+      "osmNode": 1808719823,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0813059,
+      "lon": 7.4659252
+    },
+    {
+      "osmNode": 1854269521,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0771061,
+      "lon": 7.4730632
+    },
+    {
+      "osmNode": 317919963,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.077055,
+      "lon": 7.4731509
+    },
+    {
+      "osmNode": 956510974,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0771707,
+      "lon": 7.4732454
+    },
+    {
+      "osmNode": 1854269524,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0772155,
+      "lon": 7.4731525
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [
+    {
+      "osmId": 28921142,
+      "segmentsChecked": 79,
+      "oppositeOnLeft": 79,
+      "oppositeOnRight": 0
+    },
+    {
+      "osmId": 174760689,
+      "segmentsChecked": 76,
+      "oppositeOnLeft": 76,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 1597,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 212,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -29.48,
+      -6.63
+    ]
+  }
+}

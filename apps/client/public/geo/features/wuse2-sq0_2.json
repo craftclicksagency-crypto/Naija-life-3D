@@ -1,0 +1,103 @@
+{
+ "area": "wuse2-sq0_2",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq0_2/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "signals",
+   "osmNode": 1803307190,
+   "world": [
+    -1934.7,
+    -203.95
+   ],
+   "road": {
+    "osmId": 28921142,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     0.8163,
+     0.5777
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1873251185,
+   "world": [
+    -1939.83,
+    -220.74
+   ],
+   "road": {
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     -0.5336,
+     0.8458
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "calming",
+   "osmNode": 11800286521,
+   "world": [
+    -1890.96,
+    -185.9
+   ],
+   "road": {
+    "osmId": 174760689,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     -0.8101,
+     -0.5863
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_calming": "bump"
+   }
+  },
+  {
+   "kind": "calming",
+   "osmNode": 11800286522,
+   "world": [
+    -1911.82,
+    -201
+   ],
+   "road": {
+    "osmId": 174760689,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     -0.81,
+     -0.5865
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_calming": "bump"
+   }
+  },
+  {
+   "kind": "calming",
+   "osmNode": 11830164492,
+   "world": [
+    -1912.08,
+    -201.19
+   ],
+   "road": null,
+   "tags": {
+    "traffic_calming": "bump"
+   }
+  }
+ ]
+}

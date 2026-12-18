@@ -54,8 +54,8 @@ export function journeyOptions(dest: Destination): JourneyOptions | null {
   const from = playerAbuja();
   if (!dest.target || dest.reach !== 'here' || !isConnectedArea(dest.target.districtId) || !isConnectedArea(here) || !net || !from) return null;
   const to = { area: dest.target.districtId as AreaId, x: dest.target.x, z: dest.target.z };
-  const walk = net.route(from[0], from[1], to.x, to.z, 'walk');
-  const drive = net.route(from[0], from[1], to.x, to.z, 'drive');
+  const walk = net.route(from[0], from[1], to.x, to.z, 'walk', undefined, { b: to.area });
+  const drive = net.route(from[0], from[1], to.x, to.z, 'drive', undefined, { b: to.area });
   const near = Math.hypot(to.x - from[0], to.z - from[1]) < 25;
   return {
     dest, to,

@@ -124,3 +124,57 @@ Their ids are `w2-towers` and `w2-vault` (were `cbd-skyscrapers` and `cbd-vault`
 - In OSM, most of the square's streets (Ahmadu Bello Way, Kashim Ibrahim Way, Parakou and Oda Crescents) do not join the window's network inside the window. From the spawn, the route finder reaches Monrovia Street and a few service roads in the tile, about 1.7 km of 8.5 km of route-network length.
 - The tile starts 15 m south of the Wuse II spawn, so it loads at the spawn. A free-camera view there measured 634 k triangles and 145 draw calls (16 Dec, dev server, with other work in progress). `tests/perf/wuse2-play.spec.ts` §15b still assumes no tile is loaded at the spawn; it was not run here.
 - The native app copies (`apps/client/android`, `ios`, git-ignored) keep the old `cbd` files until the next build and `cap sync`.
+
+## 6. Wuse II Stage C.1: the 17 sections (17 Dec 2026)
+
+The 14 core squares of the Stage A plan are built as **road-only** tiles `wuse2-sq<x>_<z>`. Each has OSM roads, terrain,
+imagery and street features; its buildings are deferred.
+
+- With the window, `wuse2-e1` and `wuse2-s1`, all 17 planned sections are built.
+- The route network and the map now cover every section, loaded or not: the street-map file holds all 17 sections' OSM ways.
+- Surfaces between two tiles meet on the shared edge; `wuse2-e1` and `wuse2-s1` were rebuilt for that.
+- Connectivity, tests, performance and limits: `docs/abuja/wuse2-stage-c1.md`.
+- Report tool: `node tools/geo/road-connectivity.ts <label>`.
+
+**The road-only squares have no buildings yet and are not finished districts.**
+
+## 7. Wuse II Stage C.2: the five connector squares (17 Dec 2026)
+
+The connector squares [1,3], [-1,0], [4,1], [2,-1] and [-1,3] are built as road corridors only (`connector: true`). They
+hold only the roads that join Wuse II to Nnamdi Azikiwe Expressway, Sani Abacha Way, Ahmadu Bello Way, Memorial Drive
+and Aguiyi Ironsi Street. The rule is in `build-benchmark.mjs`; the connection ways come from
+`node tools/geo/connector-ways.ts --write`.
+
+- Other OSM roads there stay mapped only. The full map draws them dashed, from `streets/wuse-2-mapped.json`.
+- No buildings: neighbouring districts are not populated.
+- Bridges and flyovers are audited (`node tools/geo/grade-separation.ts`), but are still flat in the game.
+- Report: `docs/abuja/wuse2-stage-c2.md`. Inventory: `docs/abuja/wuse2-stage-c2/road-inventory.md`
+  (`node tools/geo/road-inventory.ts`).
+
+**Connector squares are road corridors, not playable districts.**
+
+## 8. Wuse II Stage C.3: final road connectivity (17 Dec 2026)
+
+Thirteen more connector squares, built by the same rule as C.2 (road corridors only, `connector: true`):
+
+- the seven listed in the C.2 report: [5,1], [3,4], [4,4], [5,3], [5,4], [1,-1], [0,-1];
+- [3,0] and [4,0], for the rest of Aguiyi Ironsi Street and the way out of Red Sea Close;
+- [0,3], [5,2], [3,-1], [2,4], the unbuilt squares enclosed by built ones. Each cuts a one-way carriageway pair:
+  Sani Abacha Way and Herbert Macaulay Way, IBB Way, Shehu Shagari Way, and Ladi Kwali Street.
+
+Pipeline changes:
+
+- In a road-only square, a way belongs to the square if any of its segments crosses it (not only a vertex).
+- The square also merges the road ways of its built neighbours' raw downloads, because the OSM API returns only ways with
+  a node inside the box.
+- The section-road rule now counts every other built tile, connectors included. Rebuild the connectors until no tile
+  changes: one pass sufficed.
+- `tools/geo/connector-ways.ts` also closes one-way gaps inside the built area, by the legal OSM entry or exit (one-way
+  tags obeyed).
+
+The street map `streets/wuse-2.json` no longer stores `pts`. The client derives lon/lat from `xz`
+(`streetRoadPts`), which keeps the file under its 360 KB budget: 245 KB for 1,060 roads.
+
+35 sections, 184.8 km, one network but for a 52 m stub on the outer edge. Report: `docs/abuja/wuse2-stage-c3.md`.
+
+**Connector squares are road corridors, not playable districts.** Their OSM buildings stay counted and deferred.

@@ -155,3 +155,231 @@ yourself and start Stage B"). Full write-up: `docs/abuja/estate-roads-stage-b.md
 - **Removed (approved):** the end wall at s 296.6; the 6 backdrop-belt trees at s 302–325; one "Back of arcade" closer (s 140–154) at Clinic Road's mouth; one link verge tree at J1. The shade tree at s 150 moved to s 156.
 - **Known issue, not caused by Stage B:** Enter Capital Offices puts the player at u 26.25. `PLAYABLE.uMax` (26.6) clamps them outside its room (u 26.8–34.4), so the camera sits inside the model. The hospital room is reachable only to u 26.6. A fix would make each room's interior a bounds extension.
 - **Tests:** new `tests/geo/estate-roads.test.ts`.
+
+## 8. Wuse II Stage B: estate integration and road connections (17 Dec 2026)
+
+The owner approved Wuse II Stage B (Option C: the estate stays its own world, the starting neighbourhood within Wuse II)
+and again asked Sulex's side to do the engine integration. Full write-up: `docs/abuja/wuse2-stage-b.md`. No district id,
+server authority path, save format, database structure, movement rule or car-physics constant changed. Please review:
+
+- **The Estate Link / Ahmadu Bello Way junction** (`link/linkJunction.ts`, new, pure). Both one-way carriageways of
+  Ahmadu Bello Way (OSM ways 582886064 and 582886063, s1 tile) cross the link 48.8 m and 68.7 m from Dokolo Close.
+  They used to dead-end at the link's walls. One module now defines the crossing geometry and everything below reads it.
+  - **Collision** (`link/linkPhysics.ts`): the corridor walls (and their pillars and retaining walls) are cut where each
+    carriageway's 7.09 m surface crosses (plus a 0.4 m margin), on both sides. That holds for both the Wuse piece and the
+    estate world's reversed stub (`openingOnSegment`). There are no new colliders. A car can now leave the link sideways
+    only through the openings, onto Ahmadu Bello Way.
+  - **Ground** (`linkPhysics.ts` `linkGround`, `tiles/GeoTiles.tsx`, `tiles/tileData.ts`, `TerrainMesh.tsx`):
+    - Inside the openings, on Ahmadu Bello Way off the link carriageway, the link's flat ground no longer applies;
+      the tile's own surface does.
+    - The tile ground is lifted to the link height (−8.44) at the crossings (`liftedGround`), blended over 55 m
+      along Ahmadu Bello Way and 10 m to the sides. The surfaces meet flush: asphalt −8.44, sidewalk −8.29, kerb −8.26.
+    - The terrain mesh no longer hides under the link inside the junction.
+  - **Road surfaces** (`tools/geo/build-roads.mjs`, `public/geo/tiles/wuse2-s1/roads.json`, rebuilt): the s1 road
+    surfaces keep Ahmadu Bello Way inside the openings, except on the link's own carriageway (|v| ≤ 3.5 m), where the
+    link's asphalt is the junction box. Carriageway area 48,254 → 48,545 m². The road list is unchanged.
+  - **Network** (`link/abujaNetwork.ts`): each carriageway gets a shared node on the link (`JUNCTION_NODES`), which makes
+    two crossroads. The "no road through the walls" cut exempts the junction, and the link's points are now
+    `[D0, both junction nodes, T, J1, G]`.
+- **Routing** (`wuse2/geo/routing.ts`):
+  - `END_CLOSE = 40`: a drive route's end may snap only to edges within 40 m of the nearest candidate. Without it,
+    the w2-towers route ended 65 m away on Kashim Ibrahim Way once Ahmadu Bello Way joined the network.
+  - `route()` takes an optional `areas: { a?, b? }`. `buildAbujaNetwork` takes an optional `areaHint` (the loaded
+    area; `networkStore.ts` passes it).
+  - Why: Abuja Estate's map placement lies over real s1 streets (Parakou Crescent, Nairobi Street). Before, a Wuse II
+    point there started its route on the estate's Back Lane or roundabout. Now an end known to be in Wuse II never
+    snaps to the estate's roads, and an estate end keeps the walled-grounds rule from §7.
+  - With no hint and no areas nothing changes (all tests).
+  - `localTransport.ts` passes the destination's district.
+  - Open item: `NavigationWatcher` re-routes to a waypoint with no district, so its end keeps the old rule.
+- **Gate boarding** (`link/abujaLink.ts`): `LINK_GATE.boardBack` 10 → 7 m. The board stays clear of the junction mouth
+  (4.2 m) and the nearest gate-leg corner (5.4 m). New `ESTATE_VIEW_STUB = LW − 2`: the estate world draws the link's Wuse
+  piece to within 2 m of Dokolo Close, so the junction can be seen through the gate.
+- **Render-only:**
+  - `LinkRoad.tsx`: the bend fills at T and D0 faced down and were culled (a pre-existing winding bug). They now show.
+  - `EstateSurroundings.tsx`, mounted in the estate world: plain extruded massing of 375 real Wuse II buildings around
+    the estate, plus the real junction road surfaces. No colliders, no physics, no network edges.
+  - `Wuse2World.tsx`: the map publish carries only the link's Wuse piece.
+- **Unchanged, and yours to decide:**
+  - The junction has no stop lines, signals or priority rules. Traffic (`traffic.ts`) still spawns only on the main
+    street and the link, so the AI never uses the junction.
+  - The Parakou Crescent / Nairobi / Dakala / Misratah cluster in s1 joins the rest of Wuse II only west of the tile
+    (square [−1,1], Stage C), so it is its own road island today. Routes from it are refused rather than invented.
+- **Found while testing, pre-existing (yours):** in the estate, a player standing at the B1 bus's Market Square
+  stop (for example, just dropped there by a taxi) is next to the bus standing at the stop. Two traffic cars stand
+  still in that lane, apparently behind the bus (not confirmed), and a taxi booked from there queues behind them. Its `aiDrive` status stays `driving` at 0 km/h, so
+  `watchRide`/approach never see `blocked` and never re-route. The journey spec fails at B1 for this reason.
+  Suggested fixes, any of:
+  - let a stationary queue count as blocked after a few seconds;
+  - don't let the bus hold for a player who has a taxi booking;
+  - let traffic pass a standing bus.
+- **Tests:** `tests/geo/tiles.test.ts` (honest updates):
+  - Road triangles are allowed in the corridor only inside the junction, never on the link carriageway.
+  - Ahmadu Bello Way asphalt exists on both sides of each crossing.
+  - Each carriageway forms a 4-edge crossroads, can be driven through, and is reachable from the estate spawn.
+
+## 9. Wuse II Stage C.1: the road network of the 17 sections (17 Dec 2026, Sulex track; integration done by Claude)
+
+Full report: `docs/abuja/wuse2-stage-c1.md`. No commit or push. Nothing here changes a district id, a save format, a server
+path, car physics constants or collision validation. Please review:
+
+- **14 new road-only tiles** (`wuse2-sq<x>_<z>`, `tools/geo/tiles.mjs` `roadsOnly: true`):
+  - OSM roads, terrain, imagery and street features only; **no building colliders**, because no buildings are drawn.
+  - The tile index has new fields `sides` (`window` / `tile` / `edge` per side) and `roadsOnly`; `files.plan` is absent
+    for road-only tiles.
+  - The district id stays `wuse-2` for every tile, although parts of the outer squares lie in neighbouring OSM districts
+    (the HUD names the district from the OSM boundary, as before).
+- **Playable bounds** (`GeoTiles.tsx` `boundsPolygon`):
+  - a side facing another built section extends 0.5 m over the shared edge (was 2 m inside), so neighbouring squares join;
+  - the side facing the window still reaches 3 m in;
+  - the outer edge stays 2 m inside.
+
+  Checked: the server (`apps/server/accounts.mjs` `validateSave`) validates a save's location id (`abuja-estate` or
+  `wuse-2`) and finite coordinates, with no bounds check, so a position in any section saves and loads. A future server-side
+  movement or bounds check must accept the union of the 17 squares.
+- **Seams** (`tileData.ts` `deriveTile`): the seam strip where a tile's surfaces and ground reach past its square now
+  exists only on the side facing the window (from `sides`; older indexes fall back to the offset). Ground between two
+  tiles: each tile claims its own square, and terrain heights at all 504 seam vertex pairs are identical.
+- **Route network** (`networkStore.ts`):
+  - built once from the street-map file, which holds all 17 sections' OSM ways, with every tile's square as playable,
+    whether or not the tile is loaded (before, a tile joined it only while loaded);
+  - rebuilt only when a loaded tile brings ways missing from that file;
+  - `areaAt` returns `wuse-2` for any point in a section, except on Abuja Estate's grounds (estate first, as before).
+  - Network build: about 123 ms once per load. One route: about 16 ms (upper bounds, measured under load).
+- **Estate snap rule** (`abujaNetwork.ts` `snapBehindWalls`):
+  - an end known to be in `abuja-estate` snaps only to the estate's roads, its main street and the Estate Link;
+  - an end in `wuse-2` never snaps to those.
+
+  This fixes a route from the estate starting on a real street under the estate's placement (Parakou, Dakala), which
+  became possible once section [−1,1] joined those streets to the main network.
+- **Traffic** (`traffic.ts`): spawn candidates are limited to streets within 300 m of the player (the network is now
+  6× larger).
+- **Unchanged:** the estate, the link and its junction, `wuse2-e1` and `wuse2-s1` building data (136 / 247), car physics,
+  occupancy, the ride fare and refund code.
+- **Open for Crusher:**
+  - whether the server needs the larger playable area;
+  - AI traffic does not obey the 17 OSM traffic signals;
+  - bridges and flyovers are flat, so a hand-driven car can cross between an expressway and a road below it where the
+    surfaces overlap (the route network keeps them apart);
+  - the expressways lead to the edge of the built area (report §4).
+- **Tests:**
+  - `tests/geo/wuse2-network.test.ts` (new, 8 tests);
+  - `tests/geo/national-map.test.ts` (street map: all sections' ways; budget 360 KB);
+  - `npm run test:geo`: 286 tests, 284 pass, 2 fail (both pre-existing), 0 skipped.
+
+## 10. Wuse II Stage C.2: external road connections and highway infrastructure (17 Dec 2026, Sulex track; integration done by Claude)
+
+Full report: `docs/abuja/wuse2-stage-c2.md`, with grade-separation requirements in §6. No commit or push. Nothing here
+changes a district id, a save format, a server path, car physics constants or collision validation. Please review:
+
+- **5 connector squares**: [1,3], [-1,0], [4,1], [2,-1], [-1,3] (`wuse2-sq…`, `tools/geo/tiles.mjs` with
+  `roadsOnly: true, connector: true`).
+  - They are road-only, like the C.1 squares: no building colliders.
+  - The tile index has a new field, `connector: true`.
+  - They hold only the arterials, the connection ways in `data/geo/connector-ways.json`, the ways a built section already
+    holds, and Wuse II roads. Everything else is listed as mapped-only in `tile.json` (`connector`).
+  - [2,-1] and [-1,3] lie outside Wuse II. The district id stays `wuse-2` for all squares.
+  - The playable area is now the union of 22 squares. The server's `validateSave` checks only finite coordinates, so no
+    change is needed now.
+- **Route network**:
+  - 144.99 km, 10 components; the main network holds 99.5 % of the length.
+  - 0 missing, 0 invented and 0 artificial junctions or dead ends.
+  - Connections to Nnamdi Azikiwe Expressway, Sani Abacha Way, Ahmadu Bello Way, Memorial Drive and Aguiyi Ironsi Street
+    are tested; Memorial Drive can only be driven off.
+  - In game: the network builds with 1,707 nodes and 2,066 edges, and the five auto drives across the connections all
+    arrived with 0 collisions.
+- **Bridges and flyovers (please own this)**:
+  - The audit is in `data/geo/grade-separation.json` (`tools/geo/grade-separation.ts`): 17 tagged road-over-road crossings
+    at 3 interchanges plus 1 underground ramp, and 13 bridges over water. There are no untagged road crossings.
+  - In game, all of them are flat: one ground height per (x, z).
+  - The route network has no junction at any crossing (tested).
+  - Requirements: level-aware ground and camera floor, deck profiles, parapets, a layer and bridge flag on edges for
+    traffic, level bridges over water, and closing or building the layer −1 ramps, with acceptance tests. Report §6.
+  - Clearances are not in OSM. The 5.5 m / 6 % figures in §6 are design values awaiting approval, not survey data.
+- **Map** (`FullMap.tsx`, `mapDataLoader.ts`, `nationalMap.ts` `StreetData.mapped` / `MappedRoads`):
+  - drivable roads are drawn only inside the built squares;
+  - mapped-only roads, from the new file `streets/wuse-2-mapped.json` (fetched by the map only), are drawn thin and
+    dashed, with a legend;
+  - the route network still reads only `streets/wuse-2.json`.
+- **Unchanged:** server authority, vehicle physics, traffic code (the vehicle-audit session's separate F08.1 edit to
+  `traffic.ts` is not part of this stage), the estate, missions, landmarks, vehicle locations, the older tiles' `tile.json`.
+- **Tests:**
+  - `tests/geo/wuse2-network.test.ts`: 11 tests (3 new);
+  - `tests/geo/national-map.test.ts`: checks the mapped-only file;
+  - `npm run test:geo`: 289 tests, 287 pass, 2 fail (both pre-existing), 0 skipped.
+
+## 11. Wuse II Stage C.3: final road connectivity (17 Dec 2026, Sulex track; integration done by Claude)
+
+Full report: `docs/abuja/wuse2-stage-c3.md`. No commit or push. Nothing here changes a district id, a save format, a
+server path, car physics, collision validation or your engine architecture. Please review:
+
+- **13 more connector squares, 18 in all.** These are road-only, with no building colliders.
+  - The seven from the C.2 report: [5,1], [3,4], [4,4], [5,3], [5,4], [1,-1], [0,-1].
+  - [3,0] and [4,0], for Aguiyi Ironsi Street and the way out of Red Sea Close.
+  - The four enclosed squares [0,3], [5,2], [3,-1], [2,4], which closed one-way gaps on Sani Abacha Way, Herbert Macaulay
+    Way, IBB Way, Shehu Shagari Way and Ladi Kwali Street.
+  - The playable area is now the union of 35 boxes. `validateSave` checks only finite coordinates, so no server change is
+    needed.
+- **Route network:**
+  - 184.8 km, 1,922 nodes, 2,376 edges.
+  - Two pieces: the main network holds 99.97 % of the length. The other is a 52 m stub on the south edge of [2,3] whose
+    OSM junction lies 0.14 m inside the unbuilt square [1,4].
+  - No junction is missing or invented.
+  - Every one-way gap is at the outer edge of the built area (tested in `wuse2-network.test.ts`).
+- **Pipeline (`tools/geo`, mine):**
+  - `build-benchmark.mjs`: road-only squares take a way if any segment crosses them, and merge the neighbours' raw road
+    ways. The section-road rule counts every other built tile, connectors included.
+  - `connector-ways.ts`: also finds the legal OSM entry or exit of a one-way gap.
+  - `build-street-map.ts`: the street map drops `pts`.
+- **Client (please check):**
+  - `packages/shared/src/nationalMap.ts`: `StreetRoad.pts` is now optional, and `streetRoadPts()` derives lon/lat from
+    `xz`. The route network still reads `xz` only.
+  - `mapData.ts`: `DistrictMap.sections` and `DistrictMap.mapped` are new and optional.
+  - `GeoTiles.tsx` publishes them. `GeoMap.tsx` draws a road as drivable only inside the sections, draws the rest dashed
+    as "mapped only", and shades everything outside the sections. This applies to the minimap and the phone's Locations map.
+- **Grade separation (still yours):**
+  - The audit now finds 39 tagged road-over-road crossings and 33 road-over-water crossings, with 0 untagged road crossings.
+  - All are still flat in the game.
+  - The network has no junction at any of them (tested).
+  - The C.2 §6 requirements stand.
+- **The two failing geo tests.** Investigated; neither is weakened.
+  1. `tests/geo/auto-drive.test.ts` "lane deviation on straights 0.85 m" (the limit is < 0.85 m).
+     - It fails on one trip, (−1393, −1421) → (−1767, −1430). The peak is 0.855 m at (−1588.7, −1314.2), on a 6.8° bend
+       just under the test's "straight" threshold, at about 5.4 m/s.
+     - It first fails at df4be7c (MVP-04), which raised `AUTO_DRIVE_DEFAULTS` (cruise 8.3 → 15, junction 3 → 5.5,
+       lateralAccel 1.4 → 3.2). With only `junction: 3` restored, all 8 trips pass (worst 0.60 m).
+     - Not the cause: the data, the route network (`END_CLOSE`), and the 3768a7c collision-circle change (identical result
+       with the previous physics).
+     - **Your call:** tune the controller to hold the lane through gentle bends at junction speed (for example, a
+       curvature-limited speed over the next 12 m), or lower `junction`. Do not relax the test.
+  2. `tests/geo/places-registry.test.ts` "n5906529685 in the raw download".
+     - This is environmental, not a code defect.
+     - The test reads the 13 national places downloads `data/geo/raw/osm-places-*.json` (retrieved 26 Oct 2026). Their
+       sha256 values are in `data/geo/manifest.json`.
+     - `data/geo/raw/` is git-ignored, and those files are not on this machine.
+     - Fix: copy them from the machine that built `apps/client/public/geo/places`, and check them against the manifest.
+       Re-downloading would bring December OSM data into an October registry, and the registry would then need rebuilding
+       with `build-places.mjs`.
+- **Found in play, after the first report (18 Dec 2026):**
+  1. **Signal poles in the road. Fixed, on the world side.**
+     - At a crossing, the pole of a mapped OSM signal could stand in the middle of the cross road. One (node 1806159088,
+       Kashim Ibrahim Street) stopped auto drive with "The road ahead is blocked".
+     - Cause: `poleAt` in `StreetFeatures.tsx` moved the pole straight out on one side only. At a crossing that side is
+       the cross road, asphalt all the way, so it fell back to a spot in it.
+     - Now in `world/wuse2/polePlacement.ts`: the same search first, so every pole already at a kerb keeps its place;
+       then the nearest free corner within 12 m on either side; never outside the pole's own tile (`GeoTiles.tsx`).
+     - Measured in game over every tile: 9 of 28 poles on the carriageway before, 0 after. New test
+       `tests/geo/pole-placement.test.ts`.
+     - Nothing in signal timing, `signalsWorld` or auto drive changed.
+  2. **Auto drive brushes an obstacle while overtaking. Yours, not fixed.**
+     - In 3 of 7 real-game trips, the car's contact flag (`drivingState.collided`) was set for about 0.5 s while auto
+       drive was in its `passing` activity, at 0.4–2.4 m/s.
+     - Where: (927, 682) on the way to Sani Abacha Way North; (−1508, −748) on Ahmadu Bello Way; (1217, 1124) near
+       Constitution Avenue.
+     - It depends on where random traffic stops: earlier runs of the same trips had none. What was touched is not
+       recorded.
+     - Suggestion: check the pass offset against the stopped car's footprint plus `PASS_MARGIN` (`autoDrive.ts`), and
+       log the collider id when `collided` is set during `passing`.
+     - Samples: `docs/recordings/wuse2-stage-c3/drive-{sani-abacha-north,nae-north,constitution-5_4}-samples.json`
+       (git-ignored, on this machine).
+

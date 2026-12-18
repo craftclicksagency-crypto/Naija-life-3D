@@ -15,10 +15,23 @@ export interface CouncilFeature extends MapPolygon { id: string; name: string; o
 export interface DistrictFeature extends MapPolygon { id: string; name: string; osmId: number; adminLevel: number; zone: string | null }
 export interface FctPlace { id: string; name: string; kind: string; lat: number; lon: number; district: string | null; council: string | null }
 export interface FctData { attribution: string; councils: CouncilFeature[]; districts: DistrictFeature[]; places: FctPlace[] }
-export interface StreetRoad { osmId?: number; name: string | null; highway: string; width: number; oneway?: boolean; lanes?: number | null; pts: LonLat[]; /** Game coordinates (NL-WUSE2-TM world metres), for routing. */ xz?: [number, number][] }
+/** A road of a street file. WGS84 points (pts) or game coordinates (xz), or both: Wuse II (Stage C.3) ships xz only and the
+ * map derives pts from them (worldToGeo), which keeps the file within its size budget. */
+export interface StreetRoad { osmId?: number; name: string | null; highway: string; width: number; oneway?: boolean; lanes?: number | null; pts?: LonLat[]; /** Game coordinates (NL-WUSE2-TM world metres), for routing. */ xz?: [number, number][] }
+/** A street road's WGS84 points: its own, or derived from its game coordinates (computed once per road). */
+const ptsCache = new WeakMap<StreetRoad, LonLat[]>();
+export function streetRoadPts(r: StreetRoad, toGeo: (x: number, z: number) => { lat: number; lon: number }): LonLat[] {
+  if (r.pts) return r.pts;
+  let p = ptsCache.get(r);
+  if (!p) { p = (r.xz ?? []).map(([x, z]) => { const g = toGeo(x, z); return [g.lon, g.lat] as LonLat; }); ptsCache.set(r, p); }
+  return p;
+}
 export interface StreetPoi { id: string; name: string; category: string; osm: string; lat: number; lon: number; x: number; z: number }
 /** Street-level map of a playable area (roads as driven in the game, OSM points of interest). */
-export interface StreetData { attribution: string; districtId: string; bbox: [number, number, number, number]; playable: [number, number, number, number]; roads: StreetRoad[]; pois: StreetPoi[] }
+/** `sections` (Wuse II Stage C.1): every built 600 m section [west, south, east, north], the window first; `playable` is the window. */
+export interface StreetData { attribution: string; districtId: string; bbox: [number, number, number, number]; playable: [number, number, number, number]; sections?: [number, number, number, number][]; roads: StreetRoad[]; pois: StreetPoi[]; /** File (in geo/streets/) of the mapped-only roads around the district: in OSM, not built or drivable. */ mapped?: string }
+/** Roads mapped in OpenStreetMap around a district that the game has not built (drawn as "mapped only", never driven). */
+export interface MappedRoads { attribution: string; districtId: string; note: string; roads: { osmId: number; name: string | null; highway: string; pts: LonLat[] }[] }
 
 export const FCT_ISO = 'NG-FC';
 

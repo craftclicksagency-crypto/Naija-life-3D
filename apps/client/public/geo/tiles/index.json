@@ -25,6 +25,12 @@
     "roads": "roads.json",
     "plan": "plan.json",
     "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "window",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
    }
   },
   {
@@ -51,7 +57,1055 @@
     "roads": "roads.json",
     "plan": "plan.json",
     "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "window",
+    "s": "tile"
    }
+  },
+  {
+   "id": "wuse2-sq-1_1",
+   "name": "Wuse II section [-1,1] (Aminu Kano Crescent, Nairobi Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    -1,
+    1
+   ],
+   "bounds": {
+    "min": [
+     -2548.988237450146,
+     -1005.1367577792844
+    ],
+    "max": [
+     -1948.9882374501458,
+     -405.1367577792844
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq-1_1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "edge",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq-1_2",
+   "name": "Wuse II section [-1,2] (Sani Abacha Way, Kashim Ibrahim Way)",
+   "districtId": "wuse-2",
+   "offset": [
+    -1,
+    2
+   ],
+   "bounds": {
+    "min": [
+     -2548.9882374501603,
+     -405.13675777916797
+    ],
+    "max": [
+     -1948.9882374501603,
+     194.86324222083203
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq-1_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "edge",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq0_2",
+   "name": "Wuse II section [0,2] (Aminu Kano Crescent, Lingu Crescent)",
+   "districtId": "wuse-2",
+   "offset": [
+    0,
+    2
+   ],
+   "bounds": {
+    "min": [
+     -1948.988237450154,
+     -405.13675777916797
+    ],
+    "max": [
+     -1348.988237450154,
+     194.86324222083203
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq0_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq1_1",
+   "name": "Wuse II section [1,1] (Aminu Kano Crescent, Ahmadu Bello Way)",
+   "districtId": "wuse-2",
+   "offset": [
+    1,
+    1
+   ],
+   "bounds": {
+    "min": [
+     -1348.988237450186,
+     -1005.1367577796336
+    ],
+    "max": [
+     -748.988237450186,
+     -405.1367577796336
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq1_1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq1_2",
+   "name": "Wuse II section [1,2] (Adetokunbo Ademola Crescent, Agadez Crescent)",
+   "districtId": "wuse-2",
+   "offset": [
+    1,
+    2
+   ],
+   "bounds": {
+    "min": [
+     -1348.9882374501387,
+     -405.13675777905155
+    ],
+    "max": [
+     -748.9882374501387,
+     194.86324222094845
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq1_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq2_0",
+   "name": "Wuse II section [2,0] (Kumasi Crescent, Aguiyi Ironsi Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    2,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -748.9882374501605,
+     -1605.136757779168
+    ],
+    "max": [
+     -148.98823745016045,
+     -1005.136757779168
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq2_0/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq2_1",
+   "name": "Wuse II section [2,1] (Adetokunbo Ademola Crescent, Atabara Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    2,
+    1
+   ],
+   "bounds": {
+    "min": [
+     -748.9882374501535,
+     -1005.1367577796336
+    ],
+    "max": [
+     -148.98823745015352,
+     -405.1367577796336
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq2_1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq2_2",
+   "name": "Wuse II section [2,2] (Ahmadu Bello Way, Ibrahim Babangida Way)",
+   "districtId": "wuse-2",
+   "offset": [
+    2,
+    2
+   ],
+   "bounds": {
+    "min": [
+     -748.988237450157,
+     -405.1367577787023
+    ],
+    "max": [
+     -148.98823745015704,
+     194.8632422212977
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq2_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq2_3",
+   "name": "Wuse II section [2,3] (Sani Abacha Way, Sefadu Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    2,
+    3
+   ],
+   "bounds": {
+    "min": [
+     -748.988237450186,
+     194.8632422204828
+    ],
+    "max": [
+     -148.98823745018603,
+     794.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq2_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq3_1",
+   "name": "Wuse II section [3,1] (Ibrahim Babangida Way, Adetokunbo Ademola Crescent)",
+   "districtId": "wuse-2",
+   "offset": [
+    3,
+    1
+   ],
+   "bounds": {
+    "min": [
+     -148.98823745020766,
+     -1005.1367577796336
+    ],
+    "max": [
+     451.01176254979237,
+     -405.1367577796336
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq3_1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq3_2",
+   "name": "Wuse II section [3,2] (Ahmadu Bello Way, Blantyre Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    3,
+    2
+   ],
+   "bounds": {
+    "min": [
+     -148.98823745014946,
+     -405.13675777916797
+    ],
+    "max": [
+     451.0117625498506,
+     194.86324222083203
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq3_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq3_3",
+   "name": "Wuse II section [3,3] (Sani Abacha Way, Ladi Kwali Street)",
+   "districtId": "wuse-2",
+   "offset": [
+    3,
+    3
+   ],
+   "bounds": {
+    "min": [
+     -148.98823745017506,
+     194.8632422204828
+    ],
+    "max": [
+     451.01176254982494,
+     794.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq3_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq4_2",
+   "name": "Wuse II section [4,2] (Adetokunbo Ademola Crescent, Lobito Crescent)",
+   "districtId": "wuse-2",
+   "offset": [
+    4,
+    2
+   ],
+   "bounds": {
+    "min": [
+     451.0117625498443,
+     -405.1367577794008
+    ],
+    "max": [
+     1051.0117625498442,
+     194.8632422205992
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq4_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq4_3",
+   "name": "Wuse II section [4,3] (Ahmadu Bello Way, Abogo Largema Avenue)",
+   "districtId": "wuse-2",
+   "offset": [
+    4,
+    3
+   ],
+   "bounds": {
+    "min": [
+     451.01176254981647,
+     194.8632422204828
+    ],
+    "max": [
+     1051.0117625498165,
+     794.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq4_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true
+  },
+  {
+   "id": "wuse2-sq1_3",
+   "name": "Road connector [1,3]",
+   "districtId": "wuse-2",
+   "offset": [
+    1,
+    3
+   ],
+   "bounds": {
+    "min": [
+     -1348.9882374501574,
+     194.8632422204828
+    ],
+    "max": [
+     -748.9882374501574,
+     794.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq1_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq-1_0",
+   "name": "Road connector [-1,0]",
+   "districtId": "wuse-2",
+   "offset": [
+    -1,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -2548.9882374501985,
+     -1605.1367577795172
+    ],
+    "max": [
+     -1948.9882374501985,
+     -1005.1367577795172
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq-1_0/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "edge",
+    "e": "window",
+    "n": "edge",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq4_1",
+   "name": "Road connector [4,1]",
+   "districtId": "wuse-2",
+   "offset": [
+    4,
+    1
+   ],
+   "bounds": {
+    "min": [
+     451.0117625498277,
+     -1005.1367577794008
+    ],
+    "max": [
+     1051.0117625498278,
+     -405.1367577794008
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq4_1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq2_-1",
+   "name": "Road connector [2,-1]",
+   "districtId": "wuse-2",
+   "offset": [
+    2,
+    -1
+   ],
+   "bounds": {
+    "min": [
+     -748.9882374501626,
+     -2205.1367577790515
+    ],
+    "max": [
+     -148.98823745016261,
+     -1605.1367577790515
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq2_-1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "edge",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq-1_3",
+   "name": "Road connector [-1,3]",
+   "districtId": "wuse-2",
+   "offset": [
+    -1,
+    3
+   ],
+   "bounds": {
+    "min": [
+     -2548.9882374502236,
+     194.86324222036637
+    ],
+    "max": [
+     -1948.9882374502236,
+     794.8632422203664
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq-1_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "edge",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq5_1",
+   "name": "Road connector [5,1]",
+   "districtId": "wuse-2",
+   "offset": [
+    5,
+    1
+   ],
+   "bounds": {
+    "min": [
+     1051.0117625498374,
+     -1005.1367577792844
+    ],
+    "max": [
+     1651.0117625498374,
+     -405.1367577792844
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq5_1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "edge",
+    "n": "edge",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq3_4",
+   "name": "Road connector [3,4]",
+   "districtId": "wuse-2",
+   "offset": [
+    3,
+    4
+   ],
+   "bounds": {
+    "min": [
+     -148.98823745018106,
+     794.8632422205992
+    ],
+    "max": [
+     451.01176254981897,
+     1394.8632422205992
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq3_4/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq4_4",
+   "name": "Road connector [4,4]",
+   "districtId": "wuse-2",
+   "offset": [
+    4,
+    4
+   ],
+   "bounds": {
+    "min": [
+     451.0117625498682,
+     794.8632422204828
+    ],
+    "max": [
+     1051.0117625498683,
+     1394.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq4_4/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq5_3",
+   "name": "Road connector [5,3]",
+   "districtId": "wuse-2",
+   "offset": [
+    5,
+    3
+   ],
+   "bounds": {
+    "min": [
+     1051.0117625498256,
+     194.86324222013354
+    ],
+    "max": [
+     1651.0117625498256,
+     794.8632422201335
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq5_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "edge",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq5_4",
+   "name": "Road connector [5,4]",
+   "districtId": "wuse-2",
+   "offset": [
+    5,
+    4
+   ],
+   "bounds": {
+    "min": [
+     1051.0117625498112,
+     794.863242220832
+    ],
+    "max": [
+     1651.0117625498112,
+     1394.863242220832
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq5_4/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "edge",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq1_-1",
+   "name": "Road connector [1,-1]",
+   "districtId": "wuse-2",
+   "offset": [
+    1,
+    -1
+   ],
+   "bounds": {
+    "min": [
+     -1348.988237450136,
+     -2205.1367577796336
+    ],
+    "max": [
+     -748.988237450136,
+     -1605.1367577796336
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq1_-1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "edge",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq0_-1",
+   "name": "Road connector [0,-1]",
+   "districtId": "wuse-2",
+   "offset": [
+    0,
+    -1
+   ],
+   "bounds": {
+    "min": [
+     -1948.988237450154,
+     -2205.136757779168
+    ],
+    "max": [
+     -1348.988237450154,
+     -1605.136757779168
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq0_-1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "edge",
+    "e": "tile",
+    "n": "edge",
+    "s": "window"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq3_0",
+   "name": "Road connector [3,0]",
+   "districtId": "wuse-2",
+   "offset": [
+    3,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -148.98823745016057,
+     -1605.1367577789351
+    ],
+    "max": [
+     451.01176254983943,
+     -1005.1367577789351
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq3_0/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq4_0",
+   "name": "Road connector [4,0]",
+   "districtId": "wuse-2",
+   "offset": [
+    4,
+    0
+   ],
+   "bounds": {
+    "min": [
+     451.0117625498375,
+     -1605.1367577792844
+    ],
+    "max": [
+     1051.0117625498374,
+     -1005.1367577792844
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq4_0/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "edge",
+    "n": "edge",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq0_3",
+   "name": "Road connector [0,3]",
+   "districtId": "wuse-2",
+   "offset": [
+    0,
+    3
+   ],
+   "bounds": {
+    "min": [
+     -1948.9882374502222,
+     194.86324222071562
+    ],
+    "max": [
+     -1348.9882374502222,
+     794.8632422207156
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq0_3/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq5_2",
+   "name": "Road connector [5,2]",
+   "districtId": "wuse-2",
+   "offset": [
+    5,
+    2
+   ],
+   "bounds": {
+    "min": [
+     1051.0117625497849,
+     -405.1367577795172
+    ],
+    "max": [
+     1651.0117625497849,
+     194.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq5_2/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "edge",
+    "n": "tile",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq3_-1",
+   "name": "Road connector [3,-1]",
+   "districtId": "wuse-2",
+   "offset": [
+    3,
+    -1
+   ],
+   "bounds": {
+    "min": [
+     -148.98823745020928,
+     -2205.1367577788187
+    ],
+    "max": [
+     451.0117625497907,
+     -1605.1367577788187
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq3_-1/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "edge",
+    "n": "edge",
+    "s": "tile"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq2_4",
+   "name": "Road connector [2,4]",
+   "districtId": "wuse-2",
+   "offset": [
+    2,
+    4
+   ],
+   "bounds": {
+    "min": [
+     -748.9882374501583,
+     794.8632422204828
+    ],
+    "max": [
+     -148.9882374501583,
+     1394.8632422204828
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq2_4/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "edge",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
   }
  ]
 }

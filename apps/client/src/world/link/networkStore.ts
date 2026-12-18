@@ -6,6 +6,8 @@ import { localPlayerMotion } from '../../engine/playerMotion';
 import { buildAbujaNetwork, areaOf, fromAbuja, toAbuja, type AbujaNetwork, type AreaId } from './abujaNetwork';
 import { estateToAbuja } from './abujaLink';
 import { tileStore } from '../wuse2/tiles/tileStore';
+import { tileIndex } from '../wuse2/tiles/tileData';
+import type { Box } from '../wuse2/geo/clipRoads';
 import type { NetworkRoad } from './abujaNetwork';
 
 /**
@@ -16,9 +18,14 @@ let net: AbujaNetwork | null = null;
 let pending: Promise<AbujaNetwork> | null = null;
 const listeners = new Set<() => void>();
 let baseRoads: NetworkRoad[] | null = null;
+/** Every built section's square (the expansion tiles' index), loaded or not. */
+let sections: Box[] = [];
+let lastExtra = '';
 /**
- * Wuse II's streets plus the roads of the expansion tiles loaded now (their OSM ways not already in
- * Wuse II's file), clipped to all their surfaces: routes run on into a tile while it is loaded.
+ * Wuse II Stage C.1: the street-map file holds the OSM roads of every built section (the Wuse II window and all the
+ * expansion tiles, tools/geo/build-street-map.ts), so the network covers all of them whether or not a tile is loaded:
+ * routes, the map, taxis and auto drive plan across the whole built district, and a tile streams in as the player
+ * nears it. A loaded tile's roads not in that file (an older street map) are still added while it is loaded.
  */
 function build(): AbujaNetwork {
   const tiles = tileStore.list();
@@ -29,15 +36,27 @@ function build(): AbujaNetwork {
     have.add(r.osmId);
     extra.push({ osmId: r.osmId, name: r.name, highway: r.highway, lanes: r.lanes, oneway: r.oneway, width: t.roadData.roads.find((m) => m.osmId === r.osmId)?.widthM ?? 7, xz: r.points });
   }
-  return buildAbujaNetwork([...baseRoads!, ...extra], [{ min: WUSE.min, max: WUSE.max }, ...tiles.map((t) => t.entry.bounds)]);
+  // routes start in the loaded area (the player, their car, the taxis and traffic around them)
+  const hint = () => { const id = activeLocationId(); return isConnectedArea(id) ? id : null; };
+  lastExtra = extra.map((r) => r.osmId).sort().join(',');
+  const boxes: Box[] = [{ min: WUSE.min, max: WUSE.max }, ...sections];
+  for (const t of tiles) if (!boxes.some((b) => b.min[0] === t.entry.bounds.min[0] && b.min[1] === t.entry.bounds.min[1])) boxes.push(t.entry.bounds);
+  return buildAbujaNetwork([...baseRoads!, ...extra], boxes, hint);
 }
-tileStore.subscribe(() => { if (!baseRoads) return; net = build(); listeners.forEach((l) => l()); });
+// rebuilt only when a loaded tile brings roads the street map lacks (or takes them away)
+tileStore.subscribe(() => {
+  if (!baseRoads) return;
+  const have = new Set(baseRoads.map((r) => r.osmId));
+  const ids = [...new Set(tileStore.list().flatMap((t) => t.grey.roads.map((r) => r.osmId)).filter((id) => !have.has(id)))].sort().join(',');
+  if (ids === lastExtra) return;
+  net = build(); listeners.forEach((l) => l());
+});
 
 export const abujaNet = {
   get: () => net,
   load(): Promise<AbujaNetwork> {
     if (net) return Promise.resolve(net);
-    pending ??= mapData.streets('wuse-2.json').then((s) => { baseRoads = s.roads; net = build(); listeners.forEach((l) => l()); return net; }).catch((e) => { pending = null; throw e; });
+    pending ??= Promise.all([mapData.streets('wuse-2.json'), tileIndex()]).then(([s, index]) => { sections = index.map((e) => e.bounds); baseRoads = s.roads; net = build(); listeners.forEach((l) => l()); return net; }).catch((e) => { pending = null; throw e; });
     return pending;
   },
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
@@ -55,8 +74,11 @@ export function playerAbuja(): [number, number] | null {
   return toAbuja(id, localPlayerMotion.position.x, localPlayerMotion.position.z);
 }
 const WUSE = districtById('wuse-2')!.bounds!;
-/** Which connected area an Abuja-frame point belongs to. */
-export const areaAt = (X: number, Z: number) => areaOf(X, Z, { min: WUSE.min, max: WUSE.max });
+/**
+ * Which connected area an Abuja-frame point belongs to. Wuse II Stage C.1: a point in a built section (an expansion tile)
+ * is Wuse II, unless it is on Abuja Estate's grounds (whose fictional placement lies over the sections [0,1] and [-1,1]).
+ */
+export const areaAt = (X: number, Z: number) => areaOf(X, Z, { min: WUSE.min, max: WUSE.max }) ?? (sections.some((b) => X >= b.min[0] && X <= b.max[0] && Z >= b.min[1] && Z <= b.max[1]) ? 'wuse-2' : null);
 export { fromAbuja, toAbuja, estateToAbuja };
 if (import.meta.env?.DEV) (window as unknown as { __abujaNet: unknown }).__abujaNet = { get: () => net, load: () => abujaNet.load(), playerAbuja };
 export type { AreaId };

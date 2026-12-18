@@ -56,7 +56,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   const econ = useEconomy();
   // where you are: the OSM district in Wuse II (and its expansion tiles); the fictional estate by name
   const osmDistrict = useDistrictNameAt(here.x, here.z);
-  const place = here.districtId === 'abuja-estate' ? 'Abuja Estate' : `${osmDistrict ?? 'Wuse II'}, Abuja`;
+  const place = here.districtId === 'abuja-estate' ? 'Abuja Estate, Wuse II' : `${osmDistrict ?? 'Wuse II'}, Abuja`;
   // Open on the requested app each time the phone opens (it stays mounted while closed).
   useEffect(() => {
     if (isOpen) setActiveApp(initialApp);

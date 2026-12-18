@@ -1,0 +1,165 @@
+{
+  "generated": "2026-12-17T14:27:12.623Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 50,
+    "named": 13,
+    "withLanes": 4,
+    "withWidth": 0,
+    "aminuKanoWays": 2
+  },
+  "junctions": [
+    {
+      "osmNode": 1802135539,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0834804,
+      "lon": 7.4753313
+    },
+    {
+      "osmNode": 1854269564,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833963,
+      "lon": 7.4752568
+    },
+    {
+      "osmNode": 1873251185,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739954,
+      "lon": 7.4663548
+    },
+    {
+      "osmNode": 317919949,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739131,
+      "lon": 7.4663016
+    },
+    {
+      "osmNode": 1803307190,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0738436,
+      "lon": 7.4664015
+    },
+    {
+      "osmNode": 1854269487,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0739261,
+      "lon": 7.4664578
+    },
+    {
+      "osmNode": 1854269563,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833202,
+      "lon": 7.4753682
+    },
+    {
+      "osmNode": 1803307275,
+      "with": "Kashim Ibrahim Way",
+      "withHighway": "secondary",
+      "lat": 9.0833872,
+      "lon": 7.4754403
+    },
+    {
+      "osmNode": 1854269538,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0798544,
+      "lon": 7.4767066
+    },
+    {
+      "osmNode": 956510963,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0797943,
+      "lon": 7.4767746
+    },
+    {
+      "osmNode": 1803318774,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822974,
+      "lon": 7.4769756
+    },
+    {
+      "osmNode": 1854302238,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822306,
+      "lon": 7.4769051
+    },
+    {
+      "osmNode": 1854269548,
+      "with": "Mofoti Street",
+      "withHighway": "residential",
+      "lat": 9.0813546,
+      "lon": 7.4772651
+    },
+    {
+      "osmNode": 956510944,
+      "with": "Mofoti Street",
+      "withHighway": "residential",
+      "lat": 9.0813692,
+      "lon": 7.4773534
+    },
+    {
+      "osmNode": 1803318784,
+      "with": "Pakali Close",
+      "withHighway": "residential",
+      "lat": 9.082974,
+      "lon": 7.476102
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [
+    {
+      "osmId": 28921142,
+      "segmentsChecked": 79,
+      "oppositeOnLeft": 79,
+      "oppositeOnRight": 0
+    },
+    {
+      "osmId": 174760689,
+      "segmentsChecked": 76,
+      "oppositeOnLeft": 76,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 162,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 271,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -24.8,
+      6.87
+    ]
+  }
+}

@@ -12,6 +12,7 @@ import { physicsWorld } from '../../engine/physics/collision';
 import { GeoRoads, ensureWuse2RoadParts } from './GeoRoads';
 import { StyledBuildings, prewarmWuse2BuildingsAsync } from './GeoBuildings';
 import { Wuse2EstateCopies } from './Wuse2EstateCopies';
+import { LinkGate } from '../link/LinkGate';
 import { WUSE2_COPY_IDS } from './wuse2CopyPlan';
 import { GeoStreetFurniture } from './GeoStreetFurniture';
 import { GeoVegetation, ajesaVegetationPlan } from './GeoVegetation';
@@ -35,7 +36,6 @@ import { LinkRoad } from '../link/LinkRoad';
 import { LinkWatcher } from '../link/LinkWatcher';
 import { registerLinkWuse, withLinkRoad } from '../link/linkPhysics';
 import { LINK_CENTRELINE, LINK_NAME, T as LINK_GATE, onLink } from '../link/abujaLink';
-import { ESTATE_STREET_NAME, estateStreetLine } from '../link/abujaNetwork';
 import { laneOffsets, lanePath } from '../../gameplay/autoDrive';
 import { VEHICLE_TYPES } from '../vehicles/vehicleRegistry';
 import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
@@ -302,8 +302,10 @@ const comingSoon = (p: PlaceRecord) => (p.services.includes('transport') ? `${p.
 /** Map data for the minimap and the Locations app: OSM roads and names, data bounds, places. */
 function publishMap() {
   const roads: MapRoad[] = D.roads.map((r) => ({ name: r.name, highway: r.highway, widthM: ROAD_META.find((m) => m.osmId === r.osmId)?.widthM ?? 7, points: r.points }));
-  // the Estate Link and the estate's main street (fictional, joined to Dokolo Close)
-  roads.push({ name: LINK_NAME, highway: 'residential', widthM: 7, points: LINK_CENTRELINE }, { name: ESTATE_STREET_NAME, highway: 'residential', widthM: 7, points: estateStreetLine(6) });
+  // the Estate Link's Wuse II side, to the gate (fictional, joined to Dokolo Close). Wuse II Stage B: the estate itself
+  // (its side of the link and its street) is not drawn at its placement, which lies over real Wuse II streets; the map
+  // shows it as an inset (FullMap.tsx)
+  roads.push({ name: LINK_NAME, highway: 'residential', widthM: 7, points: LINK_CENTRELINE.slice(0, 2) });
   const markers = [
     ...wuse2PlaceSites().map((s) => {
       const p = placeById(s.placeId)!;
@@ -432,6 +434,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       {base && VEHICLE_MODELS_ACTIVE && <Wuse2Cars />}
       {base && <Places onOpenService={() => undefined} />}
       {base && <Wuse2EstateCopies active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
+      {base && <LinkGate world="wuse" active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
       {/* Isolate async GLTF/tile subtrees in local Suspense boundaries so nothing can ever suspend the base world */}
       {base && mountStage >= 2 && <React.Suspense fallback={null}><Wuse2Landmarks /></React.Suspense>}
       {/* after the base physics (it clears the physics world when it registers) */}

@@ -1,0 +1,2182 @@
+{
+ "generated": "2026-12-17T14:23:06.482Z",
+ "source": "route network as built by abujaNetwork.ts from the street map (apps/client/public/geo/streets/wuse-2.json); © OpenStreetMap contributors, ODbL",
+ "totals": {
+  "lengthKm": 144.99,
+  "namedRoads": 86,
+  "sections": 17,
+  "connectorSquares": 5
+ },
+ "sections": [
+  {
+   "id": "window",
+   "offset": [
+    0,
+    0
+   ],
+   "connector": false,
+   "lengthKm": 8.95,
+   "byClassM": {
+    "secondary": 1394,
+    "residential": 3070,
+    "trunk": 460,
+    "motorway": 346,
+    "service": 3537,
+    "primary_link": 43,
+    "motorway_link": 59,
+    "unclassified": 47
+   },
+   "namedRoads": [
+    "Ajesa Street",
+    "Alexandria Crescent",
+    "Aminu Kano Crescent",
+    "Banjul Street",
+    "Buchanan Crescent",
+    "Dokolo Close",
+    "Kade Street",
+    "Malabo Street",
+    "Monrovia Street",
+    "Nnamdi Azikiwe Expressway",
+    "Peka Close"
+   ],
+   "unnamedM": 4485
+  },
+  {
+   "id": "wuse2-e1",
+   "offset": [
+    1,
+    0
+   ],
+   "connector": false,
+   "lengthKm": 8.98,
+   "byClassM": {
+    "secondary": 1759,
+    "residential": 2663,
+    "service": 3074,
+    "tertiary": 1439,
+    "secondary_link": 31,
+    "tertiary_link": 18
+   },
+   "namedRoads": [
+    "Aminu Kano Crescent",
+    "Banjul Street",
+    "Buchanan Close",
+    "Eldoret Close",
+    "Kashim Ibrahim Way",
+    "Kumasi Crescent",
+    "Monrovia Street",
+    "Pakali Close"
+   ],
+   "unnamedM": 5065
+  },
+  {
+   "id": "wuse2-s1",
+   "offset": [
+    0,
+    1
+   ],
+   "connector": false,
+   "lengthKm": 8.89,
+   "byClassM": {
+    "residential": 3373,
+    "service": 1550,
+    "primary": 1393,
+    "secondary": 1445,
+    "unclassified": 971,
+    "primary_link": 154
+   },
+   "namedRoads": [
+    "Abuja Estate main street",
+    "Ahmadu Bello Way",
+    "Back Lane",
+    "Dakala Street",
+    "Dar es Salaam Street",
+    "Embu Street",
+    "Estate Link Road",
+    "Kashim Ibrahim Way",
+    "Misratah Street",
+    "Monrovia Street",
+    "Nairobi Street",
+    "Oda Crescent",
+    "Parakou Crescent"
+   ],
+   "unnamedM": 3064
+  },
+  {
+   "id": "wuse2-sq-1_1",
+   "offset": [
+    -1,
+    1
+   ],
+   "connector": false,
+   "lengthKm": 7.99,
+   "byClassM": {
+    "tertiary": 1674,
+    "unclassified": 142,
+    "residential": 4612,
+    "service": 1563
+   },
+   "namedRoads": [
+    "Abuja Estate main street",
+    "Aminu Kano Crescent",
+    "Back Lane",
+    "Bujumbura Street",
+    "Casablanca Street",
+    "Clinic Road",
+    "Dakala Street",
+    "East Gate Road",
+    "Estate Roundabout",
+    "Kikuyu Close",
+    "Libreville Crescent",
+    "Misratah Street",
+    "Moundou Street",
+    "Nairobi Street",
+    "Niafounke Street",
+    "North Gate Road",
+    "Parakou Crescent",
+    "Pietersburg Street",
+    "Service Road"
+   ],
+   "unnamedM": 3801
+  },
+  {
+   "id": "wuse2-sq-1_2",
+   "offset": [
+    -1,
+    2
+   ],
+   "connector": false,
+   "lengthKm": 7.88,
+   "byClassM": {
+    "secondary": 856,
+    "tertiary": 598,
+    "unclassified": 103,
+    "residential": 1716,
+    "motorway": 1528,
+    "motorway_link": 972,
+    "service": 2069,
+    "secondary_link": 42
+   },
+   "namedRoads": [
+    "Aminu Kano Crescent",
+    "Bujumbura Street",
+    "Kashim Ibrahim Street",
+    "Kashim Ibrahim Way",
+    "Libreville Crescent",
+    "Makeni Street",
+    "Massenya Street",
+    "Parakou Crescent",
+    "Sani Abacha Way"
+   ],
+   "unnamedM": 4250
+  },
+  {
+   "id": "wuse2-sq0_2",
+   "offset": [
+    0,
+    2
+   ],
+   "connector": false,
+   "lengthKm": 7.02,
+   "byClassM": {
+    "tertiary": 1540,
+    "secondary": 435,
+    "unclassified": 517,
+    "residential": 2115,
+    "service": 2124,
+    "motorway_link": 119,
+    "motorway": 75,
+    "secondary_link": 99
+   },
+   "namedRoads": [
+    "Agadez Crescent",
+    "Aminu Kano Crescent",
+    "Dar es Salaam Street",
+    "Dar es Salam Crescent",
+    "Kashim Ibrahim Way",
+    "Kusti Close",
+    "Lingu Crescent",
+    "Parakou Crescent",
+    "Porto Novo Street",
+    "Sani Abacha Way"
+   ],
+   "unnamedM": 2721
+  },
+  {
+   "id": "wuse2-sq1_1",
+   "offset": [
+    1,
+    1
+   ],
+   "connector": false,
+   "lengthKm": 7.7,
+   "byClassM": {
+    "primary": 1005,
+    "tertiary": 1592,
+    "secondary": 347,
+    "residential": 2065,
+    "service": 2527,
+    "primary_link": 166
+   },
+   "namedRoads": [
+    "Agadez Crescent",
+    "Ahmadu Bello Way",
+    "Aminu Kano Crescent",
+    "Eldoret Close",
+    "Embu Street",
+    "Kashim Ibrahim Way",
+    "Kumasi Crescent",
+    "Oda Crescent"
+   ],
+   "unnamedM": 3660
+  },
+  {
+   "id": "wuse2-sq1_2",
+   "offset": [
+    1,
+    2
+   ],
+   "connector": false,
+   "lengthKm": 5.86,
+   "byClassM": {
+    "tertiary": 150,
+    "unclassified": 156,
+    "residential": 1490,
+    "primary": 265,
+    "secondary": 967,
+    "service": 2834
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Agadez Crescent",
+    "Ahmadu Bello Way",
+    "Aminu Kano Crescent",
+    "Boke Close",
+    "Dar es Salaam Street",
+    "Yalinga Street"
+   ],
+   "unnamedM": 3736
+  },
+  {
+   "id": "wuse2-sq2_0",
+   "offset": [
+    2,
+    0
+   ],
+   "connector": false,
+   "lengthKm": 5.56,
+   "byClassM": {
+    "tertiary": 145,
+    "secondary": 880,
+    "residential": 1737,
+    "service": 2550,
+    "unclassified": 246
+   },
+   "namedRoads": [
+    "Adzope Crescent",
+    "Aguiyi Ironsi Street",
+    "Aminu Kano Crescent",
+    "Fez Street",
+    "Kashim Ibrahim Way",
+    "Kumasi Crescent",
+    "Marrakesh Street",
+    "Mofoti Street",
+    "Pakali Close",
+    "Red Sea Close"
+   ],
+   "unnamedM": 2878
+  },
+  {
+   "id": "wuse2-sq2_1",
+   "offset": [
+    2,
+    1
+   ],
+   "connector": false,
+   "lengthKm": 7.55,
+   "byClassM": {
+    "tertiary": 113,
+    "residential": 1902,
+    "secondary": 1708,
+    "service": 3523,
+    "unclassified": 303
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Aminu Kano Crescent",
+    "Atabara Street",
+    "Beira Crescent",
+    "Cairo Street",
+    "Kumasi Crescent",
+    "Lungi Street",
+    "Mofoti Street",
+    "Obasanjo Street",
+    "Tapeta Street"
+   ],
+   "unnamedM": 4274
+  },
+  {
+   "id": "wuse2-sq2_2",
+   "offset": [
+    2,
+    2
+   ],
+   "connector": false,
+   "lengthKm": 8.23,
+   "byClassM": {
+    "primary": 1302,
+    "secondary": 2073,
+    "service": 714,
+    "unclassified": 430,
+    "residential": 3488,
+    "primary_link": 57,
+    "secondary_link": 167
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Ahmadu Bello Way",
+    "Bangui Street",
+    "Blantyre Street",
+    "Cairo Street",
+    "Durban Street",
+    "Ibrahim Babangida Way",
+    "Yalinga Street"
+   ],
+   "unnamedM": 3365
+  },
+  {
+   "id": "wuse2-sq2_3",
+   "offset": [
+    2,
+    3
+   ],
+   "connector": false,
+   "lengthKm": 6.67,
+   "byClassM": {
+    "secondary": 1052,
+    "residential": 2880,
+    "service": 940,
+    "motorway_link": 615,
+    "unclassified": 103,
+    "motorway": 1085
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Atakpame Street",
+    "Bangui Street",
+    "Blantyre Street",
+    "Constantine Street",
+    "Durban Street",
+    "Ibrahim Babangida Way",
+    "Sani Abacha Way",
+    "Sefadu Street"
+   ],
+   "unnamedM": 3122
+  },
+  {
+   "id": "wuse2-sq3_1",
+   "offset": [
+    3,
+    1
+   ],
+   "connector": false,
+   "lengthKm": 6.54,
+   "byClassM": {
+    "secondary": 3006,
+    "residential": 2520,
+    "service": 925,
+    "secondary_link": 90
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Beira Crescent",
+    "Freetown Street",
+    "Ibrahim Babangida Way",
+    "Obasanjo Street",
+    "Takwa Crescent",
+    "Tapeta Street",
+    "Thaba Tseka Street"
+   ],
+   "unnamedM": 1658
+  },
+  {
+   "id": "wuse2-sq3_2",
+   "offset": [
+    3,
+    2
+   ],
+   "connector": false,
+   "lengthKm": 7.46,
+   "byClassM": {
+    "primary": 1323,
+    "secondary": 1655,
+    "residential": 2793,
+    "service": 1625,
+    "primary_link": 68
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Ahmadu Bello Way",
+    "Blantyre Street",
+    "Cairo Street",
+    "Durban Street",
+    "Freetown Street",
+    "Ibrahim Babangida Way",
+    "Kolda Street",
+    "Saefadu Close",
+    "Sibut Close",
+    "Sirakoro Street"
+   ],
+   "unnamedM": 2876
+  },
+  {
+   "id": "wuse2-sq3_3",
+   "offset": [
+    3,
+    3
+   ],
+   "connector": false,
+   "lengthKm": 5.36,
+   "byClassM": {
+    "residential": 1402,
+    "motorway": 1032,
+    "service": 2422,
+    "tertiary": 160,
+    "unclassified": 273,
+    "trunk": 69
+   },
+   "namedRoads": [
+    "Durban Street",
+    "Ladi Kwali Street",
+    "Lamu Audu Drive",
+    "Memorial Drive",
+    "Sani Abacha Way",
+    "Sibut Close"
+   ],
+   "unnamedM": 3350
+  },
+  {
+   "id": "wuse2-sq4_2",
+   "offset": [
+    4,
+    2
+   ],
+   "connector": false,
+   "lengthKm": 7.56,
+   "byClassM": {
+    "primary": 672,
+    "secondary": 2159,
+    "residential": 2466,
+    "service": 2266
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Ahmadu Bello Way",
+    "Freetown Street",
+    "Kolda Street",
+    "Lobito Crescent",
+    "Takwa Crescent"
+   ],
+   "unnamedM": 3845
+  },
+  {
+   "id": "wuse2-sq4_3",
+   "offset": [
+    4,
+    3
+   ],
+   "connector": false,
+   "lengthKm": 4.58,
+   "byClassM": {
+    "primary": 1297,
+    "residential": 1089,
+    "service": 1898,
+    "trunk": 86,
+    "unclassified": 213
+   },
+   "namedRoads": [
+    "Abogo Largema Avenue",
+    "Ahmadu Bello Way",
+    "Kolda Street",
+    "Sani Abacha Way",
+    "Sani Abacha Way North"
+   ],
+   "unnamedM": 2609
+  },
+  {
+   "id": "wuse2-sq1_3",
+   "offset": [
+    1,
+    3
+   ],
+   "connector": true,
+   "lengthKm": 5.42,
+   "byClassM": {
+    "service": 521,
+    "residential": 591,
+    "secondary": 1173,
+    "unclassified": 311,
+    "motorway": 1416,
+    "motorway_link": 1412
+   },
+   "namedRoads": [
+    "Constantine Street",
+    "Ibrahim Babangida Way",
+    "Sani Abacha Way",
+    "Sefadu Street"
+   ],
+   "unnamedM": 2479
+  },
+  {
+   "id": "wuse2-sq-1_0",
+   "offset": [
+    -1,
+    0
+   ],
+   "connector": true,
+   "lengthKm": 8.11,
+   "byClassM": {
+    "secondary": 126,
+    "trunk": 1431,
+    "motorway": 1546,
+    "residential": 747,
+    "primary": 1415,
+    "motorway_link": 99,
+    "service": 1415,
+    "tertiary": 92,
+    "trunk_link": 1118,
+    "primary_link": 126
+   },
+   "namedRoads": [
+    "Ahmadu Bello Way",
+    "Alexandria Crescent",
+    "Aminu Kano Crescent",
+    "Nnamdi Azikiwe Expressway"
+   ],
+   "unnamedM": 3307
+  },
+  {
+   "id": "wuse2-sq4_1",
+   "offset": [
+    4,
+    1
+   ],
+   "connector": true,
+   "lengthKm": 2.66,
+   "byClassM": {
+    "secondary": 726,
+    "residential": 1156,
+    "service": 780
+   },
+   "namedRoads": [
+    "Adetokunbo Ademola Crescent",
+    "Aguiyi Ironsi Street",
+    "Takwa Crescent"
+   ],
+   "unnamedM": 1326
+  },
+  {
+   "id": "wuse2-sq2_-1",
+   "offset": [
+    2,
+    -1
+   ],
+   "connector": true,
+   "lengthKm": 3.47,
+   "byClassM": {
+    "secondary": 3235,
+    "service": 205,
+    "secondary_link": 30
+   },
+   "namedRoads": [
+    "Aguiyi Ironsi Street",
+    "Kashim Ibrahim Way",
+    "Shehu Shagari Way"
+   ],
+   "unnamedM": 381
+  },
+  {
+   "id": "wuse2-sq-1_3",
+   "offset": [
+    -1,
+    3
+   ],
+   "connector": true,
+   "lengthKm": 2.52,
+   "byClassM": {
+    "secondary": 1831,
+    "motorway_link": 84,
+    "residential": 602
+   },
+   "namedRoads": [
+    "Bissau Street",
+    "Herbert Macaulay Way",
+    "Kashim Ibrahim Street",
+    "Makeni Street",
+    "Massenya Street"
+   ],
+   "unnamedM": 349
+  }
+ ],
+ "connectors": [
+  {
+   "id": "wuse2-sq1_3",
+   "offset": [
+    1,
+    3
+   ],
+   "kept": {
+    "arterial": "—",
+    "connection": "—",
+    "section-road": "—",
+    "inside-wuse2": "—"
+   },
+   "roads": 31,
+   "mappedOnly": 34,
+   "deferredBuildings": 213
+  },
+  {
+   "id": "wuse2-sq-1_0",
+   "offset": [
+    -1,
+    0
+   ],
+   "kept": {
+    "arterial": "—",
+    "connection": "—",
+    "section-road": "—",
+    "inside-wuse2": "—"
+   },
+   "roads": 67,
+   "mappedOnly": 16,
+   "deferredBuildings": 85
+  },
+  {
+   "id": "wuse2-sq4_1",
+   "offset": [
+    4,
+    1
+   ],
+   "kept": {
+    "arterial": "—",
+    "connection": "—",
+    "section-road": "—",
+    "inside-wuse2": "—"
+   },
+   "roads": 28,
+   "mappedOnly": 70,
+   "deferredBuildings": 132
+  },
+  {
+   "id": "wuse2-sq2_-1",
+   "offset": [
+    2,
+    -1
+   ],
+   "kept": {
+    "arterial": "—",
+    "connection": "—",
+    "section-road": "—",
+    "inside-wuse2": "—"
+   },
+   "roads": 14,
+   "mappedOnly": 37,
+   "deferredBuildings": 246
+  },
+  {
+   "id": "wuse2-sq-1_3",
+   "offset": [
+    -1,
+    3
+   ],
+   "kept": {
+    "arterial": "—",
+    "connection": "—",
+    "section-road": "—",
+    "inside-wuse2": "—"
+   },
+   "roads": 9,
+   "mappedOnly": 49,
+   "deferredBuildings": 90
+  }
+ ],
+ "namedRoads": [
+  {
+   "name": "Ahmadu Bello Way",
+   "lengthM": 8672,
+   "mainNetworkM": 8672,
+   "classes": [
+    "primary"
+   ],
+   "edges": 77,
+   "onewayEdges": 77,
+   "osmWays": 16,
+   "sections": [
+    "wuse2-sq1_1",
+    "wuse2-s1",
+    "window",
+    "wuse2-sq-1_0",
+    "wuse2-sq1_2",
+    "wuse2-sq2_2",
+    "wuse2-sq4_2",
+    "wuse2-sq4_3",
+    "wuse2-sq3_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Adetokunbo Ademola Crescent",
+   "lengthM": 8454,
+   "mainNetworkM": 8454,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 132,
+   "onewayEdges": 132,
+   "osmWays": 3,
+   "sections": [
+    "wuse2-sq4_2",
+    "wuse2-sq4_1",
+    "wuse2-sq3_1",
+    "wuse2-sq2_1",
+    "wuse2-sq1_1",
+    "wuse2-sq1_2",
+    "wuse2-sq3_2",
+    "wuse2-sq2_2",
+    "wuse2-sq2_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Aminu Kano Crescent",
+   "lengthM": 8100,
+   "mainNetworkM": 8100,
+   "classes": [
+    "secondary",
+    "tertiary"
+   ],
+   "edges": 131,
+   "onewayEdges": 131,
+   "osmWays": 4,
+   "sections": [
+    "wuse2-sq-1_0",
+    "window",
+    "wuse2-e1",
+    "wuse2-sq0_2",
+    "wuse2-sq1_2",
+    "wuse2-sq1_1",
+    "wuse2-sq2_1",
+    "wuse2-sq2_0",
+    "wuse2-sq-1_2",
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kashim Ibrahim Way",
+   "lengthM": 5412,
+   "mainNetworkM": 5412,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 47,
+   "onewayEdges": 47,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq2_-1",
+    "wuse2-e1",
+    "wuse2-s1",
+    "wuse2-sq0_2",
+    "wuse2-sq-1_2",
+    "wuse2-sq2_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Sani Abacha Way",
+   "lengthM": 5276,
+   "mainNetworkM": 5276,
+   "classes": [
+    "motorway",
+    "trunk"
+   ],
+   "edges": 18,
+   "onewayEdges": 18,
+   "osmWays": 11,
+   "sections": [
+    "wuse2-sq-1_2",
+    "wuse2-sq0_2",
+    "wuse2-sq1_3",
+    "wuse2-sq2_3",
+    "wuse2-sq3_3",
+    "wuse2-sq4_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Ibrahim Babangida Way",
+   "lengthM": 4748,
+   "mainNetworkM": 4748,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 40,
+   "onewayEdges": 40,
+   "osmWays": 8,
+   "sections": [
+    "wuse2-sq2_2",
+    "wuse2-sq3_2",
+    "wuse2-sq3_1",
+    "wuse2-sq1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Nnamdi Azikiwe Expressway",
+   "lengthM": 3783,
+   "mainNetworkM": 3783,
+   "classes": [
+    "trunk",
+    "motorway"
+   ],
+   "edges": 14,
+   "onewayEdges": 14,
+   "osmWays": 4,
+   "sections": [
+    "wuse2-sq-1_0",
+    "window"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Aguiyi Ironsi Street",
+   "lengthM": 2053,
+   "mainNetworkM": 1605,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 17,
+   "onewayEdges": 17,
+   "osmWays": 4,
+   "sections": [
+    "wuse2-sq2_0",
+    "wuse2-sq2_-1",
+    "wuse2-sq4_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Takwa Crescent",
+   "lengthM": 1295,
+   "mainNetworkM": 1295,
+   "classes": [
+    "residential"
+   ],
+   "edges": 16,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq3_1",
+    "wuse2-sq4_1",
+    "wuse2-sq4_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Herbert Macaulay Way",
+   "lengthM": 1217,
+   "mainNetworkM": 1217,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 8,
+   "onewayEdges": 8,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq-1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Lobito Crescent",
+   "lengthM": 1183,
+   "mainNetworkM": 1183,
+   "classes": [
+    "residential"
+   ],
+   "edges": 12,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq4_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Blantyre Street",
+   "lengthM": 1115,
+   "mainNetworkM": 1115,
+   "classes": [
+    "residential"
+   ],
+   "edges": 10,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_2",
+    "wuse2-sq2_2",
+    "wuse2-sq2_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Shehu Shagari Way",
+   "lengthM": 1099,
+   "mainNetworkM": 1099,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 6,
+   "onewayEdges": 6,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq2_-1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Parakou Crescent",
+   "lengthM": 1071,
+   "mainNetworkM": 1071,
+   "classes": [
+    "unclassified"
+   ],
+   "edges": 18,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1",
+    "wuse2-s1",
+    "wuse2-sq0_2",
+    "wuse2-sq-1_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kumasi Crescent",
+   "lengthM": 993,
+   "mainNetworkM": 993,
+   "classes": [
+    "residential"
+   ],
+   "edges": 20,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq1_1",
+    "wuse2-sq2_1",
+    "wuse2-sq2_0",
+    "wuse2-e1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Agadez Crescent",
+   "lengthM": 920,
+   "mainNetworkM": 920,
+   "classes": [
+    "residential"
+   ],
+   "edges": 15,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq0_2",
+    "wuse2-sq1_2",
+    "wuse2-sq1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Monrovia Street",
+   "lengthM": 911,
+   "mainNetworkM": 911,
+   "classes": [
+    "residential"
+   ],
+   "edges": 18,
+   "onewayEdges": 0,
+   "osmWays": 3,
+   "sections": [
+    "window",
+    "wuse2-s1",
+    "wuse2-e1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Freetown Street",
+   "lengthM": 879,
+   "mainNetworkM": 879,
+   "classes": [
+    "residential"
+   ],
+   "edges": 14,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_1",
+    "wuse2-sq3_2",
+    "wuse2-sq4_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Cairo Street",
+   "lengthM": 850,
+   "mainNetworkM": 850,
+   "classes": [
+    "residential"
+   ],
+   "edges": 13,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_1",
+    "wuse2-sq2_2",
+    "wuse2-sq3_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Alexandria Crescent",
+   "lengthM": 838,
+   "mainNetworkM": 838,
+   "classes": [
+    "residential"
+   ],
+   "edges": 24,
+   "onewayEdges": 0,
+   "osmWays": 4,
+   "sections": [
+    "window",
+    "wuse2-sq-1_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Sefadu Street",
+   "lengthM": 813,
+   "mainNetworkM": 813,
+   "classes": [
+    "residential"
+   ],
+   "edges": 10,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_3",
+    "wuse2-sq1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Obasanjo Street",
+   "lengthM": 767,
+   "mainNetworkM": 767,
+   "classes": [
+    "residential"
+   ],
+   "edges": 9,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq3_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Embu Street",
+   "lengthM": 736,
+   "mainNetworkM": 736,
+   "classes": [
+    "residential"
+   ],
+   "edges": 13,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq1_1",
+    "wuse2-s1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kashim Ibrahim Street",
+   "lengthM": 707,
+   "mainNetworkM": 707,
+   "classes": [
+    "secondary"
+   ],
+   "edges": 8,
+   "onewayEdges": 8,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq-1_2",
+    "wuse2-sq-1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Libreville Crescent",
+   "lengthM": 704,
+   "mainNetworkM": 704,
+   "classes": [
+    "residential"
+   ],
+   "edges": 12,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1",
+    "wuse2-sq-1_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Oda Crescent",
+   "lengthM": 694,
+   "mainNetworkM": 694,
+   "classes": [
+    "residential"
+   ],
+   "edges": 6,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-s1",
+    "wuse2-sq1_1",
+    "wuse2-sq0_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Dar es Salaam Street",
+   "lengthM": 672,
+   "mainNetworkM": 672,
+   "classes": [
+    "unclassified"
+   ],
+   "edges": 13,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq0_2",
+    "wuse2-s1",
+    "wuse2-sq1_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Lingu Crescent",
+   "lengthM": 668,
+   "mainNetworkM": 668,
+   "classes": [
+    "residential"
+   ],
+   "edges": 15,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq0_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Yalinga Street",
+   "lengthM": 576,
+   "mainNetworkM": 576,
+   "classes": [
+    "unclassified"
+   ],
+   "edges": 10,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq1_2",
+    "wuse2-sq2_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Nairobi Street",
+   "lengthM": 549,
+   "mainNetworkM": 549,
+   "classes": [
+    "residential"
+   ],
+   "edges": 11,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1",
+    "wuse2-s1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Bujumbura Street",
+   "lengthM": 465,
+   "mainNetworkM": 465,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_2",
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Back Lane",
+   "lengthM": 461,
+   "mainNetworkM": 461,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1",
+    "wuse2-s1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kolda Street",
+   "lengthM": 442,
+   "mainNetworkM": 442,
+   "classes": [
+    "residential"
+   ],
+   "edges": 6,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_2",
+    "wuse2-sq4_2",
+    "wuse2-sq4_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Misratah Street",
+   "lengthM": 439,
+   "mainNetworkM": 439,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-s1",
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Dakala Street",
+   "lengthM": 424,
+   "mainNetworkM": 424,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1",
+    "wuse2-s1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Constantine Street",
+   "lengthM": 414,
+   "mainNetworkM": 414,
+   "classes": [
+    "unclassified"
+   ],
+   "edges": 5,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq1_3",
+    "wuse2-sq2_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Durban Street",
+   "lengthM": 393,
+   "mainNetworkM": 393,
+   "classes": [
+    "residential"
+   ],
+   "edges": 8,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_2",
+    "wuse2-sq2_3",
+    "wuse2-sq3_3",
+    "wuse2-sq3_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Ajesa Street",
+   "lengthM": 383,
+   "mainNetworkM": 383,
+   "classes": [
+    "residential"
+   ],
+   "edges": 7,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "window"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Moundou Street",
+   "lengthM": 371,
+   "mainNetworkM": 371,
+   "classes": [
+    "residential"
+   ],
+   "edges": 5,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Atabara Street",
+   "lengthM": 366,
+   "mainNetworkM": 366,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_2",
+    "wuse2-sq2_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Dar es Salam Crescent",
+   "lengthM": 354,
+   "mainNetworkM": 354,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq0_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Abuja Estate main street",
+   "lengthM": 336,
+   "mainNetworkM": 336,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-s1",
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Lamu Audu Drive",
+   "lengthM": 294,
+   "mainNetworkM": 294,
+   "classes": [
+    "residential"
+   ],
+   "edges": 7,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": false
+  },
+  {
+   "name": "Service Road",
+   "lengthM": 290,
+   "mainNetworkM": 290,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Adzope Crescent",
+   "lengthM": 287,
+   "mainNetworkM": 287,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Atakpame Street",
+   "lengthM": 284,
+   "mainNetworkM": 284,
+   "classes": [
+    "residential",
+    "service"
+   ],
+   "edges": 6,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq2_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Ladi Kwali Street",
+   "lengthM": 273,
+   "mainNetworkM": 273,
+   "classes": [
+    "unclassified"
+   ],
+   "edges": 4,
+   "onewayEdges": 4,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq3_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": false
+  },
+  {
+   "name": "Porto Novo Street",
+   "lengthM": 268,
+   "mainNetworkM": 268,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq0_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Tapeta Street",
+   "lengthM": 266,
+   "mainNetworkM": 266,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_1",
+    "wuse2-sq3_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Banjul Street",
+   "lengthM": 265,
+   "mainNetworkM": 265,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "window",
+    "wuse2-e1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Abogo Largema Avenue",
+   "lengthM": 264,
+   "mainNetworkM": 264,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 4,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq4_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Massenya Street",
+   "lengthM": 259,
+   "mainNetworkM": 259,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_2",
+    "wuse2-sq-1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Beira Crescent",
+   "lengthM": 257,
+   "mainNetworkM": 257,
+   "classes": [
+    "service"
+   ],
+   "edges": 3,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_1",
+    "wuse2-sq2_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Malabo Street",
+   "lengthM": 243,
+   "mainNetworkM": 243,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "window"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Marrakesh Street",
+   "lengthM": 242,
+   "mainNetworkM": 242,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Makeni Street",
+   "lengthM": 241,
+   "mainNetworkM": 241,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_2",
+    "wuse2-sq-1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Fez Street",
+   "lengthM": 241,
+   "mainNetworkM": 241,
+   "classes": [
+    "residential"
+   ],
+   "edges": 3,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Bissau Street",
+   "lengthM": 234,
+   "mainNetworkM": 234,
+   "classes": [
+    "residential"
+   ],
+   "edges": 3,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Lungi Street",
+   "lengthM": 231,
+   "mainNetworkM": 231,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_2",
+    "wuse2-sq2_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Bangui Street",
+   "lengthM": 219,
+   "mainNetworkM": 219,
+   "classes": [
+    "residential"
+   ],
+   "edges": 6,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq2_2",
+    "wuse2-sq2_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kade Street",
+   "lengthM": 218,
+   "mainNetworkM": 218,
+   "classes": [
+    "residential"
+   ],
+   "edges": 3,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "window",
+    "wuse2-sq-1_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Pakali Close",
+   "lengthM": 217,
+   "mainNetworkM": 217,
+   "classes": [
+    "residential"
+   ],
+   "edges": 7,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-e1",
+    "wuse2-sq2_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Pietersburg Street",
+   "lengthM": 214,
+   "mainNetworkM": 214,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Estate Link Road",
+   "lengthM": 195,
+   "mainNetworkM": 195,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-s1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Casablanca Street",
+   "lengthM": 187,
+   "mainNetworkM": 187,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Sirakoro Street",
+   "lengthM": 183,
+   "mainNetworkM": 183,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Niafounke Street",
+   "lengthM": 177,
+   "mainNetworkM": 177,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Mofoti Street",
+   "lengthM": 171,
+   "mainNetworkM": 171,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_0",
+    "wuse2-sq2_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Sibut Close",
+   "lengthM": 164,
+   "mainNetworkM": 164,
+   "classes": [
+    "residential"
+   ],
+   "edges": 3,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "wuse2-sq3_2",
+    "wuse2-sq3_3"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Memorial Drive",
+   "lengthM": 160,
+   "mainNetworkM": 160,
+   "classes": [
+    "tertiary"
+   ],
+   "edges": 2,
+   "onewayEdges": 2,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_3"
+   ],
+   "drivableOnto": false,
+   "drivableOff": true
+  },
+  {
+   "name": "Buchanan Crescent",
+   "lengthM": 159,
+   "mainNetworkM": 159,
+   "classes": [
+    "residential"
+   ],
+   "edges": 5,
+   "onewayEdges": 0,
+   "osmWays": 2,
+   "sections": [
+    "window"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Eldoret Close",
+   "lengthM": 149,
+   "mainNetworkM": 149,
+   "classes": [
+    "residential"
+   ],
+   "edges": 3,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-e1",
+    "wuse2-sq1_1",
+    "wuse2-sq2_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kusti Close",
+   "lengthM": 132,
+   "mainNetworkM": 132,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq0_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Red Sea Close",
+   "lengthM": 123,
+   "mainNetworkM": 123,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq2_0"
+   ],
+   "drivableOnto": true,
+   "drivableOff": false
+  },
+  {
+   "name": "Peka Close",
+   "lengthM": 110,
+   "mainNetworkM": 110,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "window"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Thaba Tseka Street",
+   "lengthM": 95,
+   "mainNetworkM": 95,
+   "classes": [
+    "residential"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Boke Close",
+   "lengthM": 95,
+   "mainNetworkM": 95,
+   "classes": [
+    "service"
+   ],
+   "edges": 2,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq1_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Estate Roundabout",
+   "lengthM": 66,
+   "mainNetworkM": 66,
+   "classes": [
+    "residential"
+   ],
+   "edges": 4,
+   "onewayEdges": 4,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Saefadu Close",
+   "lengthM": 63,
+   "mainNetworkM": 63,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq3_2"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Clinic Road",
+   "lengthM": 57,
+   "mainNetworkM": 57,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Dokolo Close",
+   "lengthM": 47,
+   "mainNetworkM": 47,
+   "classes": [
+    "unclassified"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-s1",
+    "window"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Kikuyu Close",
+   "lengthM": 42,
+   "mainNetworkM": 42,
+   "classes": [
+    "service"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "East Gate Road",
+   "lengthM": 42,
+   "mainNetworkM": 42,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "North Gate Road",
+   "lengthM": 28,
+   "mainNetworkM": 28,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq-1_1"
+   ],
+   "drivableOnto": true,
+   "drivableOff": true
+  },
+  {
+   "name": "Buchanan Close",
+   "lengthM": 22,
+   "mainNetworkM": 0,
+   "classes": [
+    "residential"
+   ],
+   "edges": 1,
+   "onewayEdges": 0,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-e1"
+   ],
+   "drivableOnto": false,
+   "drivableOff": false
+  },
+  {
+   "name": "Sani Abacha Way North",
+   "lengthM": 15,
+   "mainNetworkM": 15,
+   "classes": [
+    "trunk"
+   ],
+   "edges": 1,
+   "onewayEdges": 1,
+   "osmWays": 1,
+   "sections": [
+    "wuse2-sq4_3"
+   ],
+   "drivableOnto": false,
+   "drivableOff": true
+  }
+ ],
+ "note": "Regenerated on 17 Dec 2026 during Stage C.3 from the Stage C.2 backups after being overwritten by mistake; connector kept/mapped-only/deferred counts from the C.2 report, per-reason breakdown not recorded (—)."
+}

@@ -28,6 +28,12 @@ interface Proj { edge: GraphEdge; s: number; d: number; p: XZ }
 const OFF = 3;
 /** Extra cost (m) of ending a drive in a dead-end lane too narrow to turn in, rather than one that leads on. */
 const DEAD_END_COST = 150;
+/**
+ * "Close": a drive ends on a road at most this much further from the destination than the nearest road. Beyond it
+ * a road that leads on is not an alternative to the lane at the door (Wuse II Stage B: once the Estate Link joined
+ * Ahmadu Bello Way, a secondary road 65 m from a door 3 m off its own lane began to win on DEAD_END_COST alone).
+ */
+const END_CLOSE = 40;
 
 function project(e: GraphEdge, x: number, z: number): Proj {
   let best: Proj = { edge: e, s: 0, d: Infinity, p: e.points[0] };
@@ -108,7 +114,8 @@ function travelSign(e: GraphEdge, s: number, yaw: number): -1 | 0 | 1 {
  * wall from a nearer street (Abuja Estate's own roads). Without it, the nearest edges of any road.
  */
 export function routeBetween(g: RoadGraph, ax: number, az: number, bx: number, bz: number, mode: RouteMode = 'drive', maxSnap = 60, heading?: number, snap?: { a?: (e: GraphEdge) => boolean; b?: (e: GraphEdge) => boolean }): Route | null {
-  const A0 = nearestEdges(g, ax, az, maxSnap, 3, snap?.a), B = nearestEdges(g, bx, bz, maxSnap, mode === 'drive' ? 6 : 3, snap?.b);
+  const A0 = nearestEdges(g, ax, az, maxSnap, 3, snap?.a), B0 = nearestEdges(g, bx, bz, maxSnap, mode === 'drive' ? 6 : 3, snap?.b);
+  const B = mode === 'drive' && B0.length ? B0.filter((b) => b.d <= B0[0].d + END_CLOSE) : B0;
   // a vehicle starts on the road it is on (the nearest, or one as near at a junction), not one further off
   const A = heading !== undefined && mode === 'drive' ? A0.filter((a) => a.d <= A0[0].d + 3) : A0;
   if (!A.length || !B.length) return null;

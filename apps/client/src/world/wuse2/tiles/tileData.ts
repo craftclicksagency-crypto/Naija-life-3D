@@ -12,12 +12,30 @@ import { planDistrict, type KitBuilding, type XZ } from '../geo/buildingKit.ts';
 import { makeGroundY, makeRoadDistance, makeRoadSurfaceTest, type TerrainGrid } from '../geo/siteFns.ts';
 import { distToRing, makeLayerTest } from '../geo/streetFurniture.ts';
 import type { Wuse2Road } from '../wuse2Data.ts';
+import { liftedGround } from '../../link/linkJunction.ts';
 
 export interface TileIndexEntry {
   id: string; name: string; districtId: string; offset: [number, number];
   bounds: { min: XZ; max: XZ };
   base: string;
-  files: { grey: string; roads: string; plan: string; imagery: string };
+  /** (plan: none on a road-only section, Wuse II Stage C.1: its furniture, trees and compounds are deferred) */
+  files: { grey: string; roads: string; plan?: string; imagery: string };
+  /**
+   * What lies past each side (tools/geo/build-tile-index.mjs): 'window' (the tile's surfaces reach 5 m into the Wuse II
+   * window), 'tile' (another built section: the surfaces meet on the shared edge) or 'edge' (the end of the built area).
+   * Older indexes have none: the side toward the window is then found from the offset.
+   */
+  sides?: Record<'w' | 'e' | 'n' | 's', 'window' | 'tile' | 'edge'>;
+  /** A road-only section (Wuse II Stage C.1): OSM roads, terrain and imagery; its buildings are not drawn yet. */
+  roadsOnly?: boolean;
+  /** Stage C.2 connector square: only the roads joining Wuse II to its arterials (the rest stay mapped-only). */
+  connector?: boolean;
+}
+/** The sides of a tile (from the index, or for an older index from its offset next to the window). */
+export function tileSides(e: TileIndexEntry): Record<'w' | 'e' | 'n' | 's', 'window' | 'tile' | 'edge'> {
+  if (e.sides) return e.sides;
+  const [ox, oz] = e.offset;
+  return { w: ox === 1 && oz === 0 ? 'window' : 'edge', e: ox === -1 && oz === 0 ? 'window' : 'edge', n: oz === 1 && ox === 0 ? 'window' : 'edge', s: oz === -1 && ox === 0 ? 'window' : 'edge' };
 }
 export interface TileGrey {
   terrain: TerrainGrid & { imageryUV?: number[] };
@@ -37,7 +55,10 @@ const DRIVE_LAYERS = ['asphalt', 'markings', 'edgeKerb', 'gutter', 'drain', 'sto
  */
 export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: TileRoads, neighbourGroundY?: (x: number, z: number) => number) {
   const T = grey.terrain;
-  const ownGroundY = makeGroundY(T);
+  // Wuse II Stage B: by the Estate Link's junction with Ahmadu Bello Way the ground is lifted to the link's level
+  // (linkJunction.ts; 0 elsewhere, so every other tile and point keeps its own terrain)
+  const terrainY = makeGroundY(T);
+  const ownGroundY = (x: number, z: number) => liftedGround(x, z, terrainY(x, z));
   const layers = roadData.layers;
   const onLayer = makeLayerTest(layers);
   const onAnyLayer = (x: number, z: number) => SURFACE_ORDER.some((l) => onLayer(l, x, z));
@@ -51,8 +72,8 @@ export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: Tile
     return g - 0.1;
   };
   /** The 5 m strip on the Wuse II side where the tile's surfaces continue Wuse II's. */
-  const [ox, oz] = entry.offset;
-  const seam = { min: [b.min[0] - (ox === 1 ? 5 : 0), b.min[1] - (oz === 1 ? 5 : 0)] as XZ, max: [b.max[0] + (ox === -1 ? 5 : 0), b.max[1] + (oz === -1 ? 5 : 0)] as XZ };
+  const sd = tileSides(entry), w5 = (k: 'w' | 'e' | 'n' | 's') => (sd[k] === 'window' ? 5 : 0);
+  const seam = { min: [b.min[0] - w5('w'), b.min[1] - w5('n')] as XZ, max: [b.max[0] + w5('e'), b.max[1] + w5('s')] as XZ };
   const inSeam = (x: number, z: number) => !inside(x, z) && x >= seam.min[0] && x <= seam.max[0] && z >= seam.min[1] && z <= seam.max[1];
   /** This tile decides the ground here: inside it, or on its surfaces in the seam strip. */
   const claims = (x: number, z: number) => inside(x, z) || (inSeam(x, z) && onAnyLayer(x, z));

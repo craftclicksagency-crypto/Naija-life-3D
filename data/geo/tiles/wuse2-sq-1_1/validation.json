@@ -1,0 +1,96 @@
+{
+  "generated": "2026-12-17T14:27:09.899Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 55,
+    "named": 13,
+    "withLanes": 1,
+    "withWidth": 0,
+    "aminuKanoWays": 1
+  },
+  "junctions": [
+    {
+      "osmNode": 1873251188,
+      "with": "Libreville Crescent",
+      "withHighway": "residential",
+      "lat": 9.0774074,
+      "lon": 7.4625768
+    },
+    {
+      "osmNode": 5578179756,
+      "with": "Libreville Crescent",
+      "withHighway": "residential",
+      "lat": 9.0756515,
+      "lon": 7.4640963
+    },
+    {
+      "osmNode": 1808719822,
+      "with": "Parakou Crescent",
+      "withHighway": "unclassified",
+      "lat": 9.0809056,
+      "lon": 7.4653021
+    },
+    {
+      "osmNode": 1919348801,
+      "with": "Parakou Crescent",
+      "withHighway": "unclassified",
+      "lat": 9.0744882,
+      "lon": 7.4656694
+    },
+    {
+      "osmNode": 3001565203,
+      "with": "Nairobi Street",
+      "withHighway": "residential",
+      "lat": 9.0783781,
+      "lon": 7.4625698
+    },
+    {
+      "osmNode": 1808719823,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0813059,
+      "lon": 7.4659252
+    },
+    {
+      "osmNode": 1854269521,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0771061,
+      "lon": 7.4730632
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 839,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 153,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -21.51,
+      -1.04
+    ]
+  }
+}

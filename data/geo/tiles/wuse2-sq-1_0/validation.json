@@ -1,0 +1,115 @@
+{
+  "generated": "2026-12-17T14:27:18.284Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 67,
+    "named": 19,
+    "withLanes": 7,
+    "withWidth": 0,
+    "aminuKanoWays": 3
+  },
+  "junctions": [
+    {
+      "osmNode": 1831001382,
+      "with": "Kade Street",
+      "withHighway": "residential",
+      "lat": 9.0824524,
+      "lon": 7.4675287
+    },
+    {
+      "osmNode": 317919964,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0813734,
+      "lon": 7.4658272
+    },
+    {
+      "osmNode": 1808719823,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0813059,
+      "lon": 7.4659252
+    },
+    {
+      "osmNode": 1854269521,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0771061,
+      "lon": 7.4730632
+    },
+    {
+      "osmNode": 1854269524,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0772155,
+      "lon": 7.4731525
+    },
+    {
+      "osmNode": 317752039,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0814089,
+      "lon": 7.4660671
+    },
+    {
+      "osmNode": 1803307240,
+      "with": "Ahmadu Bello Way",
+      "withHighway": "primary",
+      "lat": 9.0814675,
+      "lon": 7.4659746
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [
+    {
+      "osmId": 28907717,
+      "segmentsChecked": 22,
+      "oppositeOnLeft": 21,
+      "oppositeOnRight": 1
+    },
+    {
+      "osmId": 174760689,
+      "segmentsChecked": 3,
+      "oppositeOnLeft": 1,
+      "oppositeOnRight": 2
+    },
+    {
+      "osmId": 672509622,
+      "segmentsChecked": 30,
+      "oppositeOnLeft": 30,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 153,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 85,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -19.4,
+      26.88
+    ]
+  }
+}

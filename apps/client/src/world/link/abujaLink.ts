@@ -40,6 +40,57 @@ export const dE: XZ = rot(dK, BEND_DEG);
 export const T: XZ = [D0[0] + dK[0] * LW, D0[1] + dK[1] * LW];
 export const STUB = 28;
 
+/**
+ * The owner's gate model (Meshy AI Pro, owner's rights: docs/asset-register.md) over the road just past T on
+ * the estate side, in place of the plain arch at T (owner decision, 16 Dec 2026). It stands in the fictional Estate Link, so it is the
+ * estate's gate and is not presented as the real Abuja City Gate. Measured from
+ * models/landmarks/abuja-city-gate.glb (model units, centred on x and z, base at y = 0): the opening is
+ * 0.72 wide and 0.714 high, the legs reach 0.95 out at the foot, the depth is 0.625 and the height 1.822.
+ * At SCALE 11 the opening is 7.9 m wide over the 7.4 m carriageway and kerbs (7.06 m high above the road,
+ * once sunk: `sink`), and the gate is 20.9 m wide, inside the corridor's walls (23.2 m apart).
+ */
+export const LINK_GATE = {
+  scale: 11,
+  openingHalf: 0.36,
+  openingTop: 0.714,
+  footHalf: 0.95,
+  depthHalf: 0.3125,
+  height: 1.822,
+  /**
+   * The model stands on a solid plinth 0.070 high that runs right across under the opening (it would be a
+   * 0.77 m step across the road). The gate is sunk by this much so the plinth top is just below the road
+   * surface: the opening is (openingTop − sink) × scale = 7.06 m high above the road.
+   */
+  sink: 0.072,
+  /**
+   * How far past T, along the estate side (dE), the gate's centre stands. Square to that straight piece, not
+   * across the 30° bend at T: across the bend its legs' inner corners would reach 3.02 m from the centreline,
+   * onto the asphalt. Here the back face is 2.6 m past T, inside the stretch both worlds draw (STUB).
+   */
+  along: 6,
+  /** Trees on the verges keep this far (straight-line) from the gate's centre. */
+  treeClear: 13,
+  /**
+   * The roadside welcome board moves this far back along the Wuse II side from T, clear of the legs (5.4 m to the
+   * nearest leg corner) and of Ahmadu Bello Way's junction mouth (4.2 m; linkJunction.ts, Wuse II Stage B: it was 10).
+   */
+  boardBack: 7,
+} as const;
+/** The gate's centre on the road (Abuja frame). */
+export const GATE_AT: XZ = [T[0] + dE[0] * LINK_GATE.along, T[1] + dE[1] * LINK_GATE.along];
+/** Direction across the gate's depth (along the estate-side road) and its span (to the right of it). */
+export const GATE_MD: XZ = dE;
+export const GATE_NN: XZ = [-GATE_MD[1], GATE_MD[0]];
+/**
+ * The gate's two legs as solid rectangular footprints (Abuja frame, 4 corners each): across the road from the
+ * opening's edge to the foot, along it over 90% of the depth.
+ */
+export function gateLegs(): XZ[][] {
+  const k = LINK_GATE.scale, v0 = LINK_GATE.openingHalf * k, v1 = LINK_GATE.footHalf * k * 0.97, d = LINK_GATE.depthHalf * k * 0.9;
+  const P = (v: number, a: number): XZ => [GATE_AT[0] + GATE_NN[0] * v + GATE_MD[0] * a, GATE_AT[1] + GATE_NN[1] * v + GATE_MD[1] * a];
+  return [-1, 1].map((sg) => [P(sg * v0, -d), P(sg * v1, -d), P(sg * v1, d), P(sg * v0, d)]);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Abuja Estate placement (fictional): estate world (x, z) ↔ Abuja frame. The estate street runs
 // along −z in its own world (straight for s < 30); the link enters it at s = −36, its far end (the
@@ -116,11 +167,17 @@ export const SEGMENTS: LinkSegment[] = [
   { a0: D0, d: dK, from: 0, to: LW, side: 'wuse' },
   { a0: T, d: dE, from: 0, to: LE + 4, side: 'estate' },
 ];
+/**
+ * How far the estate world draws the Wuse II piece back from the gate (its view stub). Wuse II Stage B: almost to
+ * Dokolo Close (was STUB), so from the gate the estate world shows the whole link and its junction with Ahmadu Bello
+ * Way (whose real surfaces it draws there: EstateSurroundings.tsx). It is only seen: the swap is at the gate.
+ */
+export const ESTATE_VIEW_STUB = LW - 2;
 /** Each world's pieces: its own side plus a stub of the other side past the gate. */
 export function worldSegments(world: 'wuse' | 'estate'): LinkSegment[] {
   return world === 'wuse'
     ? [SEGMENTS[0], SEGMENTS[1], { a0: T, d: dE, from: 0, to: STUB, side: 'estate', stub: true }]
-    : [SEGMENTS[2], { a0: T, d: [-dK[0], -dK[1]], from: 0, to: STUB, side: 'wuse', stub: true }];
+    : [SEGMENTS[2], { a0: T, d: [-dK[0], -dK[1]], from: 0, to: ESTATE_VIEW_STUB, side: 'wuse', stub: true }];
 }
 
 function local(p: XZ, a0: XZ, d: XZ): { a: number; v: number } {

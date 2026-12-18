@@ -4,13 +4,14 @@ import { useFrame } from '@react-three/fiber';
 import { physicsWorld } from '../../engine/physics/collision';
 import { signalsWorld } from '../../gameplay/signalsWorld';
 import type { Aspect, SignalHead, SignalJunction } from '../../gameplay/trafficSignals';
+import { poleAt } from './polePlacement';
 
 /**
  * Street features mapped in OpenStreetMap (tools/geo/build-street-features.mjs → public/geo/features):
  * traffic signals, bus stops, pedestrian crossings and traffic calming, drawn only where OSM has them.
  *
  * Positions are VERIFIED (the OSM nodes). OSM puts a signal on the road it controls, not where its pole
- * stands, so the pole is set at the kerb beside that point (APPROXIMATE), its head facing the traffic that
+ * stands, so the pole is set off the carriageway beside that point (APPROXIMATE; polePlacement.ts), its head facing the traffic that
  * comes toward the junction past it, with a stop line painted across that approach (APPROXIMATE: the near
  * half of the road at the node). The signals work (gameplay/signalsWorld.ts): the lamps show the live aspect
  * of FICTIONAL GAME TIMINGS (OSM has no timing; not official Abuja signal data). Bus stop names are not
@@ -18,18 +19,6 @@ import type { Aspect, SignalHead, SignalJunction } from '../../gameplay/trafficS
  */
 type XZ = [number, number];
 interface Feature { kind: 'signals' | 'crossing' | 'bus_stop' | 'calming'; osmNode: number; world: XZ; road: { dir: XZ; widthM: number | null; name: string | null } | null; tags: Record<string, string> }
-
-const KERB = 0.7; // metres beyond the carriageway edge
-
-/** Where a feature's pole stands: off the carriageway, beside its point (right of the road's direction). */
-function poleAt(f: Feature, onCarriageway: (x: number, z: number) => boolean): XZ {
-  const [x, z] = f.world;
-  if (!onCarriageway(x, z)) return f.world;
-  const d = f.road?.dir ?? [0, 1], n: XZ = [-d[1], d[0]];
-  const half = (f.road?.widthM ?? 7) / 2;
-  for (let s = half + KERB; s < half + 8; s += 0.5) { const p: XZ = [x + n[0] * s, z + n[1] * s]; if (!onCarriageway(p[0], p[1])) return p; }
-  return [x + n[0] * (half + KERB), z + n[1] * (half + KERB)];
-}
 
 function busPlate() {
   const c = document.createElement('canvas');

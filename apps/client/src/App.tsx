@@ -41,6 +41,12 @@ import { spawnPoint } from './world/streetlife/layout';
 
 const STREET_SPAWN = spawnPoint();
 /** Spawn of a location: the registry's first spawn, or the Abuja Estate street spawn. */
+/**
+ * The HUD and pause-menu location line. The fictional estate is the starting neighbourhood inside Wuse II
+ * (Wuse II Stage B, Option C), so it reads "Wuse II · Abuja Estate"; the district ids and registry names stay.
+ */
+const hudLocationLabel = (id: string) =>
+  id === DEFAULT_DISTRICT ? 'Wuse II · Abuja Estate' : (districtById(id)?.displayName ?? 'Wuse II · Abuja Estate');
 const spawnOf = (id: string) => { const s = districtById(id)?.spawns[0]; return s ? { x: s.x, y: s.y, z: s.z } : STREET_SPAWN; };
 
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -890,7 +896,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
                 }}
                 isPhoneOpen={isPhoneOpen}
                 isChatOpen={isChatOpen}
-                locationLabel={districtById(location.id)?.displayName ?? 'Abuja Estate'}
+                locationLabel={hudLocationLabel(location.id)}
                 estateTools={location.id === DEFAULT_DISTRICT}
                 onOpenLocations={() => openMap()}
                 roadBanner={roadBanner}
@@ -922,7 +928,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
                   handleResetPosition();
                 }}
                 onLeaveWorld={handleLeaveWorld}
-                locationLabel={districtById(location.id)?.displayName ?? 'Abuja Estate'}
+                locationLabel={hudLocationLabel(location.id)}
                 estateTools={location.id === DEFAULT_DISTRICT}
                 devTools={
                   import.meta.env.DEV

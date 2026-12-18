@@ -1,0 +1,1929 @@
+{
+ "label": "before",
+ "generated": "2026-12-17T06:05:12.880Z",
+ "source": "route network as built by abujaNetwork.ts; raw check against data/geo/raw/osm-wuse2-full.json (© OpenStreetMap contributors, ODbL)",
+ "sections": {
+  "built": [
+   "window",
+   "wuse2-e1",
+   "wuse2-s1"
+  ],
+  "planned": 17
+ },
+ "network": {
+  "nodes": 417,
+  "edges": 469,
+  "lengthKm": 27.11,
+  "lengthByClassM": {
+   "secondary": 4491,
+   "residential": 9728,
+   "trunk": 394,
+   "motorway": 394,
+   "service": 8062,
+   "primary": 1374,
+   "primary_link": 183,
+   "motorway_link": 51,
+   "unclassified": 988,
+   "tertiary": 1395,
+   "secondary_link": 31,
+   "tertiary_link": 18
+  },
+  "namedRoads": 32
+ },
+ "components": {
+  "count": 20,
+  "mainLengthKm": 23.13,
+  "mainShare": 85.3,
+  "mainNamedRoads": 23,
+  "others": [
+   {
+    "id": 1,
+    "lengthM": 1877,
+    "edges": 27,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [
+     "Parakou Crescent",
+     "Dakala Street",
+     "Misratah Street",
+     "Nairobi Street"
+    ],
+    "osmIds": [
+     168978861,
+     168978863,
+     168978868,
+     168978885,
+     168978874,
+     995454724,
+     168978886,
+     168978872,
+     1116218944,
+     168978883,
+     1014546952,
+     1172018296,
+     1156865286
+    ],
+    "highways": [
+     "unclassified",
+     "residential",
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 2,
+    "lengthM": 279,
+    "edges": 3,
+    "sections": [
+     "window"
+    ],
+    "roads": [
+     "Nnamdi Azikiwe Expressway"
+    ],
+    "osmIds": [
+     169454127,
+     585442990
+    ],
+    "highways": [
+     "motorway",
+     "motorway_link"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 3,
+    "lengthM": 269,
+    "edges": 1,
+    "sections": [
+     "window"
+    ],
+    "roads": [
+     "Nnamdi Azikiwe Expressway"
+    ],
+    "osmIds": [
+     169454090
+    ],
+    "highways": [
+     "trunk"
+    ],
+    "reason": "no OSM match"
+   },
+   {
+    "id": 4,
+    "lengthM": 246,
+    "edges": 5,
+    "sections": [
+     "window"
+    ],
+    "roads": [
+     "Nnamdi Azikiwe Expressway"
+    ],
+    "osmIds": [
+     172233418,
+     174519292,
+     740529182
+    ],
+    "highways": [
+     "trunk",
+     "residential"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 5,
+    "lengthM": 241,
+    "edges": 7,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [],
+    "osmIds": [
+     995454721,
+     995454722,
+     1138582388,
+     995454723
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 6,
+    "lengthM": 240,
+    "edges": 6,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [
+     "Embu Street"
+    ],
+    "osmIds": [
+     174522926,
+     1016462186,
+     995454725
+    ],
+    "highways": [
+     "residential",
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 7,
+    "lengthM": 206,
+    "edges": 4,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [
+     "Dar es Salaam Street"
+    ],
+    "osmIds": [
+     169167585,
+     176843650,
+     169167587
+    ],
+    "highways": [
+     "unclassified",
+     "residential"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 8,
+    "lengthM": 166,
+    "edges": 1,
+    "sections": [
+     "window"
+    ],
+    "roads": [
+     "Nnamdi Azikiwe Expressway"
+    ],
+    "osmIds": [
+     169454097
+    ],
+    "highways": [
+     "motorway"
+    ],
+    "reason": "no OSM match"
+   },
+   {
+    "id": 9,
+    "lengthM": 115,
+    "edges": 1,
+    "sections": [
+     "wuse2-e1"
+    ],
+    "roads": [],
+    "osmIds": [
+     737404929
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 10,
+    "lengthM": 88,
+    "edges": 3,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [
+     "Oda Crescent"
+    ],
+    "osmIds": [
+     169170934,
+     1055622960
+    ],
+    "highways": [
+     "residential",
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 11,
+    "lengthM": 56,
+    "edges": 1,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [],
+    "osmIds": [
+     1116220768
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 12,
+    "lengthM": 49,
+    "edges": 1,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [],
+    "osmIds": [
+     1116221381
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 13,
+    "lengthM": 37,
+    "edges": 1,
+    "sections": [
+     "wuse2-e1"
+    ],
+    "roads": [],
+    "osmIds": [
+     737400913
+    ],
+    "highways": [
+     "residential"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 14,
+    "lengthM": 35,
+    "edges": 1,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [],
+    "osmIds": [
+     1014253494
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 15,
+    "lengthM": 25,
+    "edges": 1,
+    "sections": [
+     "wuse2-e1"
+    ],
+    "roads": [],
+    "osmIds": [
+     995459081
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 16,
+    "lengthM": 23,
+    "edges": 1,
+    "sections": [
+     "wuse2-e1"
+    ],
+    "roads": [],
+    "osmIds": [
+     169167601
+    ],
+    "highways": [
+     "residential"
+    ],
+    "reason": "no OSM match"
+   },
+   {
+    "id": 17,
+    "lengthM": 22,
+    "edges": 1,
+    "sections": [
+     "wuse2-e1"
+    ],
+    "roads": [
+     "Buchanan Close"
+    ],
+    "osmIds": [
+     218597979
+    ],
+    "highways": [
+     "residential"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 18,
+    "lengthM": 8,
+    "edges": 1,
+    "sections": [
+     "wuse2-e1"
+    ],
+    "roads": [
+     "Eldoret Close"
+    ],
+    "osmIds": [
+     174522960
+    ],
+    "highways": [
+     "residential"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   },
+   {
+    "id": 19,
+    "lengthM": 1,
+    "edges": 1,
+    "sections": [
+     "wuse2-s1"
+    ],
+    "roads": [],
+    "osmIds": [
+     995186808
+    ],
+    "highways": [
+     "service"
+    ],
+    "reason": "joins the main network in OSM only through roads outside the built sections"
+   }
+  ]
+ },
+ "deadEnds": {
+  "count": 169,
+  "byKind": {
+   "section-edge": 76,
+   "osm-dead-end": 90,
+   "fictional-estate": 3
+  },
+  "list": [
+   {
+    "x": -1943.90625,
+    "z": -1058.5265,
+    "osmId": 28907717,
+    "name": "Aminu Kano Crescent",
+    "highway": "secondary",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1191.6606666666667,
+    "z": -1599.478,
+    "osmId": 28907717,
+    "name": "Aminu Kano Crescent",
+    "highway": "secondary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1462.8,
+    "z": -1246.79,
+    "osmId": 169170297,
+    "name": null,
+    "highway": "residential",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.7532142857144,
+    "z": -1464.3787499999999,
+    "osmId": 169454090,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "trunk",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1711.3029069767442,
+    "z": -1599.8338372093024,
+    "osmId": 169454090,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "trunk",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1800.1008620689654,
+    "z": -1599.7551724137932,
+    "osmId": 169454097,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "motorway",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.5968539325843,
+    "z": -1515.5829213483146,
+    "osmId": 169454097,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "motorway",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.539263803681,
+    "z": -1484.6941104294478,
+    "osmId": 169454127,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "motorway",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1746.4398342541438,
+    "z": -1599.8939226519337,
+    "osmId": 169454127,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "motorway",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1597,
+    "z": -1453.57,
+    "osmId": 172161912,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1552.19,
+    "z": -1479.92,
+    "osmId": 172161913,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1631.28,
+    "z": -1578.94,
+    "osmId": 172161914,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1704.44,
+    "z": -1500.36,
+    "osmId": 172161915,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1639.98,
+    "z": -1430.42,
+    "osmId": 172161918,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1495.16,
+    "z": -1584.21,
+    "osmId": 172161919,
+    "name": "Peka Close",
+    "highway": "residential",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1678.37,
+    "z": -1561.24,
+    "osmId": 172161920,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.9221428571427,
+    "z": -1303.5242857142857,
+    "osmId": 172161921,
+    "name": "Kade Street",
+    "highway": "residential",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.9196153846153,
+    "z": -1166.4126923076924,
+    "osmId": 172161922,
+    "name": "Alexandria Crescent",
+    "highway": "residential",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1571.85,
+    "z": -1537.61,
+    "osmId": 172161926,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1383.9157142857143,
+    "z": -1599.7508163265306,
+    "osmId": 172161927,
+    "name": "Buchanan Crescent",
+    "highway": "residential",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1836.3162686567164,
+    "z": -1599.7868656716416,
+    "osmId": 172233418,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "trunk",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.93608,
+    "z": -1534.76584,
+    "osmId": 172233418,
+    "name": "Nnamdi Azikiwe Expressway",
+    "highway": "trunk",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1858.221111111111,
+    "z": -1599.8274074074072,
+    "osmId": 174519292,
+    "name": null,
+    "highway": "residential",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.7766552901026,
+    "z": -665.0567918088736,
+    "osmId": 582886064,
+    "name": "Ahmadu Bello Way",
+    "highway": "primary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.3700000000001,
+    "z": -1021.7633333333333,
+    "osmId": 582886064,
+    "name": "Ahmadu Bello Way",
+    "highway": "primary",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.9083333333333,
+    "z": -1033.1444444444444,
+    "osmId": 583506574,
+    "name": null,
+    "highway": "primary_link",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.7588888888888,
+    "z": -1047.6788888888889,
+    "osmId": 583506574,
+    "name": null,
+    "highway": "primary_link",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.414827586207,
+    "z": -1472.5465517241378,
+    "osmId": 585442990,
+    "name": null,
+    "highway": "motorway_link",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.4560869565219,
+    "z": -1314.4226086956521,
+    "osmId": 585712104,
+    "name": "Alexandria Crescent",
+    "highway": "residential",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.6783333333333,
+    "z": -1071.8891666666666,
+    "osmId": 672509622,
+    "name": "Aminu Kano Crescent",
+    "highway": "secondary",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1733.84,
+    "z": -1318.27,
+    "osmId": 737484966,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1668.86,
+    "z": -1367.87,
+    "osmId": 737484969,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.221076923077,
+    "z": -1565.04,
+    "osmId": 740529182,
+    "name": null,
+    "highway": "residential",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1455.55,
+    "z": -1519.37,
+    "osmId": 783807149,
+    "name": null,
+    "highway": "residential",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1533.12,
+    "z": -1192.59,
+    "osmId": 995454714,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1644.58,
+    "z": -1028.7,
+    "osmId": 995454715,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1611.55,
+    "z": -1077.33,
+    "osmId": 995454716,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1325.09,
+    "z": -1463.85,
+    "osmId": 995456028,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1343.51,
+    "z": -1435.72,
+    "osmId": 995456029,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1520.59,
+    "z": -1296.74,
+    "osmId": 995456030,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1847.21,
+    "z": -1441.04,
+    "osmId": 995456032,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1743.35,
+    "z": -1401.46,
+    "osmId": 995456034,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1725.8,
+    "z": -1480.71,
+    "osmId": 995463766,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1745.26,
+    "z": -1500.77,
+    "osmId": 995463767,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1570.43,
+    "z": -1010.98,
+    "osmId": 1014546684,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1531.5,
+    "z": -1051.69,
+    "osmId": 1014546684,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1461.62,
+    "z": -866.85,
+    "osmId": 1014546864,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1426.29,
+    "z": -1483.92,
+    "osmId": 1046044163,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1615.97,
+    "z": -1432.07,
+    "osmId": 1081322772,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1653.28,
+    "z": -1318.71,
+    "osmId": 1081322773,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.4121621621623,
+    "z": -1339.2644594594594,
+    "osmId": 1081322775,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1940.37,
+    "z": -1122.66,
+    "osmId": 1081367274,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1477.33,
+    "z": -1469.2,
+    "osmId": 1081367275,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1424.91,
+    "z": -1020.2,
+    "osmId": 1115949911,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1474.9,
+    "z": -1075.12,
+    "osmId": 1115950336,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1806.45,
+    "z": -1438.53,
+    "osmId": 1163339068,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1366.82,
+    "z": -1210.31,
+    "osmId": 1178012657,
+    "name": null,
+    "highway": "residential",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1817.95,
+    "z": -1302.6,
+    "osmId": 1226363223,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.314,
+    "z": -1082.03,
+    "osmId": 1230531107,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1715.06,
+    "z": -991.21,
+    "osmId": 1539049948,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1881.83,
+    "z": -1036,
+    "osmId": 1539054898,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1424.18,
+    "z": -1328.4,
+    "osmId": 1539089859,
+    "name": null,
+    "highway": "service",
+    "section": "window",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -754.3140000000001,
+    "z": -1106.8352,
+    "osmId": 28921142,
+    "name": "Aminu Kano Crescent",
+    "highway": "tertiary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -754.054923076923,
+    "z": -1502.0715384615385,
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1222.229655172414,
+    "z": -1010.318275862069,
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.384,
+    "z": -893.887870967742,
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1817.8558695652173,
+    "z": -410.72521739130434,
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1801.5974193548386,
+    "z": -410.5409677419355,
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.32125,
+    "z": -876.677,
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1202.593023255814,
+    "z": -1010.7672093023256,
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -754.563,
+    "z": -1482.466,
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "highway": "secondary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -754.2061538461538,
+    "z": -1156.093076923077,
+    "osmId": 169167586,
+    "name": "Kumasi Crescent",
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -977.87,
+    "z": -1423.35,
+    "osmId": 169167591,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1012.94,
+    "z": -1396.19,
+    "osmId": 169167596,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -917.2807692307692,
+    "z": -1600.103846153846,
+    "osmId": 169167601,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -899.3503846153847,
+    "z": -1599.4773076923077,
+    "osmId": 169167601,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -997.89,
+    "z": -1492.63,
+    "osmId": 169167612,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1178.6,
+    "z": -1092.8,
+    "osmId": 169170300,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -810.83,
+    "z": -1223.98,
+    "osmId": 174522939,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -772.33,
+    "z": -1266.9,
+    "osmId": 174522940,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -754.7276923076923,
+    "z": -1321.9769230769232,
+    "osmId": 174522943,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -795.26,
+    "z": -1340.38,
+    "osmId": 174522955,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -872.26,
+    "z": -1017.79,
+    "osmId": 174522960,
+    "name": "Eldoret Close",
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -872.2270588235294,
+    "z": -1010.1617647058823,
+    "osmId": 174522960,
+    "name": "Eldoret Close",
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -754.3310526315789,
+    "z": -1372.062894736842,
+    "osmId": 174522963,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -754.5600000000001,
+    "z": -1339.8,
+    "osmId": 174522998,
+    "name": "Pakali Close",
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -754.2666666666667,
+    "z": -1084.8016666666667,
+    "osmId": 174760689,
+    "name": "Aminu Kano Crescent",
+    "highway": "tertiary",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1324.3504347826088,
+    "z": -1599.6991304347828,
+    "osmId": 218597979,
+    "name": "Buchanan Close",
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1306.65,
+    "z": -1587.14,
+    "osmId": 218597979,
+    "name": "Buchanan Close",
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -788.15,
+    "z": -1549.81,
+    "osmId": 586350269,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -869.38,
+    "z": -1403.35,
+    "osmId": 586350270,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -848.29,
+    "z": -1565.48,
+    "osmId": 586350287,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -872.84,
+    "z": -1300.26,
+    "osmId": 586350296,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -832.86,
+    "z": -1346.19,
+    "osmId": 586350296,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1308.42,
+    "z": -1410.97,
+    "osmId": 586370483,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1135.5377272727274,
+    "z": -1010.3459090909091,
+    "osmId": 737400913,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1108.67,
+    "z": -1036.16,
+    "osmId": 737400913,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -867.86,
+    "z": -1268.46,
+    "osmId": 737404925,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1251.08,
+    "z": -1346.82,
+    "osmId": 737404926,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1179.2268800000002,
+    "z": -1599.7159199999999,
+    "osmId": 737404929,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1080.2,
+    "z": -1540.89,
+    "osmId": 737404929,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -815.77,
+    "z": -1113.47,
+    "osmId": 738391310,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -932.41,
+    "z": -1033.84,
+    "osmId": 738391311,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1092.39,
+    "z": -1206.63,
+    "osmId": 762130663,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1025.51,
+    "z": -1227.58,
+    "osmId": 762130664,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1044.8157142857144,
+    "z": -1010.77,
+    "osmId": 783804422,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1237.97,
+    "z": -1036.3,
+    "osmId": 783804821,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1321.0042857142857,
+    "z": -1010.2914285714286,
+    "osmId": 972352362,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -966.99,
+    "z": -1160.79,
+    "osmId": 995454706,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -953.41,
+    "z": -1189.5,
+    "osmId": 995454707,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1006.21,
+    "z": -1146.45,
+    "osmId": 995454708,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -897.1,
+    "z": -1161.37,
+    "osmId": 995454708,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -798.69,
+    "z": -1086.37,
+    "osmId": 995459079,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -754.5010869565217,
+    "z": -1211.182608695652,
+    "osmId": 995459081,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -773.63,
+    "z": -1204.47,
+    "osmId": 995459081,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -906.16,
+    "z": -1409.93,
+    "osmId": 1046043709,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -912.88,
+    "z": -1030.88,
+    "osmId": 1046054872,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -754.2583999999999,
+    "z": -1446.0855999999999,
+    "osmId": 1087150552,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -878.07,
+    "z": -1149.46,
+    "osmId": 1133619975,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1289.12,
+    "z": -1125.8,
+    "osmId": 1163307494,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1035.09,
+    "z": -1512.9,
+    "osmId": 1177421160,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1347.66,
+    "z": -1192.44,
+    "osmId": 1178012656,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-e1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.9479999999999,
+    "z": -928.5600000000001,
+    "osmId": 168978861,
+    "name": "Parakou Crescent",
+    "highway": "unclassified",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1912.5658333333333,
+    "z": -410.3186111111111,
+    "osmId": 168978861,
+    "name": "Parakou Crescent",
+    "highway": "unclassified",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.9009433962265,
+    "z": -878.4671698113208,
+    "osmId": 168978863,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.7688888888888,
+    "z": -568.3340740740741,
+    "osmId": 168978872,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.4388235294118,
+    "z": -439.49607843137255,
+    "osmId": 168978883,
+    "name": "Nairobi Street",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.839,
+    "z": -788.616,
+    "osmId": 168978885,
+    "name": "Dakala Street",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.95,
+    "z": -640.35,
+    "osmId": 168978886,
+    "name": "Misratah Street",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1580.7735294117647,
+    "z": -410.6823529411765,
+    "osmId": 169167585,
+    "name": "Dar es Salaam Street",
+    "highway": "unclassified",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1468.621111111111,
+    "z": -410.5188888888889,
+    "osmId": 169167587,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1585.527037037037,
+    "z": -410.307037037037,
+    "osmId": 169170934,
+    "name": "Oda Crescent",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.121724137931,
+    "z": -587.1537931034483,
+    "osmId": 169170934,
+    "name": "Oda Crescent",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.1446341463416,
+    "z": -478.33731707317077,
+    "osmId": 169170934,
+    "name": "Oda Crescent",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1391.8175,
+    "z": -410.56,
+    "osmId": 169170934,
+    "name": "Oda Crescent",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1467.51,
+    "z": -486.87,
+    "osmId": 169170938,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1407.46,
+    "z": -466.07,
+    "osmId": 169170939,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1555.41,
+    "z": -472.26,
+    "osmId": 169170941,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1354.0620000000001,
+    "z": -748.262,
+    "osmId": 174522926,
+    "name": "Embu Street",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.081914893617,
+    "z": -814.1382978723404,
+    "osmId": 174522926,
+    "name": "Embu Street",
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1430.7067164179105,
+    "z": -410.1522388059701,
+    "osmId": 176843650,
+    "name": "Dar es Salaam Street",
+    "highway": "unclassified",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.7833333333333,
+    "z": -1000.8703875968991,
+    "osmId": 582886063,
+    "name": "Ahmadu Bello Way",
+    "highway": "primary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1354.8174666666666,
+    "z": -646.9543333333334,
+    "osmId": 582886063,
+    "name": "Ahmadu Bello Way",
+    "highway": "primary",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1355.33,
+    "z": -930.26,
+    "osmId": 783805402,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1943.2763829787234,
+    "z": -493.1259574468085,
+    "osmId": 995186808,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1942.43,
+    "z": -492.63,
+    "osmId": 995186808,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1438.18,
+    "z": -948.14,
+    "osmId": 995454718,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1877.98,
+    "z": -870.38,
+    "osmId": 995454721,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1942.41,
+    "z": -848.41,
+    "osmId": 995454722,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1883.88,
+    "z": -818.23,
+    "osmId": 995454722,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.451,
+    "z": -868.275,
+    "osmId": 995454723,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1846.59,
+    "z": -643.49,
+    "osmId": 995454724,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1435.24,
+    "z": -761.83,
+    "osmId": 995454725,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1713.89,
+    "z": -956.64,
+    "osmId": 1006128556,
+    "name": null,
+    "highway": "residential",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1527.4,
+    "z": -440.77,
+    "osmId": 1014253494,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1544.615,
+    "z": -410.47,
+    "osmId": 1014253494,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1661.56,
+    "z": -648.32,
+    "osmId": 1014546952,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1354.67,
+    "z": -455.74857142857144,
+    "osmId": 1055622960,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1827.43,
+    "z": -437.7,
+    "osmId": 1116218944,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.58,
+    "z": -452.735,
+    "osmId": 1116220768,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1899.96,
+    "z": -447.81,
+    "osmId": 1116220768,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1902.91,
+    "z": -519,
+    "osmId": 1116221381,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1943.2830158730158,
+    "z": -547.3253968253969,
+    "osmId": 1116221381,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "section-edge"
+   },
+   {
+    "x": -1899.66,
+    "z": -784.84,
+    "osmId": 1138582388,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1752.52,
+    "z": -715.41,
+    "osmId": 1156865286,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1736.45,
+    "z": -702.81,
+    "osmId": 1172018296,
+    "name": null,
+    "highway": "service",
+    "section": "wuse2-s1",
+    "kind": "osm-dead-end"
+   },
+   {
+    "x": -1995.5347681406029,
+    "z": -763.8516351623609,
+    "osmId": -6,
+    "name": "Service Road",
+    "highway": "residential",
+    "section": null,
+    "kind": "fictional-estate"
+   },
+   {
+    "x": -2077.5378685135456,
+    "z": -716.0703991768125,
+    "osmId": -7,
+    "name": "East Gate Road",
+    "highway": "residential",
+    "section": null,
+    "kind": "fictional-estate"
+   },
+   {
+    "x": -2091.730410349361,
+    "z": -489.5640100816986,
+    "osmId": -8,
+    "name": "North Gate Road",
+    "highway": "residential",
+    "section": null,
+    "kind": "fictional-estate"
+   }
+  ]
+ }
+}

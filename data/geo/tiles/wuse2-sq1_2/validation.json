@@ -1,0 +1,102 @@
+{
+  "generated": "2026-12-17T14:27:12.096Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 56,
+    "named": 11,
+    "withLanes": 5,
+    "withWidth": 0,
+    "aminuKanoWays": 2
+  },
+  "junctions": [
+    {
+      "osmNode": 1854269484,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0734765,
+      "lon": 7.4706693
+    },
+    {
+      "osmNode": 956510945,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0733996,
+      "lon": 7.4707372
+    },
+    {
+      "osmNode": 956510948,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0762451,
+      "lon": 7.4725314
+    },
+    {
+      "osmNode": 1854269513,
+      "with": "Agadez Crescent",
+      "withHighway": "residential",
+      "lat": 9.0762966,
+      "lon": 7.4724442
+    },
+    {
+      "osmNode": 3001565199,
+      "with": "Dar es Salaam Street",
+      "withHighway": "unclassified",
+      "lat": 9.0752869,
+      "lon": 7.471801
+    },
+    {
+      "osmNode": 1803318716,
+      "with": "Dar es Salaam Street",
+      "withHighway": "unclassified",
+      "lat": 9.0752467,
+      "lon": 7.4718813
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [
+    {
+      "osmId": 28921142,
+      "segmentsChecked": 79,
+      "oppositeOnLeft": 79,
+      "oppositeOnRight": 0
+    },
+    {
+      "osmId": 174760689,
+      "segmentsChecked": 76,
+      "oppositeOnLeft": 76,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 155,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 274,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -35.89,
+      -17.48
+    ]
+  }
+}

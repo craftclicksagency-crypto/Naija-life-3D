@@ -24,10 +24,16 @@ import path from 'node:path';
 import ClipperLib from 'clipper-lib';
 import * as THREE from 'three';
 import { OUT as OUT_FILES, ROOT, TILE } from './lib.mjs';
-import { PROFILE as LINK_PROFILE, corridorPolygons } from '../../apps/client/src/world/link/abujaLink.ts';
+import { TILES } from './tiles.mjs';
+import { LW as LINK_LW, PROFILE as LINK_PROFILE, corridorPolygons } from '../../apps/client/src/world/link/abujaLink.ts';
+import { JUNCTION_RANGE, fromLocal, junctionPolygon } from '../../apps/client/src/world/link/linkJunction.ts';
 
 const GREY = path.join(OUT_FILES.dir, OUT_FILES.grey);
-const OUT = path.join(OUT_FILES.dir, OUT_FILES.roads);
+// Wuse II Stage C.4-A.1 (dev preview): GEO_CUT names a file of road stretches that leave the ground onto a structure
+// (tools/geo/pilot-ground-roads.mjs); the surfaces are then built without them, into GEO_CUT_OUT, never over the game's.
+const CUT = process.env.GEO_CUT ? JSON.parse(fs.readFileSync(process.env.GEO_CUT, 'utf8')) : null;
+if (CUT && !process.env.GEO_CUT_OUT) throw new Error('GEO_CUT needs GEO_CUT_OUT');
+const OUT = CUT ? process.env.GEO_CUT_OUT : path.join(OUT_FILES.dir, OUT_FILES.roads);
 const grey = JSON.parse(fs.readFileSync(GREY, 'utf8'));
 const S = 100; // Clipper integer scale: 1 unit = 1 cm
 
@@ -97,26 +103,45 @@ const nearTile = (r) => {
   const t = grey.terrain, x0 = t.origin[0] - 30, z0 = t.origin[1] - 30, x1 = t.origin[0] + (t.size - 1) * t.step + 30, z1 = t.origin[1] + (t.heights.length / t.size - 1) * t.step + 30;
   return r.points.some((a, i) => { const b = r.points[i + 1] ?? a; return Math.max(a[0], b[0]) >= x0 && Math.min(a[0], b[0]) <= x1 && Math.max(a[1], b[1]) >= z0 && Math.min(a[1], b[1]) <= z1; });
 };
-const neighbourRoads = wuse2Grey ? wuse2Grey.roads.filter((r) => !grey.roads.some((g) => g.osmId === r.osmId) && nearTile(r)) : [];
+// Wuse II Stage C.1: the other built sections next to this one (tiles.mjs) count as neighbours too, so a road along a
+// seam between two tiles is drawn whole on both sides of it
+const tileGrey = (t) => { const p = path.join(ROOT, 'apps/client/public/geo/tiles', t.id, 'tile.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+const neighbourTiles = TILE ? Object.values(TILES).filter((t) => t.id !== TILE.id && Math.abs(t.offset[0] - TILE.offset[0]) <= 1 && Math.abs(t.offset[1] - TILE.offset[1]) <= 1).map(tileGrey).filter(Boolean) : [];
+const seen = new Set(grey.roads.map((r) => r.osmId));
+const neighbourRoads = [];
+for (const src of [wuse2Grey, ...neighbourTiles]) if (src) for (const r of src.roads) if (!seen.has(r.osmId) && nearTile(r)) { seen.add(r.osmId); neighbourRoads.push(r); }
 const tileRoads = grey.roads.map((r) => ({ ...r, est: widthEstimate(r), path: toPath(r.points) }));
 const roads = [...tileRoads, ...neighbourRoads.map((r) => ({ ...r, est: widthEstimate(r), path: toPath(r.points) }))];
 const [ox, oz] = grey.terrain.origin;
 const sizeM = (grey.terrain.size - 1) * grey.terrain.step;
 // The surface stops 5 m inside the data window. An expansion tile's side that faces the Wuse II window
 // reaches 5 m into it instead, so its surfaces meet Wuse II's exactly (same centrelines, same estimates).
-const seam = (dx, dz) => (TILE && TILE.offset[0] === dx && TILE.offset[1] === dz ? -5 : 5);
+// Wuse II Stage C.1: a side facing another built section (tiles.mjs) ends exactly on the shared edge, where that section's
+// surface starts, so neighbouring tiles meet with no gap and no overlap (the window's own surfaces are unchanged).
+const sideNeighbour = (dx, dz) => TILE && Object.values(TILES).some((t) => t.offset[0] === TILE.offset[0] - dx && t.offset[1] === TILE.offset[1] - dz);
+const seam = (dx, dz) => (TILE && TILE.offset[0] === dx && TILE.offset[1] === dz ? -5 : sideNeighbour(dx, dz) ? 0 : 5);
 const WIN = [[ox + seam(1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + sizeM - seam(0, -1)], [ox + seam(1, 0), oz + sizeM - seam(0, -1)]];
 // The fictional Estate Link (apps/client/src/world/link/abujaLink.ts, ARTISTIC) runs from the OSM end of
 // Dokolo Close south through the square below the window (tile wuse2-s1) on its own walled corridor,
 // drawn by LinkRoad. A tile draws no road surface inside that corridor (walls included), so nothing real
 // is drawn through the fictional road; the OSM centrelines themselves are unchanged.
-const linkCorridor = TILE ? buffer(corridorPolygons('wuse').map(toPath), LINK_PROFILE.wall + 0.25, EndType.etClosedPolygon) : [];
-const windowPath = linkCorridor.length ? diff([toPath(WIN)], linkCorridor) : [toPath(WIN)];
+// Wuse II Stage B: where Ahmadu Bello Way crosses the link the corridor opens (linkJunction.ts), so the real
+// road's surfaces run through to the link's own carriageway, which LinkRoad draws (the junction box).
+const linkCorridorWalled = TILE ? buffer(corridorPolygons('wuse').map(toPath), LINK_PROFILE.wall + 0.25, EndType.etClosedPolygon) : [];
+const junctionOpening = TILE ? [toPath(junctionPolygon(0.6))] : [];
+const linkStrip = TILE ? [toPath([fromLocal(JUNCTION_RANGE[0] - 1, -LINK_PROFILE.road), fromLocal(LINK_LW, -LINK_PROFILE.road), fromLocal(LINK_LW, LINK_PROFILE.road), fromLocal(JUNCTION_RANGE[0] - 1, LINK_PROFILE.road)])] : [];
+const linkCorridor = TILE ? union([...diff(linkCorridorWalled, junctionOpening), ...inter(linkStrip, linkCorridorWalled)]) : [];
+const windowAll = linkCorridor.length ? diff([toPath(WIN)], linkCorridor) : [toPath(WIN)];
 // next to Wuse II, its buildings by the seam also stop the sidewalks
-const wuse2Buildings = wuse2Grey ? wuse2Grey.buildings : [];
+const wuse2Buildings = [...(wuse2Grey ? wuse2Grey.buildings : []), ...neighbourTiles.flatMap((t) => t.buildings ?? [])];
 const buildings = union([...grey.buildings, ...wuse2Buildings].map((b) => toPath(b.footprint)));
 
-const byWidth = (extra, filter = () => true) => union(roads.filter(filter).flatMap((r) => buffer([r.path], r.est.w / 2 + extra(r))));
+/** a road's surface to half-width d: its whole centreline, or with GEO_CUT the parts still on the ground, cut square */
+const surfaceOf = (r, d) => { const c = CUT?.roads[r.osmId]; return !c ? buffer([r.path], d) : c.paths.length ? diff(buffer(c.paths.map(toPath), d), c.caps.map(toPath)) : []; };
+const partsOf = (r) => CUT?.roads[r.osmId]?.paths ?? [r.points];
+const footprints = CUT ? union(CUT.footprints.map(toPath).map((p) => (Clipper.Orientation(p) ? p : [...p].reverse()))) : [];
+const windowPath = footprints.length ? diff(windowAll, footprints) : windowAll;
+const byWidth = (extra, filter = () => true) => union(roads.filter(filter).flatMap((r) => surfaceOf(r, r.est.w / 2 + extra(r))));
 const kerbed = (r) => KERBED.has(r.highway.replace('_link', ''));
 const swWidth = (r) => (MAJOR.has(r.highway.replace('_link', '')) ? SIDEWALK.major : SIDEWALK.minor);
 
@@ -134,7 +159,7 @@ for (const b of PROFILE) {
   bands[b.id] = diff(outer, inner);
   inner = outer;
 }
-const sidewalkOuter = inter(union([...roads.filter(kerbed).flatMap((r) => buffer([r.path], r.est.w / 2 + acc + swWidth(r))), ...inner]), windowPath);
+const sidewalkOuter = inter(union([...roads.filter(kerbed).flatMap((r) => surfaceOf(r, r.est.w / 2 + acc + swWidth(r))), ...inner]), windowPath);
 const sidewalkUnclipped = diff(sidewalkOuter, inner);
 const sidewalk = diff(sidewalkUnclipped, buildings);
 // Kerb bands also stop at buildings (a building edge closer than the estimated profile).
@@ -189,14 +214,14 @@ for (const r of roads) {
   if (r.highway === 'service' || r.highway.endsWith('_link')) continue;
   if (r.oneway && MAJOR.has(h)) {
     // Edge lines (solid, 0.15 m, 0.3 m inside the edge) and lane dividers (dashed 3 m / 9 m).
-    const outerB = buffer([r.path], r.est.w / 2 - 0.3), innerB = buffer([r.path], r.est.w / 2 - 0.45);
+    const outerB = surfaceOf(r, r.est.w / 2 - 0.3), innerB = surfaceOf(r, r.est.w / 2 - 0.45);
     markingParts.push(...diff(outerB, innerB));
     const lanes = Math.max(1, Math.round(r.est.w / LANE));
-    if (lanes === 2) markingParts.push(...buffer(dashes(r.points, 3, 9).map(toPath), 0.06, EndType.etOpenButt));
+    if (lanes === 2) markingParts.push(...buffer(partsOf(r).flatMap((p) => dashes(p, 3, 9)).map(toPath), 0.06, EndType.etOpenButt));
     markingInfo.push({ osmId: r.osmId, name: r.name, type: 'edge lines + lane divider (estimate: typical Nigerian urban dual carriageway)' });
   } else if (!r.oneway && (h === 'residential' || h === 'unclassified')) {
     // Two-way residential: centre dashes, as seen on the Wuse 2 reference photograph.
-    markingParts.push(...buffer(dashes(r.points, 2, 4).map(toPath), 0.06, EndType.etOpenButt));
+    markingParts.push(...buffer(partsOf(r).flatMap((p) => dashes(p, 2, 4)).map(toPath), 0.06, EndType.etOpenButt));
     markingInfo.push({ osmId: r.osmId, name: r.name, type: 'centre dashes (reference photograph shows centre dashes on a Wuse 2 residential street)' });
   }
 }
@@ -222,7 +247,8 @@ function densify(ring, max = 3) {
  * vertices (triangles up to 261 m long, measured) and the draped surface strays up to 3 m from
  * the ground. Adjacent cells share identical cut points, so no cracks appear.
  */
-const CELL = 4;
+// (a road-only section, Wuse II Stage C.1: 8 m cells, half the triangles; the terrain under it is a 30 m grid)
+const CELL = TILE?.roadsOnly ? 8 : 4;
 function rect(x0, z0, x1, z1) {
   return [{ X: Math.round(x0 * S), Y: Math.round(z0 * S) }, { X: Math.round(x1 * S), Y: Math.round(z0 * S) }, { X: Math.round(x1 * S), Y: Math.round(z1 * S) }, { X: Math.round(x0 * S), Y: Math.round(z1 * S) }];
 }

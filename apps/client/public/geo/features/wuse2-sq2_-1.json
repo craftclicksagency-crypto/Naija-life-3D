@@ -1,0 +1,171 @@
+{
+ "area": "wuse2-sq2_-1",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq2_-1/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "crossing",
+   "osmNode": 5596859305,
+   "world": [
+    -528.77,
+    -1735.39
+   ],
+   "road": {
+    "osmId": 585728493,
+    "name": null,
+    "dir": [
+     0.9472,
+     0.3206
+    ],
+    "widthM": 4.5
+   },
+   "tags": {
+    "crossing": "marked",
+    "crossing:markings": "yes"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 5596859312,
+   "world": [
+    -558.13,
+    -1737.33
+   ],
+   "road": {
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     0.5894,
+     -0.8078
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 5596859313,
+   "world": [
+    -569.06,
+    -1745.78
+   ],
+   "road": {
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     -0.6092,
+     0.793
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 9961015071,
+   "world": [
+    -516.93,
+    -1743.89
+   ],
+   "road": {
+    "osmId": 169166057,
+    "name": "Aguiyi Ironsi Street",
+    "dir": [
+     -0.5743,
+     -0.8186
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 9961015074,
+   "world": [
+    -554.43,
+    -1801.97
+   ],
+   "road": {
+    "osmId": 169166057,
+    "name": "Aguiyi Ironsi Street",
+    "dir": [
+     -0.4909,
+     -0.8712
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 9961015075,
+   "world": [
+    -564.98,
+    -1795.67
+   ],
+   "road": {
+    "osmId": 672509624,
+    "name": "Aguiyi Ironsi Street",
+    "dir": [
+     0.4894,
+     0.872
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked",
+    "crossing:markings": "yes"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 9961015076,
+   "world": [
+    -524.22,
+    -1799.6
+   ],
+   "road": {
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     -0.6072,
+     0.7945
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked"
+   }
+  },
+  {
+   "kind": "crossing",
+   "osmNode": 9961015077,
+   "world": [
+    -514.27,
+    -1792.3
+   ],
+   "road": {
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     0.619,
+     -0.7854
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "crossing": "marked"
+   }
+  }
+ ]
+}

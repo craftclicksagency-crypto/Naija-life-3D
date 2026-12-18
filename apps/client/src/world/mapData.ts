@@ -13,6 +13,13 @@ export interface DistrictMap {
   /** Extent of the district's data (the mapped, playable area). Roads continue beyond it in the source data. */
   bounds: Bounds;
   roads: MapRoad[];
+  /**
+   * Wuse II Stage C.3: the built sections (the window and every expansion tile). When set, the maps draw a road as drivable
+   * only inside them, and its parts beyond them as "mapped only" (as the full map does).
+   */
+  sections?: Bounds[];
+  /** Roads mapped in OSM around the built sections but not built or drivable (drawn as "mapped only"). */
+  mapped?: MapRoad[];
   markers: MapMarker[];
   exits: RoadExit[];
   source: string;

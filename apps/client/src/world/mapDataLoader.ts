@@ -1,4 +1,4 @@
-import type { FctData, NationalData, PlacesSearchIndex, StatesDetail, StreetData } from '@naija-life/shared';
+import type { FctData, MappedRoads, NationalData, PlacesSearchIndex, StatesDetail, StreetData } from '@naija-life/shared';
 
 /**
  * On-demand loading of the national map data (apps/client/public/geo, built by tools/geo): nothing
@@ -29,6 +29,7 @@ export const mapData = {
   fct: () => load<FctData>('ng-fct.json'),
   streetIndex: () => load<StreetIndex>('streets/index.json'),
   streets: (file: string) => load<StreetData>(`streets/${file}`),
+  mappedRoads: (file: string) => load<MappedRoads>(`streets/${file}`),
   placesIndex: () => load<PlacesIndex>('places/index.json'),
   landmarks: () => load<PlacesFile>('places/landmarks.json'),
   statePlaces: (file: string) => load<PlacesFile>(`places/${file}`),

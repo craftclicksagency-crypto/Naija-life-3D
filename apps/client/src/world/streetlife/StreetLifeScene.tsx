@@ -11,6 +11,8 @@ import { StarterHome } from '../buildings/StarterHomeBuilding';
 import { EstateAdditions } from '../buildings/EstateBuildings';
 import { VehicleFleet } from '../vehicles/VehicleFleet';
 import { LinkRoad } from '../link/LinkRoad';
+import { LinkGate } from '../link/LinkGate';
+import { EstateSurroundings } from '../link/EstateSurroundings';
 import { LinkWatcher } from '../link/LinkWatcher';
 import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { registerStreetPhysics } from './physics';
@@ -79,6 +81,9 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         <Backdrop />
         {/* the Estate Link road behind the street, to Wuse II */}
         <LinkRoad world="estate" shadows={shadows} />
+        <LinkGate world="estate" active={playActive} lowQuality={quality === 'low'} focusRef={focus} />
+        {/* real Wuse II around the estate, beyond its walls (Wuse II Stage B: massing and the Ahmadu Bello Way junction) */}
+        <EstateSurroundings active={playActive} />
         {playActive && <LinkWatcher world="estate" prewarmAtSpawn={prewarmLinkAtSpawn} />}
         {/* Enterable buildings (interior detail loads only nearby) */}
         <MamaChidiShop playerRef={focus} />

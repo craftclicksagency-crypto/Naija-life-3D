@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import type { TerrainGrid } from './geo/siteFns';
 import { LINK_Y, onLink } from '../link/abujaLink';
+import { inJunction } from '../link/linkJunction';
 
 let cachedBaseWuse2TerrainGeo: THREE.BufferGeometry | null = null;
 let cachedBaseWuse2TerrainMat: THREE.MeshStandardMaterial | null = null;
@@ -39,6 +40,8 @@ export function ensureWuse2TerrainResources(T: TerrainGrid, groundY: (x: number,
  */
 function underEstateLink(x: number, z: number): boolean {
   if (z < -1008) return false;
+  // Ahmadu Bello Way's opening (linkJunction.ts): the ground there is lifted to the link's level, never pushed down
+  if (inJunction(x, z, 7)) return false;
   if (onLink(x, z)) return true;
   // Pad by 6 m (one 5 m grid cell) so triangles bordering the corridor slope down cleanly under the roadbed.
   return Boolean(

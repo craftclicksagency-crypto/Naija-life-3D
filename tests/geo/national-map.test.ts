@@ -20,6 +20,9 @@ const N = read<NationalData>('ng-national.json');
 const S = read<StatesDetail>('ng-states.json');
 const F = read<FctData>('ng-fct.json');
 const W = read<StreetData>('streets/wuse-2.json');
+/** Wuse II Stage C.1: the window's roads (in the street map first) and the built tiles */
+const D = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-benchmark.json', import.meta.url), 'utf8')) as { roads: { osmId: number }[] };
+const TILE_INDEX = read<{ tiles: { id: string }[] }>('tiles/index.json').tiles;
 const W2 = districtById('wuse-2')!;
 const spawn = worldToGeo(W2.spawns[0].x, W2.spawns[0].z);
 
@@ -80,8 +83,26 @@ test('destinations: journeys only inside playable areas; search and categories',
   assert.ok(away.every((d) => d.reach !== 'here'));
   assert.ok(away.some((d) => d.reach === 'playable'));
   // street data: the roads the game drives on, POIs consistent with game coordinates
-  assert.equal(W.roads.length, 88);
+  // (Wuse II Stage C.1) the window's 88 OSM ways first, then every built tile's ways, each once: the roads the route
+  // network and the map are built from
+  assert.deepEqual(W.roads.slice(0, 88).map((r: { osmId: number }) => r.osmId), D.roads.map((r: { osmId: number }) => r.osmId));
+  const ids = new Set(W.roads.map((r: { osmId: number }) => r.osmId));
+  assert.equal(ids.size, W.roads.length, 'each OSM way once');
+  for (const t of TILE_INDEX) for (const r of JSON.parse(fs.readFileSync(file(`tiles/${t.id}/tile.json`), 'utf8')).roads) assert.ok(ids.has(r.osmId), `${t.id}: way ${r.osmId}`);
+  assert.equal(W.sections.length, TILE_INDEX.length + 1, 'the window and every tile');
   for (const p of W.pois) { const g = worldToGeo(p.x, p.z); assert.ok(Math.abs(g.lat - p.lat) < 1e-5 && Math.abs(g.lon - p.lon) < 1e-5, p.name); }
+  // (Stage C.2) the roads mapped in OSM around Wuse II but not built are in their own file, drawn as "mapped only": none of
+  // them is a road the game drives on, and every connector square's mapped-only ways are among them
+  assert.equal(W.mapped, 'wuse-2-mapped.json');
+  const M = read<{ attribution: string; roads: { osmId: number; highway: string; pts: [number, number][] }[] }>(`streets/${W.mapped}`);
+  assert.match(M.attribution, /OpenStreetMap/);
+  const mIds = new Set(M.roads.map((r) => r.osmId));
+  assert.equal(mIds.size, M.roads.length, 'each mapped-only way once');
+  for (const r of M.roads) { assert.ok(!ids.has(r.osmId), `mapped-only way ${r.osmId} is not a drivable road`); assert.ok(r.pts.length >= 2); }
+  for (const t of TILE_INDEX) {
+    const grey = JSON.parse(fs.readFileSync(file(`tiles/${t.id}/tile.json`), 'utf8'));
+    for (const m of grey.connector?.mappedOnly ?? []) assert.ok(mIds.has(m.osmId) || ids.has(m.osmId), `${t.id}: mapped-only way ${m.osmId} on the map`);
+  }
 });
 
 test('map data stays small (fetched on demand, never in the 3D scene)', () => {
@@ -89,5 +110,9 @@ test('map data stays small (fetched on demand, never in the 3D scene)', () => {
   assert.ok(kb('ng-national.json') < 150, `national ${kb('ng-national.json')} KB`);
   assert.ok(kb('ng-states.json') < 600);
   assert.ok(kb('ng-fct.json') < 120);
-  assert.ok(kb('streets/wuse-2.json') < 120);
+  // the street map holds every built section's roads (Wuse II Stage C.1: 17 sections, 828 OSM ways, about 6× the area it
+  // was sized for at 120 KB); it is fetched once, for the map and the route network
+  assert.ok(kb('streets/wuse-2.json') < 360, `streets ${kb('streets/wuse-2.json')} KB`);
+  // (Stage C.2) the mapped-only roads around it: a separate file, fetched by the map only
+  assert.ok(kb('streets/wuse-2-mapped.json') < 300, `mapped-only roads ${kb('streets/wuse-2-mapped.json')} KB`);
 });

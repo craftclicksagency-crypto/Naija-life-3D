@@ -180,8 +180,9 @@ export function locationName(x: number, z: number): string {
   const { s, u } = worldToStreet(x, z);
   const estateRoad = estateRoadNameAt(s, u);
   if (estateRoad) return estateRoad;
-  if (s < -36.5) return u >= LINK_OUTER.u0 && u <= LINK_OUTER.u1 ? 'Estate Link Road' : 'Abuja Estate';
-  if (s > MAIN_STREET_END + 1 || u < -31 || u > 31) return 'Abuja Estate';
+  if (s < -36.5) return u >= LINK_OUTER.u0 && u <= LINK_OUTER.u1 ? 'Estate Link Road' : 'Estate grounds';
+  // not the estate's name again: the HUD line already reads "Wuse II · Abuja Estate · <this>"
+  if (s > MAIN_STREET_END + 1 || u < -31 || u > 31) return 'Estate grounds';
   if (isInside(MAMA_CHIDI, s, u)) return "Inside Mama Chidi's shop";
   if (isInside(RESTAURANT, s, u)) return "Inside Iya Bisi's Kitchen";
   if (isInside(STARTER_HOME, s, u)) return 'Inside your home';

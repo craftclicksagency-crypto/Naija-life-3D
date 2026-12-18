@@ -15,24 +15,52 @@ import fs from 'node:fs';
 import path from 'node:path';
 import proj4 from 'proj4';
 import { BENCHMARK, DATA, MANIFEST, OUT, RAW, ROOT, TILE, rel } from './lib.mjs';
+import { TILES } from './tiles.mjs';
 import { NL_WUSE2_TM, geoToGrid } from '../../packages/shared/src/geo.ts';
+import { shareInside, wuse2Ring } from './wuse2-boundary.mjs';
 
 const UTM32N = '+proj=utm +zone=32 +datum=WGS84 +units=m +no_defs';
 const read = (f) => JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')).datasets;
 const osm = read('osm-benchmark.json').elements;
 const dem = read('dem-benchmark.json');
-const heights = new Map(read('building-heights.json').results.map((r) => [r.osmId, r]));
-const hWin = read('heights-window.json');
-const hBin = fs.readFileSync(path.join(RAW, 'heights-window.bin'));
-const presence = new Float32Array(hBin.buffer, hBin.byteOffset, hWin.width * hWin.height);
+// Wuse II Stage C.1: a road-only section (tiles.mjs roadsOnly) has no height or footprint inputs; its OSM buildings
+// are counted and deferred (not drawn), so the road network can be completed before the buildings are added
+const ROADS_ONLY = !!TILE?.roadsOnly;
+const heights = new Map(ROADS_ONLY ? [] : read('building-heights.json').results.map((r) => [r.osmId, r]));
+const hWin = ROADS_ONLY ? null : read('heights-window.json');
 
 const nodes = new Map(osm.filter((e) => e.type === 'node').map((n) => [n.id, n]));
 const ways = osm.filter((e) => e.type === 'way');
+// Road-only squares (Stage C.3): the OSM API returns only ways with a node inside the requested box, so a way whose
+// segment merely cuts a corner of the square is missing from its own download. Add the road ways (and their nodes) of
+// the neighbouring squares' downloads, each way once; the segment test below decides whether they cross this square.
+const roadWays = ways.slice();
+if (ROADS_ONLY) {
+  const have = new Set(ways.map((w) => w.id));
+  for (const t of [{ id: 'window', offset: [0, 0] }, ...Object.values(TILES)]) {
+    if (t.id === TILE.id || Math.max(Math.abs(t.offset[0] - TILE.offset[0]), Math.abs(t.offset[1] - TILE.offset[1])) !== 1) continue;
+    const f = t.id === 'window' ? path.join(ROOT, 'data/geo/raw/osm-benchmark.json') : path.join(ROOT, 'data/geo/tiles', t.id, 'raw/osm-benchmark.json');
+    if (!fs.existsSync(f)) continue;
+    const els = JSON.parse(fs.readFileSync(f, 'utf8')).elements;
+    for (const n of els) if (n.type === 'node' && !nodes.has(n.id)) nodes.set(n.id, n);
+    for (const w of els) if (w.type === 'way' && w.tags?.highway && !have.has(w.id)) { have.add(w.id); roadWays.push(w); }
+  }
+}
 const W = (lat, lon) => { const g = geoToGrid({ lat, lon }); return [Math.round(g.e * 100) / 100, Math.round(-g.n * 100) / 100]; }; // [x, z]
 const centre = geoToGrid(BENCHMARK.centre);
 const HALF = BENCHMARK.halfSize;
 const near = ([x, z]) => Math.abs(x - centre.e) <= HALF && Math.abs(-z - centre.n) <= HALF;
+/** Does segment a→b cross the square (Liang–Barsky on the box |x − e| ≤ HALF, |−z − n| ≤ HALF)? */
+const crossesSquare = (a, b) => {
+  const x0 = centre.e - HALF, x1 = centre.e + HALF, z0 = -(centre.n + HALF), z1 = -(centre.n - HALF);
+  let t0 = 0, t1 = 1; const dx = b[0] - a[0], dz = b[1] - a[1];
+  for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dz, a[1] - z0], [dz, z1 - a[1]]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t0 <= t1;
+};
 
 // ---------------------------------------------------------------- terrain (DEM, bilinear)
 // Copernicus DEM is a surface model (it includes roofs and tree canopy at 30 m). A 3×3 minimum
@@ -71,7 +99,7 @@ for (let j = 0; j < terrain.size; j++)
 // ---------------------------------------------------------------- roads (centrelines only)
 const ROAD = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)(_link)?$/;
 const verifiedNames = new Set(['Aminu Kano Crescent']); // names confirmed by independent permitted sources (report §5)
-const roads = ways
+const roads = roadWays
   .filter((w) => ROAD.test(w.tags?.highway ?? ''))
   .map((w) => {
     const pts = w.nodes.map((id) => nodes.get(id)).filter(Boolean);
@@ -88,7 +116,39 @@ const roads = ways
       width: null, // not in any open dataset: requires survey
     };
   })
-  .filter((r) => r.points.some(near));
+  // a way belongs to the square if any of its segments crosses it (Stage C.3: a long segment can cut a corner of the
+  // square with no vertex inside; before, such a way was routed there but not surfaced). Road-only squares use the
+  // segment test; the older tiles with buildings keep the vertex test their data was built with.
+  .filter((r) => r.points.some(near) || (ROADS_ONLY && r.points.some((p, i) => i > 0 && crossesSquare(r.points[i - 1], p))));
+
+// Stage C.2 connector squares hold only the roads needed to join Wuse II to its arterials: the arterial classes, the
+// ways that lie mostly inside the Wuse II boundary (OSM relation 12200353), and the ways on a verified OSM connection
+// listed in data/geo/connector-ways.json (tools/geo/connector-ways.ts), and the ways another built tile already holds
+// (they run on into the square; the route network and the map hold them whole, so the road surface must too).
+// Everything else stays mapped-only.
+const ARTERIAL = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/;
+let connector = null;
+if (TILE?.connector) {
+  const ring = wuse2Ring();
+  const cwFile = path.join(ROOT, 'data/geo/connector-ways.json');
+  const listed = new Map(fs.existsSync(cwFile) ? JSON.parse(fs.readFileSync(cwFile, 'utf8')).ways.map((w) => [w.osmId, w.reason]) : []);
+  const sectionIds = new Set(JSON.parse(fs.readFileSync(wuse2Grey, 'utf8')).roads.map((r) => r.osmId));
+  for (const t of Object.values(TILES)) {
+    const f = path.join(ROOT, 'apps/client/public/geo/tiles', t.id, 'tile.json');
+    // (Stage C.3: any other built tile, connectors included: a road one connector keeps that runs on into the next must be
+    // surfaced there too; build-connectors repeats until no connector changes)
+    if (t.id !== TILE.id && fs.existsSync(f)) for (const r of JSON.parse(fs.readFileSync(f, 'utf8')).roads) sectionIds.add(r.osmId);
+  }
+  const why = (r) => (ARTERIAL.test(r.highway) ? 'arterial' : listed.has(r.osmId) ? 'connection' : sectionIds.has(r.osmId) ? 'section-road' : shareInside(r.points, ring) >= 0.5 ? 'inside-wuse2' : null);
+  const kept = { arterial: 0, connection: 0, 'section-road': 0, 'inside-wuse2': 0 }, dropped = [];
+  for (let i = roads.length - 1; i >= 0; i--) {
+    const k = why(roads[i]);
+    if (k) kept[k]++;
+    else dropped.push(roads.splice(i, 1)[0]);
+  }
+  connector = { rule: 'arterial class, or listed in data/geo/connector-ways.json, or held by a full built section, or >= 50 % inside the Wuse II boundary', kept, mappedOnly: dropped.map((r) => ({ osmId: r.osmId, name: r.name, highway: r.highway })) };
+  console.log('connector filter:', JSON.stringify(kept), 'mapped-only', dropped.length);
+}
 
 // Junctions: nodes shared by Aminu Kano Crescent and another named road.
 const akc = roads.filter((r) => r.name === 'Aminu Kano Crescent');
@@ -125,9 +185,10 @@ for (const r of akc.filter((x) => x.oneway)) {
 }
 
 // ---------------------------------------------------------------- buildings
-const toUtmPx = (lat, lon) => { const [e, n] = proj4('WGS84', UTM32N, [lon, lat]); return [(e - hWin.originE) / hWin.res, (hWin.originN - n) / hWin.res]; };
+const toUtmPx = ROADS_ONLY ? null : (lat, lon) => { const [e, n] = proj4('WGS84', UTM32N, [lon, lat]); return [(e - hWin.originE) / hWin.res, (hWin.originN - n) / hWin.res]; };
 const inPoly = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
-const covered = new Uint8Array(hWin.width * hWin.height);
+const covered = ROADS_ONLY ? null : new Uint8Array(hWin.width * hWin.height);
+let deferredBuildings = 0;
 const buildings = [];
 let levelPairs = [];
 for (const w of ways.filter((x) => x.tags?.building)) {
@@ -137,6 +198,7 @@ for (const w of ways.filter((x) => x.tags?.building)) {
   if (!footprint.some(near)) continue;
   // a building on the seam with Wuse II is already in its data (one copy only)
   if (wuse2Ids.has(w.id)) continue;
+  if (ROADS_ONLY) { deferredBuildings++; continue; }
   // Mark covered raster pixels (for the "seen by the height model but not mapped" check).
   const px = pts.map((p) => toUtmPx(p.lat, p.lon));
   const xs = px.map((p) => p[0]), ys = px.map((p) => p[1]);
@@ -204,7 +266,7 @@ console.log('Aminu Kano Crescent centreline vs high-resolution building evidence
 // Alignment summary from tools/geo/align.mjs (run before this script).
 const alignFile = path.join(DATA, 'alignment.json');
 const alignment = fs.existsSync(alignFile) ? JSON.parse(fs.readFileSync(alignFile, 'utf8')) : null;
-const heightsMeta = read('building-heights.json');
+const heightsMeta = ROADS_ONLY ? { rasterShift: null } : read('building-heights.json');
 
 // ---------------------------------------------------------------- outputs
 const datasets = Object.values(manifest).map((d) => ({ id: d.id, name: d.name, licence: d.licence, attribution: d.attribution, retrieved: d.retrieved }));
@@ -215,6 +277,8 @@ const grey = {
   note: 'Geographic grey-box. Verified / approximate / unknown status on every item. Roads are centrelines only (widths unknown). No real business names.',
   datasets,
   terrain,
+  ...(ROADS_ONLY ? { roadsOnly: true, deferredBuildings, note2: 'Road-only section (Wuse II Stage C.1): OSM buildings counted in deferredBuildings, not drawn yet.' } : {}),
+  ...(connector ? { connector } : {}),
   roads: roads.map(({ nodeIds, ...r }) => r),
   junctions,
   buildings,
@@ -245,6 +309,7 @@ const validation = {
   roadCorridor,
   buildings: {
     inWindow: buildings.length,
+    deferredRoadOnly: deferredBuildings,
     footprintVerified: count(buildings, 'footprintStatus', 'verified'),
     confirmedByMicrosoftHandTracedOnly: buildings.filter((b) => b.confirmedBy.includes('microsoft-ml-2026')).length,
     confirmedByHeightRaster: buildings.filter((b) => b.confirmedBy.some((c) => c.startsWith('open-buildings'))).length,

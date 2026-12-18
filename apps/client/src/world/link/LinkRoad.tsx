@@ -2,10 +2,11 @@ import { UploadedTrees, type TreeSite } from '../UploadedTrees';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import {
-  ESTATE_DY, ESTATE_FRAME, HALF_WIDTH, LINK_Y, PAVE_INSIDE, PROFILE, RETAINING_DEPTH, T, dE, dK, gateBendClosure, worldSegments,
+  ESTATE_DY, ESTATE_FRAME, GATE_AT, HALF_WIDTH, LINK_GATE, LINK_Y, PAVE_INSIDE, PROFILE, RETAINING_DEPTH, T, dE, dK, gateBendClosure, worldSegments,
   type LinkSegment, type XZ,
 } from './abujaLink';
 import { J1_ALONG, LINK_J1_SIDE } from '../streetlife/estateRoads';
+import { openingOnSegment } from './linkJunction';
 
 /**
  * The Estate Link road as seen in one world (Wuse II or Abuja Estate): its own side plus a stub
@@ -15,7 +16,7 @@ import { J1_ALONG, LINK_J1_SIDE } from '../streetlife/estateRoads';
  *
  * Cross-section (PROFILE): 7 m carriageway with centre dashes and edge lines, kerbs, 2.4 m
  * sidewalks, grass verges with trees and streetlights, rendered walls at the corridor edge, and
- * open ground beyond. A gate arch stands over the road at the transition (T).
+ * open ground beyond. The owner's gate model stands over the road just past the transition (T): LinkGate.tsx.
  */
 const C = {
   asphalt: '#3a4047', line: '#f2f0e8', kerb: '#e2ddd0', walk: '#c4beb2', verge: '#557536', ground: '#6e7c4c',
@@ -84,16 +85,39 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
     const t = terrainAt?.(X, Z);
     return new THREE.Vector3(X, t != null ? y + Math.max(0, t - y0) + 0.006 : y, Z);
   };
-  const band = (s: LinkSegment, v0: number, v1: number, y: number, rgb: [number, number, number], step = s.from < 0 ? 2 : 12) => {
+  const band0 = (s: LinkSegment, v0: number, v1: number, y: number, rgb: [number, number, number], step = s.from < 0 ? 2 : 12) => {
     for (let a = s.from; a < s.to; a += step) {
       const a1 = Math.min(s.to, a + step);
       B.quad(V(s, a, v0, y), V(s, a, v1, y), V(s, a1, v1, y), V(s, a1, v0, y), rgb);
     }
   };
+  // Wuse II Stage B: Ahmadu Bello Way crosses the Wuse II piece (linkJunction.ts). Inside its opening no kerb,
+  // sidewalk, verge, wall or line is drawn (the tile draws the real road there); the ends follow the road's angle.
+  const band = (s: LinkSegment, v0: number, v1: number, y: number, rgb: [number, number, number], step = s.from < 0 ? 2 : 12) => {
+    if (!openingOnSegment(s, (v0 + v1) / 2)) return band0(s, v0, v1, y, rgb, step);
+    const at = (v: number) => openingOnSegment(s, v)!;
+    const clamp = (a: number) => Math.max(s.from, Math.min(s.to, a));
+    const pieces: [(v: number) => number, (v: number) => number][] = [[() => s.from, (v) => clamp(at(v)[0])], [(v) => clamp(at(v)[1]), () => s.to]];
+    for (const [f, t] of pieces) {
+      const l0 = t(v0) - f(v0), l1 = t(v1) - f(v1);
+      if (l0 <= 0.01 && l1 <= 0.01) continue;
+      const n = Math.max(1, Math.ceil(Math.max(l0, l1) / step));
+      const A = (v: number, i: number) => { const a0 = f(v), a1 = Math.max(a0, t(v)); return a0 + ((a1 - a0) * i) / n; };
+      for (let i = 0; i < n; i++) B.quad(V(s, A(v0, i), v0, y), V(s, A(v1, i), v1, y), V(s, A(v1, i + 1), v1, y), V(s, A(v0, i + 1), v0, y), rgb);
+    }
+  };
+  /** The along-ranges of a line at v on a piece outside the junction opening. */
+  const openPieces = (s: LinkSegment, v: number, from = s.from, to = s.to): [number, number][] => {
+    const o = openingOnSegment(s, v);
+    if (!o) return [[from, to]];
+    return ([[from, Math.min(to, o[0])], [Math.max(from, o[1]), to]] as [number, number][]).filter(([a, b]) => b - a > 0.01);
+  };
+  const inOpening = (s: LinkSegment, v: number, a: number, pad = 0) => { const o = openingOnSegment(s, v); return !!o && a > o[0] - pad && a < o[1] + pad; };
   const side = (s: LinkSegment, v: number, yb: number, yt: number, rgb: [number, number, number], flip: boolean) => {
-    const a0 = s.from, a1 = s.to;
-    if (flip) B.quad(V(s, a0, v, yb), V(s, a0, v, yt), V(s, a1, v, yt), V(s, a1, v, yb), rgb);
-    else B.quad(V(s, a1, v, yb), V(s, a1, v, yt), V(s, a0, v, yt), V(s, a0, v, yb), rgb);
+    for (const [a0, a1] of openPieces(s, v)) {
+      if (flip) B.quad(V(s, a0, v, yb), V(s, a0, v, yt), V(s, a1, v, yt), V(s, a1, v, yb), rgb);
+      else B.quad(V(s, a1, v, yb), V(s, a1, v, yt), V(s, a0, v, yt), V(s, a0, v, yb), rgb);
+    }
   };
   const r = p.road, k = r + p.kerb, w = k + p.sidewalk, g = w + p.verge, wallV = HALF_WIDTH - p.wall / 2;
   let seed = world === 'wuse' ? 11 : 37;
@@ -105,7 +129,7 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
   const inJ1 = (s: LinkSegment, sg: number, a: number) => opensAtJ1(s, sg) && a > J1_ALONG.a0 - 1 && a < J1_ALONG.a1 + 1;
   for (const s of segs) {
     // surfaces (left and right of the centreline); inside the data only the carriageway and sidewalks
-    band(s, -r, r, y0 + H.road, lin(C.asphalt));
+    band0(s, -r, r, y0 + H.road, lin(C.asphalt)); // whole: in the junction it is the box both roads cross
     if (s.from < 0) band({ ...s, to: 0 }, -w, -k, y0 + H.sidewalk, lin(C.walk)), band({ ...s, to: 0 }, k, w, y0 + H.sidewalk, lin(C.walk)), band({ ...s, to: 0 }, -k, -r, y0 + H.kerb, lin(C.kerb)), band({ ...s, to: 0 }, r, k, y0 + H.kerb, lin(C.kerb));
     const sv = s.from < 0 ? { ...s, from: 0 } : s;
     // Trim inner-corner sidewalk/edge-line overlap at Gate T (30 deg bend) so markings never cross in an X
@@ -135,6 +159,7 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
     // markings: terrain-hugging centre dashes and stepped edge lines (never float or cross at Gate T)
     for (let a = s.from + 1; a < s.to - 2; a += 9) {
       const a1 = Math.min(s.to - 0.5, a + 3.0);
+      if (inOpening(s, 0, a, 1) || inOpening(s, 0, a1, 1)) continue; // no centre line across the junction box
       B.quad(V(s, a, -0.07, y0 + 0.012), V(s, a, 0.07, y0 + 0.012), V(s, a1, 0.07, y0 + 0.012), V(s, a1, -0.07, y0 + 0.012), lin(C.line));
     }
     for (const v of [-(r - 0.25), r - 0.25]) {
@@ -143,16 +168,17 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
     }
     // walls with pillars and coping (none inside the Wuse II data)
     const wf = Math.max(s.from, 0);
-    for (const sg of [-1, 1]) for (const q of sidePieces({ ...s, from: wf }, sg)) {
+    for (const sg of [-1, 1]) for (const q0 of sidePieces({ ...s, from: wf }, sg)) for (const [qa, qb] of openPieces(s, sg * wallV, q0.from, q0.to)) {
+      const q = { ...q0, from: qa, to: qb };
       const len = q.to - q.from, c = V(s, q.from + len / 2, sg * wallV, y0 + H.verge + 0.9);
       B.box(c, s.d, len / 2, 0.9, p.wall / 2, lin(C.wall));
       B.box(V(s, q.from + len / 2, sg * wallV, y0 + H.verge + 1.85), s.d, len / 2, 0.05, p.wall / 2 + 0.05, lin(C.coping));
       for (let a = wf; a <= s.to; a += 6) if (a >= q.from - 1e-6 && a <= q.to + 1e-6) B.box(V(s, a, sg * wallV, y0 + H.verge + 1.0), s.d, 0.22, 1.0, 0.22, lin(C.coping));
-      // a pillar closes each wall end at J1
-      if (opensAtJ1(s, sg)) for (const a of [q.from, q.to]) if (a > wf + 1e-6 && a < s.to - 1e-6) B.box(V(s, a, sg * wallV, y0 + H.verge + 1.0), s.d, 0.22, 1.0, 0.22, lin(C.coping));
+      // a pillar closes each wall end at J1 and at Ahmadu Bello Way's opening
+      if (opensAtJ1(s, sg) || q.from > q0.from + 1e-6 || q.to < q0.to - 1e-6) for (const a of [q.from, q.to]) if (a > wf + 1e-6 && a < s.to - 1e-6) B.box(V(s, a, sg * wallV, y0 + H.verge + 1.0), s.d, 0.22, 1.0, 0.22, lin(C.coping));
       // Wuse II: the wall goes on down as a retaining wall to the real ground of the south tile (wuse2-s1),
       // which falls up to 4.6 m below the link, so the corridor never floats over the tile
-      if (world === 'wuse') B.box(V(s, wf + len / 2, sg * wallV, y0 + H.verge - RETAINING_DEPTH / 2), s.d, len / 2, RETAINING_DEPTH / 2, p.wall / 2, lin(C.wall));
+      if (world === 'wuse') B.box(V(s, q.from + len / 2, sg * wallV, y0 + H.verge - RETAINING_DEPTH / 2), s.d, len / 2, RETAINING_DEPTH / 2, p.wall / 2, lin(C.wall));
     }
     // Wuse II: the stub ends in a retaining face below the road (no wall above it: the road just ends)
     if (world === 'wuse' && s.stub) B.box(V(s, s.to + p.wall / 2, 0, y0 - RETAINING_DEPTH / 2), [-s.d[1], s.d[0]], HALF_WIDTH, RETAINING_DEPTH / 2, p.wall / 2, lin(C.wall));
@@ -161,12 +187,15 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
       const jitter = (hash(seed++) - 0.5) * 3, q = V(s, a + jitter, sg * (w + p.verge / 2), y0 + H.verge);
       const h = 2.6 + hash(seed++) * 1.6, rr = 1.8 + hash(seed++) * 1.1;
       if (inJ1(s, sg, a + jitter)) { seed++; continue; } // (same seed sequence: the other trees keep their look)
+      if (inOpening(s, sg * (w + p.verge / 2), a + jitter, 3)) { seed++; continue; } // Ahmadu Bello Way crosses here
+      if (Math.hypot(q.x - GATE_AT[0], q.z - GATE_AT[1]) < LINK_GATE.treeClear) { seed++; continue; } // clear of the gate's legs
       trees.push({ x:q.x, y:q.y, z:q.z, height:h + rr*1.5, yaw:hash(seed++)*6.28, model:seed%2 ? 'urban' : 'conifer' });
     }
     let alt = 0;
     for (let a = wf + 12; a < s.to - 2; a += 30, alt++) {
       const sg = alt % 2 ? 1 : -1, q = V(s, a, sg * (k + 0.5), y0 + H.sidewalk);
       if (inJ1(s, sg, a)) continue;
+      if (inOpening(s, sg * (k + 0.5), a, 1.5)) continue;
       B.cyl(q.x, q.y, q.z, 0.08, 6.2, 6, lin(C.pole), 0.05);
       const head = V(s, a, sg * (k + 0.5) - sg * 1.1, y0 + H.sidewalk + 6.1);
       B.box(new THREE.Vector3((q.x + head.x) / 2, head.y + 0.05, (q.z + head.z) / 2), [-s.d[1], s.d[0]], 0.6, 0.04, 0.05, lin(C.pole));
@@ -191,7 +220,8 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
         const t0 = a0 + (da * i) / steps;
         const t1 = a0 + (da * (i + 1)) / steps;
         const pt = (ang: number, rad: number) => new THREE.Vector3(pivot[0] + Math.cos(ang) * rad, y, pivot[1] + Math.sin(ang) * rad);
-        if (da > 0) B.quad(pt(t0, r0), pt(t0, r1), pt(t1, r1), pt(t1, r0), rgb);
+        // wound to face up (y+): the other order faced down and was culled, leaving the bends unfilled (Wuse II Stage B)
+        if (da < 0) B.quad(pt(t0, r0), pt(t0, r1), pt(t1, r1), pt(t1, r0), rgb);
         else B.quad(pt(t0, r0), pt(t1, r0), pt(t1, r1), pt(t0, r1), rgb);
       }
     };
@@ -222,19 +252,15 @@ function buildLink(world: 'wuse' | 'estate', groundClipZ: number | null, terrain
     if (groundClipZ != null) poly = clipZ(poly, groundClipZ);
     for (let i = 1; i + 1 < poly.length; i++) B.tri(new THREE.Vector3(poly[0][0], y0 - 0.25, poly[0][1]), new THREE.Vector3(poly[i + 1][0], y0 - 0.25, poly[i + 1][1]), new THREE.Vector3(poly[i][0], y0 - 0.25, poly[i][1]), lin(C.ground));
   }
-  // gate arch over the road at T (perpendicular to the mean of the two directions)
-  const md: XZ = (() => { const x = dK[0] + dE[0], z = dK[1] + dE[1], L = Math.hypot(x, z); return [x / L, z / L]; })();
-  const nn: XZ = [-md[1], md[0]];
-  for (const sg of [-1, 1]) B.box(new THREE.Vector3(T[0] + nn[0] * sg * (k + 0.9), y0 + 2.9, T[1] + nn[1] * sg * (k + 0.9)), md, 0.45, 2.9, 0.45, lin(C.arch));
-  B.box(new THREE.Vector3(T[0], y0 + 6.2, T[1]), [nn[0], nn[1]], k + 1.4, 0.45, 0.5, lin(C.arch));
-  // Roadside Nigerian green-and-white steel-post signboard on the verge outside the carriageway at T
+  // The gate over the road at T is the owner's model (LinkGate.tsx; it replaced the plain arch on 16 Dec 2026).
+  // Roadside Nigerian green-and-white steel-post signboard on the verge, LINK_GATE.boardBack along the Wuse II
+  // side (dK) from T, clear of the gate's legs; it faces along that piece.
+  const nK: XZ = [-dK[1], dK[0]];
   const signV = w + 1.15;
-  for (const dv of [-0.95, 0.95]) {
-    const px = T[0] + nn[0] * (signV + dv), pz = T[1] + nn[1] * (signV + dv);
-    B.cyl(px, y0, pz, 0.07, 2.9, 8, lin(C.pole), 0.07);
-  }
-  B.box(new THREE.Vector3(T[0] + nn[0] * signV, y0 + 2.15, T[1] + nn[1] * signV), [nn[0], nn[1]], 1.45, 0.72, 0.06, lin('#008751'));
-  return { trees, main: B.geometry(), heads: heads.geometry(), arch: { md, nn, y: y0 + 6.2, half: k + 1.4, signV, signY: y0 + 2.15 } };
+  const board: XZ = [T[0] - dK[0] * LINK_GATE.boardBack + nK[0] * signV, T[1] - dK[1] * LINK_GATE.boardBack + nK[1] * signV];
+  for (const dv of [-0.95, 0.95]) B.cyl(board[0] + nK[0] * dv, y0, board[1] + nK[1] * dv, 0.07, 2.9, 8, lin(C.pole), 0.07);
+  B.box(new THREE.Vector3(board[0], y0 + 2.15, board[1]), [nK[0], nK[1]], 1.45, 0.72, 0.06, lin('#008751'));
+  return { trees, main: B.geometry(), heads: heads.geometry(), board: { at: board, along: dK, y: y0 + 2.15 } };
 }
 
 function signTexture(text: string, sub: string) {
@@ -272,8 +298,8 @@ export const LinkRoad: React.FC<{ world: 'wuse' | 'estate'; groundClipZ?: number
       t.x = p.x; t.y = p.y; t.z = p.z;
     }
     b.main.applyMatrix4(toWorld); b.heads.applyMatrix4(toWorld);
-    // signs: one plane per face of the arch beam + double-sided roadside steel-post signboard on the verge
-    const sign = new THREE.PlaneGeometry(b.arch.half * 1.7, b.arch.half * 0.42);
+    // signs: the double-sided roadside steel-post signboard on the verge (the arch beam that carried a second
+    // pair went with the arch; the owner's gate keeps its own face clear)
     const roadSign = new THREE.PlaneGeometry(2.8, 1.35);
     const specs = [
       { tex: signTexture('WELCOME TO ABUJA ESTATE', 'ESTATE LINK ROAD · DRIVE SAFELY'), face: 1 }, // seen when driving from Wuse II into Abuja Estate
@@ -281,30 +307,22 @@ export const LinkRoad: React.FC<{ world: 'wuse' | 'estate'; groundClipZ?: number
     ];
     const faces: THREE.Mesh[] = [];
     for (const { tex, face } of specs) {
-      const back = face > 0 ? [-b.arch.md[0], -b.arch.md[1]] : b.arch.md; // faces travellers coming toward the gate
+      const back = face > 0 ? [-b.board.along[0], -b.board.along[1]] : b.board.along; // faces travellers coming toward the gate
       const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-      const archMesh = new THREE.Mesh(sign, mat);
-      archMesh.name = face > 0 ? 'sign-arch-abuja-estate' : 'sign-arch-wuse-2';
-      archMesh.position.set(T[0] + back[0] * 0.52, b.arch.y, T[1] + back[1] * 0.52);
-      archMesh.lookAt(T[0] + back[0] * 5, b.arch.y, T[1] + back[1] * 5);
-      archMesh.applyMatrix4(toWorld);
-      faces.push(archMesh);
-
       const vergeMesh = new THREE.Mesh(roadSign, mat);
       vergeMesh.name = face > 0 ? 'sign-roadside-abuja-estate' : 'sign-roadside-wuse-2';
-      const sx = T[0] + b.arch.nn[0] * b.arch.signV + back[0] * 0.08;
-      const sz = T[1] + b.arch.nn[1] * b.arch.signV + back[1] * 0.08;
-      vergeMesh.position.set(sx, b.arch.signY, sz);
-      vergeMesh.lookAt(sx + back[0] * 5, b.arch.signY, sz + back[1] * 5);
+      const sx = b.board.at[0] + back[0] * 0.08;
+      const sz = b.board.at[1] + back[1] * 0.08;
+      vergeMesh.position.set(sx, b.board.y, sz);
+      vergeMesh.lookAt(sx + back[0] * 5, b.board.y, sz + back[1] * 5);
       vergeMesh.applyMatrix4(toWorld);
       faces.push(vergeMesh);
     }
-    return { ...b, faces, sign, roadSign };
+    return { ...b, faces, roadSign };
   }, [world, groundClipZ]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => {
     built.main.dispose();
     built.heads.dispose();
-    built.sign.dispose();
     built.roadSign.dispose();
     const seenMats = new Set<THREE.Material>();
     built.faces.forEach((f) => {

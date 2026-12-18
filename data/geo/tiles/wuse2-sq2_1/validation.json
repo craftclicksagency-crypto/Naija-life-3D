@@ -1,0 +1,109 @@
+{
+  "generated": "2026-12-17T14:27:13.177Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 76,
+    "named": 13,
+    "withLanes": 4,
+    "withWidth": 0,
+    "aminuKanoWays": 2
+  },
+  "junctions": [
+    {
+      "osmNode": 1854269538,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0798544,
+      "lon": 7.4767066
+    },
+    {
+      "osmNode": 956510963,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0797943,
+      "lon": 7.4767746
+    },
+    {
+      "osmNode": 1803318774,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822974,
+      "lon": 7.4769756
+    },
+    {
+      "osmNode": 1854302238,
+      "with": "Kumasi Crescent",
+      "withHighway": "residential",
+      "lat": 9.0822306,
+      "lon": 7.4769051
+    },
+    {
+      "osmNode": 1854269548,
+      "with": "Mofoti Street",
+      "withHighway": "residential",
+      "lat": 9.0813546,
+      "lon": 7.4772651
+    },
+    {
+      "osmNode": 956510944,
+      "with": "Mofoti Street",
+      "withHighway": "residential",
+      "lat": 9.0813692,
+      "lon": 7.4773534
+    },
+    {
+      "osmNode": 1854269543,
+      "with": "Eldoret Close",
+      "withHighway": "residential",
+      "lat": 9.0808588,
+      "lon": 7.4772501
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [
+    {
+      "osmId": 28921142,
+      "segmentsChecked": 79,
+      "oppositeOnLeft": 79,
+      "oppositeOnRight": 0
+    },
+    {
+      "osmId": 174760689,
+      "segmentsChecked": 76,
+      "oppositeOnLeft": 76,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 141,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 295,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -28.22,
+      21.64
+    ]
+  }
+}

@@ -19,7 +19,7 @@ const W = (lat, lon) => { const g = geoToGrid({ lat, lon }); return [Math.round(
 const BENCH = { centre: { lat: 9.0838, lon: 7.469 }, halfSize: 300 };
 const areas = [
   { id: 'wuse-2', raw: 'data/geo/raw/osm-benchmark.json', roads: 'apps/client/src/world/wuse2/geo/wuse2-roads.json', centre: BENCH.centre },
-  ...Object.values(TILES).map((t) => ({ id: t.id, raw: `data/geo/tiles/${t.id}/raw/osm-benchmark.json`, roads: `apps/client/public/geo/tiles/${t.id}/roads.json`, centre: tileCentre(BENCH, t) })),
+  ...Object.values(TILES).map((t) => ({ id: t.id, raw: `data/geo/tiles/${t.id}/raw/osm-benchmark.json`, roads: `apps/client/public/geo/tiles/${t.id}/roads.json`, centre: tileCentre(BENCH, t), connector: !!t.connector })),
 ];
 const KIND = (t) => (t.highway === 'traffic_signals' ? 'signals' : t.highway === 'crossing' || (t.crossing && t.highway !== 'traffic_signals') ? 'crossing' : t.highway === 'bus_stop' ? 'bus_stop' : t.traffic_calming ? 'calming' : null);
 const outDir = path.join(ROOT, 'apps/client/public/geo/features');
@@ -49,6 +49,8 @@ for (const a of areas) {
       road = { osmId: w.id, name: w.tags.name ?? null, dir: [+((q1[0] - q0[0]) / L).toFixed(4), +((q1[1] - q0[1]) / L).toFixed(4)], widthM: widths.get(w.id) ?? null };
       break;
     }
+    // a connector square (Stage C.2) draws only its connection roads: no features on the mapped-only ones
+    if (a.connector && !(road && widths.has(road.osmId))) continue;
     const tags = {};
     for (const k of ['crossing', 'crossing:markings', 'traffic_calming', 'name', 'shelter', 'traffic_signals', 'traffic_signals:direction']) if (n.tags[k]) tags[k] = n.tags[k];
     features.push({ kind, osmNode: n.id, world: p, road, tags });

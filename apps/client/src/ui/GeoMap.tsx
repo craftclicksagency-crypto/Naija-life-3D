@@ -31,6 +31,51 @@ interface GeoMapProps {
 
 const ROAD_FILL = '#3d4248';
 const WALK_FILL = '#a8957a';
+/** Mapped only (in OSM, not built or drivable): thin, pale and dashed, as on the full map. */
+const MAPPED_STROKE = 'rgba(148,163,184,0.55)';
+
+type Bx = { min: XZ; max: XZ };
+/** Liang–Barsky: the part [t0, t1] of segment p→q inside box b, or null. */
+function clipT(p: XZ, q: XZ, b: Bx): [number, number] | null {
+  let t0 = 0, t1 = 1;
+  const dx = q[0] - p[0], dz = q[1] - p[1];
+  for (const [pp, qq] of [[-dx, p[0] - b.min[0]], [dx, b.max[0] - p[0]], [-dz, p[1] - b.min[1]], [dz, b.max[1] - p[1]]]) {
+    if (pp === 0) { if (qq < 0) return null; continue; }
+    const t = qq / pp;
+    if (pp < 0) { if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; }
+  }
+  return t0 < t1 ? [t0, t1] : null;
+}
+/**
+ * Wuse II Stage C.3: a road's runs inside the built sections (drivable) and outside them (mapped only). Without sections the
+ * whole road is inside.
+ */
+export function splitRoad(points: XZ[], sections: Bx[] | undefined): { inside: XZ[][]; outside: XZ[][] } {
+  if (!sections?.length) return { inside: [points], outside: [] };
+  const out = { inside: [] as XZ[][], outside: [] as XZ[][] };
+  const flush = (run: XZ[], inside: boolean) => { if (run.length > 1) (inside ? out.inside : out.outside).push(run); };
+  const at = (p: XZ, q: XZ, t: number): XZ => [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+  let run: XZ[] = [], state: boolean | null = null;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1], q = points[i];
+    const iv = sections.map((b) => clipT(p, q, b)).filter((x): x is [number, number] => !!x).sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const x of iv) { const m = merged[merged.length - 1]; if (m && x[0] <= m[1] + 1e-9) m[1] = Math.max(m[1], x[1]); else merged.push([x[0], x[1]]); }
+    const cuts: [number, boolean][] = [];
+    let tPrev = 0;
+    for (const [a, b] of merged) { if (a > tPrev) cuts.push([tPrev, false]); cuts.push([a, true]); tPrev = b; }
+    if (tPrev < 1) cuts.push([tPrev, false]);
+    for (const [t, inside] of cuts) {
+      const pt = at(p, q, t);
+      if (state === null) { state = inside; run = [pt]; continue; }
+      if (inside !== state) { run.push(pt); flush(run, state); run = [pt]; state = inside; }
+      else if (t > 0) run.push(pt);
+    }
+    run.push(q);
+  }
+  if (state !== null) flush(run, state);
+  return out;
+}
 
 /**
  * Map of a geographic district from the published map data (OSM road centrelines and
@@ -46,7 +91,26 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   // inside one group moved by the centre: following the player changes only that group's transform,
   // not every path (the minimap updates ten times a second while the player moves).
   const tx = size / 2 - centre[0] * scale, ty = size / 2 - centre[1] * scale;
-  const paths = useMemo(() => map.roads.map((r) => r.points.map(([x, z], i) => `${i ? 'L' : 'M'}${(x * scale).toFixed(1)},${(z * scale).toFixed(1)}`).join('')), [map, scale]);
+  const d = (pts: XZ[]) => pts.map(([x, z], i) => `${i ? 'L' : 'M'}${(x * scale).toFixed(1)},${(z * scale).toFixed(1)}`).join('');
+  // Stage C.3: each road split at the built sections' edges, once per map (inside: drivable; outside: mapped only)
+  const runs = useMemo(() => map.roads.map((r) => splitRoad(r.points, map.sections)), [map]);
+  const paths = useMemo(() => runs.map((r) => r.inside.map(d).join('')), [runs, scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  // mapped-only runs with their extent (world metres); only those near the view are drawn (below)
+  const mappedAll = useMemo(() => [
+    ...runs.flatMap((r, i) => r.outside.map((o) => ({ pts: o, w: map.roads[i].widthM }))),
+    ...(map.mapped ?? []).map((r) => ({ pts: r.points, w: r.widthM })),
+  ].map((m) => {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of m.pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    return { ...m, box: [x0, z0, x1, z1] as const };
+  }), [runs, map]);
+  // the set near the view, chosen again when the centre has moved a whole view (a 2-view margin around it): the minimap
+  // follows the player ten times a second, and the hundreds of dashed paths beyond the view cost a phone frame time
+  const vq = view, cqx = Math.round(centre[0] / vq) * vq, cqz = Math.round(centre[1] / vq) * vq;
+  const mappedPaths = useMemo(() => {
+    const pad = 2 * view;
+    return mappedAll.filter((m) => m.box[2] > cqx - pad && m.box[0] < cqx + pad && m.box[3] > cqz - pad && m.box[1] < cqz + pad).map((m) => ({ d: d(m.pts), w: m.w }));
+  }, [mappedAll, cqx, cqz, view, scale]); // eslint-disable-line react-hooks/exhaustive-deps
   const route = useMemo(() => (guidance ? guidance.points.map(([x, z], i) => `${i ? 'L' : 'M'}${(x * scale).toFixed(1)},${(z * scale).toFixed(1)}`).join('') : null), [guidance, scale]);
   const boxes = useMemo(() => map.roads.map((r) => {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -120,10 +184,14 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   // Road paths stay cached as the player moves and turns.
   const roadLayer = useMemo(() => (
     <>
+      {/* mapped only: in OSM but not built (beyond the built sections), never drivable */}
+      <g data-testid="minimap-mapped-roads" data-count={mappedAll.length} data-drawn={mappedPaths.length}>
+        {mappedPaths.map((m, i) => <path key={`m${i}`} d={m.d} fill="none" stroke={MAPPED_STROKE} strokeWidth={Math.max(1, m.w * 0.6 * scale)} strokeDasharray={`${Math.max(3, 9 * scale).toFixed(1)} ${Math.max(2, 7 * scale).toFixed(1)}`} strokeLinecap="butt" />)}
+      </g>
       {map.roads.map((r, i) => <path key={`w${i}`} d={paths[i]} fill="none" stroke={WALK_FILL} strokeWidth={Math.max(2, (r.widthM + 5) * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
       {map.roads.map((r, i) => <path key={`r${i}`} d={paths[i]} fill="none" stroke={ROAD_FILL} strokeWidth={Math.max(1.4, r.widthM * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
     </>
-  ), [map, paths, scale]);
+  ), [map, paths, mappedPaths, scale]);
   const font = Math.max(7, Math.min(11, size / 26));
   const labelLayer = useMemo(() => (
     <>
@@ -152,6 +220,7 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   // marker and route are in the Abuja frame (= Wuse II world coordinates): drawn wherever they are
   const wp = waypoint;
   const clipId = useId();
+  const maskId = useId();
   const [northX, northY] = rotation.point(mid, 10);
   const outerPad = rotation.transform ? size / 2 : 2;
 
@@ -173,9 +242,20 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
         <rect width={size} height={size} fill="#55604a" />
         <g transform={`${rotation.transform ?? ''} translate(${tx.toFixed(1)},${ty.toFixed(1)})`} data-testid={headingUp ? 'minimap-roads' : undefined}>
         {roadLayer}
-        {/* Unmapped: outside the district's data */}
-        <path d={`M${(-outerPad - tx).toFixed(1)},${(-outerPad - ty).toFixed(1)}h${size + 2 * outerPad}v${size + 2 * outerPad}h${-(size + 2 * outerPad)}Z M${b.min[0] * scale},${b.min[1] * scale}H${b.max[0] * scale}V${b.max[1] * scale}H${b.min[0] * scale}Z`} fill="rgba(14,18,14,0.62)" fillRule="evenodd" />
-        <rect x={b.min[0] * scale} y={b.min[1] * scale} width={(b.max[0] - b.min[0]) * scale} height={(b.max[1] - b.min[1]) * scale} fill="none" stroke="rgba(0,214,125,0.7)" strokeDasharray="4 3" strokeWidth={1.2} />
+        {/* Unmapped: outside the district's data (Stage C.3: outside the built sections, when known) */}
+        {map.sections?.length ? (
+          <>
+            <defs>
+              <mask id={maskId} maskUnits="userSpaceOnUse" x={(-outerPad - tx).toFixed(1)} y={(-outerPad - ty).toFixed(1)} width={size + 2 * outerPad} height={size + 2 * outerPad}>
+                <rect x={(-outerPad - tx).toFixed(1)} y={(-outerPad - ty).toFixed(1)} width={size + 2 * outerPad} height={size + 2 * outerPad} fill="#fff" />
+                {map.sections.map((q, i) => <rect key={i} x={q.min[0] * scale} y={q.min[1] * scale} width={(q.max[0] - q.min[0]) * scale} height={(q.max[1] - q.min[1]) * scale} fill="#000" />)}
+              </mask>
+            </defs>
+            <rect x={(-outerPad - tx).toFixed(1)} y={(-outerPad - ty).toFixed(1)} width={size + 2 * outerPad} height={size + 2 * outerPad} fill="rgba(14,18,14,0.62)" mask={`url(#${maskId})`} />
+          </>
+        ) : <path d={`M${(-outerPad - tx).toFixed(1)},${(-outerPad - ty).toFixed(1)}h${size + 2 * outerPad}v${size + 2 * outerPad}h${-(size + 2 * outerPad)}Z M${b.min[0] * scale},${b.min[1] * scale}H${b.max[0] * scale}V${b.max[1] * scale}H${b.min[0] * scale}Z`} fill="rgba(14,18,14,0.62)" fillRule="evenodd" />}
+        {/* the data edge (with sections, the shade above marks each section's edge instead) */}
+        {!map.sections?.length && <rect x={b.min[0] * scale} y={b.min[1] * scale} width={(b.max[0] - b.min[0]) * scale} height={(b.max[1] - b.min[1]) * scale} fill="none" stroke="rgba(0,214,125,0.7)" strokeDasharray="4 3" strokeWidth={1.2} />}
         {labelLayer}
         {route && (
           <path d={route} fill="none" stroke="#3b82f6" strokeWidth={Math.max(2.5, 3.2 * scale)} strokeLinecap="round" strokeLinejoin="round" opacity={0.9} data-testid="route-line" />

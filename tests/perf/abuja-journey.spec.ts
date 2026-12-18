@@ -1,6 +1,7 @@
 import { advanceCreator, startCharacterCreation } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import { T as ESTATE_GATE } from '../../apps/client/src/world/link/abujaLink';
 
 /**
  * A real journey through the connected Abuja areas, in both directions, as a player makes it (the
@@ -113,7 +114,11 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
     await page.evaluate(() => (window as W).__taxi.dismiss());
     return { visible, fare: -fare, ms: Date.now() - t0, ...end, after };
   };
-  /** Open the map: the "you are here" line, and its locate button centres on the player. */
+  /**
+   * Open the map: the "you are here" line, and its locate button centres on the player. Wuse II Stage B: Abuja Estate
+   * is fictional and drawn in an inset (never over real streets); in it, locate centres on the estate's gate, where
+   * it joins Wuse II, and the inset shows the player.
+   */
   const mapShowsPlayer = async () => {
     await page.getByRole('button', { name: /open the map/ }).first().click();
     await page.getByTestId('full-map').waitFor({ state: 'visible', timeout: 10_000 });
@@ -121,16 +126,18 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
     const where = await page.getByTestId('map-where').innerText().catch(() => '');
     await page.getByTestId('map-locate').click();
     await page.waitForTimeout(800);
-    const r = await ev(page, (w) => {
-      const v = w.__map.view(), pa = w.__abujaNet.playerAbuja();
+    const inset = await page.getByTestId('map-estate-inset').isVisible().catch(() => false);
+    const r = await page.evaluate(([inEstate, gate]) => {
+      const w = window as W;
+      const v = w.__map.view(), pa = inEstate ? gate : w.__abujaNet.playerAbuja();
       // NL-WUSE2-TM near its origin (lat 9.072, lon 7.484): metres → degrees (within a few metres here)
       const lon = 7.484 + pa[0] / (111_320 * Math.cos((9.072 * Math.PI) / 180)), lat = 9.072 - pa[1] / 110_574;
       const mercY = (la: number) => Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360)) * (180 / Math.PI);
       return { dLonM: (v.cx - lon) * 111_320 * Math.cos((lat * Math.PI) / 180), dLatM: (v.cy - mercY(lat)) * 110_574 * Math.cos((lat * Math.PI) / 180) };
-    });
+    }, [/Abuja Estate/.test(where), [ESTATE_GATE[0], ESTATE_GATE[1]]] as const);
     await page.screenshot({ path: `${dir}/map-${Date.now()}.png` });
     await page.getByRole('button', { name: 'Close map' }).click().catch(() => undefined);
-    return { where, offM: Math.round(Math.hypot(r.dLonM, r.dLatM)) };
+    return { where, inset, offM: Math.round(Math.hypot(r.dLonM, r.dLatM)) };
   };
 
   // ---- start in Abuja Estate
@@ -203,7 +210,7 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
 
   // A12. the map shows where the player is
   const mapA = await mapShowsPlayer();
-  check('A12. the map: "you are here" in Abuja Estate, centred on the player', /Abuja Estate/.test(mapA.where) && mapA.offM < 60, mapA);
+  check('A12. the map: "you are here" in Abuja Estate, centred on its gate, the estate inset shown', /Abuja Estate/.test(mapA.where) && mapA.inset && mapA.offM < 60, mapA);
 
   // ---- B. and back: a taxi to Wuse II near the parked car, then the car home across the link
   const txB = await taxiTo('spar');
@@ -226,7 +233,7 @@ test('a journey both ways: car with auto drive across the Estate Link, save and 
   const scB = await saveAndContinue();
   check('B6. save → Continue in the estate', scB.restored.loc === 'abuja-estate' && Math.hypot(scB.restored.p.x - scB.saved.p.x, scB.restored.p.z - scB.saved.p.z) < 1.5 && scB.restored.car?.parked?.districtId === 'abuja-estate', scB);
   const mapB = await mapShowsPlayer();
-  check('B7. the map shows the player in the estate', /Abuja Estate/.test(mapB.where) && mapB.offM < 60, mapB);
+  check('B7. the map shows the player in the estate (its inset, centred on its gate)', /Abuja Estate/.test(mapB.where) && mapB.inset && mapB.offM < 60, mapB);
 
   check('no page errors during the journey', errors.length === 0, errors.slice(0, 5));
   fs.mkdirSync('test-results/perf', { recursive: true });

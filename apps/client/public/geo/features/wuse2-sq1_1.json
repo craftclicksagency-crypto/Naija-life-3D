@@ -1,0 +1,81 @@
+{
+ "area": "wuse2-sq1_1",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq1_1/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "signals",
+   "osmNode": 9887018589,
+   "world": [
+    -1208.23,
+    -539.92
+   ],
+   "road": {
+    "osmId": 28921142,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     0.6291,
+     -0.7773
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "signals",
+   "osmNode": 9887018593,
+   "world": [
+    -1229.99,
+    -579.67
+   ],
+   "road": {
+    "osmId": 582886063,
+    "name": "Ahmadu Bello Way",
+    "dir": [
+     0.8803,
+     0.4745
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "signals",
+   "osmNode": 9887018598,
+   "world": [
+    -1171.7,
+    -597.07
+   ],
+   "road": {
+    "osmId": 174760689,
+    "name": "Aminu Kano Crescent",
+    "dir": [
+     -0.7174,
+     0.6967
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  },
+  {
+   "kind": "signals",
+   "osmNode": 9887018599,
+   "world": [
+    -1151.52,
+    -555.23
+   ],
+   "road": {
+    "osmId": 582886064,
+    "name": "Ahmadu Bello Way",
+    "dir": [
+     -0.8793,
+     -0.4764
+    ],
+    "widthM": 7
+   },
+   "tags": {}
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+{
+ "area": "wuse2-sq-1_2",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq-1_2/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "signals",
+   "osmNode": 1806159088,
+   "world": [
+    -2123.06,
+    159.29
+   ],
+   "road": {
+    "osmId": 169038145,
+    "name": "Kashim Ibrahim Street",
+    "dir": [
+     0.3401,
+     -0.9404
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1806159089,
+   "world": [
+    -2135.11,
+    154.22
+   ],
+   "road": {
+    "osmId": 28921138,
+    "name": "Kashim Ibrahim Street",
+    "dir": [
+     -0.3673,
+     0.9301
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1806159096,
+   "world": [
+    -2079.59,
+    51.42
+   ],
+   "road": {
+    "osmId": 169166055,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     0.3997,
+     -0.9166
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "pedestrian_crossing",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1806159098,
+   "world": [
+    -2092.08,
+    46.03
+   ],
+   "road": {
+    "osmId": 169038133,
+    "name": "Kashim Ibrahim Way",
+    "dir": [
+     -0.3906,
+     0.9206
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 5576356262,
+   "world": [
+    -2165.51,
+    135.68
+   ],
+   "road": {
+    "osmId": 583271605,
+    "name": null,
+    "dir": [
+     0.4783,
+     0.8782
+    ],
+    "widthM": 4.5
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  }
+ ]
+}

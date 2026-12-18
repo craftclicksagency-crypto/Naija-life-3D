@@ -1,0 +1,81 @@
+{
+  "generated": "2026-12-17T14:27:23.655Z",
+  "grid": "NL-WUSE2-TM",
+  "referenceElevation": 494.94,
+  "roads": {
+    "inWindow": 18,
+    "named": 13,
+    "withLanes": 5,
+    "withWidth": 0,
+    "aminuKanoWays": 2
+  },
+  "junctions": [
+    {
+      "osmNode": 1831001464,
+      "with": "Buchanan Crescent",
+      "withHighway": "residential",
+      "lat": 9.0864641,
+      "lon": 7.4730431
+    },
+    {
+      "osmNode": 1803307303,
+      "with": "Aguiyi Ironsi Street",
+      "withHighway": "secondary",
+      "lat": 9.0866686,
+      "lon": 7.4732086
+    },
+    {
+      "osmNode": 6297698631,
+      "with": "Aguiyi Ironsi Street",
+      "withHighway": "secondary",
+      "lat": 9.0865919,
+      "lon": 7.4732898
+    }
+  ],
+  "expectedJunctionsFound": {
+    "Alexandria Crescent": false,
+    "Monrovia Street": false
+  },
+  "directionChecks": [
+    {
+      "osmId": 28907717,
+      "segmentsChecked": 22,
+      "oppositeOnLeft": 22,
+      "oppositeOnRight": 0
+    },
+    {
+      "osmId": 672509622,
+      "segmentsChecked": 30,
+      "oppositeOnLeft": 30,
+      "oppositeOnRight": 0
+    }
+  ],
+  "alignment": null,
+  "roadCorridor": {
+    "samples": 35,
+    "onMicrosoftBuildingPct": 0,
+    "minDistanceToMicrosoftBuildingVertexM": null
+  },
+  "buildings": {
+    "inWindow": 0,
+    "deferredRoadOnly": 248,
+    "footprintVerified": 0,
+    "confirmedByMicrosoftHandTracedOnly": 0,
+    "confirmedByHeightRaster": 0,
+    "heightFrom": {
+      "osmHeight": 0,
+      "osmLevels": 0,
+      "openBuildings": 0,
+      "unknown": 0
+    },
+    "levelsVsModel": [],
+    "coverage": null
+  },
+  "terrain": {
+    "gridStepM": 30,
+    "rangeM": [
+      -13.38,
+      22.23
+    ]
+  }
+}

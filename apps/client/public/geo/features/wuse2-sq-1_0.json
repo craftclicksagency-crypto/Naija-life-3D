@@ -1,0 +1,27 @@
+{
+ "area": "wuse2-sq-1_0",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq-1_0/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "crossing",
+   "osmNode": 5594591385,
+   "world": [
+    -2096.96,
+    -1436.18
+   ],
+   "road": {
+    "osmId": 172233418,
+    "name": "Nnamdi Azikiwe Expressway",
+    "dir": [
+     -0.8337,
+     0.5522
+    ],
+    "widthM": 10.95
+   },
+   "tags": {}
+  }
+ ]
+}

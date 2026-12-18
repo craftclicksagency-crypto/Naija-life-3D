@@ -1,0 +1,93 @@
+{
+ "area": "wuse2-sq0_3",
+ "source": "OpenStreetMap nodes in data/geo/tiles/wuse2-sq0_3/raw/osm-benchmark.json",
+ "licence": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "note": "Positions VERIFIED (OSM). Signal timing and the approaches each signal controls are not in the data and are not modelled.",
+ "features": [
+  {
+   "kind": "signals",
+   "osmNode": 331120621,
+   "world": [
+    -1596.6,
+    788.49
+   ],
+   "road": {
+    "osmId": 28933603,
+    "name": "Herbert Macaulay Way",
+    "dir": [
+     0.8647,
+     0.5023
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1808719775,
+   "world": [
+    -1599.33,
+    771.64
+   ],
+   "road": {
+    "osmId": 28933526,
+    "name": "Sultan Abubakar Way",
+    "dir": [
+     -0.5277,
+     0.8494
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1853881504,
+   "world": [
+    -1590.16,
+    777.49
+   ],
+   "road": {
+    "osmId": 174723026,
+    "name": "Sultan Abubakar Way",
+    "dir": [
+     0.5052,
+     -0.863
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  },
+  {
+   "kind": "signals",
+   "osmNode": 1875801086,
+   "world": [
+    -1606.07,
+    782.49
+   ],
+   "road": {
+    "osmId": 28933526,
+    "name": "Sultan Abubakar Way",
+    "dir": [
+     -0.5214,
+     0.8533
+    ],
+    "widthM": 7
+   },
+   "tags": {
+    "traffic_signals": "traffic_lights",
+    "traffic_signals:direction": "forward"
+   }
+  }
+ ]
+}
