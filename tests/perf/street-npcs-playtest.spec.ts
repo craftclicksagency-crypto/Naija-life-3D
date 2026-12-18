@@ -170,7 +170,7 @@ test('Street NPC playtest (Low preset): Abuja Estate & Wuse II on foot and in Co
   });
   await page.waitForTimeout(300);
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   await page.waitForTimeout(1800);
   await page.keyboard.up('KeyW');
 

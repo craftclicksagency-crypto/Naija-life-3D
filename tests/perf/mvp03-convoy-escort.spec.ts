@@ -135,7 +135,7 @@ test('MVP-03: Presidential Candidate Escort (fac_pol_escort) full convoy route, 
     (window as any).__naijaTest.setup.placeCar('street-estate-1', -1.19, 136, 0);
   });
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.keyboard.up('KeyW');
 
   // Wait for Wuse2World to finish mounting and carry the escort car across the Estate Link

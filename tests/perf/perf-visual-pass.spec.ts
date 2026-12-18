@@ -162,7 +162,7 @@ test(`Perf+Visual (${LABEL}): prod Low-preset baseline — playable, cold Wuse I
     await startWebm();
     await startFrameProbe(page);
     await page.keyboard.down('KeyW');
-    await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+    await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
     await page.waitForTimeout(1500);
     await page.keyboard.up('KeyW');
     crossingMetrics = await stopFrameProbe(page);
@@ -174,7 +174,7 @@ test(`Perf+Visual (${LABEL}): prod Low-preset baseline — playable, cold Wuse I
     await startWebm();
     await startFrameProbe(page);
     await page.locator('[data-location="wuse-2"]').click();
-    await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+    await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
     await page.waitForTimeout(2000);
     crossingMetrics = await stopFrameProbe(page);
     videoPath = await stopWebm(`test-results/pass-${LABEL}-crossing.webm`);

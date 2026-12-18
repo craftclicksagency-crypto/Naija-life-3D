@@ -47,7 +47,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2500);
 
   const freshSave = await readSavedPlayer();
@@ -60,7 +60,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   // 2. Reload -> Continue into Wuse II
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2500);
 
   const continueSave = await readSavedPlayer();
@@ -81,7 +81,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   });
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2500);
 
   const recoveredSave = await readSavedPlayer();

@@ -348,7 +348,7 @@ test(`Profile (${LABEL}) 2: Cold-crossing stall on prod Low`, async ({ page }) =
   // Sprint forward (+z) across Gate T (z=146) into Wuse II
   await page.keyboard.down('Shift');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2200);
   await page.keyboard.up('KeyW');
   await page.keyboard.up('Shift');

@@ -104,7 +104,7 @@ test('MVP-04A: Seamless Abuja Estate <-> Wuse II crossings (all 4 routes, fresh 
   await page.screenshot({ path: 'test-results/mvp04-gate-seq-1-before.png' });
   await page.keyboard.down('Shift');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   // Capture immediately at handoff to verify zero blue-void frame
   await page.screenshot({ path: 'test-results/mvp04-gate-seq-2-handoff.png' });
   const overlayOnFoot1 = await page.getByTestId('travel-overlay').count();
@@ -174,7 +174,7 @@ test('MVP-04A: Seamless Abuja Estate <-> Wuse II crossings (all 4 routes, fresh 
   await page.waitForTimeout(300);
   await startFrameProbe(page);
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   const overlayCar1 = await page.getByTestId('travel-overlay').count();
   await page.waitForFunction(
     () => (window as any).__naijaTest?.occupancy()?.occupied?.instanceId === 'street-estate-3',
@@ -270,10 +270,15 @@ test('MVP-04B: Vehicle body collision, wrong-side check, third-person driver/pas
   // 1b. Verify Abuja Estate street NPCs (Amina & Funke, id npc_estate_zainab) are off the carriageway and have solid pedestrian colliders
   const npcCheck = await page.evaluate(() => {
     const pw = (window as any).__vehicleOccupancy.physicsWorld;
-    return {
-      aminaSolid: !pw.isSpaceFree(-8.2, 0.2, 6.5, 0.35, 1.8),
-      zainabSolid: !pw.isSpaceFree(4.5, 0.18, -4.5, 0.35, 1.8),
+    // They walk their routines, so check where each one is now, and that the solid thing there is their own body.
+    const solid = (id: string) => {
+      const npc = (window as any).__naijaTest.streetNpcs().find((n: any) => n.id === id);
+      if (!npc) return false;
+      const blocked = !pw.isSpaceFree(npc.x, npc.y, npc.z, 0.35, 1.8);
+      const freeWithoutThem = pw.withoutDynamic(id, () => pw.isSpaceFree(npc.x, npc.y, npc.z, 0.3, 1.8));
+      return blocked && freeWithoutThem;
     };
+    return { aminaSolid: solid('npc_estate_amina'), zainabSolid: solid('npc_estate_zainab') };
   });
   expect(npcCheck.aminaSolid, 'Amina street NPC must have solid collider on left sidewalk').toBe(true);
   expect(npcCheck.zainabSolid, 'Funke (npc_estate_zainab) street NPC must have solid collider on right sidewalk').toBe(true);

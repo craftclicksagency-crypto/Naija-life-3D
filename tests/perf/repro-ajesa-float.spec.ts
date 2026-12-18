@@ -215,7 +215,7 @@ async function selectWuse2Fresh(page: Page) {
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   await page.waitForTimeout(1500);
 }
 
@@ -241,7 +241,7 @@ test('Repro Ajesa Street floating: 1) Fresh character, 2) Continue, 3) Drive acr
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   await page.waitForTimeout(1500);
   await page.keyboard.press('KeyC');
   await page.waitForTimeout(600);
@@ -276,7 +276,7 @@ test('Repro Ajesa Street floating: 1) Fresh character, 2) Continue, 3) Drive acr
   await page.keyboard.press('KeyC');
   await page.keyboard.down('Shift');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2000);
   await page.keyboard.up('KeyW');
   await page.keyboard.up('Shift');

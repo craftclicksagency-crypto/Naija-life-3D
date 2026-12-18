@@ -50,7 +50,7 @@ test('Mobile viewport: verify distinct street outfits for Amina/Funke (Abuja Est
   await expect(enter2).toBeEnabled({ timeout: 90_000 });
   await enter2.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/npc-outfits/3-wuse2-hauwa-chioma-t0.png' });
   await page.waitForTimeout(2500);

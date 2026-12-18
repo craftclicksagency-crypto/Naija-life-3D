@@ -73,7 +73,7 @@ test('Wuse II Ajesa Street grounding: fresh entry, Continue, and Estate Link cro
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2000);
 
   const fresh = await probeGrounding(page, 'fresh-wuse2-ajesa');
@@ -90,7 +90,7 @@ test('Wuse II Ajesa Street grounding: fresh entry, Continue, and Estate Link cro
   await page.waitForTimeout(500);
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
   await page.waitForTimeout(2000);
 
   const resumed = await probeGrounding(page, 'continue-wuse2-ajesa');
@@ -143,7 +143,7 @@ test('Wuse II Ajesa Street grounding: fresh entry, Continue, and Estate Link cro
     (window as any).__naijaTest.setup.placeCar('street-wuse-3', -1.19, 136, 0);
   });
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText('Wuse II', { timeout: 25_000 });
+  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
   await page.waitForFunction(
     () => (window as any).__naijaTest?.occupancy()?.occupied?.instanceId === 'street-wuse-3',
     null,
