@@ -65,17 +65,19 @@ export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: Tile
   const onAnyLayer = (x: number, z: number) => SURFACE_ORDER.some((l) => onLayer(l, x, z));
   const b = entry.bounds;
   const inside = (x: number, z: number) => x >= b.min[0] && x <= b.max[0] && z >= b.min[1] && z <= b.max[1];
-  const groundY = (x: number, z: number) => (inside(x, z) || !neighbourGroundY ? ownGroundY(x, z) : neighbourGroundY(x, z));
+  /** The 5 m strip on the Wuse II side where the tile's surfaces continue Wuse II's. */
+  const sd = tileSides(entry), w5 = (k: 'w' | 'e' | 'n' | 's') => (sd[k] === 'window' ? 5 : 0);
+  const seam = { min: [b.min[0] - w5('w'), b.min[1] - w5('n')] as XZ, max: [b.max[0] + w5('e'), b.max[1] + w5('s')] as XZ };
+  const inSeam = (x: number, z: number) => !inside(x, z) && x >= seam.min[0] && x <= seam.max[0] && z >= seam.min[1] && z <= seam.max[1];
+  // Only that strip takes Wuse II's terrain. Surface points are rounded, so some lie a few mm outside the other sides too:
+  // there the tile's own edge height holds (Wuse II's grid, clamped, can be tens of metres off and draws a wall of road).
+  const groundY = (x: number, z: number) => (neighbourGroundY && inSeam(x, z) ? neighbourGroundY(x, z) : ownGroundY(x, z));
   /** Walking surface: the layer surface where there is one, else the terrain (as wuse2Ground). */
   const ground = (x: number, z: number) => {
     const g = groundY(x, z);
     for (const name of SURFACE_ORDER) if (onLayer(name, x, z)) return g + (layers[name]?.height ?? 0);
     return g - 0.1;
   };
-  /** The 5 m strip on the Wuse II side where the tile's surfaces continue Wuse II's. */
-  const sd = tileSides(entry), w5 = (k: 'w' | 'e' | 'n' | 's') => (sd[k] === 'window' ? 5 : 0);
-  const seam = { min: [b.min[0] - w5('w'), b.min[1] - w5('n')] as XZ, max: [b.max[0] + w5('e'), b.max[1] + w5('s')] as XZ };
-  const inSeam = (x: number, z: number) => !inside(x, z) && x >= seam.min[0] && x <= seam.max[0] && z >= seam.min[1] && z <= seam.max[1];
   /** This tile decides the ground here: inside it, or on its surfaces in the seam strip. */
   const claims = (x: number, z: number) => inside(x, z) || (inSeam(x, z) && onAnyLayer(x, z));
   /** Paved forecourts and compound aprons, from the district plan once it arrives (drivable, as in Wuse II). */

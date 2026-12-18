@@ -299,3 +299,15 @@ test('with the south tile loaded, routes run on into it, and no real road is rou
     assert.ok(lr && Math.hypot(lr.points.at(-1)![0] - to[0], lr.points.at(-1)![1] - to[1]) < 15 && lr.points.some(([x, z]) => onLinkRoad(x, z)), 'Wuse II ↔ Estate by the link with the tile loaded');
   }
 });
+
+test('every built section: no road surface jumps in height at its edges (points rounded a few mm outside)', () => {
+  for (const e of index.tiles) {
+    const g = read('apps/client/public' + e.base + e.files.grey), r = read('apps/client/public' + e.base + e.files.roads), t = deriveTile(e, g, r, makeGroundY(WT)), { min, max } = e.bounds;
+    for (const [name, layer] of Object.entries(r.layers as Record<string, { pos: number[] }>)) for (let i = 0; i + 1 < layer.pos.length; i += 2) {
+      const x = layer.pos[i], z = layer.pos[i + 1];
+      const edge = t.groundY(Math.min(max[0], Math.max(min[0], x)), Math.min(max[1], Math.max(min[1], z)));
+      const off = Math.abs(t.groundY(x, z) - edge);
+      assert.ok(off < 1, `${e.id} ${name}: ${off.toFixed(1)} m jump at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+    }
+  }
+});
