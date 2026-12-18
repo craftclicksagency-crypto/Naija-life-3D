@@ -34,7 +34,7 @@ Triangle budgets (Visual Asset Master Checklist §19): main playable character 1
 | `woman_hustler` | Young Hustler (woman) | `/models/characters/woman_hustler.glb` | 10.2 MB | 98k (**3.9× over**) | 52 | `Running`, `Walking` | User supplied |
 | `mask_man` | Mask Man | `/models/characters/mask_man.glb` | 7.8 MB | 119k (**4.7× over**) | 52 | `Running`, `Walking` | User supplied |
 | `shadow_figure` | Shadow | `/models/characters/shadow_figure.glb` | 10.4 MB | 119k (**4.8× over**) | 34 | `Running`, `Walking` | User supplied |
-| `gost` | Gost | `/models/characters/gost_figure.glb` | 7.5 MB | 82k (**3.3× over**) | 52 | `Running`, `Walking`, `_360_Power_Spin_Jump`, `Agree_Gesture`, `Alert_Quick_Turn_Right`, `Attack`, `Axe_Stance` | User supplied |
+| `gost` | Gost | `/models/characters/gost_figure.glb` | 10.5 MB | 119k (**4.8× over**) | 46 | `Running`, `Walking` | User supplied |
 | `street_runner` | Street Runner | `/models/characters/street_runner.glb` | 6.1 MB | 97k (**3.9× over**) | 52 | `Running`, `Walking` | User supplied |
 | `police_officer` | Police officer | `/models/characters/police_officer.glb` | 8.9 MB | 90k (**3.6× over**) | 52 | `Running`, `Walking` | User supplied |
 | `ankara_elegance` | Ankara Elegance | `/models/characters/ankara-elegance-npc.glb` | 8.4 MB | 79k (**3.2× over**) | 63 | `Running`, `Walking`, `Walking_Woman`, `open_door`, `open_door_1` | User supplied |

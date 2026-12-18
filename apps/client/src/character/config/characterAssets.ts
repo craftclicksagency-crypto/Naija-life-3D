@@ -489,11 +489,12 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     'Mask Man, owner upload 15 Dec 2026. 36.5 MB -> 8.2 MB.'),
   shadow_figure: meshyWalker('shadow_figure', 'Shadow', 'Shadow.glb', 119,
     'Shadow, owner upload 15 Dec 2026 (34-joint Mixamo rig). 48.2 MB -> 10.9 MB.'),
-  // Owner upload, 18 Dec 2026 (Meshy AI Pro): a hooded, faceless figure in a long black coat. Leads the kidnap ambush
+  // Owner upload, 18 Dec 2026 (Meshy AI Pro), replacing the owner's first Gost the same day: a hooded, faceless
+  // figure in a tattered cloak with a tactical belt, pouches, knee pads and combat boots. Leads the kidnap ambush
   // with Mask Man (world/ThreatScene.tsx).
   // Game file gost_figure.glb, not gost.glb: on Windows that name is the same file as the raw Gost.glb upload.
-  gost: meshyWalker('gost', 'Gost', 'Gost.glb', 82,
-    'Gost, owner upload 18 Dec 2026 (52-joint Mixamo rig). 16.5 MB -> 7.9 MB. Also ships _360_Power_Spin_Jump, Agree_Gesture, Alert_Quick_Turn_Right, Attack and Axe_Stance (unused).',
+  gost: meshyWalker('gost', 'Gost', 'Gost.glb', 119,
+    'Gost, owner upload 18 Dec 2026 (46-joint Mixamo rig; replaces the first Gost upload). 103.3 MB -> 11.0 MB.',
     '/models/characters/gost_figure.glb'),
   street_runner: meshyWalker('street_runner', 'Street Runner', 'Streen Runner.glb', 97,
     'Street Runner, owner upload 15 Dec 2026. 32.1 MB -> 6.4 MB.'),

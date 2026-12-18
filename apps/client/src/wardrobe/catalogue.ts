@@ -127,7 +127,7 @@ const STARTER_LOOKS = [
   starter('m_starter_runner', 'Street Runner', 'Black balaclava, black zip tracksuit and a silver chain.', 'Mixamo'),
   starter('m_starter_mask', 'Mask Man', 'Grey balaclava, black half-zip tracksuit and a white tee.', 'Mixamo'),
   starter('m_starter_shadow', 'Shadow', 'Black hoodie, face mask, glasses, graphic print and a backpack.', 'Mixamo'),
-  starter('m_starter_gost', 'Gost', 'Deep black hood over a hidden face, long flowing coat, gloves and boots.', 'Mixamo'),
+  starter('m_starter_gost', 'Gost', 'Deep hood over a hidden face, tattered black cloak, tactical belt with pouches, knee pads and combat boots.', 'Mixamo'),
   starter('m_starter_police', 'Police officer', 'Black tactical uniform, vest and radio headset.', 'Mixamo'),
   starter('m_starter_sentinel', 'Iron Sentinel', 'Field shirt, camo cargo trousers and a gold chain.', 'Mixamo'),
   starter('f_starter_long', 'Emerald', 'Embroidered gown with a matching hijab.', 'Mixamo'),
