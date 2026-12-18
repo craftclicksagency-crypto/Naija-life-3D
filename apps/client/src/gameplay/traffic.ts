@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BUS_KEY } from './busService';
 import { formation, fitsFormation, VIP_ORDER, type MotorcadeMember } from './motorcade';
+import { ACTIVE_TRAFFIC_TYPES, formationAllowed } from './releaseFleet';
 import { physicsWorld } from '../engine/physics/collision';
 import { localPlayerMotion } from '../engine/playerMotion';
 import { startHorn, stopHorn } from '../engine/audio/horn';
@@ -33,7 +34,8 @@ import { extendTrafficCar, makeTrafficCar, routeJunctions, stepTraffic, trafficP
  *    raised again when it recovers. Not saved: traffic is made afresh around the player.
  */
 type XZ = [number, number];
-const TYPES = ['city_car', 'car_4k', 'bike_city', 'city_jeep', 'w201_1982', 'bike_sport', 'gr_corolla_2023', 'm3_e36', 'firebird_1970'];
+// The ambient traffic types; a release build keeps only the licence-verified ones (gameplay/releaseFleet.ts, F08.1).
+const TYPES = ACTIVE_TRAFFIC_TYPES;
 const SPAWN_MIN = 70, SPAWN_MAX = 230, HIDDEN_WITHIN = 150, DESPAWN = 280, HARD_DESPAWN = 380;
 const CLEAR = 14; // metres from any other car or the player at spawn
 const EXTEND_WHEN = 90; // metres of path left
@@ -76,6 +78,18 @@ function inView(x: number, z: number, within = HIDDEN_WITHIN) {
   return physicsWorld.raycast(_eye, _dir.normalize(), L) >= L - 0.5;
 }
 
+/**
+ * An edge with a segment within 300 m of the player (Wuse II Stage C.1: the network spans every built section, several
+ * kilometres, so spawn candidates are picked among the streets near the player, not the whole district).
+ */
+function nearPlayer(e: { points: XZ[] }, x: number, z: number) {
+  for (let i = 1; i < e.points.length; i++) {
+    const a = e.points[i - 1], b = e.points[i], dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 300) return true;
+  }
+  return false;
+}
 const isThrough = (e: { highway: string; widthM: number }) => e.widthM >= 4.5 && !['service', 'footway', 'path', 'pedestrian', 'track', 'steps', 'cycleway', 'living_street'].includes(e.highway);
 
 /** A road route's lane from a point and heading to a destination in the loaded area's world coordinates. */
@@ -168,7 +182,7 @@ function spawnOne(procession = false, view?: THREE.Frustum): boolean {
   const me = localPlayerMotion.position;
   const edges = isEstate
     ? net.graph.edges.filter((e) => e.osmId === ESTATE_STREET_ID || e.osmId === LINK_ROAD_ID)
-    : net.graph.edges.filter(isThrough);
+    : net.graph.edges.filter((e) => isThrough(e) && nearPlayer(e, me.x, me.z));
   if (!edges.length) return false;
   const minD = isEstate ? 45 : SPAWN_MIN;
   const maxD = isEstate ? 180 : SPAWN_MAX;
@@ -199,6 +213,8 @@ function spawnOne(procession = false, view?: THREE.Frustum): boolean {
     if (procession) {
       const members = formation(VIP_ORDER[rotation % VIP_ORDER.length]);
       if (!members.every(m => fleetSpecOf(m.type))) return false;
+      // a release build never runs a motorcade with an unverified car in it; move on to the next VIP
+      if (!formationAllowed(members)) { rotation++; return false; }
       if (!fitsFormation(plan.lane, members, (px,pz) => {
         if (Math.hypot(px-me.x,pz-me.z) < (isEstate ? 30 : 72) || crowded(px,pz,10)) return false;
         carBounds.center.set(px, physicsWorld.getGroundHeight(px,pz)+0.8, pz);
@@ -225,7 +241,7 @@ function seedInitialTraffic(): boolean {
   const me = localPlayerMotion.position;
   const edges = isEstate
     ? net.graph.edges.filter((e) => e.osmId === ESTATE_STREET_ID || e.osmId === LINK_ROAD_ID)
-    : net.graph.edges.filter(isThrough);
+    : net.graph.edges.filter((e) => isThrough(e) && nearPlayer(e, me.x, me.z));
   if (!edges.length) return false;
   const want = Math.min(target, isEstate ? 2 : 4);
   const minD = isEstate ? 50 : 88;

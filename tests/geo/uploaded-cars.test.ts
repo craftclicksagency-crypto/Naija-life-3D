@@ -19,6 +19,7 @@ import { validateVehicleSpec } from '../../apps/client/src/world/vehicles/vehicl
 import { vehicleRigOf } from '../../apps/client/src/world/vehicles/vehicleRigs.ts';
 import { CAR_PRICES } from '../../apps/client/src/gameplay/vehicleEconomy.ts';
 import { PRESIDENT_CAR, formation } from '../../apps/client/src/gameplay/motorcade.ts';
+import { isWithheld } from '../../apps/client/src/world/vehicles/withheldVehicles.ts';
 
 const M: Record<string, FleetManifestEntry & { seatY: number; materialNotes: string[] }> =
   JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/uploadedFleet.json', 'utf8'));
@@ -28,6 +29,12 @@ const IDS_16 = ['escalade_2021', 'land_cruiser_2022', 'bmw_7_e38', 'suburban', '
  * which the built models, scaled to the real length, must match within 3%.
  */
 const REAL_WHEELBASE_18: Record<string, number> = { eqs_580_2021: 3.21, civic_type_r: 2.7, cullinan: 3.295, dawn_2016: 3.112, cybertruck: 3.807 };
+/**
+ * The model files of every upload are kept out of the repository until a licence is recorded (withheldVehicles.ts,
+ * docs/integration-dec18.md), so the checks that measure those files are skipped here, by the list, not by whether a file
+ * happens to be missing. Everything recorded in the manifest is still checked.
+ */
+const FILES_WITHHELD = IDS_16.every(isWithheld) ? 'model files withheld: no licence recorded (docs/integration-dec18.md)' : false;
 const IDS = [...IDS_16, ...Object.keys(REAL_WHEELBASE_18)];
 const pub = (f: string) => 'apps/client/public' + f;
 const budget = (id: string) => (UPLOADED as { id: string; nearTris: number }[]).find((c) => c.id === id)!.nearTris;
@@ -46,18 +53,23 @@ test('three detail levels in the collection folder, lighter than the source, wit
   for (const m of Object.values(M)) {
     for (const f of [m.near.file, m.mid.file, m.far.file]) {
       assert.match(f, /^\/models\/vehicles\/collection\/[a-z0-9_]+_(near|mid|far)\.glb$/);
-      assert.ok(fs.existsSync(pub(f)), `${f} exists`);
     }
     // a source already within the near budget (the 7.7k-triangle Cybertruck) keeps every triangle up close
     const nearLighter = m.near.triangles < m.near.sourceTriangles || (m.near.sourceTriangles <= budget(m.id) && m.near.triangles === m.near.sourceTriangles);
     assert.ok(nearLighter && m.mid.triangles < m.near.triangles, `${m.id}: levels get lighter`);
     assert.ok(m.far.triangles <= 4100, `${m.id}: far ≤ 4.1k triangles (${m.far.triangles})`);
     assert.ok(m.near.textures <= 8 && m.near.MB < 2.6 && m.far.MB < 0.1, `${m.id}: textures and file sizes`);
+  }
+});
+
+test('the model files and the dealership pictures are in the game files', { skip: FILES_WITHHELD }, () => {
+  for (const m of Object.values(M)) {
+    for (const f of [m.near.file, m.mid.file, m.far.file]) assert.ok(fs.existsSync(pub(f)), `${f} exists`);
     assert.ok(fs.existsSync(pub(`/models/vehicles/previews/${m.id}.webp`)), `${m.id}: dealership picture`);
   }
 });
 
-test('four wheels at the corners on the ground, each a node pivoting at its measured hub (near and mid)', async () => {
+test('four wheels at the corners on the ground, each a node pivoting at its measured hub (near and mid)', { skip: FILES_WITHHELD }, async () => {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   for (const m of Object.values(M)) {
@@ -88,7 +100,7 @@ test('four wheels at the corners on the ground, each a node pivoting at its meas
   }
 });
 
-test('the half-modelled Maybach is mirrored into a whole, symmetric car', async () => {
+test('the half-modelled Maybach is mirrored into a whole, symmetric car', { skip: FILES_WITHHELD }, async () => {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(pub(M.maybach_vision6.near.file));
@@ -141,7 +153,7 @@ test('no licence is recorded yet, so the release gate blocks every upload', () =
   }
 });
 
-test('the 2021 Cadillac Escalade carries the President; the Century stays in the motorcade', () => {
+test('the 2021 Cadillac Escalade carries the President; the Century stays in the motorcade', { skip: FILES_WITHHELD && `${FILES_WITHHELD}; the Century carries the President meanwhile (withheld-vehicles.test.ts)` }, () => {
   assert.equal(PRESIDENT_CAR, 'escalade_2021');
   const group = formation('politician');
   assert.equal(group.find((m) => m.passenger === 'politician_agbada')?.type, 'escalade_2021');

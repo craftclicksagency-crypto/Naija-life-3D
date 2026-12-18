@@ -34,7 +34,7 @@ export const ConvoyVehicle: React.FC<{ area: AreaId; groundY: (x: number, z: num
     const pose = convoy.poseInArea(area);
     return {
       key: member.index === 0 ? 'mission-convoy-lead' : 'mission-escort-' + member.index,
-      // the flagship carrying the candidate is the President's car (the 2021 Cadillac Escalade)
+      // the flagship carrying the candidate is the President's car (gameplay/motorcade.ts)
       type: member.index === 0 ? PRESIDENT_CAR : member.type,
       motorcade: {
         ...member, passenger: member.index === 0 ? 'politician_agbada' : undefined,

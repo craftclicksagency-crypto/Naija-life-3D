@@ -13,7 +13,7 @@
     "start": "node apps/server/index.mjs",
     "build": "npm --workspace=packages/shared run build && npm --workspace=apps/client run build",
     "release:check-licences": "node tools/release/check-licences.mjs",
-    "build:release": "npm run release:check-licences && npm run build",
+    "build:release": "npm run release:check-licences && npm --workspace=packages/shared run build && npm --workspace=apps/client run build -- --mode release",
     "lint": "npm --workspace=apps/client run lint",
     "optimize:character": "node tools/asset-pipeline/optimize-character.mjs",
     "verify:character": "node tools/asset-pipeline/verify-character.mjs",

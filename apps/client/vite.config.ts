@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import cityFleet from './src/world/vehicles/cityFleet.json';
+import { clearedVehicles } from './src/gameplay/releaseFleet';
 import { createAccountHandler } from '../server/accounts.mjs';
 
 import fs from 'fs';
@@ -24,8 +25,15 @@ function localOnly(req: IncomingMessage, res: ServerResponse): boolean {
   return false;
 }
 
+// Vehicles whose licence is verified (assets/licences/vehicles.json). A release build (--mode release) keeps only
+// these in traffic and motorcades (src/gameplay/releaseFleet.ts, F08.1).
+const releaseCleared = clearedVehicles(JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../assets/licences/vehicles.json'), 'utf8')));
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __RELEASE_CLEARED_VEHICLES__: JSON.stringify(releaseCleared),
+  },
   plugins: [
     react(),
     {
@@ -40,8 +48,13 @@ export default defineConfig({
       writeBundle({ dir }) {
         if (!dir) return;
         const source = path.resolve(__dirname, 'public');
-        const originals = new Set(Object.values(cityFleet).map(vehicle =>
-          path.join(source, 'models', 'vehicles', vehicle.source)));
+        // A painted copy's own original (`paintedFrom`, still carrying the maker's badges) is not shipped either.
+        const originals = new Set(Object.values(cityFleet).flatMap((vehicle: { source: string; paintedFrom?: { source: string } }) =>
+          [vehicle.source, vehicle.paintedFrom?.source].filter((name): name is string => !!name)
+            .map(name => path.join(source, 'models', 'vehicles', name))));
+        // Intermediate painted copies superseded in F08.1 (plates replaced, badges still on); still in the workspace.
+        for (const name of ['Car 4k (game plates)', 'Car D (game plates)'])
+          originals.add(path.join(source, 'models', 'vehicles', name + '.glb'));
         for(const name of ['Cloth 1','Cloth 2','Cloth 3','Street Dressing (Cloth) 4','Hoody dress 5','Street Ware 6','Out fit 7','bike cloth','Cloth 9',...Array.from({length:9},(_,i)=>'look'+(i+1))])
           originals.add(path.join(source,'models','outfits',name+'.glb'));
         // Raw character uploads: the game loads only the optimised /models/characters/<id>.glb made from them

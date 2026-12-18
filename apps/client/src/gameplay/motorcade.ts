@@ -1,4 +1,5 @@
 import { resamplePath } from './trafficCore.ts';
+import { isWithheld } from '../world/vehicles/withheldVehicles.ts';
 
 export type Vip = 'politician' | 'celebrity' | 'business';
 export const VIP_ORDER: Vip[] = ['politician', 'celebrity', 'business'];
@@ -11,14 +12,19 @@ export interface MotorcadeMember {
   start: number;
 }
 
-/** The President's car: the 2021 Cadillac Escalade (owner decision, 16 Dec 2026), in the middle of the politician's motorcade. */
-export const PRESIDENT_CAR = 'escalade_2021';
+/**
+ * The President's car, in the middle of the politician's motorcade: the 2021 Cadillac Escalade (owner decision, 16 Dec
+ * 2026). While its files are withheld (withheldVehicles.ts) the Century carries the President, as it did before, and the
+ * second Jeep takes the Century's escort place again (owner decision for integration/dec18, 18 Dec 2026).
+ */
+export const PRESIDENT_CAR = isWithheld('escalade_2021') ? 'century_1997' : 'escalade_2021';
+const SECOND_ESCORT = PRESIDENT_CAR === 'century_1997' ? 'city_jeep' : 'century_1997';
 
 export function formation(vip: Vip): MotorcadeMember[] {
   // politician: the Escalade carries the President (the middle car); the Century, which carried them until
   // 16 Dec 2026, stays in the motorcade as an escort in place of the second Jeep
   const cars = vip === 'politician'
-    ? ['police_one','police_two','city_jeep',PRESIDENT_CAR,'car_two','century_1997','patrol']
+    ? ['police_one','police_two','city_jeep',PRESIDENT_CAR,'car_two',SECOND_ESCORT,'patrol']
     : vip === 'celebrity'
       ? ['patrol','sport_porsche','star_limo','car_two']
       : ['police_two','car_4k','car_two','car_d'];

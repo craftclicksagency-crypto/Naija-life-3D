@@ -4,6 +4,7 @@ import uploadedFleet from './uploadedFleet.json';
 import { vehicleModels, type VehicleModelSpec } from './vehicleAdapter';
 import { fleetSpec, type FleetManifestEntry } from './fleetSpecs';
 import { vehicleRigOf } from './vehicleRigs';
+import { isWithheld } from './withheldVehicles';
 import type { SeatGeometry } from '../../character/SeatedFigure';
 
 /**
@@ -13,8 +14,11 @@ import type { SeatGeometry } from '../../character/SeatedFigure';
  * Riviera, Toyota Corolla and Toyota Hiace files were dropped and are not built.
  * Then the city fleet (cityFleet.json) and the owner's uploaded cars of 16 Dec 2026 (uploadedFleet.json, built by
  * build-fleet.mjs --uploaded): for sale at the dealership, licences not yet recorded (release-blocked).
+ * Vehicles whose files are not in this repository (withheldVehicles.ts) are left out here, and so everywhere.
  */
-export const FLEET_MANIFEST = { ...manifest, ...cityFleet, ...uploadedFleet } as unknown as Record<string, FleetManifestEntry>;
+export const FLEET_MANIFEST = Object.fromEntries(
+  Object.entries({ ...manifest, ...cityFleet, ...uploadedFleet }).filter(([id]) => !isWithheld(id)),
+) as unknown as Record<string, FleetManifestEntry>;
 
 /** Registration results (the readiness report and tests read them). */
 export const fleetRegistration: Record<string, { ok: boolean; errors: string[] }> = {};

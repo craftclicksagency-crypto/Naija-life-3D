@@ -219,7 +219,7 @@
   },
   "sport_porsche": {
     "id": "sport_porsche",
-    "name": "Porsche GT",
+    "name": "Zuma GT",
     "source": "porsche_Car.glb",
     "suppliedFrom": "User upload",
     "sha256": "7093695c3d8c17687745a4ff9b59c86331744e25478d898602dd0d03b68119a1",
@@ -930,7 +930,7 @@
   },
   "city_jeep": {
     "id": "city_jeep",
-    "name": "Jeep Overland",
+    "name": "Sahel Trekker",
     "source": "Jeep CAR.glb",
     "suppliedFrom": "User upload",
     "sha256": "2b5ec4b5b7ad0d663263d139173535970932d4467577fceddebf73e9c47d051c",
@@ -1148,7 +1148,7 @@
   },
   "puch": {
     "id": "puch",
-    "name": "Puch RS",
+    "name": "Kestrel RS",
     "source": "puch 2.glb",
     "suppliedFrom": "User upload",
     "sha256": "79fc018b62cb3c919630967cd007d7c54d7e732ae1f99c05c96d133314d08d22",

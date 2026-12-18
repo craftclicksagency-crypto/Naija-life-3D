@@ -60,8 +60,12 @@ test('owner-made models (owner decision, 16 Dec 2026): the owner\'s statement cl
     for (const k of ['title', 'creator', 'tool', 'statedOn', 'licence', 'status'] as const) assert.ok(v[k], `${v.id}: ${k}`);
     if (v.status !== 'verified') assert.ok(v.concerns.length > 0, `${v.id}: an unresolved record says why`);
   }
-  // the city cars named after real makers stay blocked until renamed
-  for (const id of ['sport_porsche', 'city_jeep', 'puch']) assert.equal(owned.find((v) => v.id === id)?.status, 'unresolved', id);
+  // no city vehicle is named after a real maker or model in the game (renamed 16 Dec 2026: Zuma GT, Sahel Trekker, Kestrel RS)
+  for (const [id, v] of Object.entries(city) as [string, { name: string }][]) {
+    assert.doesNotMatch(v.name, /porsche|jeep|overland|puch|cupra|seat|mercedes|rolls|kawasaki|toyota|lexus/i, `${id}: "${v.name}"`);
+  }
+  // marks found in the full-resolution texture review keep these blocked until painted out (docs/asset-register.md)
+  for (const id of ['sport_porsche', 'puch', 'city_car', 'star_limo']) assert.equal(owned.find((v) => v.id === id)?.status, 'unresolved', id);
   // the rules: a complete, verified owner-made record clears; missing fields, an unresolved status or a second record block
   const ok = { id: 'x', title: 'X', creator: 'The owner', tool: 'Meshy AI Pro', statedOn: '2026-12-16', licence: 'commercial:owner-made', status: 'verified', concerns: [] };
   const gate = (rec: object, extra: object = {}) => licenceBlockers({ x: {} }, { ...register, vehicles: [], ownerMade: [rec], ...extra });

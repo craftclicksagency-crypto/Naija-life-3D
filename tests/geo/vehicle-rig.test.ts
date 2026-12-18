@@ -9,6 +9,7 @@ import { validateVehicleSpec } from '../../apps/client/src/world/vehicles/vehicl
 import { riggedVehicles, vehicleRigOf } from '../../apps/client/src/world/vehicles/vehicleRigs.ts';
 import { pilotRequest } from '../../apps/client/src/dev/vehiclePilot.ts';
 import { licenceBlockers, shippedVehicles } from '../../tools/release/check-licences.mjs';
+import { isWithheld } from '../../apps/client/src/world/vehicles/withheldVehicles.ts';
 
 /**
  * VR01 (17 Dec 2026): the City Hatch rig is checked against its model. Every measured value in vehicleRigs.ts is
@@ -369,7 +370,7 @@ test('VR03 rigs: the five uploads of 18 Dec, valid specs from the measured occup
   }
 });
 
-test('VR03 rigs match their models: cushions, roof skin or open top, floor, steering wheel, body sides, doors and exits', async () => {
+test('VR03 rigs match their models: cushions, roof skin or open top, floor, steering wheel, body sides, doors and exits', { skip: VR03.every((r) => isWithheld(r.id)) && 'model files withheld: no licence recorded (docs/integration-dec18.md)' }, async () => {
   for (const r of VR03) {
     const e = uploaded[r.id], s = fleetSpec(e)!, o = r.occupants!, H = e.size.height;
     const { tris } = await load(e.near.file);
