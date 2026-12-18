@@ -27,6 +27,12 @@ export const CAR_PRICES: Record<string, number> = {
   land_cruiser_2022: 450_000,
   escalade_2021: 520_000,
   maybach_vision6: 650_000,
+  // the owner's uploads of 18 Dec 2026 (game values)
+  civic_type_r: 230_000,
+  cybertruck: 480_000,
+  eqs_580_2021: 560_000,
+  dawn_2016: 700_000,
+  cullinan: 780_000,
   w201_1982: 60_000,
   supra_1987: 95_000,
   m3_e36: 110_000,

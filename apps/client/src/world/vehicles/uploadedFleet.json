@@ -919,5 +919,648 @@
       "primitives": 1,
       "materials": 1
     }
+  },
+  "eqs_580_2021": {
+    "id": "eqs_580_2021",
+    "name": "2021 Mercedes-Benz EQS 580 4MATIC",
+    "source": "2021_mercedes_eqs_580_4matic.glb",
+    "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given)",
+    "sha256": "8cb98153889fbb04eadbfec24d2c92999fd9e993e64863ed537135fea40c5f38",
+    "sourceMB": 3.68,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/2021_mercedes_eqs_580_4matic.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/eqs_580_2021_near.glb",
+      "MB": 0.721,
+      "triangles": 35949,
+      "sourceTriangles": 38787,
+      "afterSimplify": 35949,
+      "bodyTarget": 28574,
+      "texturesAveraged": 6,
+      "primitivesRecoloured": 2,
+      "partTriangles": {
+        "body": 24523,
+        "wheel_FL": 2859,
+        "wheel_FR": 2856,
+        "wheel_RL": 2854,
+        "wheel_RR": 2857
+      },
+      "primitives": 42,
+      "materials": 26,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.216,
+      "width": 2.147,
+      "height": 1.522
+    },
+    "scaleApplied": 1.0009,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.825,
+          0.389,
+          1.687
+        ],
+        "radius": 0.389,
+        "width": 0.279
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.825,
+          0.389,
+          1.687
+        ],
+        "radius": 0.389,
+        "width": 0.279
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.818,
+          0.389,
+          -1.518
+        ],
+        "radius": 0.389,
+        "width": 0.279
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.818,
+          0.389,
+          -1.518
+        ],
+        "radius": 0.389,
+        "width": 0.279
+      }
+    ],
+    "wheelBase": 3.206,
+    "track": 1.643,
+    "steering": null,
+    "drive": "unknown",
+    "seatY": 0.45,
+    "materialNotes": [
+      "transmission→blend: glass_window_tint_alpha_shatter_cull_nozwrite_layer65",
+      "transmission→blend: glass_window_tint_alpha_shatter_cull_nozwrite_layer65.001",
+      "transmission→blend: glass_taillight_tint_alpha_shatter_cull_nozwrite_layer65"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/eqs_580_2021_mid.glb",
+      "MB": 0.462,
+      "triangles": 17565,
+      "sourceTriangles": 38787,
+      "afterSimplify": 17565,
+      "bodyTarget": 9287,
+      "texturesAveraged": 7,
+      "primitivesRecoloured": 2,
+      "partTriangles": {
+        "body": 10852,
+        "wheel_FL": 1679,
+        "wheel_FR": 1678,
+        "wheel_RL": 1681,
+        "wheel_RR": 1675
+      },
+      "primitives": 41,
+      "materials": 25,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/eqs_580_2021_far.glb",
+      "MB": 0.043,
+      "triangles": 3966,
+      "sourceTriangles": 35584,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "civic_type_r": {
+    "id": "civic_type_r",
+    "name": "Honda Civic Type R (FK8)",
+    "source": "Honda civic type r.glb",
+    "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given)",
+    "sha256": "3d8df144edf5ae2fa70cfce441fc4b246209486f2245fc5212056a1f2c82806d",
+    "sourceMB": 12.17,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/Honda civic type r.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/civic_type_r_near.glb",
+      "MB": 1.846,
+      "triangles": 144268,
+      "sourceTriangles": 354026,
+      "afterSimplify": 144268,
+      "bodyTarget": 9453,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 19,
+      "partTriangles": {
+        "body": 113721,
+        "wheel_FL": 7175,
+        "wheel_FR": 7087,
+        "wheel_RL": 6956,
+        "wheel_RR": 6951,
+        "steering_wheel": 2378
+      },
+      "primitives": 10,
+      "materials": 3,
+      "textures": 0,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 4.557,
+      "width": 2.129,
+      "height": 1.477
+    },
+    "scaleApplied": 1.04182,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.794,
+          0.349,
+          1.35
+        ],
+        "radius": 0.348,
+        "width": 0.276
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.794,
+          0.349,
+          1.35
+        ],
+        "radius": 0.348,
+        "width": 0.276
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.794,
+          0.348,
+          -1.342
+        ],
+        "radius": 0.348,
+        "width": 0.276
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.794,
+          0.348,
+          -1.342
+        ],
+        "radius": 0.348,
+        "width": 0.276
+      }
+    ],
+    "wheelBase": 2.692,
+    "track": 1.588,
+    "steering": {
+      "centre": [
+        0.371,
+        0.902,
+        0.425
+      ],
+      "axis": [
+        0.001,
+        -0.569,
+        0.822
+      ],
+      "radius": 0.188
+    },
+    "drive": "left-hand",
+    "seatY": 0.542,
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): FK8.HeadlightGlass",
+      "glass made see-through (alpha 0.35): FK8.Windshield"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/civic_type_r_mid.glb",
+      "MB": 0.561,
+      "triangles": 46025,
+      "sourceTriangles": 354026,
+      "afterSimplify": 46025,
+      "bodyTarget": -5911,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 16,
+      "partTriangles": {
+        "body": 24114,
+        "wheel_FL": 5584,
+        "wheel_FR": 5538,
+        "wheel_RL": 5411,
+        "wheel_RR": 5378
+      },
+      "primitives": 7,
+      "materials": 3,
+      "textures": 0,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/civic_type_r_far.glb",
+      "MB": 0.038,
+      "triangles": 4000,
+      "sourceTriangles": 268202,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "cullinan": {
+    "id": "cullinan",
+    "name": "Rolls-Royce Cullinan",
+    "source": "Rolls Royce Cullinan.glb",
+    "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given)",
+    "sha256": "0b628f42bba1ca35b41bb53c7b2f7afd17a5bb11dc905c14e61dbec24a42738a",
+    "sourceMB": 46.65,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/Rolls Royce Cullinan.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/cullinan_near.glb",
+      "MB": 1.766,
+      "triangles": 160783,
+      "sourceTriangles": 1449034,
+      "afterSimplify": 160783,
+      "bodyTarget": 12371,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 43,
+      "partTriangles": {
+        "body": 133154,
+        "wheel_FL": 6811,
+        "wheel_FR": 6898,
+        "wheel_RL": 5831,
+        "wheel_RR": 5873,
+        "steering_wheel": 2216
+      },
+      "primitives": 45,
+      "materials": 17,
+      "textures": 0,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.341,
+      "width": 2.175,
+      "height": 1.86
+    },
+    "scaleApplied": 0.05586,
+    "centredOnWheelsBy": 0.001,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.813,
+          0.404,
+          1.758
+        ],
+        "radius": 0.404,
+        "width": 0.299
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.81,
+          0.406,
+          1.759
+        ],
+        "radius": 0.404,
+        "width": 0.299
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.81,
+          0.404,
+          -1.522
+        ],
+        "radius": 0.404,
+        "width": 0.299
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.813,
+          0.406,
+          -1.521
+        ],
+        "radius": 0.404,
+        "width": 0.299
+      }
+    ],
+    "wheelBase": 3.28,
+    "track": 1.623,
+    "steering": {
+      "centre": [
+        0.418,
+        1.213,
+        0.467
+      ],
+      "axis": [
+        0.002,
+        -0.422,
+        0.907
+      ],
+      "radius": 0.202
+    },
+    "drive": "left-hand",
+    "seatY": 0.853,
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): d_glass",
+      "glass made see-through (alpha 0.35): r_glass",
+      "glass made see-through (alpha 0.35): vd_glass"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/cullinan_mid.glb",
+      "MB": 0.586,
+      "triangles": 45228,
+      "sourceTriangles": 1449034,
+      "afterSimplify": 45228,
+      "bodyTarget": -1370,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 41,
+      "partTriangles": {
+        "body": 27858,
+        "wheel_FL": 4375,
+        "wheel_FR": 4516,
+        "wheel_RL": 4235,
+        "wheel_RR": 4244
+      },
+      "primitives": 44,
+      "materials": 17,
+      "textures": 0,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/cullinan_far.glb",
+      "MB": 0.075,
+      "triangles": 3972,
+      "sourceTriangles": 1299188,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "dawn_2016": {
+    "id": "dawn_2016",
+    "name": "2016 Rolls-Royce Dawn",
+    "source": "Rolls Royce Dawn 2016.glb",
+    "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given)",
+    "sha256": "f3801695f987764c765ada32d4c6dcb56cd0bf690ece9435236ff6a2d8fcce24",
+    "sourceMB": 49.2,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/Rolls Royce Dawn 2016.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/dawn_2016_near.glb",
+      "MB": 1.913,
+      "triangles": 123576,
+      "sourceTriangles": 258608,
+      "afterSimplify": 123576,
+      "bodyTarget": 21016,
+      "texturesAveraged": 14,
+      "primitivesRecoloured": 0,
+      "partTriangles": {
+        "body": 104592,
+        "wheel_FL": 3856,
+        "wheel_FR": 3882,
+        "wheel_RL": 4343,
+        "wheel_RR": 4387,
+        "steering_wheel": 2516
+      },
+      "primitives": 82,
+      "materials": 52,
+      "textures": 8,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.284,
+      "width": 2.075,
+      "height": 1.486
+    },
+    "scaleApplied": 1.00117,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.812,
+          0.372,
+          1.717
+        ],
+        "radius": 0.372,
+        "width": 0.214
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.812,
+          0.372,
+          1.717
+        ],
+        "radius": 0.372,
+        "width": 0.214
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.818,
+          0.37,
+          -1.397
+        ],
+        "radius": 0.37,
+        "width": 0.239
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.818,
+          0.37,
+          -1.397
+        ],
+        "radius": 0.37,
+        "width": 0.239
+      }
+    ],
+    "wheelBase": 3.114,
+    "track": 1.631,
+    "steering": {
+      "centre": [
+        0.39,
+        0.997,
+        0.438
+      ],
+      "axis": [
+        0.039,
+        -0.436,
+        0.899
+      ],
+      "radius": 0.196
+    },
+    "drive": "left-hand",
+    "seatY": 0.637,
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): glass.002 | native UV glTF | binding_8cde3dcd1ec2e10a",
+      "glass made see-through (alpha 0.35): glass.001 | native UV glTF | binding_2d444dd36ccaa32d",
+      "glass made see-through (alpha 0.35): glass_windshield.001 | native UV glTF | binding_1b51f3a4c1c0931e",
+      "glass made see-through (alpha 0.35): glass.011 | native UV glTF | binding_93e56d97d429087c",
+      "glass made see-through (alpha 0.35): glass.018 | native UV glTF | binding_906f2a7848b3470e"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/dawn_2016_mid.glb",
+      "MB": 0.884,
+      "triangles": 40587,
+      "sourceTriangles": 258608,
+      "afterSimplify": 40587,
+      "bodyTarget": 894,
+      "texturesAveraged": 9,
+      "primitivesRecoloured": 0,
+      "partTriangles": {
+        "body": 25481,
+        "wheel_FL": 3593,
+        "wheel_FR": 3625,
+        "wheel_RL": 3923,
+        "wheel_RR": 3965
+      },
+      "primitives": 74,
+      "materials": 46,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/dawn_2016_far.glb",
+      "MB": 0.062,
+      "triangles": 3967,
+      "sourceTriangles": 223015,
+      "primitives": 1,
+      "materials": 1
+    }
+  },
+  "cybertruck": {
+    "id": "cybertruck",
+    "name": "Tesla Cybertruck",
+    "source": "Tesla Cybertruck.glb",
+    "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given)",
+    "sha256": "a68689821298bb3c7a111eb36a427ae12de32107205e45c88744e1689f396c52",
+    "sourceMB": 7.33,
+    "licence": "user-supplied",
+    "author": "User upload",
+    "sourceUrl": "assets/source/vehicles/Tesla Cybertruck.glb",
+    "title": null,
+    "near": {
+      "file": "/models/vehicles/collection/cybertruck_near.glb",
+      "MB": 0.484,
+      "triangles": 7669,
+      "sourceTriangles": 7669,
+      "afterSimplify": 7669,
+      "bodyTarget": 34708,
+      "texturesAveraged": 0,
+      "primitivesRecoloured": 0,
+      "partTriangles": {
+        "body": 2377,
+        "wheel_FL": 1323,
+        "wheel_FR": 1323,
+        "wheel_RL": 1323,
+        "wheel_RR": 1323
+      },
+      "primitives": 10,
+      "materials": 7,
+      "textures": 7,
+      "maxTexture": 1024
+    },
+    "size": {
+      "length": 5.683,
+      "width": 2.102,
+      "height": 1.831
+    },
+    "scaleApplied": 0.99298,
+    "centredOnWheelsBy": 0,
+    "wheels": [
+      {
+        "id": "FL",
+        "hub": [
+          0.877,
+          0.452,
+          1.957
+        ],
+        "radius": 0.452,
+        "width": 0.346
+      },
+      {
+        "id": "FR",
+        "hub": [
+          -0.877,
+          0.452,
+          1.957
+        ],
+        "radius": 0.452,
+        "width": 0.346
+      },
+      {
+        "id": "RL",
+        "hub": [
+          0.877,
+          0.452,
+          -1.759
+        ],
+        "radius": 0.452,
+        "width": 0.346
+      },
+      {
+        "id": "RR",
+        "hub": [
+          -0.877,
+          0.452,
+          -1.759
+        ],
+        "radius": 0.452,
+        "width": 0.346
+      }
+    ],
+    "wheelBase": 3.715,
+    "track": 1.754,
+    "steering": null,
+    "drive": "unknown",
+    "seatY": 0.45,
+    "materialNotes": [
+      "glass made see-through (alpha 0.35): glass.001"
+    ],
+    "mid": {
+      "file": "/models/vehicles/collection/cybertruck_mid.glb",
+      "MB": 0.299,
+      "triangles": 7083,
+      "sourceTriangles": 7669,
+      "afterSimplify": 7083,
+      "bodyTarget": 11294,
+      "texturesAveraged": 1,
+      "primitivesRecoloured": 0,
+      "partTriangles": {
+        "body": 2377,
+        "wheel_FL": 1177,
+        "wheel_FR": 1175,
+        "wheel_RL": 1177,
+        "wheel_RR": 1177
+      },
+      "primitives": 10,
+      "materials": 7,
+      "textures": 6,
+      "maxTexture": 512
+    },
+    "far": {
+      "file": "/models/vehicles/collection/cybertruck_far.glb",
+      "MB": 0.036,
+      "triangles": 4031,
+      "sourceTriangles": 7245,
+      "primitives": 1,
+      "materials": 1
+    }
   }
 }

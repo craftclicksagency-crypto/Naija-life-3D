@@ -69,6 +69,12 @@ const GAME: Record<string, { vehicleClass: VehicleModelSpec['vehicleClass']; doo
   maybach_vision6: cityVehicle('coupe', 2),
   cyber_car: cityVehicle('suv', 5),
   defender_130: cityVehicle('suv', 5),
+  // the owner's uploads of 18 Dec 2026 (uploadedFleet.json)
+  eqs_580_2021: cityVehicle('saloon', 5),
+  civic_type_r: { ...cityVehicle('hatchback', 5), driving: { maxSpeed: 30, maxReverse: 6.5, accel: 10.5, brake: 16, maxSteer: 0.62 } },
+  cullinan: cityVehicle('suv', 5),
+  dawn_2016: cityVehicle('coupe', 4),
+  cybertruck: cityVehicle('suv', 5),
   w201_1982: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned', 'taxi'], driving: { maxSpeed: 24, maxReverse: 6, accel: 7.5, brake: 14, maxSteer: 0.6 } },
   century_1997: { vehicleClass: 'saloon', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 25, maxReverse: 6, accel: 8.0, brake: 14, maxSteer: 0.56 } },
   gr_corolla_2023: { vehicleClass: 'hatchback', doors: 4, capacity: 5, roles: ['owned'], driving: { maxSpeed: 28, maxReverse: 6.5, accel: 10.5, brake: 16, maxSteer: 0.62 } },

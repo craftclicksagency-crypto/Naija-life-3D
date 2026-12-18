@@ -106,5 +106,87 @@
     {"id":"sport_gt","title":"Crimson GT","source":"Sport Car.glb","creator":"The owner (Sulex)","tool":"Meshy AI Pro (paid plan: outputs belong to the subscriber)","statedOn":"2026-12-16","licence":"commercial:owner-made","trademarkCheck":"16 Dec 2026, full-resolution review: the whole colour texture was read in 2048 px regions, and every possible mark was enlarged from the source pixels. No maker logo, crest or brand lettering found on the body, wheels or callipers.","status":"verified","concerns":[]},
     {"id":"car_4k","title":"Onyx Touring","source":"Car 4k.glb","creator":"The owner (Sulex)","tool":"Meshy AI Pro (paid plan: outputs belong to the subscriber)","statedOn":"2026-12-16","licence":"commercial:owner-made","trademarkCheck":"16 Dec 2026, full-resolution review: the whole colour texture was read in 2048 px regions, and every possible mark was enlarged from the source pixels. No maker logo or crest found. The number plates read \"NOH S 886\" in a German format; whether that registration is real is unknown, so paint it out or replace it before release.","status":"verified","concerns":[]},
     {"id":"car_d","title":"Copper Touring","source":"Car D.glb","creator":"The owner (Sulex)","tool":"Meshy AI Pro (paid plan: outputs belong to the subscriber)","statedOn":"2026-12-16","licence":"commercial:owner-made","trademarkCheck":"16 Dec 2026, full-resolution review: the whole colour texture was read in 2048 px regions, and every possible mark was enlarged from the source pixels. The colour texture is byte-for-byte identical to car_4k (Car 4k.glb), so the same result applies: no maker logo or crest; plates read \"NOH S 886\".","status":"verified","concerns":[]}
+  ],
+  "uploadsNote": "The owner's uploads of 18 Dec 2026 (uploadedFleet.json; rigged in VR03). Not licence records: no source page, creator or licence was given. Kept here so the concerns found in the files are recorded; the release gate reads only 'vehicles' and 'ownerMade', so each of these blocks release ('no licence record') until it is verified and moved to 'vehicles'.",
+  "uploads": [
+    {
+      "id": "eqs_580_2021",
+      "title": "2021 Mercedes-Benz EQS 580 4MATIC",
+      "creator": null,
+      "sourceUrl": null,
+      "licence": null,
+      "licenceUrl": null,
+      "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given); assets/source/vehicles/2021_mercedes_eqs_580_4matic.glb",
+      "fileMetadataMatches": false,
+      "status": "unresolved",
+      "concerns": [
+        "No source page, creator or licence was given, and the file carries none.",
+        "Mesh names (mesh_..._lod00_..._alphaadd_layer70_nozwrite, glass_..._shatter_cull) follow a commercial racing game's asset naming: the model appears to be extracted from a game, whose assets are not licensed for reuse.",
+        "Mercedes-Benz names and badges are trademarks (separate legal review)."
+      ]
+    },
+    {
+      "id": "civic_type_r",
+      "title": "Honda Civic Type R (FK8)",
+      "creator": null,
+      "sourceUrl": null,
+      "licence": null,
+      "licenceUrl": null,
+      "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given); assets/source/vehicles/Honda civic type r.glb",
+      "fileMetadataMatches": false,
+      "status": "unresolved",
+      "concerns": [
+        "No source page, creator or licence was given, and the file carries none.",
+        "Node names (Calliper1_Gloss_A(Clone), Wheel1A_3D) suggest the model was extracted from a game.",
+        "Honda names and badges are trademarks (separate legal review)."
+      ]
+    },
+    {
+      "id": "cullinan",
+      "title": "Rolls-Royce Cullinan",
+      "creator": null,
+      "sourceUrl": null,
+      "licence": null,
+      "licenceUrl": null,
+      "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given); assets/source/vehicles/Rolls Royce Cullinan.glb",
+      "fileMetadataMatches": false,
+      "status": "unresolved",
+      "concerns": [
+        "No source page, creator or licence was given, and the file carries none.",
+        "Rolls-Royce names and badges are trademarks (separate legal review)."
+      ]
+    },
+    {
+      "id": "dawn_2016",
+      "title": "2016 Rolls-Royce Dawn",
+      "creator": null,
+      "sourceUrl": null,
+      "licence": null,
+      "licenceUrl": null,
+      "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given); assets/source/vehicles/Rolls Royce Dawn 2016.glb",
+      "fileMetadataMatches": false,
+      "status": "unresolved",
+      "concerns": [
+        "No source page, creator or licence was given, and the file carries none.",
+        "Node and material names (PlateEU_a_0_[plateeu_fm], Wheel1A_3D, Calliper1_Gloss_A(Clone), 'ROL_Dawn_16 shared' materials) suggest the model was extracted from a commercial racing game.",
+        "Rolls-Royce names and badges are trademarks (separate legal review)."
+      ]
+    },
+    {
+      "id": "cybertruck",
+      "title": "Tesla Cybertruck",
+      "creator": null,
+      "sourceUrl": null,
+      "licence": null,
+      "licenceUrl": null,
+      "suppliedFrom": "Owner upload, 18 Dec 2026 (source page, creator and licence not given); assets/source/vehicles/Tesla Cybertruck.glb",
+      "fileMetadataMatches": false,
+      "status": "unresolved",
+      "concerns": [
+        "No source page, creator or licence was given, and the file carries none.",
+        "The file is a Sketchfab export (Sketchfab_model root node): the Sketchfab page and its licence must be found and recorded.",
+        "Tesla names and the Cybertruck design are trademarks (separate legal review)."
+      ]
+    }
   ]
 }

@@ -52,6 +52,14 @@ export async function loadNormalised(cfg) {
   // Static vehicles: drop skinning (rest pose = what getBounds/node transforms show).
   for (const n of root.listNodes()) if (n.getSkin()) n.setSkin(null);
   for (const s of root.listSkins()) s.dispose();
+  // and its animations (the 2016 Rolls-Royce Dawn's door and roof clips): the parts they moved are rebuilt, and the
+  // keyframes would only weigh down every detail level
+  // (samplers and channels first: a disposed animation leaves them, and their keyframe accessors, behind)
+  for (const a of root.listAnimations()) {
+    for (const c of a.listChannels()) c.dispose();
+    for (const s of a.listSamplers()) { s.getInput()?.dispose(); s.getOutput()?.dispose(); s.dispose(); }
+    a.dispose();
+  }
   for (const m of root.listMeshes())
     for (const p of m.listPrimitives()) for (const sem of p.listSemantics()) if (/^(JOINTS|WEIGHTS)_/.test(sem)) p.setAttribute(sem, null);
 

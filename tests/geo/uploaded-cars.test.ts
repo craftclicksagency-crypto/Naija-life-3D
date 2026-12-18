@@ -1,6 +1,6 @@
 /**
- * The owner's uploaded cars of 16 Dec 2026 (tools/asset-pipeline/uploaded-cars-config.mjs → build-fleet.mjs --uploaded →
- * apps/client/public/models/vehicles/collection, apps/client/src/world/vehicles/uploadedFleet.json): all seven for sale,
+ * The owner's uploaded cars of 16 and 18 Dec 2026 (tools/asset-pipeline/uploaded-cars-config.mjs → build-fleet.mjs --uploaded →
+ * apps/client/public/models/vehicles/collection, apps/client/src/world/vehicles/uploadedFleet.json): all twelve for sale,
  * built from the recorded files, three detail levels with moving wheels, specs that pass the adapter, drivers on the
  * measured side, release-blocked licences, and the 2021 Cadillac Escalade as the President's car.
  * Run: npm run test:geo
@@ -21,10 +21,17 @@ import { PRESIDENT_CAR, formation } from '../../apps/client/src/gameplay/motorca
 
 const M: Record<string, FleetManifestEntry & { seatY: number; materialNotes: string[] }> =
   JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/uploadedFleet.json', 'utf8'));
-const IDS = ['escalade_2021', 'land_cruiser_2022', 'bmw_7_e38', 'suburban', 'maybach_vision6', 'cyber_car', 'defender_130'];
+const IDS_16 = ['escalade_2021', 'land_cruiser_2022', 'bmw_7_e38', 'suburban', 'maybach_vision6', 'cyber_car', 'defender_130'];
+/**
+ * The uploads of 18 Dec 2026 and the real cars' wheelbases in metres (makers' published figures),
+ * which the built models, scaled to the real length, must match within 3%.
+ */
+const REAL_WHEELBASE_18: Record<string, number> = { eqs_580_2021: 3.21, civic_type_r: 2.7, cullinan: 3.295, dawn_2016: 3.112, cybertruck: 3.807 };
+const IDS = [...IDS_16, ...Object.keys(REAL_WHEELBASE_18)];
 const pub = (f: string) => 'apps/client/public' + f;
+const budget = (id: string) => (UPLOADED as { id: string; nearTris: number }[]).find((c) => c.id === id)!.nearTris;
 
-test('all seven uploads are built from the recorded files; the sources stay out of the game files', () => {
+test('all twelve uploads are built from the recorded files; the sources stay out of the game files', () => {
   assert.deepEqual(Object.keys(M).sort(), [...IDS].sort());
   for (const cfg of UPLOADED as { id: string; src: string; sha256: string }[]) {
     assert.equal(M[cfg.id].sha256, cfg.sha256, `${cfg.id}: built from the uploaded file`);
@@ -40,7 +47,9 @@ test('three detail levels in the collection folder, lighter than the source, wit
       assert.match(f, /^\/models\/vehicles\/collection\/[a-z0-9_]+_(near|mid|far)\.glb$/);
       assert.ok(fs.existsSync(pub(f)), `${f} exists`);
     }
-    assert.ok(m.near.triangles < m.near.sourceTriangles && m.mid.triangles < m.near.triangles, `${m.id}: levels get lighter`);
+    // a source already within the near budget (the 7.7k-triangle Cybertruck) keeps every triangle up close
+    const nearLighter = m.near.triangles < m.near.sourceTriangles || (m.near.sourceTriangles <= budget(m.id) && m.near.triangles === m.near.sourceTriangles);
+    assert.ok(nearLighter && m.mid.triangles < m.near.triangles, `${m.id}: levels get lighter`);
     assert.ok(m.far.triangles <= 4100, `${m.id}: far ≤ 4.1k triangles (${m.far.triangles})`);
     assert.ok(m.near.textures <= 8 && m.near.MB < 2.6 && m.far.MB < 0.1, `${m.id}: textures and file sizes`);
     assert.ok(fs.existsSync(pub(`/models/vehicles/previews/${m.id}.webp`)), `${m.id}: dealership picture`);
@@ -52,9 +61,13 @@ test('four wheels at the corners on the ground, each a node pivoting at its meas
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   for (const m of Object.values(M)) {
     assert.deepEqual(m.wheels.map((w) => w.id), ['FL', 'FR', 'RL', 'RR']);
-    for (const w of m.wheels) assert.ok(Math.abs(w.hub[1] - w.radius) < 0.03 && w.radius > 0.3 && w.radius < 0.45, `${m.id} ${w.id}: tyre on the ground`);
+    // the Cybertruck runs 35-inch-class tyres (about 0.44 m radius on the real truck)
+    const maxR = m.id === 'cybertruck' ? 0.46 : 0.45;
+    for (const w of m.wheels) assert.ok(Math.abs(w.hub[1] - w.radius) < 0.03 && w.radius > 0.3 && w.radius < maxR, `${m.id} ${w.id}: tyre on the ground`);
     assert.ok(m.wheels[0].hub[2] > 0 && m.wheels[2].hub[2] < 0 && m.wheels[0].hub[0] > 0 && m.wheels[1].hub[0] < 0, `${m.id}: wheel layout`);
-    assert.ok(m.wheelBase > 2.7 && m.wheelBase < 3.45 && m.wheelBase < m.size.length * 0.65, `${m.id}: wheelbase ${m.wheelBase}`);
+    const real = REAL_WHEELBASE_18[m.id];
+    if (real) assert.ok(Math.abs(m.wheelBase / real - 1) < 0.03, `${m.id}: wheelbase ${m.wheelBase} against the real ${real}`);
+    else assert.ok(m.wheelBase > 2.7 && m.wheelBase < 3.45 && m.wheelBase < m.size.length * 0.65, `${m.id}: wheelbase ${m.wheelBase}`);
     for (const f of [m.near.file, m.mid.file]) {
       const doc = await io.read(pub(f));
       const nodes = doc.getRoot().listNodes();
@@ -84,7 +97,8 @@ test('the half-modelled Maybach is mirrored into a whole, symmetric car', async 
 });
 
 test('drivers sit on the measured side, behind the wheel, at the car\'s own seat height; every spec passes the adapter', () => {
-  const drive: Record<string, string> = { cyber_car: 'right-hand', maybach_vision6: 'unknown' };
+  // no separate steering wheel found: the Maybach has none; the EQS's and the Cybertruck's are fused into the body
+  const drive: Record<string, string> = { cyber_car: 'right-hand', maybach_vision6: 'unknown', eqs_580_2021: 'unknown', cybertruck: 'unknown' };
   for (const m of Object.values(M)) {
     assert.equal(m.drive, drive[m.id] ?? 'left-hand', `${m.id}: drive side`);
     const s = fleetSpec(m)!;

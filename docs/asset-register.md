@@ -159,6 +159,28 @@ the Century, which did this before, stays in the motorcade as an escort.
 | `cyber_car` | Cyber Car | `cyber car 01.glb` | Fictional design; scaled to 5.0 m (a game choice). Right-hand drive as modelled |
 | `defender_130` | Land Rover Defender 130 | `land rover defender.glb` | Kept at the source's own 5.37 m. Steering wheel turns |
 
+**18 Dec 2026: five more owner uploads**, put in the game the same way (moved from the repository root to
+`assets/source/vehicles/`, recorded with SHA-256 in `tools/asset-pipeline/uploaded-cars-config.mjs`, built by
+`build-fleet.mjs --uploaded` into `models/vehicles/collection/<id>_near|_mid|_far.glb`, for sale at the Car Dealer with
+a dealership picture in `models/vehicles/previews/`). They drive through the existing engine like the seven above.
+Measured rigs for all five (VR03, `pilot` status: seats, floor, roof and steering wheel measured on each model;
+`docs/assets/vehicle-rigging-vr03.md`) build on the VR02 rigging work (`world/vehicles/vehicleRigs.ts`) and are
+committed together with it; until then the five use the generic seat estimates.
+- **Licence: not recorded, release blocked.** No source page, creator or licence was given, and the files carry none.
+  The concerns found in the files are recorded under `uploads` in `assets/licences/vehicles.json` (not licence
+  records: the gate reports each as "no licence record"). **Likely game rips:** the EQS's mesh names
+  (`…_lod00_…_alphaadd_layer70_nozwrite`, `glass_…_shatter_cull`) follow a commercial racing game's asset naming, and the
+  Dawn's and the Civic's (`Calliper1_Gloss_A(Clone)`, `Wheel1A_3D`, `PlateEU_a_0_[plateeu_fm]`) point the same way.
+  The Cybertruck is a Sketchfab export (page not given). Car makers' names, badges and designs are trademarks.
+
+| Fleet id | Name in game | Source file | Notes |
+|---|---|---|---|
+| `eqs_580_2021` | 2021 Mercedes-Benz EQS 580 4MATIC | `2021_mercedes_eqs_580_4matic.glb` | 5.216 m. Low-detail modelled cabin; steering wheel inside the body mesh (does not turn); some window glass opaque black in the source |
+| `civic_type_r` | Honda Civic Type R (FK8) | `Honda civic type r.glb` | 4.557 m; 354k → 144k triangles up close (above the 40k target: the pipeline keeps a car whole rather than damage it). Steering wheel turns. Untextured source |
+| `cullinan` | Rolls-Royce Cullinan | `Rolls Royce Cullinan.glb` | Source in centimetre-scale units (96 units long): scaled to 5.341 m; 1.45M → 161k triangles up close (above target, as the Civic). Steering wheel turns. Untextured source |
+| `dawn_2016` | 2016 Rolls-Royce Dawn | `Rolls Royce Dawn 2016.glb` | 5.285 m. Convertible, roof down. The source's 2 skins and 15 animations (doors, roof) are dropped (static vehicle). Steering wheel turns. Two doors: rear seats have no boarding point |
+| `cybertruck` | Tesla Cybertruck | `Tesla Cybertruck.glb` | 5.683 m; 7.7k-triangle source kept whole. Yoke inside the body mesh (does not turn) |
+
 Attribution:
 - **In game:** the Help panel lists every approved model with its title, author, licence and source page, and the dealership credits the car on show.
 - **Licences:** four verified against the source pages; two unresolved (Century, Supra) and flagged above. CC BY 4.0 also requires saying the models were modified: the Help panel credits say so. Car makers' names and badges are trademarks, which no copyright licence covers; that needs its own legal review before release.
