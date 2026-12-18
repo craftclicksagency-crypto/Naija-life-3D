@@ -299,3 +299,27 @@ test('traffic queues behind a stopped bus and resumes once it moves away', () =>
   run([car], 18);
   assert.ok(trafficPose(car).z > 100);
 });
+
+test('a standoff: two stopped cars in each other\'s way get out of it (one backs up), without touching', () => {
+  // two lanes that merge at a shallow angle; the cars have stopped nose by nose, each in the other's lane
+  const merge = (side: number): XZ[] => [...Array.from({ length: 30 }, (_, i) => [side * (30 - i) * 0.35, i * 2] as XZ), ...Array.from({ length: 100 }, (_, i) => [0, 60 + i * 2] as XZ)];
+  const a = makeTrafficCar('traffic_a', SPEC, merge(1), [], 8), b = makeTrafficCar('traffic_b', SPEC, merge(-1), [], 8);
+  // as far into the merge as they go without touching
+  for (a.s = b.s = 20; !overlap(trafficPose(a), trafficPose(b), SPEC.length, SPEC.width + 0.2); a.s = b.s += 0.1);
+  a.s = b.s -= 0.1;
+  const s0 = a.s;
+  let touched = false, backed = 0;
+  run([a, b], 90, { obstacles: [] }, () => { if (overlap(trafficPose(a), trafficPose(b))) touched = true; backed = Math.max(backed, s0 - Math.min(a.s, b.s)); });
+  assert.equal(touched, false, 'they never touch');
+  assert.ok(backed > 1.9 && backed < 8.6, `one backs up a little: ${backed.toFixed(1)} m`);
+  assert.ok(a.s > s0 + 80 && b.s > s0 + 80, `both drive on: ${(a.s - s0).toFixed(0)} m and ${(b.s - s0).toFixed(0)} m`);
+});
+
+test('a queue is not a standoff: cars waiting behind a stopped one do not back up', () => {
+  const lead = makeTrafficCar('traffic_1', SPEC, straight(300), [], 0.001), next = makeTrafficCar('traffic_2', SPEC, straight(300), [], 8);
+  lead.s = 60; next.s = 40;
+  let back = 0, last = next.s;
+  run([lead, next], 60, { obstacles: [] }, () => { back = Math.max(back, last - next.s); last = next.s; });
+  assert.equal(back, 0);
+  assert.equal(next.backing, null);
+});

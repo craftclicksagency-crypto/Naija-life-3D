@@ -19,6 +19,9 @@ A development branch, not a release. It starts from `main` (`1de9d99`) and must 
   side use a model without a licence, which is not in this repository, so they are missing in development too.
 - The first bridge (C.4-A to C.4-A.2), **a development preview, not in the game**: `?bridgePilot`. C.4-A.2 awaits approval.
 - A fix for a taxi that never set off (`gameplay/taxiDriver.ts`, `tests/perf/taxi-second-ride.spec.ts`).
+- Fixes for journeys that got stuck: road surfaces at the edges of the new sections no longer rise into walls; estate traffic
+  goes round the estate's loop instead of stopping for good in its lane at the end of the road; traffic cars waiting for each
+  other back out of it; and a taxi passenger gets out onto the pavement where there is one beside the door.
 
 ## What is not in it, and why
 
@@ -53,6 +56,9 @@ measure the 12 cars' model files; the fifth checks that the Escalade carries the
 
 Some geo tests read the raw map downloads, which are not in Git (`npm run geo:fetch`). Two tests fail on this branch and on
 `main` alike: the Auto Drive lane check (0.85 m) and one place record missing from the raw download (`n5906529685`).
+
+A third fails because of this branch's new sections: the main road network holds 99.2 % of the built length, where the test asks
+for more. The convoy job's play test (`tests/perf/mvp03-convoy-escort.spec.ts`) fails at step 2 on this branch and on `main` alike.
 
 ## Deployment
 

@@ -16,8 +16,8 @@ import {
 } from '../../apps/client/src/world/streetlife/estateRoads.ts';
 import { buildEstateRoadMesh } from '../../apps/client/src/world/streetlife/estateRoadMesh.ts';
 import { ESTATE_ADDITIONS, estateCollision, roomAt } from '../../apps/client/src/world/buildings/estateAdditions.ts';
-import { buildAbujaNetwork, estateSUToAbuja, estateStreetLine, areaOf, ESTATE_STREET_ID, LINK_ROAD_ID } from '../../apps/client/src/world/link/abujaNetwork.ts';
-import { G } from '../../apps/client/src/world/link/abujaLink.ts';
+import { buildAbujaNetwork, estateSUToAbuja, estateStreetLine, estateTrafficStops, areaOf, ESTATE_STREET_ID, LINK_ROAD_ID } from '../../apps/client/src/world/link/abujaNetwork.ts';
+import { G, abujaToEstate, estateToAbuja, estateYawToAbuja } from '../../apps/client/src/world/link/abujaLink.ts';
 
 const S = JSON.parse(fs.readFileSync(new URL('../../apps/client/public/geo/streets/wuse-2.json', import.meta.url), 'utf8'));
 const D = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
@@ -186,4 +186,38 @@ test('the surface mesh covers its ground once, faces up, and stays at the physic
     if (Math.abs(asphaltSdf(s, u)) > 0.3) assert.ok(Math.abs(hits[0].y - estateRoadGround(s, u)!) < 1e-9 || surfaceAt(s, u) !== 'asphalt', `(${s.toFixed(1)}, ${u.toFixed(1)}) drawn at ${hits[0].y}, ground ${estateRoadGround(s, u)}`);
   }
   assert.ok(tested > 300, `points tested ${tested}`);
+});
+
+test('the network lines of the estate roads lie on their asphalt all the way, round the bend too', () => {
+  for (const r of ESTATE_ROADS) {
+    const edges = net.graph.edges.filter((e) => e.osmId === r.networkId);
+    assert.ok(edges.length > 0, r.name);
+    for (const e of edges) for (let i = 1; i < e.points.length; i++) for (const k of [0, 0.5, 1]) {
+      const X = e.points[i - 1][0] + (e.points[i][0] - e.points[i - 1][0]) * k, Z = e.points[i - 1][1] + (e.points[i][1] - e.points[i - 1][1]) * k;
+      const [x, z] = abujaToEstate(X, Z), st = worldToStreet(x, z);
+      assert.ok(onEstateRoadAsphalt(st.s, st.u, 1) || (st.s < -36 && Math.abs(st.u - J1[1]) < 3.6), `${r.name} at (${st.s.toFixed(1)}, ${st.u.toFixed(1)})`);
+    }
+  }
+});
+
+test('estate traffic goes round: from either way along the street there is always a next leg, starting where the last ended', () => {
+  const stops = estateTrafficStops();
+  for (const [name, s, yaw] of [['away from the link', 30, Math.PI], ['toward the link', 30, 0]] as const) {
+    const start = streetPoint(s, yaw ? 1.8 : -1.8);
+    let at: [number, number] = [start.x, start.z], heading: number = yaw, total = 0;
+    for (let leg = 0; leg < 8; leg++) {
+      const [X, Z] = estateToAbuja(at[0], at[1]);
+      let lane: [number, number][] | null = null;
+      for (const [tx, tz] of stops) {
+        if (Math.hypot(tx - X, tz - Z) < 20) continue;
+        const r = net.route(X, Z, tx, tz, 'drive', estateYawToAbuja(heading));
+        if (r && r.length >= 55) { lane = net.lanePath(r).map(([a, b]) => abujaToEstate(a, b) as [number, number]); total += r.length; break; }
+      }
+      assert.ok(lane, `${name}: leg ${leg + 1} exists from (${at.map((v) => v.toFixed(0))})`);
+      assert.ok(Math.hypot(lane[0][0] - at[0], lane[0][1] - at[1]) < 5, `${name}: leg ${leg + 1} starts at the car`);
+      const e = lane.at(-1)!, q = lane.at(-4)!;
+      at = e; heading = Math.atan2(e[0] - q[0], e[1] - q[1]);
+    }
+    assert.ok(total > 2500, `${name}: ${total.toFixed(0)} m`);
+  }
 });

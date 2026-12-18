@@ -7,8 +7,8 @@ import { localPlayerMotion } from '../engine/playerMotion';
 import { startHorn, stopHorn } from '../engine/audio/horn';
 import { activeLocation, activeLocationId } from '../world/activeLocation';
 import { abujaNet, fromAbuja, isConnectedArea, toAbuja } from '../world/link/networkStore';
-import { ESTATE_STREET_ID, LINK_ROAD_ID, estateStreetLine } from '../world/link/abujaNetwork';
-import { T, dE, estateYawToAbuja } from '../world/link/abujaLink';
+import { ESTATE_STREET_ID, LINK_ROAD_ID, estateTrafficStops } from '../world/link/abujaNetwork';
+import { estateYawToAbuja } from '../world/link/abujaLink';
 import { fleetSpecOf } from '../world/vehicles/fleet';
 import { footprint } from '../world/vehicles/vehicleFootprint';
 import { dynamicPlacementList, registerDynamicPlacement, type VehiclePlacement } from '../world/vehicles/vehiclePlacements';
@@ -100,10 +100,8 @@ function laneFrom(x: number, z: number, yaw: number, tries = 6, near = 200): { l
   if (here === 'abuja-estate') {
     const [ax, az] = toAbuja('abuja-estate', x, z);
     const aYaw = estateYawToAbuja(yaw);
-    const streetEnd = estateStreetLine().at(-1)!;
-    const linkEnd: XZ = [T[0] + dE[0] * 14, T[1] + dE[1] * 14];
-    for (const [tx, tz] of [streetEnd, linkEnd]) {
-      if (Math.hypot(tx - ax, tz - az) < 55) continue;
+    for (const [tx, tz] of estateTrafficStops()) {
+      if (Math.hypot(tx - ax, tz - az) < 20) continue; // it is there (the other stop is close by, but a long way round)
       const r = net.route(ax, az, tx, tz, 'drive', aYaw);
       if (!r || r.length < 55) continue;
       const abujaLane = net.lanePath(r);
@@ -384,7 +382,7 @@ export const traffic = {
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
   version: () => version,
   /** Diagnostics and tests. */
-  state: () => ({ target, enabled, cars: live.map((l) => ({ id: l.p.key, motorcade: l.p.motorcade, type: l.type, x: l.p.world!.x, z: l.p.world!.z, yaw: l.p.world!.yaw, v: l.car.v, reason: l.car.reason, s: l.car.s, holds: [...l.car.holds] })) }),
+  state: () => ({ target, enabled, cars: live.map((l) => ({ id: l.p.key, motorcade: l.p.motorcade, type: l.type, x: l.p.world!.x, z: l.p.world!.z, yaw: l.p.world!.yaw, v: l.car.v, reason: l.car.reason, waitsFor: l.car.waitsFor, backing: !!l.car.backing, s: l.car.s, holds: [...l.car.holds] })) }),
   /**
    * TEST SETUP ONLY: a traffic car on the lane from (x, z) heading `yaw` (e.g. on a signal's approach),
    * without the out-of-sight and distance checks a normal spawn makes. Returns its id, or null.

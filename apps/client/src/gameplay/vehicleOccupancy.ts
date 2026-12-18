@@ -285,7 +285,30 @@ export const vehicleOccupancy = {
   },
 };
 
-/** First configured exit spot that is safe (see exit()). Exposed for tests. */
+/** A pavement is at least this much higher than the road (m). */
+const KERB_RISE = 0.05;
+/** How far beside the car a passenger steps to reach the pavement (m), and how far onto it from the kerb's edge. */
+const KERB_REACH = 2.4, ONTO_PAVEMENT = 0.6;
+
+/**
+ * A passenger gets out onto the pavement when it is within a step or two of the door, not into the lane (where
+ * traffic would wait for them). Null when there is none, or the way there is not free: the spot by the door holds.
+ */
+function pavementBeside(door: THREE.Vector3, out: { x: number; z: number }): THREE.Vector3 | null {
+  const clear = (x: number, z: number, y: number) => physicsWorld.isInsideBounds(x, z, -PLAYER_RADIUS) && physicsWorld.isSpaceFree(x, y, z, PLAYER_RADIUS + 0.05, PLAYER_HEIGHT);
+  let kerb = Infinity;
+  for (let d = 0.2; d <= Math.min(KERB_REACH, kerb) + ONTO_PAVEMENT; d += 0.2) {
+    const x = door.x + out.x * d, z = door.z + out.z * d, y = physicsWorld.getGroundHeight(x, z);
+    if (!Number.isFinite(y) || Math.abs(y - door.y) > 0.35 || !clear(x, z, y)) return null;
+    const raised = y - door.y > KERB_RISE;
+    if (raised && kerb === Infinity) kerb = d;
+    if (!raised) kerb = Infinity;
+    if (d >= kerb + ONTO_PAVEMENT - 0.01) return new THREE.Vector3(x, y, z);
+  }
+  return null;
+}
+
+/** First configured exit spot that is safe (see exit()); a passenger's is on the pavement where there is one. Exposed for tests. */
 export function findSafeExit(p: VehiclePlacement, cfg: VehicleInteractionConfig, seatId = 'driver') {
   const t = vehicleTransform(p);
   const base = t.position.y;
@@ -311,7 +334,11 @@ export function findSafeExit(p: VehiclePlacement, cfg: VehicleInteractionConfig,
     if (physicsWorld.raycast(from, dir, dist) < dist - 0.05) continue;
     // Face away from the car.
     const yaw = Math.atan2(w.x - t.position.x, w.z - t.position.z);
-    return { id: e.id, label: e.label, pos: new THREE.Vector3(w.x, ground, w.z), yaw };
+    const door = new THREE.Vector3(w.x, ground, w.z);
+    const side = Math.sign(e.local[0]);
+    const n = toWorld(p, [e.local[0] + side, 0, e.local[1]]);
+    const pos = (seatId !== 'driver' && side && pavementBeside(door, { x: n.x - w.x, z: n.z - w.z })) || door;
+    return { id: e.id, label: e.label, pos, yaw };
   }
   return null;
 }

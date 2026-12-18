@@ -40,6 +40,10 @@ export interface TrafficCar {
   hornCooldown: number;
   /** Passing a stationary obstacle (a parked or waiting car, a person): offset (m, left of the lane) between s0 and s1, eased in and out. */
   pass: { id: string; s0: number; s1: number; off: number } | null;
+  /** The traffic car it waits for now: the one ahead in its lane, or the one it yields a junction to. */
+  waitsFor: string | null;
+  /** Backing out of a standoff: to this arc length, then letting the others go first for `wait` seconds. */
+  backing: { to: number; wait: number } | null;
 }
 export interface TrafficObstacle {
   id: string;
@@ -76,6 +80,10 @@ const PASS_SPEED = 4; // m/s while passing
 const PASS_CLEAR = 0.5; // metres kept from the obstacle's side while passing
 const HOLD_GIVE_UP = 6; // seconds stopped before a held junction (not in it) before giving it up
 const HORN_COOLDOWN = 15;
+const STANDOFF_AFTER = 5; // seconds stopped, each waiting for the other, before one of them backs up
+const BACK_MAX = 8, BACK_MIN = 2; // metres it backs up (clear road behind it), and the least worth doing
+const BACK_SPEED = 1.5; // m/s
+const BACK_WAIT = 6; // seconds it then lets the others go first
 
 /** Resample a polyline every `step` metres (keeps the end). */
 export function resamplePath(points: XZ[], step = STEP): { path: XZ[]; cum: number[] } {
@@ -248,13 +256,51 @@ function junctionHold(c: TrafficCar, cars: TrafficCar[], holders: Map<string, Se
     // a holder stopped before the junction for a while (held up by something else) gives it up
     for (const o of [...set]) { const oj = o.junctions.find((x) => x.id === j.id); if (o !== c && oj && o.stoppedFor > HOLD_GIVE_UP && o.s + o.spec.length / 2 < oj.s - 1) { set.delete(o); o.holds.delete(j.id); } }
     const others = [...set].filter((o) => o !== c);
-    const conflict = others.some((o) => o.junctions.find((x) => x.id === j.id)?.entry !== j.entry);
-    const majorClose = j.minor && cars.some((o) => o !== c && o.junctions.some((x) => x.id === j.id && !x.minor && x.s - (o.s + o.spec.length / 2) < MAJOR_RADIUS && x.s - (o.s + o.spec.length / 2) > -2 && !o.holds.has(j.id) && o.v > 0.5));
-    if (!conflict && !majorClose) { c.holds.add(j.id); set.add(c); continue; }
+    const conflict = others.find((o) => o.junctions.find((x) => x.id === j.id)?.entry !== j.entry);
+    const major = !j.minor ? undefined : cars.find((o) => o !== c && o.junctions.some((x) => x.id === j.id && !x.minor && x.s - (o.s + o.spec.length / 2) < MAJOR_RADIUS && x.s - (o.s + o.spec.length / 2) > -2 && !o.holds.has(j.id) && o.v > 0.5));
+    if (!conflict && !major) { c.holds.add(j.id); set.add(c); continue; }
     stopAt = j.s - JUNCTION_HOLD;
+    c.waitsFor = (conflict ?? major)!.id;
     break;
   }
   return stopAt;
+}
+
+/** Clear road (m, at most `max`) behind a car on the line it came by. */
+function roomBehind(c: TrafficCar, others: TrafficObstacle[], max: number): number {
+  const rear = c.s - c.spec.length / 2;
+  for (let d = 0.5; d <= max + 1; d += 0.5) {
+    if (rear - d < 0) return Math.max(0, d - 1.5);
+    const p = lineAt(c, rear - d);
+    if (others.some((o) => boxDist(p.x, p.z, o) < c.spec.width / 2 + 0.2)) return Math.max(0, d - 1.5);
+  }
+  return max;
+}
+
+/** One step of a car backing out of a standoff; it has given up the junctions it has not passed. */
+function stepBacking(c: TrafficCar, others: TrafficObstacle[], dt: number, holders: Map<string, Set<TrafficCar>>) {
+  const b = c.backing!;
+  c.v = 0; c.reason = 'yield'; c.waitsFor = null; c.honk = false; c.heldBy = 0; c.stoppedFor += dt;
+  for (const j of c.junctions) if (c.holds.has(j.id) && c.s - c.spec.length / 2 < j.s) { c.holds.delete(j.id); holders.get(j.id)?.delete(c); }
+  if (c.s > b.to && roomBehind(c, others, 1) > 0.2) c.s = Math.max(b.to, c.s - BACK_SPEED * dt);
+  else { b.to = c.s; if ((b.wait -= dt) <= 0) { c.backing = null; c.stoppedFor = 0; } }
+}
+
+/**
+ * Stopped cars that wait for each other in a ring (each ahead of, or holding the junction for, the next) would stay
+ * there for ever. The one with the most clear road behind it backs up and lets the others go first.
+ */
+function breakStandoff(cars: TrafficCar[], obstaclesFor: (c: TrafficCar) => TrafficObstacle[]) {
+  const byId = new Map(cars.map((c) => [c.id, c]));
+  for (const c of cars) {
+    const ring: TrafficCar[] = [];
+    let o: TrafficCar | undefined = c;
+    while (o && !ring.includes(o) && !o.backing && o.waitsFor && o.stoppedFor > STANDOFF_AFTER) { ring.push(o); o = byId.get(o.waitsFor); }
+    if (o !== c || ring.length < 2) continue;
+    const best = ring.map((r) => ({ r, room: roomBehind(r, obstaclesFor(r), BACK_MAX) })).sort((a, b) => b.room - a.room)[0];
+    if (best.room >= BACK_MIN) best.r.backing = { to: best.r.s - best.room, wait: BACK_WAIT };
+    return;
+  }
 }
 
 /** Advance all cars by dt seconds. Cars that hold junctions and others are resolved in order (deterministic). */
@@ -265,10 +311,12 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
   for (let n = 0; n < cars.length; n++) {
     const c = cars[n];
     const others = [...poses.filter((_, i) => i !== n), ...env.obstacles];
+    if (c.backing) { stepBacking(c, others, dt, holders); poses[n] = asObstacle(c); continue; }
     const L = c.cum[c.cum.length - 1];
     const front = c.s + c.spec.length / 2;
     let gap = Infinity, vl = 0;
     c.reason = 'free';
+    c.waitsFor = null;
     if (c.pass && c.s - c.spec.length / 2 > c.pass.s1 + PASS_EASE) c.pass = null; // back in its lane
     let lead = leaderGap(c, others);
     // held a while by something that stays put and is not traffic: go round it where the road allows
@@ -283,6 +331,7 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
     if (line !== null && line < gap) { gap = Math.max(0, line); vl = 0; c.reason = 'signal'; }
     const hold = junctionHold(c, cars, holders);
     if (hold !== null && hold - front < gap) { gap = Math.max(0, hold - front); vl = 0; c.reason = 'yield'; }
+    else c.waitsFor = c.reason === 'leader' ? lead!.o.id : null;
     const endGap = L - front + IDM.minGap; // stop with the front at the end
     if (endGap < gap) { gap = endGap; vl = 0; if (endGap < 15) c.reason = 'end'; }
     const a = Math.max(-IDM.maxDecel, Math.min(IDM.accel, idmAccel(c.v, c.pass ? Math.min(desired(c), PASS_SPEED) : desired(c), gap, vl)));
@@ -300,12 +349,13 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
     if (c.v < 0.2 && c.reason === 'obstacle') c.heldBy += dt; else c.heldBy = 0;
     if (c.heldBy > HORN_AFTER && c.hornCooldown === 0) { c.honk = true; c.hornCooldown = HORN_COOLDOWN; }
   }
+  breakStandoff(cars, (c) => [...poses.filter((_, i) => cars[i] !== c), ...env.obstacles]);
 }
 
 /** A new traffic car on a lane path. */
 export function makeTrafficCar(id: string, spec: TrafficSpec, lane: XZ[], junctions: TrafficJunction[], cruise: number, v = 0): TrafficCar {
   const { path, cum } = resamplePath(lane);
-  return { id, spec, path, cum, junctions, s: spec.length / 2 + 0.5, v, cruise, reason: 'free', heldBy: 0, stoppedFor: 0, holds: new Set(), honk: false, hornCooldown: 0, pass: null };
+  return { id, spec, path, cum, junctions, s: spec.length / 2 + 0.5, v, cruise, reason: 'free', heldBy: 0, stoppedFor: 0, holds: new Set(), honk: false, hornCooldown: 0, pass: null, waitsFor: null, backing: null };
 }
 
 /** Extend a car's path with more lane (it continues seamlessly; arc lengths of what it has stay the same). */
@@ -326,6 +376,7 @@ export function trimTrafficCar(c: TrafficCar, keepBehind = 30) {
   c.cum = c.cum.slice(cut).map((x) => x - base);
   c.s -= base;
   if (c.pass) c.pass = { ...c.pass, s0: c.pass.s0 - base, s1: c.pass.s1 - base };
+  if (c.backing) c.backing.to -= base;
   c.junctions = c.junctions.filter((j) => j.s - base > -JUNCTION_CLEAR - c.spec.length).map((j) => ({ ...j, s: j.s - base }));
 }
 

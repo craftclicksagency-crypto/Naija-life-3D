@@ -39,6 +39,32 @@ export function estateStreetLine(step = 4): XZ[] {
   return pts;
 }
 
+/**
+ * An estate road's line in the Abuja frame with a vertex every few metres: the street frame bends, so a straight line
+ * between two far corners (the Back Lane's are 450 m apart) would leave the asphalt, which follows the bend.
+ */
+function estateRoadLine(points: XZ[], step = 4): XZ[] {
+  return points.flatMap((p, i) => {
+    const a = points[i - 1];
+    if (!a) return [estateSUToAbuja(p)];
+    const n = Math.max(1, Math.ceil(dist(a, p) / step));
+    return Array.from({ length: n }, (_, k) => estateSUToAbuja(k + 1 === n ? p : [a[0] + ((p[0] - a[0]) * (k + 1)) / n, a[1] + ((p[1] - a[1]) * (k + 1)) / n]));
+  });
+}
+
+/**
+ * Where estate traffic drives to in turn: the start of the main street and half way along the Back Lane. With the
+ * roundabout at one end and the link at the other they make a loop, so a car always has a way on and never stops for
+ * good in its lane at a road's end. (Further down the main street, the Back Lane is within the 40 m in which routing takes
+ * another road for the same place.)
+ */
+export const estateTrafficStops = (): XZ[] => {
+  const back = estateNetworkRoads().find((r) => r.name === 'Back Lane')!.points.map((p) => p as XZ);
+  const long = back.slice(1).map((p, i) => [back[i], p] as [XZ, XZ]).sort((p, q) => dist(q[0], q[1]) - dist(p[0], p[1]))[0];
+  const mid = (long[0][0] + long[1][0]) / 2;
+  return [estateSUToAbuja([mid, long[0][1]]), estateSUToAbuja([PLAYABLE.sMin + 6, ESTATE_LINK_U])];
+};
+
 /** Where the link crosses Ahmadu Bello Way's two carriageways (on the link's centreline; 1 cm grid as the graph's nodes). */
 export const JUNCTION_NODES: XZ[] = CROSSINGS.map((c) => [Math.round(c.point[0] * 100) / 100, Math.round(c.point[1] * 100) / 100]);
 const dist = (p: XZ, q: XZ) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -135,7 +161,7 @@ export function buildAbujaNetwork(wuseRoads: NetworkRoad[], playable: Box[], are
   widths.set(LANE_ID, LANE_WIDTH);
   // the estate's own roads share exact vertices with the street (J2, the ring's south node), the link (J1) and each other
   for (const r of estateNetworkRoads()) {
-    open.push({ osmId: r.networkId, name: r.name, highway: 'residential', lanes: r.lanes, oneway: r.oneway, points: r.points.map(estateSUToAbuja) });
+    open.push({ osmId: r.networkId, name: r.name, highway: 'residential', lanes: r.lanes, oneway: r.oneway, points: estateRoadLine(r.points as XZ[]) });
     widths.set(r.networkId, r.width);
   }
   const graph = buildRoadGraph(open, (id) => (id === LINK_ROAD_ID || id === ESTATE_STREET_ID ? 7 : widths.get(id) ?? 7));
