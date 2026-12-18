@@ -21,7 +21,8 @@ A development branch, not a release. It starts from `main` (`1de9d99`) and must 
 - A fix for a taxi that never set off (`gameplay/taxiDriver.ts`, `tests/perf/taxi-second-ride.spec.ts`).
 - Fixes for journeys that got stuck: road surfaces at the edges of the new sections no longer rise into walls; estate traffic
   goes round the estate's loop instead of stopping for good in its lane at the end of the road; traffic cars waiting for each
-  other back out of it; and a taxi passenger gets out onto the pavement where there is one beside the door.
+  other back out of it; traffic finds more road before its route ends (`gameplay/trafficRoutes.ts`) instead of parking in the
+  lane; and a taxi passenger gets out onto the pavement where there is one beside the door.
 
 ## What is not in it, and why
 

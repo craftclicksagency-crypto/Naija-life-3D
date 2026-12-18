@@ -17,6 +17,7 @@ import { vehicleOccupancy } from './vehicleOccupancy';
 import { signalsWorld } from './signalsWorld';
 import { activeCrossingPedestrians } from './streetNpcs';
 import { extendTrafficCar, makeTrafficCar, routeJunctions, stepTraffic, trafficPose, trimTrafficCar, type TrafficCar, type TrafficObstacle } from './trafficCore';
+import { isThrough, onwardLane } from './trafficRoutes';
 
 /**
  * AI traffic in Wuse II and its loaded expansion tiles (the movement rules are in trafficCore.ts).
@@ -39,6 +40,7 @@ const TYPES = ACTIVE_TRAFFIC_TYPES;
 const SPAWN_MIN = 70, SPAWN_MAX = 230, HIDDEN_WITHIN = 150, DESPAWN = 280, HARD_DESPAWN = 380;
 const CLEAR = 14; // metres from any other car or the player at spawn
 const EXTEND_WHEN = 90; // metres of path left
+const EXTEND_EVERY = 0.5; // seconds between looks for more road (a section ahead may have loaded since)
 const touch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const BASE_TARGET = touch ? 6 : 10;
 const MIN_TARGET = 2;
@@ -47,7 +49,7 @@ const ESTATE_MIN_TARGET = 1;
 const baseTargetFor = (loc = activeLocationId()) => (loc === 'abuja-estate' ? ESTATE_BASE_TARGET : BASE_TARGET);
 const minTargetFor = (loc = activeLocationId()) => (loc === 'abuja-estate' ? ESTATE_MIN_TARGET : MIN_TARGET);
 
-interface Live { car: TrafficCar; p: VehiclePlacement; type: string; pitch: number; noMore: boolean; off: () => void }
+interface Live { car: TrafficCar; p: VehiclePlacement; type: string; pitch: number; /** Seconds to its next look for more road. */ nextLook: number; off: () => void }
 let live: Live[] = [];
 /** The carriageway (asphalt) of the loaded area and tiles: where a traffic car may pull out to pass something. */
 const carriageways = new Map<string, (x: number, z: number) => boolean>();
@@ -90,10 +92,9 @@ function nearPlayer(e: { points: XZ[] }, x: number, z: number) {
   }
   return false;
 }
-const isThrough = (e: { highway: string; widthM: number }) => e.widthM >= 4.5 && !['service', 'footway', 'path', 'pedestrian', 'track', 'steps', 'cycleway', 'living_street'].includes(e.highway);
 
 /** A road route's lane from a point and heading to a destination in the loaded area's world coordinates. */
-function laneFrom(x: number, z: number, yaw: number, tries = 6, near = 200): { lane: XZ[]; junctions: ReturnType<typeof routeJunctions> } | null {
+function laneFrom(x: number, z: number, yaw: number, tries = 6, near = 200, min = 120): { lane: XZ[]; junctions: ReturnType<typeof routeJunctions> } | null {
   const net = abujaNet.get();
   if (!net) return null;
   const here = activeLocationId();
@@ -112,20 +113,7 @@ function laneFrom(x: number, z: number, yaw: number, tries = 6, near = 200): { l
     }
     return null;
   }
-  const nodes = net.graph.nodes;
-  for (let k = 0; k < tries; k++) {
-    const n = nodes[Math.floor(rand() * nodes.length)];
-    const d = Math.hypot(n.x - x, n.z - z);
-    if (d < near || d > 900 || !n.edges.some((e) => isThrough(net.graph.edges[e]))) continue;
-    if (!isDrivable(n.x, n.z)) continue; // a place in the loaded area
-    const r = net.route(x, z, n.x, n.z, 'drive', yaw);
-    if (!r || r.length < 120) continue;
-    const lane = net.lanePath(r);
-    if (lane.length < 2 || Math.hypot(lane[0][0] - x, lane[0][1] - z) > 5) continue;
-    if (!lane.every(([lx, lz]) => isDrivable(lx, lz))) continue;
-    return { lane, junctions: routeJunctions(net.graph, r, lane) };
-  }
-  return null;
+  return onwardLane(net, x, z, yaw, { tries, near, min, rand, drivable: isDrivable });
 }
 
 /** Everything a traffic car must not drive into, other than traffic: the player on foot, and other cars. */
@@ -166,7 +154,7 @@ function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: 
   p.motorcade = member;
   settleOnGround(p, spec, 0);
   const off = registerDynamicPlacement(p);
-  const l: Live = { car, p, type, pitch: 0, noMore: false, off };
+  const l: Live = { car, p, type, pitch: 0, nextLook: 0, off };
   live.push(l);
   return l;
 }
@@ -318,16 +306,15 @@ export const traffic = {
         if (l.car.honk) startHorn(l.p.key, w.x, w.y + 0.8, w.z, { ai: true, pattern: [0.22, 0.12, 0.32], pitch: 0.92 + (Number(l.p.key.split('_')[1]) % 5) * 0.04 });
         // more road before this route ends
         const left = l.car.cum[l.car.cum.length - 1] - l.car.s;
-        if (left < EXTEND_WHEN && !l.noMore && !l.p.motorcade?.index) {
+        if (left < EXTEND_WHEN && !l.p.motorcade?.index && (l.nextLook -= h) <= 0) {
+          l.nextLook = EXTEND_EVERY;
           const end = l.car.path[l.car.path.length - 1], prev = l.car.path[Math.max(0, l.car.path.length - 4)];
-          // a route on from where this one ends (tried hard: a car that runs out of route stops in its lane)
-          const more = laneFrom(end[0], end[1], Math.atan2(end[0] - prev[0], end[1] - prev[1]), 24, 80);
+          // a route on from where this one ends: a few tries at a time, until there is one (without it the car stops in its lane)
+          const more = laneFrom(end[0], end[1], Math.atan2(end[0] - prev[0], end[1] - prev[1]), 2, 80, 30);
           const group = l.p.motorcade ? live.filter(other => other.p.motorcade) : [l];
-          for (const member of group) {
-            if (more) {
-              extendTrafficCar(member.car, more.lane, more.junctions);
-              trimTrafficCar(member.car);
-            } else member.noMore = true;
+          if (more) for (const member of group) {
+            extendTrafficCar(member.car, more.lane, more.junctions);
+            trimTrafficCar(member.car);
           }
         }
       }
