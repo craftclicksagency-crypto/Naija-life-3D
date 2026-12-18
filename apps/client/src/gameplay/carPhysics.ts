@@ -114,10 +114,17 @@ function subStep(c: CarState, input: CarInput, h: number, spec: CarSpec, env: Ca
     if (ok(x, z, prev.yaw + (c.yaw - prev.yaw))) {
       c.x = x; c.z = z;
       // the kerb turns the body gently along it (at most SLIDE_TURN rad/s) and scrubs speed
-      c.yaw += Math.sign(a * dirSign) * Math.min(Math.abs(a), SLIDE_TURN * h);
+      // (never so far that its leading end leaves the road: it would be held there)
+      const turned = c.yaw + Math.sign(a * dirSign) * Math.min(Math.abs(a), SLIDE_TURN * h);
+      if (ok(x, z, turned)) c.yaw = turned;
       c.speed *= Math.pow(0.35, h); // ≈ −65 %/s while sliding
       return { collided, blocked: false, slid: true };
     }
+  }
+  // a car standing with its leading end already over the edge (parked so) may crawl back on, its centre on the road
+  if (!ok(prev.x, prev.z, prev.yaw) && env.drivable(c.x, c.z)) {
+    c.speed = Math.max(-OFF_ROAD_CRAWL, Math.min(OFF_ROAD_CRAWL, c.speed));
+    return { collided, blocked: false, slid: false };
   }
   c.x = prev.x; c.z = prev.z; c.yaw = prev.yaw; c.speed = 0;
   return { collided, blocked: true, slid: false };

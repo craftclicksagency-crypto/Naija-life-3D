@@ -44,6 +44,8 @@ export interface TrafficCar {
   waitsFor: string | null;
   /** Backing out of a standoff: to this arc length, then letting the others go first for `wait` seconds. */
   backing: { to: number; wait: number } | null;
+  /** The standing car across its way that it has already backed up for (once each time it meets one). */
+  gaveWayTo: string | null;
 }
 export interface TrafficObstacle {
   id: string;
@@ -347,6 +349,12 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
     c.honk = false;
     if (c.v < 0.2) c.stoppedFor += dt; else c.stoppedFor = 0;
     if (c.v < 0.2 && c.reason === 'obstacle') c.heldBy += dt; else c.heldBy = 0;
+    // a car that is not traffic (the player's, a taxi) standing across its way, waiting for it to go: back up once and let it by
+    if (c.reason === 'free' && c.v > 1) c.gaveWayTo = null;
+    if (c.heldBy > STANDOFF_AFTER && !c.pass && lead && c.gaveWayTo !== lead.o.id && !lead.o.keepLane && lead.o.length > 2 && lead.o.speed < 0.1 && Math.abs(Math.sin(lead.o.yaw - poses[n].yaw)) > 0.5) {
+      const back = roomBehind(c, others, BACK_MAX);
+      if (back >= BACK_MIN) { c.gaveWayTo = lead.o.id; c.backing = { to: c.s - back, wait: BACK_WAIT }; }
+    }
     if (c.heldBy > HORN_AFTER && c.hornCooldown === 0) { c.honk = true; c.hornCooldown = HORN_COOLDOWN; }
   }
   breakStandoff(cars, (c) => [...poses.filter((_, i) => cars[i] !== c), ...env.obstacles]);
@@ -355,7 +363,7 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
 /** A new traffic car on a lane path. */
 export function makeTrafficCar(id: string, spec: TrafficSpec, lane: XZ[], junctions: TrafficJunction[], cruise: number, v = 0): TrafficCar {
   const { path, cum } = resamplePath(lane);
-  return { id, spec, path, cum, junctions, s: spec.length / 2 + 0.5, v, cruise, reason: 'free', heldBy: 0, stoppedFor: 0, holds: new Set(), honk: false, hornCooldown: 0, pass: null, waitsFor: null, backing: null };
+  return { id, spec, path, cum, junctions, s: spec.length / 2 + 0.5, v, cruise, reason: 'free', heldBy: 0, stoppedFor: 0, holds: new Set(), honk: false, hornCooldown: 0, pass: null, waitsFor: null, backing: null, gaveWayTo: null };
 }
 
 /** Extend a car's path with more lane (it continues seamlessly; arc lengths of what it has stay the same). */

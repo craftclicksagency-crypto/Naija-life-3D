@@ -121,3 +121,19 @@ test('a slow frame covers the same road as six 60 Hz steps', () => {
   };
   assert.deepEqual(drive(10), drive(60));
 });
+
+test('road edge: sliding along a kerb never turns the leading end off the road; a car parked with its nose over the edge can drive back on', () => {
+  const road = { drivable: (x: number) => Math.abs(x) < 3, resolve: () => false };
+  const nose = (c: CarState) => c.x + Math.sin(c.yaw) * SALOON.length * 0.45;
+  for (const yaw of [0.1, 0.2, 0.3, 0.5, 0.8]) for (const steer of [0, -0.5, -1]) {
+    const c: CarState = { x: 0, z: 0, yaw, speed: 8, steer: 0 };
+    for (let t = 0; t < 4; t += 1 / 60) { stepCar(c, { throttle: 0.6, steer }, 1 / 60, SALOON, road); assert.ok(Math.abs(nose(c)) < 3, `yaw ${yaw}, steer ${steer}: nose at ${nose(c).toFixed(3)}`); }
+  }
+  // nose 10 cm over the edge, pointing a little outward: it steers back onto the road at a crawl
+  const c: CarState = { x: 3.1 - Math.sin(0.5) * SALOON.length * 0.45, z: 0, yaw: 0.5, speed: 0, steer: 0 };
+  assert.ok(nose(c) > 3);
+  let top = 0;
+  for (let t = 0; t < 4; t += 1 / 60) { const over = nose(c) > 3; stepCar(c, { throttle: 1, steer: 1 }, 1 / 60, SALOON, road); if (over) top = Math.max(top, c.speed); assert.ok(Math.abs(c.x) < 3, 'its centre stays on the road'); if (nose(c) < 2.9) break; }
+  assert.ok(nose(c) < 2.9, `back on the road (nose at ${nose(c).toFixed(2)})`);
+  assert.ok(top <= 2.6, `at a crawl (${top.toFixed(1)} m/s)`);
+});

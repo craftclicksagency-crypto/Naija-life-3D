@@ -323,3 +323,31 @@ test('a queue is not a standoff: cars waiting behind a stopped one do not back u
   assert.equal(back, 0);
   assert.equal(next.backing, null);
 });
+
+test('a standing car across its way that waits for it: backs up once to let it by, then drives on; not for a parked car or a person', () => {
+  // the player's car, stopped at a crossing with its front in the lane; it goes as soon as there is room ahead of it
+  const c = makeTrafficCar('traffic-1', SPEC, straight(300), [], 9);
+  const mine: TrafficObstacle = { id: 'owned-car', x: -2, z: 80, yaw: Math.PI / 2, length: 4.5, width: 1.8, speed: 0 };
+  let went = 0, backs = 0, was = false, met = false;
+  run([c], 60, { obstacles: [mine], drivable: (x) => Math.abs(x) < 1.6 }, (t) => {
+    const p = trafficPose(c);
+    if (c.stoppedFor > 1) met = true;
+    if (!went && met && 80 - p.z - SPEC.length / 2 > 6) went = t; // more room than it stops with
+    if (went) { mine.speed = 5; mine.x += 5 / 30; }
+    if (c.backing && !was) backs++;
+    was = !!c.backing;
+    assert.ok(!overlap(p, mine), 'never into it');
+  });
+  assert.ok(went > 0 && went < 40, `let it by at ${went.toFixed(0)} s`);
+  assert.equal(backs, 1, 'backed up once');
+  assert.ok(trafficPose(c).z > 150, 'and drove on');
+  // one that stays: it backs up once only, and waits
+  const d = makeTrafficCar('traffic-2', SPEC, straight(300), [], 9);
+  let n = 0; was = false;
+  run([d], 90, { obstacles: [{ ...mine, x: -2, speed: 0 }], drivable: (x) => Math.abs(x) < 1.6 }, () => { if (d.backing && !was) n++; was = !!d.backing; });
+  assert.equal(n, 1, `backed up ${n} times for a car that stays`);
+  for (const [name, o] of [['parked along the lane', { ...mine, x: 0, yaw: 0, speed: 0 }], ['a person', { ...mine, x: 0, speed: 0, length: 0.8, width: 0.8 }]] as const) {
+    const e = makeTrafficCar('traffic-3', SPEC, straight(300), [], 9);
+    run([e], 40, { obstacles: [o], drivable: (x) => Math.abs(x) < 1.6 }, () => assert.ok(!e.backing, `${name}: waits, does not back up`));
+  }
+});
