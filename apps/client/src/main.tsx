@@ -23,10 +23,17 @@ const showFleetPreview = import.meta.env.DEV && new URLSearchParams(window.locat
 // The DEV guard keeps it, and its map data, out of production builds entirely.
 const GeoGreyboxScreen = import.meta.env.DEV ? lazy(() => import('./dev/GeoGreyboxScreen').then((m) => ({ default: m.GeoGreyboxScreen }))) : null;
 const showGeoGreybox = import.meta.env.DEV && new URLSearchParams(window.location.search).has('geoGreybox');
+// Dev tool: ?bridgePilot previews the Stage C.4-A elevated interchange pilot against the flat section (not in play).
+const BridgePilotScreen = import.meta.env.DEV ? lazy(() => import('./dev/BridgePilotScreen').then((m) => ({ default: m.BridgePilotScreen }))) : null;
+const showBridgePilot = import.meta.env.DEV && new URLSearchParams(window.location.search).has('bridgePilot');
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {showGeoGreybox && GeoGreyboxScreen ? (
+    {showBridgePilot && BridgePilotScreen ? (
+      <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
+        <BridgePilotScreen />
+      </Suspense>
+    ) : showGeoGreybox && GeoGreyboxScreen ? (
       <Suspense fallback={<LoadingOverlay message="Loading preview" />}>
         <GeoGreyboxScreen />
       </Suspense>

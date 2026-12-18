@@ -1,0 +1,1309 @@
+{
+ "generated": "2026-12-18T03:59:45.216Z",
+ "source": "data/geo/grade-separation.json (OpenStreetMap, © OpenStreetMap contributors, ODbL) and the tiles' 30 m surface model",
+ "note": "Classification and evidence only. No deck height, clearance or gradient in OSM for any of these; nothing here is measured.",
+ "summary": {
+  "roadOverRoadCrossings": 39,
+  "sites": 8,
+  "byType": {
+   "interchange flyover (arterial over expressway, with ramps)": {
+    "sites": 3,
+    "crossings": 16
+   },
+   "interchange flyover (arterial over arterial, with ramps)": {
+    "sites": 2,
+    "crossings": 12
+   },
+   "bridge over or carrying a ramp (link road) + interchange flyover (arterial over expressway, with ramps)": {
+    "sites": 1,
+    "crossings": 8
+   },
+   "carriageway over carriageway of the same road": {
+    "sites": 1,
+    "crossings": 2
+   },
+   "underpass (the road below is layer −1)": {
+    "sites": 1,
+    "crossings": 1
+   }
+  },
+  "tagsPresent": {
+   "layer": {
+    "overWays": "16/17",
+    "underWays": "1/19"
+   },
+   "bridge": {
+    "overWays": "16/17",
+    "underWays": "0/19"
+   },
+   "structure": {
+    "overWays": "0/17",
+    "underWays": "0/19"
+   },
+   "lanes": {
+    "overWays": "5/17",
+    "underWays": "7/19"
+   },
+   "width": {
+    "overWays": "0/17",
+    "underWays": "0/19"
+   },
+   "maxheight": {
+    "overWays": "0/17",
+    "underWays": "0/19"
+   },
+   "embankment": {
+    "overWays": "0/17",
+    "underWays": "0/19"
+   },
+   "incline": {
+    "overWays": "0/17",
+    "underWays": "0/19"
+   },
+   "ele": {
+    "overWays": "0/17",
+    "underWays": "0/19"
+   }
+  }
+ },
+ "sites": [
+  {
+   "site": 1,
+   "centre": [
+    -2106.2,
+    98.8
+   ],
+   "sections": [
+    "wuse2-sq-1_2"
+   ],
+   "over": [
+    "(secondary)"
+   ],
+   "under": [
+    "Sani Abacha Way"
+   ],
+   "crossings": 4,
+   "type": "interchange flyover (arterial over expressway, with ramps)",
+   "overWays": [
+    {
+     "osmId": 169038144,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 169166054,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 169038141,
+     "highway": "motorway",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 188828232,
+     "highway": "motorway",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    169454092,
+    169454139,
+    583271603,
+    583271604,
+    583271605,
+    583271606,
+    583271610,
+    583271611,
+    583271612,
+    583271613
+   ],
+   "groundAtCrossingsM": {
+    "min": -24.3,
+    "max": -23.1,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  },
+  {
+   "site": 2,
+   "centre": [
+    -847,
+    385.8
+   ],
+   "sections": [
+    "wuse2-sq1_3"
+   ],
+   "over": [
+    "Ibrahim Babangida Way"
+   ],
+   "under": [
+    "Sani Abacha Way"
+   ],
+   "crossings": 4,
+   "type": "interchange flyover (arterial over expressway, with ramps)",
+   "overWays": [
+    {
+     "osmId": 31894336,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 169454105,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 169454140,
+     "highway": "motorway",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 174723043,
+     "highway": "motorway",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    31894335,
+    79854109,
+    79854166,
+    211628809,
+    211628810,
+    211628812,
+    211628813,
+    583271607,
+    583271608,
+    583271609
+   ],
+   "groundAtCrossingsM": {
+    "min": -22.4,
+    "max": -21.3,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  },
+  {
+   "site": 3,
+   "centre": [
+    1605.6,
+    842.8
+   ],
+   "sections": [
+    "wuse2-sq5_4"
+   ],
+   "over": [
+    "Shehu Shagari Way"
+   ],
+   "under": [
+    "Constitution Avenue"
+   ],
+   "crossings": 4,
+   "type": "interchange flyover (arterial over arterial, with ramps)",
+   "overWays": [
+    {
+     "osmId": 188837224,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412743,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": "3",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 258412665,
+     "highway": "primary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412803,
+     "highway": "primary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    258412672,
+    258412676,
+    1219677336,
+    1219677337,
+    188828220,
+    258412780,
+    258412789,
+    694355000
+   ],
+   "groundAtCrossingsM": {
+    "min": -0.8,
+    "max": 0.2,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  },
+  {
+   "site": 4,
+   "centre": [
+    -2309.4,
+    -1245.5
+   ],
+   "sections": [
+    "wuse2-sq-1_0"
+   ],
+   "over": [
+    "Ahmadu Bello Way"
+   ],
+   "under": [
+    "Nnamdi Azikiwe Expressway"
+   ],
+   "crossings": 8,
+   "type": "interchange flyover (arterial over expressway, with ramps)",
+   "overWays": [
+    {
+     "osmId": 169545010,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 169545041,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 169454097,
+     "highway": "motorway",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "asphalt",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 172233418,
+     "highway": "trunk",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 169454127,
+     "highway": "motorway",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 169454090,
+     "highway": "trunk",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    169545060,
+    169621999,
+    169622029,
+    169622037,
+    169622038,
+    368774505,
+    368774506,
+    585654962,
+    585654966,
+    1219677377,
+    1408724417
+   ],
+   "groundAtCrossingsM": {
+    "min": -7.6,
+    "max": -6.9,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": true
+  },
+  {
+   "site": 5,
+   "centre": [
+    1198.4,
+    1101.5
+   ],
+   "sections": [
+    "wuse2-sq5_4"
+   ],
+   "over": [
+    "Ahmadu Bello Way"
+   ],
+   "under": [
+    "Constitution Avenue"
+   ],
+   "crossings": 8,
+   "type": "interchange flyover (arterial over arterial, with ramps)",
+   "overWays": [
+    {
+     "osmId": 188747007,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412667,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": "2",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 258412691,
+     "highway": "primary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "3",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 700990280,
+     "highway": "secondary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 700990281,
+     "highway": "secondary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412741,
+     "highway": "primary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": "3",
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    188746968,
+    188749245,
+    258412649,
+    258412672,
+    258412676,
+    258412705,
+    258412730,
+    258412781,
+    694354972,
+    694354973
+   ],
+   "groundAtCrossingsM": {
+    "min": -9.1,
+    "max": -8.4,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  },
+  {
+   "site": 6,
+   "centre": [
+    787.5,
+    1363
+   ],
+   "sections": [
+    "wuse2-sq4_4"
+   ],
+   "over": [
+    "Constitution Avenue"
+   ],
+   "under": [
+    "(trunk_link)",
+    "Sani Abacha Way North"
+   ],
+   "crossings": 8,
+   "type": "bridge over or carrying a ramp (link road) + interchange flyover (arterial over expressway, with ramps)",
+   "overWays": [
+    {
+     "osmId": 258412682,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412689,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412709,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412713,
+     "highway": "secondary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 258357497,
+     "highway": "trunk_link",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412726,
+     "highway": "trunk",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    188212344,
+    258357497,
+    258412642,
+    258412645,
+    258412658,
+    258412694,
+    258412764,
+    258412790,
+    694354977
+   ],
+   "groundAtCrossingsM": {
+    "min": -17.1,
+    "max": -14.5,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  },
+  {
+   "site": 7,
+   "centre": [
+    1399.6,
+    975.2
+   ],
+   "sections": [
+    "wuse2-sq5_4"
+   ],
+   "over": [
+    "Constitution Avenue"
+   ],
+   "under": [
+    "Constitution Avenue"
+   ],
+   "crossings": 2,
+   "type": "carriageway over carriageway of the same road",
+   "overWays": [
+    {
+     "osmId": 258412767,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412773,
+     "highway": "primary",
+     "layer": "1",
+     "bridge": "yes",
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 188828230,
+     "highway": "secondary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    },
+    {
+     "osmId": 258412725,
+     "highway": "secondary",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": "paved",
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [
+    188749245,
+    258412649,
+    258412672,
+    258412676,
+    258412705,
+    258412730,
+    694354972,
+    694354973,
+    1219677336,
+    1219677337,
+    188828220,
+    694355000
+   ],
+   "groundAtCrossingsM": {
+    "min": -6.9,
+    "max": -6.4,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  },
+  {
+   "site": 8,
+   "centre": [
+    -619.2,
+    -746.2
+   ],
+   "sections": [
+    "wuse2-sq2_1"
+   ],
+   "over": [
+    "(service)"
+   ],
+   "under": [
+    "(service)"
+   ],
+   "crossings": 1,
+   "type": "underpass (the road below is layer −1)",
+   "overWays": [
+    {
+     "osmId": 737481386,
+     "highway": "service",
+     "layer": null,
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "underWays": [
+    {
+     "osmId": 1279637631,
+     "highway": "service",
+     "layer": "-1",
+     "bridge": null,
+     "tunnel": null,
+     "structure": null,
+     "lanes": null,
+     "width": null,
+     "maxheight": null,
+     "embankment": null,
+     "cutting": null,
+     "incline": null,
+     "ele": null,
+     "surface": null,
+     "missing": [
+      "ele",
+      "maxheight",
+      "bridge:structure",
+      "width",
+      "lanes",
+      "embankment",
+      "incline"
+     ]
+    }
+   ],
+   "ramps": [],
+   "groundAtCrossingsM": {
+    "min": -26.8,
+    "max": -26.8,
+    "source": "30 m surface model, approximate; same value for both roads (the model cannot separate levels)"
+   },
+   "elevation": {
+    "deckHeight": "unknown (not in OSM)",
+    "clearance": "unknown (no maxheight tag)",
+    "relativeOrder": "OSM layer / bridge / tunnel only"
+   },
+   "pilot": false
+  }
+ ]
+}

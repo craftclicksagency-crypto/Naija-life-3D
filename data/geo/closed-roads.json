@@ -1,0 +1,77 @@
+{
+ "note": "Ways of the route network that OpenStreetMap tags access=no, and what closing each to driving would change. Analysis only. © OpenStreetMap contributors, ODbL",
+ "source": "data/geo/raw/osm-wuse2-full.json (2026-12-16)",
+ "checkedLive": {
+  "date": "2026-12-18",
+  "way": 169622029,
+  "version": 6,
+  "since": "2025-08-26",
+  "result": "access=no still set; versions 1 to 5 (2012 to 2023) had no access tag"
+ },
+ "ways": [
+  {
+   "osmId": 79854041,
+   "tags": {
+    "access": "no",
+    "disused:highway": "motorway_link",
+    "highway": "service",
+    "oneway": "yes",
+    "surface": "paved"
+   },
+   "lengthM": 142,
+   "from": [
+    273.26,
+    1008.95
+   ],
+   "to": [
+    294.56,
+    888.13
+   ],
+   "junctionsNoLongerReachable": [],
+   "junctionsWithNoWayBack": [],
+   "wayRoundM": 2757
+  },
+  {
+   "osmId": 169622029,
+   "tags": {
+    "access": "no",
+    "highway": "trunk_link",
+    "oneway": "yes"
+   },
+   "lengthM": 25,
+   "from": [
+    -2349.85,
+    -1308.27
+   ],
+   "to": [
+    -2365.22,
+    -1289.01
+   ],
+   "junctionsNoLongerReachable": [],
+   "junctionsWithNoWayBack": [],
+   "wayRoundM": null
+  },
+  {
+   "osmId": 620846780,
+   "tags": {
+    "access": "no",
+    "disused:highway": "motorway_link",
+    "highway": "service",
+    "oneway": "yes",
+    "surface": "asphalt"
+   },
+   "lengthM": 64,
+   "from": [
+    419.92,
+    753.55
+   ],
+   "to": [
+    467.25,
+    774.63
+   ],
+   "junctionsNoLongerReachable": [],
+   "junctionsWithNoWayBack": [],
+   "wayRoundM": 4919
+  }
+ ]
+}
