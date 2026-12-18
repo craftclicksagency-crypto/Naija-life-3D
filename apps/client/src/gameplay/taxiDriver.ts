@@ -236,14 +236,16 @@ export const taxiDriver = {
     taxiCar.setExitAllowed(false);
     pickup = { x: stop.x, z: stop.z };
     st = 'approaching';
-    // the area registers the placement this frame; then the car drives itself
+    // the area registers the placement, usually this frame; then the car drives itself. It can take longer, and
+    // the car of the ride before can still be registered: the order is given until this car has it (below)
     const go = path as XZ[];
-    requestAnimationFrame(() => { if (placementById(TAXI_KEY)) aiDrive.start(TAXI_KEY, go); });
+    const setOff = () => { if (taxiCar.get() === p && placementById(TAXI_KEY) === p) aiDrive.start(TAXI_KEY, go); };
+    requestAnimationFrame(setOff);
     clearTimer();
     timer = setInterval(() => {
       if (st !== 'approaching' || inTransit()) return;
       const a = aiDrive.status(TAXI_KEY), m = carMotion(TAXI_KEY);
-      if (!a) return;
+      if (!a) { setOff(); return; }
       const atEnd = a.length - a.s < 3 && Math.abs(m?.speed ?? 0) < 0.4;
       if (a.status === 'arrived' || atEnd) { st = 'waiting'; aiDrive.stop(TAXI_KEY); }
       else if ((a.status === 'blocked' || a.status === 'off-route') && !retried && Math.abs(m?.speed ?? 0) < 0.3) {
