@@ -1,0 +1,4142 @@
+{
+ "note": "H01 plot placements ranked by access to the in-game road network. OSM © OpenStreetMap contributors, ODbL 1.0. Planning evidence only.",
+ "siteM": 150,
+ "frame": "NL-WUSE2-TM world metres, x = east, z = -north (packages/shared/src/geo.ts)",
+ "placements": [
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1155.7,
+    1308.7
+   ],
+   "centreLatLon": [
+    9.060167,
+    7.494512
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4"
+   ],
+   "allLoaded": true,
+   "access": {
+    "lengthM": 23.7,
+    "toOsmWay": 188746968,
+    "toName": null,
+    "toClass": "primary_link",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1075.2,
+     1210.7
+    ],
+    "plotEdge": [
+     1080.7,
+     1233.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1230.7,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.495194
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 26.5,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1328.9,
+     1320.9
+    ],
+    "plotEdge": [
+     1305.7,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1355.7,
+    1608.7
+   ],
+   "centreLatLon": [
+    9.057455,
+    7.496331
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 28.1,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1454.5,
+     1518.7
+    ],
+    "plotEdge": [
+     1430.7,
+     1533.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1180.7,
+    1333.7
+   ],
+   "centreLatLon": [
+    9.059941,
+    7.49474
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 29.2,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1280.5,
+     1243.3
+    ],
+    "plotEdge": [
+     1255.7,
+     1258.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1305.7,
+    1533.7
+   ],
+   "centreLatLon": [
+    9.058133,
+    7.495876
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 30,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1406.6,
+     1443.6
+    ],
+    "plotEdge": [
+     1380.7,
+     1458.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1255.7,
+    1458.7
+   ],
+   "centreLatLon": [
+    9.058811,
+    7.495422
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 31.9,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1357.2,
+     1366
+    ],
+    "plotEdge": [
+     1330.7,
+     1383.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1130.7,
+    1333.7
+   ],
+   "centreLatLon": [
+    9.059941,
+    7.494285
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 33.8,
+    "toOsmWay": 258412801,
+    "toName": "Constitution Avenue",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     1036.7,
+     1230.8
+    ],
+    "plotEdge": [
+     1055.7,
+     1258.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1380.7,
+    1658.7
+   ],
+   "centreLatLon": [
+    9.057003,
+    7.496559
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 33.9,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1483.1,
+     1563.7
+    ],
+    "plotEdge": [
+     1455.7,
+     1583.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1205.7,
+    1383.7
+   ],
+   "centreLatLon": [
+    9.059489,
+    7.494967
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 34.7,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1309.1,
+     1288.7
+    ],
+    "plotEdge": [
+     1280.7,
+     1308.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -519.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.479277
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 35,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -412,
+     1320.4
+    ],
+    "plotEdge": [
+     -444.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1583.7
+   ],
+   "centreLatLon": [
+    9.057681,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 35.7,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1435.8,
+     1489.5
+    ],
+    "plotEdge": [
+     1405.7,
+     1508.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1355.7,
+    1633.7
+   ],
+   "centreLatLon": [
+    9.057229,
+    7.496331
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 41.5,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1465.1,
+     1535.5
+    ],
+    "plotEdge": [
+     1430.7,
+     1558.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1105.7,
+    1358.7
+   ],
+   "centreLatLon": [
+    9.059715,
+    7.494057
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "4,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 41.6,
+    "toOsmWay": 258412801,
+    "toName": "Constitution Avenue",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     1008.4,
+     1248.7
+    ],
+    "plotEdge": [
+     1030.7,
+     1283.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1180.7,
+    1358.7
+   ],
+   "centreLatLon": [
+    9.059715,
+    7.49474
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 42.5,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1290.9,
+     1259.8
+    ],
+    "plotEdge": [
+     1255.7,
+     1283.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1305.7,
+    1558.7
+   ],
+   "centreLatLon": [
+    9.057907,
+    7.495876
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 43.4,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1417.2,
+     1460.3
+    ],
+    "plotEdge": [
+     1380.7,
+     1483.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1255.7,
+    1483.7
+   ],
+   "centreLatLon": [
+    9.058585,
+    7.495422
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 45.3,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1370.1,
+     1386.3
+    ],
+    "plotEdge": [
+     1330.7,
+     1408.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 2,
+   "candidateHa": 14.84,
+   "centre": [
+    -144.3,
+    1383.7
+   ],
+   "centreLatLon": [
+    9.059489,
+    7.482687
+   ],
+   "section": "3,4",
+   "sectionLoaded": "wuse2-sq3_4",
+   "spansSections": [
+    "2,4",
+    "3,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 46.5,
+    "toOsmWay": 421622364,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -265.8,
+     1429.1
+    ],
+    "plotEdge": [
+     -219.3,
+     1429.1
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1155.7,
+    1333.7
+   ],
+   "centreLatLon": [
+    9.059941,
+    7.494512
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 47.1,
+    "toOsmWay": 258412801,
+    "toName": "Constitution Avenue",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     1057,
+     1218
+    ],
+    "plotEdge": [
+     1080.7,
+     1258.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1380.7,
+    1683.7
+   ],
+   "centreLatLon": [
+    9.056777,
+    7.496559
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 47.3,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1496.4,
+     1584.6
+    ],
+    "plotEdge": [
+     1455.7,
+     1608.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1205.7,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.494967
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 48,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1322,
+     1309.4
+    ],
+    "plotEdge": [
+     1280.7,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1608.7
+   ],
+   "centreLatLon": [
+    9.057455,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 49.2,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1446.5,
+     1506.2
+    ],
+    "plotEdge": [
+     1405.7,
+     1533.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1130.7,
+    1358.7
+   ],
+   "centreLatLon": [
+    9.059715,
+    7.494285
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 54.9,
+    "toOsmWay": 258412801,
+    "toName": "Constitution Avenue",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     1024.6,
+     1238.4
+    ],
+    "plotEdge": [
+     1055.7,
+     1283.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1355.7,
+    1658.7
+   ],
+   "centreLatLon": [
+    9.057003,
+    7.496331
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 55,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1477.7,
+     1555.3
+    ],
+    "plotEdge": [
+     1430.7,
+     1583.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1180.7,
+    1383.7
+   ],
+   "centreLatLon": [
+    9.059489,
+    7.494739
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 55.8,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1303.9,
+     1280.5
+    ],
+    "plotEdge": [
+     1255.7,
+     1308.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -544.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.479049
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 57.8,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -417.4,
+     1308.3
+    ],
+    "plotEdge": [
+     -469.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1380.7,
+    1708.7
+   ],
+   "centreLatLon": [
+    9.056551,
+    7.496559
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 60.7,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1507,
+     1601.4
+    ],
+    "plotEdge": [
+     1455.7,
+     1633.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1633.7
+   ],
+   "centreLatLon": [
+    9.057229,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 62.6,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1459.8,
+     1527.1
+    ],
+    "plotEdge": [
+     1405.7,
+     1558.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1155.7,
+    1358.7
+   ],
+   "centreLatLon": [
+    9.059715,
+    7.494512
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 63.7,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1285.7,
+     1251.6
+    ],
+    "plotEdge": [
+     1230.7,
+     1283.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1355.7,
+    1683.7
+   ],
+   "centreLatLon": [
+    9.056777,
+    7.496331
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 68.4,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1488.4,
+     1572
+    ],
+    "plotEdge": [
+     1430.7,
+     1608.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1180.7,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.494739
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 69.1,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1314.3,
+     1297
+    ],
+    "plotEdge": [
+     1255.7,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 2,
+   "candidateHa": 14.84,
+   "centre": [
+    -119.3,
+    1383.7
+   ],
+   "centreLatLon": [
+    9.059489,
+    7.482915
+   ],
+   "section": "3,4",
+   "sectionLoaded": "wuse2-sq3_4",
+   "spansSections": [
+    "2,4",
+    "3,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 71.5,
+    "toOsmWay": 421622364,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -265.8,
+     1429.1
+    ],
+    "plotEdge": [
+     -194.3,
+     1429.1
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1380.7,
+    1733.7
+   ],
+   "centreLatLon": [
+    9.056325,
+    7.496559
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 74.1,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1517.7,
+     1618.1
+    ],
+    "plotEdge": [
+     1455.7,
+     1658.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1658.7
+   ],
+   "centreLatLon": [
+    9.057003,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 75.9,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1470.3,
+     1544
+    ],
+    "plotEdge": [
+     1405.7,
+     1583.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1130.7,
+    1383.7
+   ],
+   "centreLatLon": [
+    9.059489,
+    7.494285
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 76.1,
+    "toOsmWay": 258412801,
+    "toName": "Constitution Avenue",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     1016.5,
+     1243.5
+    ],
+    "plotEdge": [
+     1055.7,
+     1308.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1155.7,
+    1383.7
+   ],
+   "centreLatLon": [
+    9.059489,
+    7.494512
+   ],
+   "section": "5,4",
+   "sectionLoaded": "wuse2-sq5_4",
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 77,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1296.1,
+     1268.1
+    ],
+    "plotEdge": [
+     1230.7,
+     1308.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -569.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.478822
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 80.8,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -419.3,
+     1303.7
+    ],
+    "plotEdge": [
+     -494.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1355.7,
+    1708.7
+   ],
+   "centreLatLon": [
+    9.056551,
+    7.496331
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 81.8,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1499,
+     1588.8
+    ],
+    "plotEdge": [
+     1430.7,
+     1633.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1683.7
+   ],
+   "centreLatLon": [
+    9.056777,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 89.5,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1480.4,
+     1559.5
+    ],
+    "plotEdge": [
+     1405.7,
+     1608.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1155.7,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.494512
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 90.3,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1306.5,
+     1284.6
+    ],
+    "plotEdge": [
+     1230.7,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1355.7,
+    1733.7
+   ],
+   "centreLatLon": [
+    9.056325,
+    7.496331
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 95.2,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1512.4,
+     1609.8
+    ],
+    "plotEdge": [
+     1430.7,
+     1658.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1130.7,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.494285
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,4",
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 97.2,
+    "toOsmWay": 258412801,
+    "toName": "Constitution Avenue",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     1004.3,
+     1251.2
+    ],
+    "plotEdge": [
+     1055.7,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1708.7
+   ],
+   "centreLatLon": [
+    9.056551,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 102.9,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1493.7,
+     1580.4
+    ],
+    "plotEdge": [
+     1405.7,
+     1633.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -594.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.478594
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 103.8,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -423.1,
+     1294.5
+    ],
+    "plotEdge": [
+     -519.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1733.7
+   ],
+   "centreLatLon": [
+    9.056325,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 116.3,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1504.4,
+     1597.2
+    ],
+    "plotEdge": [
+     1405.7,
+     1658.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -619.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.478367
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 126.9,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -427,
+     1285.3
+    ],
+    "plotEdge": [
+     -544.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1330.7,
+    1758.7
+   ],
+   "centreLatLon": [
+    9.056099,
+    7.496104
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 129.7,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1515,
+     1614
+    ],
+    "plotEdge": [
+     1405.7,
+     1683.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -644.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.47814
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 150.2,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -428.7,
+     1280.6
+    ],
+    "plotEdge": [
+     -569.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -669.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.477912
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "2,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 173.6,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -432.2,
+     1271.4
+    ],
+    "plotEdge": [
+     -594.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -694.3,
+    1408.7
+   ],
+   "centreLatLon": [
+    9.059263,
+    7.477685
+   ],
+   "section": "2,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,4",
+    "2,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 197,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -435.7,
+     1262.2
+    ],
+    "plotEdge": [
+     -619.3,
+     1333.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 32,
+   "candidateHa": 21.2,
+   "centre": [
+    1255.7,
+    1808.7
+   ],
+   "centreLatLon": [
+    9.055647,
+    7.495422
+   ],
+   "section": "5,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "5,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 219.8,
+    "toOsmWay": 188746950,
+    "toName": "Ahmadu Bello Way",
+    "toClass": "primary",
+    "fromTile": "wuse2-sq5_4",
+    "junction": [
+     1515,
+     1614
+    ],
+    "plotEdge": [
+     1330.7,
+     1733.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 61,
+   "candidateHa": 10.11,
+   "centre": [
+    -1594.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.469499
+   ],
+   "section": "0,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "0,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 433.3,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1669.3,
+     2108.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 14,
+   "candidateHa": 30.77,
+   "centre": [
+    -1194.3,
+    1633.7
+   ],
+   "centreLatLon": [
+    9.057229,
+    7.473137
+   ],
+   "section": "1,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,5"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 593.7,
+    "toOsmWay": 28933603,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -1148.2,
+     965
+    ],
+    "plotEdge": [
+     -1148.2,
+     1558.7
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1319.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.472
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "0,6",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 707.3,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1394.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1319.3,
+    2258.7
+   ],
+   "centreLatLon": [
+    9.051578,
+    7.472
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "0,6",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 715.9,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1394.3,
+     2183.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1294.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.472227
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "0,6",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 731,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1369.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1294.3,
+    2258.7
+   ],
+   "centreLatLon": [
+    9.051578,
+    7.472227
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "0,6",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 739.3,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1369.3,
+     2183.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2058.7
+   ],
+   "centreLatLon": [
+    9.053386,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,5",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 745.3,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     1983.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1269.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.472455
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 747.4,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1344.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2083.7
+   ],
+   "centreLatLon": [
+    9.05316,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 747.6,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2008.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2108.7
+   ],
+   "centreLatLon": [
+    9.052934,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 750.8,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2033.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1269.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.472455
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 754.7,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1344.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2133.7
+   ],
+   "centreLatLon": [
+    9.052708,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 754.8,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2058.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 759.6,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1269.3,
+    2258.7
+   ],
+   "centreLatLon": [
+    9.051578,
+    7.472455
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 762.8,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1344.3,
+     2183.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 765.1,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2058.7
+   ],
+   "centreLatLon": [
+    9.053386,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,5",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 770.2,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2059.8,
+     1898.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     1983.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 771.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2083.7
+   ],
+   "centreLatLon": [
+    9.05316,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 772.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2008.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2108.7
+   ],
+   "centreLatLon": [
+    9.052934,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 775.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2033.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 778.6,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2133.7
+   ],
+   "centreLatLon": [
+    9.052708,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 779.4,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2058.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 784,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1244.3,
+    2258.7
+   ],
+   "centreLatLon": [
+    9.051578,
+    7.472682
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 786.4,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1319.3,
+     2183.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 789.4,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2058.7
+   ],
+   "centreLatLon": [
+    9.053386,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,5",
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 795,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2059.2,
+     1893.4
+    ],
+    "plotEdge": [
+     -1269.3,
+     1983.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 795.6,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2083.7
+   ],
+   "centreLatLon": [
+    9.05316,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 797.3,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2008.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2108.7
+   ],
+   "centreLatLon": [
+    9.052934,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 800.3,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2033.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 802.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2133.7
+   ],
+   "centreLatLon": [
+    9.052708,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 804,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2058.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 808.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1219.3,
+    2258.7
+   ],
+   "centreLatLon": [
+    9.051578,
+    7.47291
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 810,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1294.3,
+     2183.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 813.8,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 819.7,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1194.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.473137
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 826.4,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1269.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1169.3,
+    2133.7
+   ],
+   "centreLatLon": [
+    9.052708,
+    7.473364
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 828.7,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1244.3,
+     2058.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1169.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.473364
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 833.1,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1244.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1169.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.473364
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 838.2,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1244.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1169.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.473364
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 843.9,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1244.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1169.3,
+    2233.7
+   ],
+   "centreLatLon": [
+    9.051804,
+    7.473364
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 850.4,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1244.3,
+     2158.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1144.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.473592
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 857.6,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1219.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1144.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.473592
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 862.6,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1219.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1144.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.473592
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 868.2,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1219.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1119.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.473819
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 882.2,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1194.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1119.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.473819
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 887,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1194.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1119.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.473819
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 892.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1194.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1019.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.474729
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 896.4,
+    "toOsmWay": 421622366,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -350.1,
+     1437.5
+    ],
+    "plotEdge": [
+     -944.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1094.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.474047
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 906.8,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1169.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1094.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.474047
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 911.5,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1169.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1069.3,
+    2158.7
+   ],
+   "centreLatLon": [
+    9.052482,
+    7.474274
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 912.5,
+    "toOsmWay": 421622366,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -350.1,
+     1437.5
+    ],
+    "plotEdge": [
+     -994.3,
+     2083.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1044.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.474501
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 913.2,
+    "toOsmWay": 421622366,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -350.1,
+     1437.5
+    ],
+    "plotEdge": [
+     -969.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1019.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.474729
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 915.3,
+    "toOsmWay": 421622366,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -350.1,
+     1437.5
+    ],
+    "plotEdge": [
+     -944.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1094.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.474047
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 916.8,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1169.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1069.3,
+    2183.7
+   ],
+   "centreLatLon": [
+    9.052256,
+    7.474274
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 930.3,
+    "toOsmWay": 421622366,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -350.1,
+     1437.5
+    ],
+    "plotEdge": [
+     -994.3,
+     2108.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1044.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.474501
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 931.7,
+    "toOsmWay": 421622366,
+    "toName": "Herbert Macaulay Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq2_4",
+    "junction": [
+     -350.1,
+     1437.5
+    ],
+    "plotEdge": [
+     -969.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 55,
+   "candidateHa": 19.29,
+   "centre": [
+    -1069.3,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.474274
+   ],
+   "section": "1,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "1,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 941.2,
+    "toOsmWay": 174723026,
+    "toName": "Sultan Abubakar Way",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq0_3",
+    "junction": [
+     -2062.4,
+     1926.3
+    ],
+    "plotEdge": [
+     -1144.3,
+     2133.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    430.7,
+    1933.7
+   ],
+   "centreLatLon": [
+    9.054517,
+    7.487918
+   ],
+   "section": "3,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 403.5,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     505.7,
+     1858.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    455.7,
+    1958.7
+   ],
+   "centreLatLon": [
+    9.054291,
+    7.488145
+   ],
+   "section": "4,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 421,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     530.7,
+     1883.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    430.7,
+    1958.7
+   ],
+   "centreLatLon": [
+    9.054291,
+    7.487918
+   ],
+   "section": "3,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 427.4,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     505.7,
+     1883.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    455.7,
+    1983.7
+   ],
+   "centreLatLon": [
+    9.054064,
+    7.488145
+   ],
+   "section": "4,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 445.4,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     530.7,
+     1908.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    430.7,
+    1983.7
+   ],
+   "centreLatLon": [
+    9.054064,
+    7.487918
+   ],
+   "section": "3,5",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 451.4,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     505.7,
+     1908.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    480.7,
+    2008.7
+   ],
+   "centreLatLon": [
+    9.053838,
+    7.488372
+   ],
+   "section": "4,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 465.4,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     555.7,
+     1933.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    455.7,
+    2008.7
+   ],
+   "centreLatLon": [
+    9.053838,
+    7.488145
+   ],
+   "section": "4,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 469.8,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     530.7,
+     1933.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    430.7,
+    2008.7
+   ],
+   "centreLatLon": [
+    9.053838,
+    7.487918
+   ],
+   "section": "3,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 475.6,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     505.7,
+     1933.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    505.7,
+    2058.7
+   ],
+   "centreLatLon": [
+    9.053386,
+    7.4886
+   ],
+   "section": "4,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "3,5",
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 512,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     580.7,
+     1983.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  },
+  {
+   "candidateRank": 39,
+   "candidateHa": 18.16,
+   "centre": [
+    605.7,
+    2208.7
+   ],
+   "centreLatLon": [
+    9.05203,
+    7.489509
+   ],
+   "section": "4,6",
+   "sectionLoaded": null,
+   "spansSections": [
+    "4,6"
+   ],
+   "allLoaded": false,
+   "access": {
+    "lengthM": 660,
+    "toOsmWay": 258412717,
+    "toName": "Constitution Avenue",
+    "toClass": "secondary",
+    "fromTile": "wuse2-sq4_4",
+    "junction": [
+     626.4,
+     1473.7
+    ],
+    "plotEdge": [
+     626.4,
+     2133.7
+    ],
+    "crossings": [
+     "trunk_link 258412694",
+     "trunk Sani Abacha Way South",
+     "trunk_link 694354981"
+    ]
+   }
+  }
+ ]
+}

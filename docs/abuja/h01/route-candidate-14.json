@@ -1,0 +1,50 @@
+{
+ "placement": {
+  "candidateRank": 14,
+  "candidateHa": 30.77,
+  "centre": [
+   -519.3,
+   1408.7
+  ],
+  "centreLatLon": [
+   9.059263,
+   7.479277
+  ],
+  "section": "2,5",
+  "sectionLoaded": null,
+  "spansSections": [
+   "2,4",
+   "2,5"
+  ],
+  "allLoaded": false,
+  "access": {
+   "lengthM": 35,
+   "toOsmWay": 28933603,
+   "toName": "Herbert Macaulay Way",
+   "toClass": "secondary",
+   "fromTile": "wuse2-sq0_3",
+   "junction": [
+    -412,
+    1320.4
+   ],
+   "plotEdge": [
+    -444.3,
+    1333.7
+   ],
+   "crossings": []
+  }
+ },
+ "junctionSnapM": 13.2,
+ "toWuse2": null,
+ "fromWuse2": {
+  "lengthM": 982,
+  "roads": [
+   "Herbert Macaulay Way",
+   "Ladi Kwali Street"
+  ]
+ },
+ "graph": {
+  "nodes": 6146,
+  "roads": 1422
+ }
+}

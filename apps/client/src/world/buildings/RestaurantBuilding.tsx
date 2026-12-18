@@ -5,7 +5,7 @@ import { envMaterials } from '../materials/EnvironmentMaterials';
 import { GeometryBatcher, localMatrix, meterBox } from '../streetlife/batcher';
 import { HEIGHTS, SECTION, seededRandom } from '../streetlife/layout';
 import { activeDineIn, findItem, useEconomy } from '../../gameplay/demoEconomy';
-import { BuildingFrame, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
+import { BuildingFrame, BuildingPlacement, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
 import { CounterStaff } from './CounterStaff';
 import { BuildingModel } from './EstateBuildings';
 import { KITCHEN, RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from './restaurant';
@@ -58,7 +58,8 @@ export const RestaurantBuilding: React.FC<{
   const door = def.openings.find((o) => o.kind === 'door')!;
   const win = def.openings.find((o) => o.kind === 'window')!;
   // Road-facing side of the block's sign band (u ≈ frontU - 0.05), in local x.
-  const signX = SECTION.commercialFrontU - 0.07 - def.anchor.u;
+  // Standing on its own (New Dawn Community), the sign is on the restaurant's own front wall.
+  const signX = React.useContext(BuildingPlacement) ? -hw - 0.07 : SECTION.commercialFrontU - 0.07 - def.anchor.u;
   return (
     <BuildingFrame def={def} baseY={HEIGHTS.apron}>
       <BuildingShell def={def} wallMaterial={wallMat} floorMaterial={floorMat} ceilingMaterial={ceilingMat} />

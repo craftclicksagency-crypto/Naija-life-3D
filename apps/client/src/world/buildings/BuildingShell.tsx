@@ -10,12 +10,20 @@ import type { EnterableBuildingDef } from './enterable';
  * openings, floor, ceiling, roof) and a distance-based interior loader.
  */
 
+/**
+ * Where a building stands when it is not at its own street anchor (New Dawn Community, H03): its local origin in the world.
+ * None: at the anchor, as in Abuja Estate.
+ */
+export const BuildingPlacement = React.createContext<{ position: [number, number, number]; rotationY: number } | null>(null);
+
 /** Group placed at the building anchor, oriented so local x points into the building (either side of the street). */
 export const BuildingFrame: React.FC<{ def: EnterableBuildingDef; baseY: number; children: React.ReactNode }> = ({ def, baseY, children }) => {
+  const placed = React.useContext(BuildingPlacement);
   const { position, rotationY } = useMemo(() => {
+    if (placed) return placed;
     const p = streetPoint(def.anchor.s, def.anchor.u, baseY);
     return { position: [p.x, p.y, p.z] as [number, number, number], rotationY: streetYaw(def.anchor.s) + (def.side === 'right' ? 0 : Math.PI) };
-  }, [def, baseY]);
+  }, [def, baseY, placed]);
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {children}
@@ -95,7 +103,8 @@ export const InteriorLoader: React.FC<{
   children: React.ReactNode;
 }> = ({ def, playerRef, children }) => {
   const [near, setNear] = useState(false);
-  const anchor = useMemo(() => streetPoint(def.anchor.s, def.anchor.u, 0), [def]);
+  const placed = React.useContext(BuildingPlacement);
+  const anchor = useMemo(() => (placed ? { x: placed.position[0], z: placed.position[2] } : streetPoint(def.anchor.s, def.anchor.u, 0)), [def, placed]);
   const nearRef = useRef(false);
   useFrame(() => {
     const p = playerRef.current;

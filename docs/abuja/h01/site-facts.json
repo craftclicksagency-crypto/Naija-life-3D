@@ -1,0 +1,87 @@
+{
+ "note": "Measured from the H01 downloads and the game data. © OpenStreetMap contributors (ODbL 1.0). Buildings also from Microsoft ML footprints (ODbL 1.0).",
+ "site": {
+  "centre": [
+   -519.3,
+   1408.7
+  ],
+  "centreLatLon": [
+   9.059263,
+   7.479277
+  ],
+  "cornersLatLon": [
+   [
+    9.059941,
+    7.478594
+   ],
+   [
+    9.059941,
+    7.479959
+   ],
+   [
+    9.058585,
+    7.479959
+   ],
+   [
+    9.058585,
+    7.478594
+   ]
+  ],
+  "sizeM": 150,
+  "areaHa": 2.25,
+  "sections": [
+   "2,4",
+   "2,5"
+  ],
+  "insideWuse2": false,
+  "osmBuildingsInside": 0,
+  "microsoftBuildingsInside": 0,
+  "taggedLandInside": [],
+  "nearestBuildingM": 24.6,
+  "nearestWaterway": {
+   "way": 564128094,
+   "name": "Wupa River",
+   "m": 41
+  },
+  "nearestMotorwayOrTrunk": {
+   "way": 895708731,
+   "name": "Sani Abacha Way",
+   "m": 743.7
+  },
+  "wuse2BoundaryM": 743.7
+ },
+ "terrain": {
+  "samplesInLoadedSections": 15,
+  "minM": -31.1,
+  "maxM": -30.5,
+  "note": "loaded sections only; the part in section 2,5 has no game terrain yet"
+ },
+ "access": {
+  "lengthM": 35,
+  "toOsmWay": 28933603,
+  "toName": "Herbert Macaulay Way",
+  "toClass": "secondary",
+  "fromTile": "wuse2-sq0_3",
+  "junction": [
+   -412,
+   1320.4
+  ],
+  "plotEdge": [
+   -444.3,
+   1333.7
+  ],
+  "crossings": []
+ },
+ "estateToday": {
+  "stripAreaHa": 1.7,
+  "insideWuse2": true,
+  "realBuildingsUnderIt": 0,
+  "realStreetMetresUnderIt": {
+   "Dakala Street": 54,
+   "Misratah Street": 56.2,
+   "(service 1138582388)": 42.8,
+   "Casablanca Street": 185.3,
+   "(service 1116221775)": 34.5
+  }
+ }
+}

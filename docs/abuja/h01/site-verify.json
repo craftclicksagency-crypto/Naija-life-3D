@@ -1,0 +1,567 @@
+{
+ "note": "H01 candidate checks (planning evidence). Microsoft footprints counted within a disc of the candidate area around its centre.",
+ "microsoftFootprints": 11838,
+ "candidates": [
+  {
+   "rank": 1,
+   "areaHa": 3.09,
+   "centre": [
+    -379.4,
+    797.9
+   ],
+   "centreLatLon": [
+    9.064786,
+    7.480549
+   ],
+   "clippedByDataEdge": false,
+   "section": "2,4",
+   "sectionLoaded": "wuse2-sq2_4",
+   "msBuildingsWithin": 5,
+   "connector": {
+    "cost": 586.7648152375401,
+    "lengthM": 587,
+    "to": "service way 79854041",
+    "toWay": 79854041,
+    "toPoint": [
+     273.3,
+     1009
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 2,
+   "areaHa": 14.84,
+   "centre": [
+    -23.7,
+    1232.2
+   ],
+   "centreLatLon": [
+    9.060859,
+    7.483784
+   ],
+   "clippedByDataEdge": false,
+   "section": "3,4",
+   "sectionLoaded": "wuse2-sq3_4",
+   "msBuildingsWithin": 76,
+   "connector": {
+    "cost": 154.17831922597435,
+    "lengthM": 154,
+    "to": "service way 79854041",
+    "toWay": 79854041,
+    "toPoint": [
+     273.3,
+     1009
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 3,
+   "areaHa": 1.68,
+   "centre": [
+    -1214.9,
+    -1789.9
+   ],
+   "centreLatLon": [
+    9.088183,
+    7.472949
+   ],
+   "clippedByDataEdge": false,
+   "section": "1,-1",
+   "sectionLoaded": "wuse2-sq1_-1",
+   "msBuildingsWithin": 7,
+   "connector": {
+    "cost": 71.90125722838025,
+    "lengthM": 72,
+    "to": "Aguiyi Ironsi Street",
+    "toWay": 672509621,
+    "toPoint": [
+     -1152.2,
+     -1659.1
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 4,
+   "areaHa": 1.83,
+   "centre": [
+    316.6,
+    -1064.6
+   ],
+   "centreLatLon": [
+    9.081626,
+    7.48688
+   ],
+   "clippedByDataEdge": false,
+   "section": "3,0",
+   "sectionLoaded": "wuse2-sq3_0",
+   "msBuildingsWithin": 4,
+   "connector": {
+    "cost": 19.836550592891072,
+    "lengthM": 20,
+    "to": "service way 181530491",
+    "toWay": 181530491,
+    "toPoint": [
+     245.9,
+     -999.4
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 5,
+   "areaHa": 5.79,
+   "centre": [
+    1126.8,
+    -127.5
+   ],
+   "centreLatLon": [
+    9.073153,
+    7.49425
+   ],
+   "clippedByDataEdge": false,
+   "section": "5,2",
+   "sectionLoaded": "wuse2-sq5_2",
+   "msBuildingsWithin": 14,
+   "connector": {
+    "cost": 130.03166772978582,
+    "lengthM": 130,
+    "to": "Lobito Crescent",
+    "toWay": 169092996,
+    "toPoint": [
+     863.1,
+     -94.2
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 6,
+   "areaHa": 2.44,
+   "centre": [
+    -244.1,
+    -1991.2
+   ],
+   "centreLatLon": [
+    9.090003,
+    7.48178
+   ],
+   "clippedByDataEdge": false,
+   "section": "2,-1",
+   "sectionLoaded": "wuse2-sq2_-1",
+   "msBuildingsWithin": 11,
+   "connector": {
+    "cost": 597.3780900917004,
+    "lengthM": 597,
+    "to": "service way 995459084",
+    "toWay": 995459084,
+    "toPoint": [
+     -629,
+     -1423.9
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 7,
+   "areaHa": 2.71,
+   "centre": [
+    -909.6,
+    661.5
+   ],
+   "centreLatLon": [
+    9.066019,
+    7.475726
+   ],
+   "clippedByDataEdge": false,
+   "section": "1,3",
+   "sectionLoaded": "wuse2-sq1_3",
+   "msBuildingsWithin": 8,
+   "connector": {
+    "cost": 932.2724272123869,
+    "lengthM": 532,
+    "to": "service way 1104597720",
+    "toWay": 1104597720,
+    "toPoint": [
+     -309.5,
+     486.4
+    ],
+    "crossings": [
+     "motorway Sani Abacha Way"
+    ]
+   }
+  },
+  {
+   "rank": 8,
+   "areaHa": 2.33,
+   "centre": [
+    -2252.6,
+    318.9
+   ],
+   "centreLatLon": [
+    9.069116,
+    7.46351
+   ],
+   "clippedByDataEdge": false,
+   "section": "-1,3",
+   "sectionLoaded": "wuse2-sq-1_3",
+   "msBuildingsWithin": 7,
+   "connector": {
+    "cost": 1286.2317531556382,
+    "lengthM": 486,
+    "to": "service way 1116212565",
+    "toWay": 1116212565,
+    "toPoint": [
+     -2399.5,
+     -234.3
+    ],
+    "crossings": [
+     "motorway Sani Abacha Way"
+    ]
+   }
+  },
+  {
+   "rank": 9,
+   "areaHa": 3.47,
+   "centre": [
+    919,
+    -1498.9
+   ],
+   "centreLatLon": [
+    9.085552,
+    7.49236
+   ],
+   "clippedByDataEdge": false,
+   "section": "4,0",
+   "sectionLoaded": "wuse2-sq4_0",
+   "msBuildingsWithin": 6,
+   "connector": {
+    "cost": 707.2872046287571,
+    "lengthM": 707,
+    "to": "Takwa Crescent",
+    "toWay": 172203933,
+    "toPoint": [
+     443.7,
+     -840.1
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 10,
+   "areaHa": 2.02,
+   "centre": [
+    -419.7,
+    -1478.3
+   ],
+   "centreLatLon": [
+    9.085366,
+    7.480182
+   ],
+   "clippedByDataEdge": false,
+   "section": "2,0",
+   "sectionLoaded": "wuse2-sq2_0",
+   "msBuildingsWithin": 3,
+   "connector": {
+    "cost": 75.5881532109992,
+    "lengthM": 76,
+    "to": "Adzope Crescent",
+    "toWay": 174522996,
+    "toPoint": [
+     -453.9,
+     -1326.3
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 11,
+   "areaHa": 1.35,
+   "centre": [
+    431.6,
+    -1334.8
+   ],
+   "centreLatLon": [
+    9.084068,
+    7.487926
+   ],
+   "clippedByDataEdge": false,
+   "section": "3,0",
+   "sectionLoaded": "wuse2-sq3_0",
+   "msBuildingsWithin": 1,
+   "connector": {
+    "cost": 289.06035965564206,
+    "lengthM": 289,
+    "to": "service way 894910501",
+    "toWay": 894910501,
+    "toPoint": [
+     207.7,
+     -1059.8
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 12,
+   "areaHa": 1.5,
+   "centre": [
+    781.8,
+    987.4
+   ],
+   "centreLatLon": [
+    9.063072,
+    7.491111
+   ],
+   "clippedByDataEdge": false,
+   "section": "4,4",
+   "sectionLoaded": "wuse2-sq4_4",
+   "msBuildingsWithin": 3,
+   "connector": {
+    "cost": 481.4866214309395,
+    "lengthM": 81,
+    "to": "service way 784676883",
+    "toWay": 784676883,
+    "toPoint": [
+     635.8,
+     950.6
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "rank": 13,
+   "areaHa": 2.03,
+   "centre": [
+    1158.4,
+    345.7
+   ],
+   "centreLatLon": [
+    9.068874,
+    7.494537
+   ],
+   "clippedByDataEdge": false,
+   "section": "5,3",
+   "sectionLoaded": "wuse2-sq5_3",
+   "msBuildingsWithin": 3,
+   "connector": {
+    "cost": 487.4770358171123,
+    "lengthM": 87,
+    "to": "service way 992627405",
+    "toWay": 992627405,
+    "toPoint": [
+     996,
+     303.4
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "rank": 14,
+   "areaHa": 30.77,
+   "centre": [
+    -1000.6,
+    1520.4
+   ],
+   "centreLatLon": [
+    9.058253,
+    7.474899
+   ],
+   "clippedByDataEdge": false,
+   "section": "1,5",
+   "sectionLoaded": null,
+   "msBuildingsWithin": 107,
+   "connector": {
+    "cost": 934.7312203898455,
+    "lengthM": 935,
+    "to": "Ladi Kwali Street",
+    "toWay": 177112944,
+    "toPoint": [
+     -84.6,
+     673.2
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 15,
+   "areaHa": 2.57,
+   "centre": [
+    1148.5,
+    -1216.6
+   ],
+   "centreLatLon": [
+    9.083,
+    7.494447
+   ],
+   "clippedByDataEdge": false,
+   "section": "5,0",
+   "sectionLoaded": null,
+   "msBuildingsWithin": 9,
+   "connector": {
+    "cost": 642.369517969524,
+    "lengthM": 642,
+    "to": "service way 181530498",
+    "toWay": 181530498,
+    "toPoint": [
+     607,
+     -722.9
+    ],
+    "crossings": []
+   }
+  },
+  {
+   "rank": 16,
+   "areaHa": 1.51,
+   "centre": [
+    893.7,
+    815.5
+   ],
+   "centreLatLon": [
+    9.064627,
+    7.492129
+   ],
+   "clippedByDataEdge": false,
+   "section": "4,4",
+   "sectionLoaded": "wuse2-sq4_4",
+   "msBuildingsWithin": 9,
+   "connector": {
+    "cost": 584.3557065938114,
+    "lengthM": 184,
+    "to": "service way 737514114",
+    "toWay": 737514114,
+    "toPoint": [
+     671.7,
+     692.7
+    ],
+    "crossings": [
+     "stream Wupa River"
+    ]
+   }
+  },
+  {
+   "rank": 17,
+   "areaHa": 5.24,
+   "centre": [
+    -1807.7,
+    -1978.2
+   ],
+   "centreLatLon": [
+    9.089885,
+    7.467556
+   ],
+   "clippedByDataEdge": true,
+   "section": "0,-1",
+   "sectionLoaded": "wuse2-sq0_-1",
+   "msBuildingsWithin": 32,
+   "connector": {
+    "cost": 1907.3502393243118,
+    "lengthM": 307,
+    "to": "service way 172161914",
+    "toWay": 172161914,
+    "toPoint": [
+     -1631.3,
+     -1578.9
+    ],
+    "crossings": [
+     "trunk Nnamdi Azikiwe Expressway",
+     "motorway Nnamdi Azikiwe Expressway"
+    ]
+   }
+  },
+  {
+   "rank": 18,
+   "areaHa": 11.38,
+   "centre": [
+    -2279.7,
+    -1661.8
+   ],
+   "centreLatLon": [
+    9.087024,
+    7.463263
+   ],
+   "clippedByDataEdge": false,
+   "section": "-1,-1",
+   "sectionLoaded": null,
+   "msBuildingsWithin": 50,
+   "connector": {
+    "cost": 1819.3114186893351,
+    "lengthM": 219,
+    "to": "service way 1081322776",
+    "toWay": 1081322776,
+    "toPoint": [
+     -2004,
+     -1358.8
+    ],
+    "crossings": [
+     "trunk Nnamdi Azikiwe Expressway",
+     "motorway Nnamdi Azikiwe Expressway"
+    ]
+   }
+  },
+  {
+   "rank": 19,
+   "areaHa": 5.39,
+   "centre": [
+    -1482.9,
+    -1962.7
+   ],
+   "centreLatLon": [
+    9.089745,
+    7.470511
+   ],
+   "clippedByDataEdge": false,
+   "section": "0,-1",
+   "sectionLoaded": "wuse2-sq0_-1",
+   "msBuildingsWithin": 11,
+   "connector": {
+    "cost": 1372.2879995232468,
+    "lengthM": 172,
+    "to": "service way 1046044440",
+    "toWay": 1046044440,
+    "toPoint": [
+     -1377.3,
+     -1678.4
+    ],
+    "crossings": [
+     "trunk Nnamdi Azikiwe Expressway",
+     "motorway Nnamdi Azikiwe Expressway"
+    ]
+   }
+  },
+  {
+   "rank": 20,
+   "areaHa": 1.74,
+   "centre": [
+    -1715.8,
+    449
+   ],
+   "centreLatLon": [
+    9.06794,
+    7.468393
+   ],
+   "clippedByDataEdge": false,
+   "section": "0,3",
+   "sectionLoaded": "wuse2-sq0_3",
+   "msBuildingsWithin": 6,
+   "connector": {
+    "cost": 1042.4118226425142,
+    "lengthM": 242,
+    "to": "service way 1055660984",
+    "toWay": 1055660984,
+    "toPoint": [
+     -1670.3,
+     135.5
+    ],
+    "crossings": [
+     "motorway Sani Abacha Way"
+    ]
+   }
+  }
+ ]
+}

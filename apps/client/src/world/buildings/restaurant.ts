@@ -1,5 +1,5 @@
 import type { ShopItem } from '@naija-life/shared';
-import { SECTION } from '../streetlife/layout';
+import { SECTION } from '../streetlife/layout.ts';
 import type { EnterableBuildingDef } from './enterable';
 
 /**

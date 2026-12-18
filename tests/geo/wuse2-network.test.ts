@@ -28,9 +28,9 @@ const index = read('apps/client/public/geo/tiles/index.json').tiles as { id: str
 const good = main.nodes.filter((v) => fromHub.has(v) && toHub.has(v));
 const nodeNear = (pred: (v: number) => boolean, x: number, z: number) => good.filter(pred).sort((a, b) => Math.hypot(g.nodes[a].x - x, g.nodes[a].z - z) - Math.hypot(g.nodes[b].x - x, g.nodes[b].z - z))[0];
 
-test('the 17 planned sections and the 18 connector squares are built; the new ones are road-only, their OSM buildings deferred, the older tiles unchanged', () => {
-  assert.equal(built.length, 35);
-  assert.equal(CONNECTORS.length, 18);
+test('the 17 planned sections and the 20 connector squares are built; the new ones are road-only, their OSM buildings deferred, the older tiles unchanged', () => {
+  assert.equal(built.length, 37); // 35 of Stage C.3, and H02's [2,5] and [3,5]
+  assert.equal(CONNECTORS.length, 20);
   for (const [ox, oz] of [...PLANNED, ...CONNECTORS]) assert.ok(built.some((s) => s.offset[0] === ox && s.offset[1] === oz), `[${ox},${oz}] built`);
   for (const t of index.filter((x) => x.id.startsWith('wuse2-sq'))) {
     const grey = read(`apps/client/public/geo/tiles/${t.id}/tile.json`);
@@ -52,8 +52,9 @@ test('every OSM junction between two network roads is a graph node, and the grap
 
 test('no artificial dead end: each is a real OSM end, the edge of the built sections, a footpath continuation or a fictional estate road', () => {
   const kinds = new Set(deadEnds.map((d) => d.kind));
-  for (const k of kinds) assert.ok(['osm-dead-end', 'section-edge', 'osm-continues-non-drivable', 'fictional-estate', 'mapped-only-continuation'].includes(k), `dead-end kind ${k}`);
+  for (const k of kinds) assert.ok(['osm-dead-end', 'section-edge', 'osm-continues-non-drivable', 'fictional-estate', 'fictional-lane-end', 'mapped-only-continuation'].includes(k), `dead-end kind ${k}`);
   assert.equal(deadEnds.filter((d) => d.kind === 'fictional-estate').length, 3, 'the estate\'s three closed gate roads');
+  assert.equal(deadEnds.filter((d) => d.kind === 'fictional-lane-end').length, 1, 'the access lane ends at New Dawn Community\'s plot (H02)');
 });
 
 test('one main network across every section; every separate piece joins it in OSM only beyond the built sections', () => {
@@ -81,6 +82,9 @@ test('connector squares: only arterials, connection ways, roads of the built sec
     for (const m of grey.connector.mappedOnly) assert.ok(!listed.has(m.osmId), `${t.id}: listed connection way ${m.osmId} kept`);
     // every network edge inside the square runs on a road the square surfaces (roads.json)
     const surfaced = new Set(read(`apps/client/public/geo/tiles/${t.id}/roads.json`).roads.map((r: { osmId: number }) => r.osmId));
+    // the fictional access lane's surface is in its own file (H02; its coverage is checked in new-dawn-lane.test.ts)
+    const lane = read('apps/client/public/geo/fictional/new-dawn-lane.json');
+    if (lane.tile === t.id) surfaced.add(lane.id);
     for (const e of g.edges) for (let i = 1; i < e.points.length; i++) {
       const m: XZ = [(e.points[i - 1][0] + e.points[i][0]) / 2, (e.points[i - 1][1] + e.points[i][1]) / 2];
       if (sectionOf(m[0], m[1])?.id === t.id) assert.ok(surfaced.has(e.osmId), `${t.id}: network road ${e.name ?? e.highway} (${e.osmId}) has a surface`);

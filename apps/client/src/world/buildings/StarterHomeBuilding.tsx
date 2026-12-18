@@ -5,7 +5,7 @@ import { envMaterials } from '../materials/EnvironmentMaterials';
 import { GeometryBatcher, localMatrix, meterBox } from '../streetlife/batcher';
 import { HEIGHTS, SECTION, seededRandom } from '../streetlife/layout';
 import { useEconomy } from '../../gameplay/demoEconomy';
-import { BuildingFrame, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
+import { BuildingFrame, BuildingPlacement, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
 import { HOME_GATE, HOME_STATIONS, STARTER_HOME } from './starterHome';
 
 /**
@@ -47,8 +47,10 @@ export const StarterHome: React.FC<{ playerRef: React.MutableRefObject<THREE.Vec
   const door = def.openings.find((o) => o.kind === 'door')!;
   const windows = def.openings.filter((o) => o.kind === 'window');
   // Gate pillar's road-facing side, in the home's local frame (x = anchor.u - u, z = s - anchor.s).
-  const plaqueX = def.anchor.u - (SECTION.fenceU + 0.34);
-  const plaqueZ = HOME_GATE.s1 - def.anchor.s;
+  // Where the home has no fence of its own (New Dawn Community), the plaque is on the wall beside the door.
+  const onWall = React.useContext(BuildingPlacement) !== null;
+  const plaqueX = onWall ? -hw : def.anchor.u - (SECTION.fenceU + 0.34);
+  const plaqueZ = onWall ? door.z1 + 0.55 : HOME_GATE.s1 - def.anchor.s;
   return (
     <BuildingFrame def={def} baseY={HEIGHTS.sidewalkLeft}>
       <BuildingShell def={def} wallMaterial={wallMat} floorMaterial={floorMat} ceilingMaterial={ceilingMat} />

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { geoToGrid } from '../../packages/shared/src/geo.ts';
 import { buildAbujaNetwork, LINK_ROAD_ID, ESTATE_STREET_ID, type NetworkRoad } from '../../apps/client/src/world/link/abujaNetwork.ts';
 import { G, T as GATE } from '../../apps/client/src/world/link/abujaLink.ts';
+import { LANE_ID } from '../../apps/client/src/world/link/newDawnLane.ts';
 import type { Box } from '../../apps/client/src/world/wuse2/geo/clipRoads.ts';
 
 type XZ = [number, number];
@@ -19,8 +20,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const J = (p: string) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 /** The 17 planned sections (Stage A §4): the window, the two first tiles and the 14 core squares. */
 export const PLANNED: [number, number][] = [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 2], [0, 2], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3], [4, 2], [4, 3]];
-/** The connector squares (road corridors only, mostly outside Wuse II): five from Stage C.2, thirteen from Stage C.3. */
-export const CONNECTORS: [number, number][] = [[1, 3], [-1, 0], [4, 1], [2, -1], [-1, 3], [5, 1], [3, 4], [4, 4], [5, 3], [5, 4], [1, -1], [0, -1], [3, 0], [4, 0], [0, 3], [5, 2], [3, -1], [2, 4]];
+/** The connector squares (road corridors only, mostly outside Wuse II): five from Stage C.2, thirteen from Stage C.3, two from H02 (the New Dawn Community road). */
+export const CONNECTORS: [number, number][] = [[1, 3], [-1, 0], [4, 1], [2, -1], [-1, 3], [5, 1], [3, 4], [4, 4], [5, 3], [5, 4], [1, -1], [0, -1], [3, 0], [4, 0], [0, 3], [5, 2], [3, -1], [2, 4], [2, 5], [3, 5]];
 export const DRIVE = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)(_link)?$/;
 export const W = (lat: number, lon: number): XZ => { const p = geoToGrid({ lat, lon }); return [Math.round(p.e * 100) / 100, Math.round(-p.n * 100) / 100]; };
 export const key = (p: XZ) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
@@ -120,7 +121,8 @@ export function analyse() {
     const at = rawAt.get(key([n.x, n.z])) ?? [];
     const base = { x: n.x, z: n.z, osmId: e.osmId, name: e.name, highway: e.highway, section: sectionOf(n.x, n.z)?.id ?? null };
     let kind: string, note: string | undefined;
-    if (fictionalIds(e.osmId) || !Number.isFinite(e.osmId) || e.osmId < 1000) kind = 'fictional-estate';
+    if (e.osmId === LANE_ID) kind = 'fictional-lane-end';
+    else if (fictionalIds(e.osmId) || !Number.isFinite(e.osmId) || e.osmId < 1000) kind = 'fictional-estate';
     else if (outerEdge(n.x, n.z)) kind = 'section-edge';
     else if (at.length === 1 && at[0].end) kind = 'osm-dead-end';
     else if (at.length && at.every((w) => w.id === e.osmId || !w.drive)) { kind = 'osm-continues-non-drivable'; note = [...new Set(at.filter((w) => w.id !== e.osmId).map((w) => w.highway))].join(', '); }

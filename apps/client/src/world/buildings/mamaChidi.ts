@@ -1,4 +1,4 @@
-import { SECTION } from '../streetlife/layout';
+import { SECTION } from '../streetlife/layout.ts';
 import type { EnterableBuildingDef } from './enterable';
 
 /** Shop frontage on the fence line (street frame). Fence pillars stay on their 3.2 m grid. */

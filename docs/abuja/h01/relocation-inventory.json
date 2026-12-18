@@ -1,0 +1,4576 @@
+{
+ "note": "H01 proposal, nothing moved. Footprints © OpenStreetMap contributors, ODbL 1.0. Residential use and every category are game assignments, not facts about the real buildings.",
+ "footprintsDrawn": 576,
+ "excluded": {
+  "outsideWuse2": 12,
+  "namedOrPublic": 15,
+  "pointInside": 9,
+  "usedByGame": 14
+ },
+ "plotsConsidered": 526,
+ "items": [
+  {
+   "id": "clinic",
+   "currentName": "Estate Clinic",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (clinic)",
+   "use": "health",
+   "category": null,
+   "current": {
+    "s": 160.5,
+    "u": 20,
+    "side": "right"
+   },
+   "keep": {
+    "buildingId": "clinic",
+    "roomId": "estate_clinic",
+    "placeId": "estate-clinic",
+    "mapPlaceId": "estate-clinic",
+    "interactions": [
+     "estate_enter_clinic",
+     "estate_exit_clinic"
+    ]
+   },
+   "proposed": {
+    "basis": "takes over the plot of its existing Wuse II copy (wuse2CopyPlan.ts)",
+    "osmWay": 1279904791,
+    "section": "wuse2 base square",
+    "centre": [
+     -1780.1,
+     -1388.9
+    ],
+    "latLon": [
+     9.084558,
+     7.467807
+    ],
+    "recordedHeightM": 9,
+    "nearestNamedStreet": "Alexandria Crescent",
+    "streetM": 27.1
+   },
+   "sizeM": [
+    12.9,
+    8.9,
+    8
+   ]
+  },
+  {
+   "id": "market",
+   "currentName": "Corner Market",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (market)",
+   "use": "shopping",
+   "category": null,
+   "current": {
+    "s": 177.7,
+    "u": 21.5,
+    "side": "right"
+   },
+   "keep": {
+    "buildingId": "market",
+    "roomId": "estate_market",
+    "placeId": "estate-market",
+    "mapPlaceId": "estate-market",
+    "interactions": [
+     "estate_enter_market",
+     "estate_exit_market",
+     "estate_counter_market"
+    ]
+   },
+   "proposed": {
+    "basis": "takes over the plot of its existing Wuse II copy (wuse2CopyPlan.ts)",
+    "osmWay": 891293833,
+    "section": "wuse2 base square",
+    "centre": [
+     -1780.4,
+     -1123.8
+    ],
+    "latLon": [
+     9.08216,
+     7.467804
+    ],
+    "recordedHeightM": 9.5,
+    "nearestNamedStreet": "Malabo Street",
+    "streetM": 25.9
+   },
+   "sizeM": [
+    15.6,
+    12,
+    8
+   ]
+  },
+  {
+   "id": "supermarket",
+   "currentName": "Estate Supermarket",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (supermarket)",
+   "use": "shopping",
+   "category": null,
+   "current": {
+    "s": 196.4,
+    "u": 22.4,
+    "side": "right"
+   },
+   "keep": {
+    "buildingId": "supermarket",
+    "roomId": "estate_supermarket",
+    "placeId": "estate-supermarket",
+    "mapPlaceId": "estate-supermarket",
+    "interactions": [
+     "estate_enter_supermarket",
+     "estate_exit_supermarket",
+     "estate_counter_supermarket"
+    ]
+   },
+   "proposed": {
+    "basis": "takes over the plot of its existing Wuse II copy (wuse2CopyPlan.ts)",
+    "osmWay": 891293841,
+    "section": "wuse2 base square",
+    "centre": [
+     -1895.9,
+     -1165.3
+    ],
+    "latLon": [
+     9.082536,
+     7.466754
+    ],
+    "recordedHeightM": 11,
+    "nearestNamedStreet": "Alexandria Crescent",
+    "streetM": 27
+   },
+   "sizeM": [
+    15.8,
+    13.9,
+    7
+   ]
+  },
+  {
+   "id": "store",
+   "currentName": "Estate Mini Mart",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (store)",
+   "use": "shopping",
+   "category": null,
+   "current": {
+    "s": 212.4,
+    "u": 18.5,
+    "side": "right"
+   },
+   "keep": {
+    "buildingId": "store",
+    "roomId": "estate_store",
+    "placeId": "estate-store",
+    "mapPlaceId": "estate-store",
+    "interactions": [
+     "estate_enter_store",
+     "estate_exit_store",
+     "estate_counter_store"
+    ]
+   },
+   "optionCount": 16,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274878646,
+    "section": "wuse2-e1",
+    "centre": [
+     -1156.4,
+     -1130.2
+    ],
+    "latLon": [
+     9.082218,
+     7.473481
+    ],
+    "yaw": 0.81,
+    "scaleRatio": 0.98,
+    "fill": 0.94,
+    "recordedHeightM": 4.5,
+    "modelHeightM": 5.9,
+    "archetype": "H",
+    "nearestNamedStreet": "Kashim Ibrahim Way",
+    "streetM": 40.1
+   },
+   "sizeM": [
+    10.2,
+    5.9,
+    6
+   ]
+  },
+  {
+   "id": "hospital",
+   "currentName": "Estate General Hospital",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (hospital)",
+   "use": "health",
+   "category": null,
+   "current": {
+    "s": 239.1,
+    "u": 26.8,
+    "side": "right"
+   },
+   "keep": {
+    "buildingId": "hospital",
+    "roomId": "estate_hospital",
+    "placeId": "estate-hospital",
+    "mapPlaceId": "estate-hospital",
+    "interactions": [
+     "estate_enter_hospital",
+     "estate_exit_hospital"
+    ]
+   },
+   "optionCount": 3,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1279640274,
+    "section": "wuse2-e1",
+    "centre": [
+     -787,
+     -1006.7
+    ],
+    "latLon": [
+     9.081102,
+     7.476841
+    ],
+    "yaw": 0.07,
+    "scaleRatio": 0.83,
+    "fill": 0.89,
+    "recordedHeightM": 14,
+    "modelHeightM": 20,
+    "archetype": "P",
+    "nearestNamedStreet": "Eldoret Close",
+    "streetM": 11,
+    "needsDecision": "taller than anything real on this street: the model stands well above the recorded building height"
+   },
+   "sizeM": [
+    37.1,
+    22.7,
+    24
+   ]
+  },
+  {
+   "id": "offices",
+   "currentName": "Capital Offices",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (offices)",
+   "use": "work",
+   "category": null,
+   "current": {
+    "s": 275.8,
+    "u": 30.6,
+    "side": "right"
+   },
+   "keep": {
+    "buildingId": "offices",
+    "roomId": "estate_offices",
+    "placeId": null,
+    "mapPlaceId": "estate-offices",
+    "interactions": [
+     "estate_enter_offices",
+     "estate_exit_offices"
+    ]
+   },
+   "optionCount": 2,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274884079,
+    "section": "wuse2-e1",
+    "centre": [
+     -946.6,
+     -1497.8
+    ],
+    "latLon": [
+     9.085542,
+     7.47539
+    ],
+    "yaw": 2.74,
+    "scaleRatio": 1.17,
+    "fill": 0.78,
+    "recordedHeightM": 9,
+    "modelHeightM": 66.9,
+    "archetype": "P",
+    "nearestNamedStreet": "Kashim Ibrahim Way",
+    "streetM": 154.6,
+    "needsDecision": "taller than anything real on this street: the model stands well above the recorded building height"
+   },
+   "sizeM": [
+    30.3,
+    30.2,
+    57
+   ]
+  },
+  {
+   "id": "villa",
+   "currentName": "Estate Villa",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (villa)",
+   "use": "home",
+   "category": "luxury",
+   "current": {
+    "s": 164.3,
+    "u": -20.6,
+    "side": "left"
+   },
+   "keep": {
+    "buildingId": "villa",
+    "roomId": "estate_villa",
+    "placeId": null,
+    "mapPlaceId": "estate-villa",
+    "interactions": [
+     "estate_enter_villa",
+     "estate_exit_villa"
+    ]
+   },
+   "proposed": {
+    "basis": "takes over the plot of its existing Wuse II copy (wuse2CopyPlan.ts)",
+    "osmWay": 1274879732,
+    "section": "wuse2 base square",
+    "centre": [
+     -1503.5,
+     -1095.6
+    ],
+    "latLon": [
+     9.081906,
+     7.470323
+    ],
+    "recordedHeightM": 13.5,
+    "nearestNamedStreet": "Monrovia Street",
+    "streetM": 26.5
+   },
+   "sizeM": [
+    16.6,
+    13.3,
+    10
+   ]
+  },
+  {
+   "id": "farmhouse",
+   "currentName": "Modern Farmhouse",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (farmhouse)",
+   "use": "home",
+   "category": "luxury",
+   "current": {
+    "s": 184.1,
+    "u": -22,
+    "side": "left"
+   },
+   "keep": {
+    "buildingId": "farmhouse",
+    "roomId": "estate_farmhouse",
+    "placeId": null,
+    "mapPlaceId": "estate-farmhouse",
+    "interactions": [
+     "estate_enter_farmhouse",
+     "estate_exit_farmhouse"
+    ]
+   },
+   "optionCount": 110,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1279641209,
+    "section": "wuse2-e1",
+    "centre": [
+     -853.4,
+     -1153.1
+    ],
+    "latLon": [
+     9.082425,
+     7.476237
+    ],
+    "yaw": 0.92,
+    "scaleRatio": 1,
+    "fill": 0.92,
+    "recordedHeightM": 8.5,
+    "modelHeightM": 8,
+    "archetype": "H",
+    "nearestNamedStreet": "Aminu Kano Crescent",
+    "streetM": 30.6
+   },
+   "sizeM": [
+    17,
+    16.1,
+    8
+   ]
+  },
+  {
+   "id": "apartments",
+   "currentName": "Tama Apartments",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (apartments)",
+   "use": "home",
+   "category": "self-contained-apartments",
+   "current": {
+    "s": 204.6,
+    "u": -16.9,
+    "side": "left"
+   },
+   "keep": {
+    "buildingId": "apartments",
+    "roomId": "estate_apartments",
+    "placeId": null,
+    "mapPlaceId": "estate-apartments",
+    "interactions": [
+     "estate_enter_apartments",
+     "estate_exit_apartments"
+    ]
+   },
+   "proposed": {
+    "basis": "takes over the plot of its existing Wuse II copy (wuse2CopyPlan.ts)",
+    "osmWay": 1274879743,
+    "section": "wuse2 base square",
+    "centre": [
+     -1395.9,
+     -1037.2
+    ],
+    "latLon": [
+     9.081378,
+     7.471302
+    ],
+    "recordedHeightM": 6.5,
+    "nearestNamedStreet": "Monrovia Street",
+    "streetM": 46.4
+   },
+   "sizeM": [
+    18.1,
+    5.8,
+    9.5
+   ]
+  },
+  {
+   "id": "red-house",
+   "currentName": "Red House",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (red-house)",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 222,
+    "u": -21.8,
+    "side": "left"
+   },
+   "keep": {
+    "buildingId": "red-house",
+    "roomId": "estate_red-house",
+    "placeId": null,
+    "mapPlaceId": "estate-red-house",
+    "interactions": [
+     "estate_enter_red-house",
+     "estate_exit_red-house"
+    ]
+   },
+   "optionCount": 97,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1275218572,
+    "section": "wuse2-e1",
+    "centre": [
+     -1322.3,
+     -1560.5
+    ],
+    "latLon": [
+     9.086109,
+     7.471972
+    ],
+    "yaw": 1.04,
+    "scaleRatio": 0.98,
+    "fill": 0.86,
+    "recordedHeightM": 6,
+    "modelHeightM": 5.8,
+    "archetype": "H",
+    "nearestNamedStreet": "Buchanan Close",
+    "streetM": 31.8
+   },
+   "sizeM": [
+    10.6,
+    15.6,
+    5.9
+   ]
+  },
+  {
+   "id": "haven",
+   "currentName": "Modern Haven",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (haven)",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 235.2,
+    "u": -20.8,
+    "side": "left"
+   },
+   "keep": {
+    "buildingId": "haven",
+    "roomId": "estate_haven",
+    "placeId": null,
+    "mapPlaceId": "estate-haven",
+    "interactions": [
+     "estate_enter_haven",
+     "estate_exit_haven"
+    ]
+   },
+   "optionCount": 68,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274785909,
+    "section": "wuse2 base square",
+    "centre": [
+     -1457.2,
+     -1268.3
+    ],
+    "latLon": [
+     9.083467,
+     7.470744
+    ],
+    "yaw": -2.33,
+    "scaleRatio": 1,
+    "fill": 0.85,
+    "recordedHeightM": 7,
+    "modelHeightM": 7.5,
+    "archetype": "H",
+    "nearestNamedStreet": "Aminu Kano Crescent",
+    "streetM": 78.6
+   },
+   "sizeM": [
+    9.7,
+    13.6,
+    7.5
+   ]
+  },
+  {
+   "id": "hearth",
+   "currentName": "Hearth House",
+   "source": "world/buildings/estateAdditions.ts",
+   "kind": "owner model (Meshy)",
+   "model": "models/buildings (hearth)",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 249.7,
+    "u": -21,
+    "side": "left"
+   },
+   "keep": {
+    "buildingId": "hearth",
+    "roomId": "estate_hearth",
+    "placeId": null,
+    "mapPlaceId": "estate-hearth",
+    "interactions": [
+     "estate_enter_hearth",
+     "estate_exit_hearth"
+    ]
+   },
+   "proposed": {
+    "basis": "takes over the plot of its existing Wuse II copy (wuse2CopyPlan.ts)",
+    "osmWay": 1274785877,
+    "section": "wuse2 base square",
+    "centre": [
+     -1435.7,
+     -1518.8
+    ],
+    "latLon": [
+     9.085732,
+     7.47094
+    ],
+    "recordedHeightM": 7.5,
+    "nearestNamedStreet": "Buchanan Crescent",
+    "streetM": 49.7
+   },
+   "sizeM": [
+    13.3,
+    13.9,
+    9.5
+   ]
+  },
+  {
+   "id": "estate_house_1",
+   "newId": true,
+   "currentName": "Compound house at s -10",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 2 floors, hipped roof, plasterWarm",
+   "use": "home",
+   "category": "self-contained-apartments",
+   "current": {
+    "s": -10,
+    "u": -22,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": -10,
+     "length": 15,
+     "depth": 13,
+     "frontU": -15.5,
+     "floors": 2,
+     "roof": "hipped",
+     "wall": "plasterWarm"
+    },
+    "seed": 100,
+    "interactions": []
+   },
+   "optionCount": 130,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274844537,
+    "section": "wuse2-s1",
+    "centre": [
+     -1361.5,
+     -509.8
+    ],
+    "latLon": [
+     9.076609,
+     7.471615
+    ],
+    "yaw": -1.87,
+    "scaleRatio": 1,
+    "fill": 0.92,
+    "recordedHeightM": 7.5,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Oda Crescent",
+    "streetM": 28.5
+   },
+   "sizeM": [
+    15,
+    13,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_2",
+   "newId": true,
+   "currentName": "Compound house at s 33",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 3 floors, hipped roof, plasterCream",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 33,
+    "u": -23.5,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 33,
+     "length": 14,
+     "depth": 13,
+     "frontU": -17,
+     "floors": 3,
+     "roof": "hipped",
+     "wall": "plasterCream"
+    },
+    "seed": 101,
+    "interactions": []
+   },
+   "optionCount": 138,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1276245282,
+    "section": "wuse2-e1",
+    "centre": [
+     -833.5,
+     -1141.8
+    ],
+    "latLon": [
+     9.082324,
+     7.476418
+    ],
+    "yaw": 0.74,
+    "scaleRatio": 1,
+    "fill": 0.92,
+    "recordedHeightM": 8,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Aminu Kano Crescent",
+    "streetM": 30.3
+   },
+   "sizeM": [
+    14,
+    13,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_3",
+   "newId": true,
+   "currentName": "Compound house at s 51",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 3 floors, hipped roof, plasterWhite",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 51,
+    "u": -22.7,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 51,
+     "length": 14,
+     "depth": 13,
+     "frontU": -16.2,
+     "floors": 3,
+     "roof": "hipped",
+     "wall": "plasterWhite"
+    },
+    "seed": 102,
+    "interactions": []
+   },
+   "optionCount": 138,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1279641212,
+    "section": "wuse2-e1",
+    "centre": [
+     -887.3,
+     -1124.7
+    ],
+    "latLon": [
+     9.082169,
+     7.475929
+    ],
+    "yaw": -0.65,
+    "scaleRatio": 0.99,
+    "fill": 0.9,
+    "recordedHeightM": 7,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Aminu Kano Crescent",
+    "streetM": 78.4
+   },
+   "sizeM": [
+    14,
+    13,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_4",
+   "newId": true,
+   "currentName": "Compound house at s 68",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 3 floors, slab roof, plasterCream",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 68,
+    "u": -21.8,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 68,
+     "length": 13,
+     "depth": 12,
+     "frontU": -15.8,
+     "floors": 3,
+     "roof": "slab",
+     "wall": "plasterCream"
+    },
+    "seed": 103,
+    "interactions": []
+   },
+   "optionCount": 123,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274845045,
+    "section": "wuse2-s1",
+    "centre": [
+     -1468.3,
+     -624.1
+    ],
+    "latLon": [
+     9.077642,
+     7.470644
+    ],
+    "yaw": 2.72,
+    "scaleRatio": 1.01,
+    "fill": 0.94,
+    "recordedHeightM": 6.5,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Oda Crescent",
+    "streetM": 15.6
+   },
+   "sizeM": [
+    13,
+    12,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_5",
+   "newId": true,
+   "currentName": "Compound house at s 85",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 3 floors, hipped roof, plasterWarm",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 85,
+    "u": -22.4,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 85,
+     "length": 15,
+     "depth": 12,
+     "frontU": -16.4,
+     "floors": 3,
+     "roof": "hipped",
+     "wall": "plasterWarm"
+    },
+    "seed": 104,
+    "interactions": []
+   },
+   "optionCount": 117,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274844526,
+    "section": "wuse2-s1",
+    "centre": [
+     -1433.3,
+     -507
+    ],
+    "latLon": [
+     9.076584,
+     7.470962
+    ],
+    "yaw": -0.63,
+    "scaleRatio": 1.04,
+    "fill": 1.03,
+    "recordedHeightM": 7,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Dar es Salaam Street",
+    "streetM": 77.7
+   },
+   "sizeM": [
+    15,
+    12,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_6",
+   "newId": true,
+   "currentName": "Compound house at s 104",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 3 floors, slab roof, plasterCream",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 104,
+    "u": -22,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 104,
+     "length": 15,
+     "depth": 12,
+     "frontU": -16,
+     "floors": 3,
+     "roof": "slab",
+     "wall": "plasterCream"
+    },
+    "seed": 105,
+    "interactions": []
+   },
+   "optionCount": 117,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274882908,
+    "section": "wuse2-e1",
+    "centre": [
+     -1283.9,
+     -1178.3
+    ],
+    "latLon": [
+     9.082654,
+     7.472321
+    ],
+    "yaw": 2.37,
+    "scaleRatio": 1.01,
+    "fill": 0.94,
+    "recordedHeightM": 6,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Banjul Street",
+    "streetM": 19.9
+   },
+   "sizeM": [
+    15,
+    12,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_7",
+   "newId": true,
+   "currentName": "Compound house at s 123",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 3 floors, hipped roof, plasterWhite",
+   "use": "home",
+   "category": "middle-class",
+   "current": {
+    "s": 123,
+    "u": -22.5,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 123,
+     "length": 14,
+     "depth": 12,
+     "frontU": -16.5,
+     "floors": 3,
+     "roof": "hipped",
+     "wall": "plasterWhite"
+    },
+    "seed": 106,
+    "interactions": []
+   },
+   "optionCount": 120,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274844536,
+    "section": "wuse2-s1",
+    "centre": [
+     -1374.2,
+     -488.4
+    ],
+    "latLon": [
+     9.076416,
+     7.4715
+    ],
+    "yaw": -1.96,
+    "scaleRatio": 1.02,
+    "fill": 0.94,
+    "recordedHeightM": 6,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Oda Crescent",
+    "streetM": 28.7
+   },
+   "sizeM": [
+    14,
+    12,
+    null
+   ]
+  },
+  {
+   "id": "estate_house_8",
+   "newId": true,
+   "currentName": "Compound house at s 142",
+   "source": "world/streetlife/StreetContent.tsx (houses)",
+   "kind": "procedural, 2 floors, slab roof, plasterCream",
+   "use": "home",
+   "category": "self-contained-apartments",
+   "current": {
+    "s": 142,
+    "u": -22,
+    "side": "left"
+   },
+   "keep": {
+    "generator": {
+     "s": 142,
+     "length": 15,
+     "depth": 12,
+     "frontU": -16,
+     "floors": 2,
+     "roof": "slab",
+     "wall": "plasterCream"
+    },
+    "seed": 107,
+    "interactions": []
+   },
+   "optionCount": 117,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1279903728,
+    "section": "wuse2 base square",
+    "centre": [
+     -1666.5,
+     -1441.6
+    ],
+    "latLon": [
+     9.085033,
+     7.468841
+    ],
+    "yaw": -2.4,
+    "scaleRatio": 0.96,
+    "fill": 0.92,
+    "recordedHeightM": 6,
+    "modelHeightM": null,
+    "archetype": "H",
+    "nearestNamedStreet": "Alexandria Crescent",
+    "streetM": 24.3
+   },
+   "sizeM": [
+    15,
+    12,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_1",
+   "newId": true,
+   "currentName": "Shop block at s -26",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style white2",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": -26,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": -26,
+     "length": 16,
+     "style": "white2"
+    },
+    "seed": 600,
+    "interactions": []
+   },
+   "optionCount": 199,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274844501,
+    "section": "wuse2-s1",
+    "centre": [
+     -1529,
+     -408.2
+    ],
+    "latLon": [
+     9.07569,
+     7.470091
+    ],
+    "yaw": 2.78,
+    "scaleRatio": 0.97,
+    "fill": 0.91,
+    "recordedHeightM": 10,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Dar es Salaam Street",
+    "streetM": 40.9
+   },
+   "sizeM": [
+    16,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_2",
+   "newId": true,
+   "currentName": "Shop block at s -6",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style cream3",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": -6,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": -6,
+     "length": 20,
+     "style": "cream3"
+    },
+    "seed": 601,
+    "interactions": []
+   },
+   "optionCount": 170,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274882937,
+    "section": "wuse2-e1",
+    "centre": [
+     -1066.9,
+     -1294.6
+    ],
+    "latLon": [
+     9.083704,
+     7.474295
+    ],
+    "yaw": -2.17,
+    "scaleRatio": 1.05,
+    "fill": 0.95,
+    "recordedHeightM": 12.5,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Aminu Kano Crescent",
+    "streetM": 29.2
+   },
+   "sizeM": [
+    20,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_3",
+   "newId": true,
+   "currentName": "Shop block at s 24",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style cream3",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 24,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 24,
+     "length": 20,
+     "style": "cream3"
+    },
+    "seed": 602,
+    "interactions": []
+   },
+   "optionCount": 170,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274845029,
+    "section": "wuse2-s1",
+    "centre": [
+     -1407.4,
+     -637.2
+    ],
+    "latLon": [
+     9.077761,
+     7.471198
+    ],
+    "yaw": -1.98,
+    "scaleRatio": 0.98,
+    "fill": 0.87,
+    "recordedHeightM": 10.5,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Oda Crescent",
+    "streetM": 18.5
+   },
+   "sizeM": [
+    20,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_4",
+   "newId": true,
+   "currentName": "Shop block at s 40",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style darkClad",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 40,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 40,
+     "length": 12,
+     "style": "darkClad"
+    },
+    "seed": 603,
+    "interactions": []
+   },
+   "optionCount": 164,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274845031,
+    "section": "wuse2-s1",
+    "centre": [
+     -1462.7,
+     -670.7
+    ],
+    "latLon": [
+     9.078064,
+     7.470695
+    ],
+    "yaw": 1.02,
+    "scaleRatio": 0.99,
+    "fill": 0.91,
+    "recordedHeightM": 14.5,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Oda Crescent",
+    "streetM": 21.3
+   },
+   "sizeM": [
+    12,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_5",
+   "newId": true,
+   "currentName": "Shop block at s 53",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style glassBay",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 53,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 53,
+     "length": 14,
+     "style": "glassBay"
+    },
+    "seed": 604,
+    "interactions": []
+   },
+   "optionCount": 200,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 891293853,
+    "section": "wuse2-s1",
+    "centre": [
+     -1765,
+     -980.2
+    ],
+    "latLon": [
+     9.080862,
+     7.467945
+    ],
+    "yaw": 1.89,
+    "scaleRatio": 1.12,
+    "fill": 0.87,
+    "recordedHeightM": 9,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Ajesa Street",
+    "streetM": 26.3
+   },
+   "sizeM": [
+    14,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_6",
+   "newId": true,
+   "currentName": "Shop block at s 64",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style white2",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 64,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 64,
+     "length": 8,
+     "style": "white2"
+    },
+    "seed": 605,
+    "interactions": []
+   },
+   "optionCount": 86,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1279904798,
+    "section": "wuse2 base square",
+    "centre": [
+     -1932,
+     -1381.1
+    ],
+    "latLon": [
+     9.084487,
+     7.466425
+    ],
+    "yaw": -0.96,
+    "scaleRatio": 1.02,
+    "fill": 0.85,
+    "recordedHeightM": 10,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Alexandria Crescent",
+    "streetM": 49.3
+   },
+   "sizeM": [
+    8,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_7",
+   "newId": true,
+   "currentName": "Shop block at s 79",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style brick",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 79,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 79,
+     "length": 18,
+     "style": "brick"
+    },
+    "seed": 606,
+    "interactions": []
+   },
+   "optionCount": 197,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274845059,
+    "section": "wuse2-s1",
+    "centre": [
+     -1723.4,
+     -423.5
+    ],
+    "latLon": [
+     9.075828,
+     7.468323
+    ],
+    "yaw": -2.04,
+    "scaleRatio": 1,
+    "fill": 1.09,
+    "recordedHeightM": 10,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Kashim Ibrahim Way",
+    "streetM": 48.1
+   },
+   "sizeM": [
+    18,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_8",
+   "newId": true,
+   "currentName": "Shop block at s 98",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style cream2",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 98,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 98,
+     "length": 16,
+     "style": "cream2"
+    },
+    "seed": 607,
+    "interactions": []
+   },
+   "optionCount": 199,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274844522,
+    "section": "wuse2-s1",
+    "centre": [
+     -1475.1,
+     -465.2
+    ],
+    "latLon": [
+     9.076205,
+     7.470582
+    ],
+    "yaw": -1.98,
+    "scaleRatio": 0.97,
+    "fill": 0.91,
+    "recordedHeightM": 10,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Dar es Salaam Street",
+    "streetM": 27.1
+   },
+   "sizeM": [
+    16,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_9",
+   "newId": true,
+   "currentName": "Shop block at s 115",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style white2",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 115,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 115,
+     "length": 14,
+     "style": "white2"
+    },
+    "seed": 608,
+    "interactions": []
+   },
+   "optionCount": 200,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274846612,
+    "section": "wuse2-s1",
+    "centre": [
+     -1418.3,
+     -778.9
+    ],
+    "latLon": [
+     9.079042,
+     7.471099
+    ],
+    "yaw": -0.93,
+    "scaleRatio": 0.93,
+    "fill": 0.79,
+    "recordedHeightM": 10.5,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Kashim Ibrahim Way",
+    "streetM": 28.6
+   },
+   "sizeM": [
+    14,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "estate_block_10",
+   "newId": true,
+   "currentName": "Shop block at s 132",
+   "source": "world/streetlife/StreetContent.tsx (blocks)",
+   "kind": "procedural, style cream3",
+   "use": "commercial",
+   "category": null,
+   "current": {
+    "s": 132,
+    "u": null,
+    "side": "right"
+   },
+   "keep": {
+    "generator": {
+     "s": 132,
+     "length": 16,
+     "style": "cream3"
+    },
+    "seed": 609,
+    "interactions": []
+   },
+   "optionCount": 199,
+   "proposed": {
+    "basis": "real OSM footprint",
+    "osmWay": 1274879721,
+    "section": "wuse2-s1",
+    "centre": [
+     -1420.9,
+     -995.4
+    ],
+    "latLon": [
+     9.081,
+     7.471075
+    ],
+    "yaw": 0.82,
+    "scaleRatio": 1.01,
+    "fill": 0.81,
+    "recordedHeightM": 9,
+    "modelHeightM": null,
+    "archetype": "P",
+    "nearestNamedStreet": "Monrovia Street",
+    "streetM": 14.6
+   },
+   "sizeM": [
+    16,
+    14,
+    null
+   ]
+  },
+  {
+   "id": "starter_home",
+   "currentName": "Your starter home, No. 12 Estate Close",
+   "source": "world/buildings/starterHome.ts",
+   "kind": "enterable, procedural shell with furnished interior",
+   "use": "home",
+   "category": "starter-rooms",
+   "sizeM": [
+    8.8,
+    11,
+    null
+   ],
+   "keep": {
+    "buildingId": "starter_home",
+    "mapPlaceId": "estate-home",
+    "homeState": "starter_home"
+   },
+   "proposed": {
+    "basis": "starter community street frontage (fictional; h01-site-plan)",
+    "osmWay": null
+   }
+  },
+  {
+   "id": "mama_chidi",
+   "currentName": "Mama Chidi's shop",
+   "source": "world/buildings/mamaChidi.ts",
+   "kind": "enterable, procedural shell with furnished interior",
+   "use": "shopping",
+   "category": null,
+   "sizeM": [
+    8.2,
+    6.5,
+    null
+   ],
+   "keep": {
+    "buildingId": "mama_chidi",
+    "mapPlaceId": "estate-mama-chidi"
+   },
+   "proposed": {
+    "basis": "starter community street frontage (fictional; h01-site-plan)",
+    "osmWay": null
+   }
+  },
+  {
+   "id": "iya_bisi_kitchen",
+   "currentName": "Iya Bisi's Kitchen (ground floor of block s 24)",
+   "source": "world/buildings/restaurant.ts",
+   "kind": "enterable, procedural shell with furnished interior",
+   "use": "food",
+   "category": null,
+   "sizeM": [
+    10,
+    9.4,
+    null
+   ],
+   "keep": {
+    "buildingId": "iya_bisi_kitchen",
+    "mapPlaceId": "estate-iya-bisi",
+    "model": "restaurant-kitchen"
+   },
+   "proposed": {
+    "basis": "starter community street frontage (fictional; h01-site-plan)",
+    "osmWay": null
+   }
+  }
+ ],
+ "forSale": {
+  "count": 270,
+  "byCategory": {
+   "luxury": 54,
+   "middle-class": 147,
+   "self-contained-apartments": 69
+  },
+  "bySection": {
+   "wuse2 base square": 87,
+   "wuse2-e1": 119,
+   "wuse2-s1": 64
+  },
+  "plots": [
+   {
+    "osmWay": 248402633,
+    "section": "wuse2 base square",
+    "centre": [
+     -1547.6,
+     -1506.5
+    ],
+    "footprintM2": 643,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 248402634,
+    "section": "wuse2 base square",
+    "centre": [
+     -1618.9,
+     -1461.7
+    ],
+    "footprintM2": 449,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 248402636,
+    "section": "wuse2 base square",
+    "centre": [
+     -1635.5,
+     -1450.7
+    ],
+    "footprintM2": 449,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 248402639,
+    "section": "wuse2 base square",
+    "centre": [
+     -1953.9,
+     -1338
+    ],
+    "footprintM2": 311,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 248402649,
+    "section": "wuse2 base square",
+    "centre": [
+     -1576.2,
+     -1488.4
+    ],
+    "footprintM2": 642,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 891293859,
+    "section": "wuse2 base square",
+    "centre": [
+     -1677.5,
+     -997.6
+    ],
+    "footprintM2": 421,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274785876,
+    "section": "wuse2 base square",
+    "centre": [
+     -1430.2,
+     -1504.9
+    ],
+    "footprintM2": 87,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785878,
+    "section": "wuse2 base square",
+    "centre": [
+     -1415.1,
+     -1501.9
+    ],
+    "footprintM2": 94,
+    "heightM": 4.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785879,
+    "section": "wuse2 base square",
+    "centre": [
+     -1413.3,
+     -1532.4
+    ],
+    "footprintM2": 501,
+    "heightM": 7,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274785904,
+    "section": "wuse2 base square",
+    "centre": [
+     -1456.7,
+     -1240.1
+    ],
+    "footprintM2": 154,
+    "heightM": 3,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785905,
+    "section": "wuse2 base square",
+    "centre": [
+     -1437.7,
+     -1229.2
+    ],
+    "footprintM2": 126,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785910,
+    "section": "wuse2 base square",
+    "centre": [
+     -1443.8,
+     -1252.7
+    ],
+    "footprintM2": 179,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785911,
+    "section": "wuse2 base square",
+    "centre": [
+     -1439.5,
+     -1265.3
+    ],
+    "footprintM2": 122,
+    "heightM": 7,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785916,
+    "section": "wuse2 base square",
+    "centre": [
+     -1403.6,
+     -1374.8
+    ],
+    "footprintM2": 273,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879720,
+    "section": "wuse2 base square",
+    "centre": [
+     -1446.5,
+     -1023
+    ],
+    "footprintM2": 629,
+    "heightM": 6,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879723,
+    "section": "wuse2 base square",
+    "centre": [
+     -1403.2,
+     -1046.4
+    ],
+    "footprintM2": 227,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879724,
+    "section": "wuse2 base square",
+    "centre": [
+     -1384,
+     -1026.5
+    ],
+    "footprintM2": 541,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879725,
+    "section": "wuse2 base square",
+    "centre": [
+     -1365.8,
+     -1038.1
+    ],
+    "footprintM2": 339,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879726,
+    "section": "wuse2 base square",
+    "centre": [
+     -1393.9,
+     -1074.3
+    ],
+    "footprintM2": 427,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879727,
+    "section": "wuse2 base square",
+    "centre": [
+     -1413.1,
+     -1059.7
+    ],
+    "footprintM2": 345,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879728,
+    "section": "wuse2 base square",
+    "centre": [
+     -1425.8,
+     -1039.7
+    ],
+    "footprintM2": 442,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879731,
+    "section": "wuse2 base square",
+    "centre": [
+     -1521.3,
+     -1036.5
+    ],
+    "footprintM2": 212,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879734,
+    "section": "wuse2 base square",
+    "centre": [
+     -1465.1,
+     -1138
+    ],
+    "footprintM2": 403,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879735,
+    "section": "wuse2 base square",
+    "centre": [
+     -1456.4,
+     -1120.4
+    ],
+    "footprintM2": 206,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879736,
+    "section": "wuse2 base square",
+    "centre": [
+     -1433.7,
+     -1140
+    ],
+    "footprintM2": 184,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879737,
+    "section": "wuse2 base square",
+    "centre": [
+     -1441.6,
+     -1154.7
+    ],
+    "footprintM2": 490,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879739,
+    "section": "wuse2 base square",
+    "centre": [
+     -1437.6,
+     -1109.1
+    ],
+    "footprintM2": 319,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879740,
+    "section": "wuse2 base square",
+    "centre": [
+     -1456,
+     -1089.2
+    ],
+    "footprintM2": 964,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879741,
+    "section": "wuse2 base square",
+    "centre": [
+     -1382.6,
+     -1061.1
+    ],
+    "footprintM2": 139,
+    "heightM": 6,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274879742,
+    "section": "wuse2 base square",
+    "centre": [
+     -1375.3,
+     -1055.1
+    ],
+    "footprintM2": 131,
+    "heightM": 6,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274879744,
+    "section": "wuse2 base square",
+    "centre": [
+     -1414.9,
+     -1015
+    ],
+    "footprintM2": 102,
+    "heightM": 8,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274879754,
+    "section": "wuse2 base square",
+    "centre": [
+     -1409.9,
+     -1119.2
+    ],
+    "footprintM2": 382,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879756,
+    "section": "wuse2 base square",
+    "centre": [
+     -1389.1,
+     -1162.5
+    ],
+    "footprintM2": 219,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879757,
+    "section": "wuse2 base square",
+    "centre": [
+     -1399.6,
+     -1176
+    ],
+    "footprintM2": 305,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879758,
+    "section": "wuse2 base square",
+    "centre": [
+     -1471.3,
+     -1193.3
+    ],
+    "footprintM2": 433,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879759,
+    "section": "wuse2 base square",
+    "centre": [
+     -1505,
+     -1169.7
+    ],
+    "footprintM2": 611,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879760,
+    "section": "wuse2 base square",
+    "centre": [
+     -1533.6,
+     -1137.5
+    ],
+    "footprintM2": 517,
+    "heightM": 7,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879765,
+    "section": "wuse2 base square",
+    "centre": [
+     -1583.1,
+     -1042.8
+    ],
+    "footprintM2": 71,
+    "heightM": 2.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274879766,
+    "section": "wuse2 base square",
+    "centre": [
+     -1591.3,
+     -1081.9
+    ],
+    "footprintM2": 534,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879767,
+    "section": "wuse2 base square",
+    "centre": [
+     -1610,
+     -1056.8
+    ],
+    "footprintM2": 299,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882897,
+    "section": "wuse2 base square",
+    "centre": [
+     -1355.6,
+     -1174.4
+    ],
+    "footprintM2": 503,
+    "heightM": 6.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274882898,
+    "section": "wuse2 base square",
+    "centre": [
+     -1368,
+     -1183.7
+    ],
+    "footprintM2": 229,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882899,
+    "section": "wuse2 base square",
+    "centre": [
+     -1377.1,
+     -1192.5
+    ],
+    "footprintM2": 207,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882900,
+    "section": "wuse2 base square",
+    "centre": [
+     -1385.9,
+     -1205.5
+    ],
+    "footprintM2": 239,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882901,
+    "section": "wuse2 base square",
+    "centre": [
+     -1411,
+     -1188.2
+    ],
+    "footprintM2": 316,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882902,
+    "section": "wuse2 base square",
+    "centre": [
+     -1345.9,
+     -1203.4
+    ],
+    "footprintM2": 233,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218537,
+    "section": "wuse2 base square",
+    "centre": [
+     -1414.1,
+     -1561.6
+    ],
+    "footprintM2": 388,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218538,
+    "section": "wuse2 base square",
+    "centre": [
+     -1454.1,
+     -1537.8
+    ],
+    "footprintM2": 527,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1275218539,
+    "section": "wuse2 base square",
+    "centre": [
+     -1445.9,
+     -1562.6
+    ],
+    "footprintM2": 276,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218555,
+    "section": "wuse2 base square",
+    "centre": [
+     -1543,
+     -1608.3
+    ],
+    "footprintM2": 825,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1275218561,
+    "section": "wuse2 base square",
+    "centre": [
+     -1479.5,
+     -1607
+    ],
+    "footprintM2": 280,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218564,
+    "section": "wuse2 base square",
+    "centre": [
+     -1402,
+     -1599.6
+    ],
+    "footprintM2": 191,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218565,
+    "section": "wuse2 base square",
+    "centre": [
+     -1472.8,
+     -1563.9
+    ],
+    "footprintM2": 233,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218571,
+    "section": "wuse2 base square",
+    "centre": [
+     -1345.5,
+     -1538.7
+    ],
+    "footprintM2": 190,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218575,
+    "section": "wuse2 base square",
+    "centre": [
+     -1338.3,
+     -1575.1
+    ],
+    "footprintM2": 358,
+    "heightM": 3.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218577,
+    "section": "wuse2 base square",
+    "centre": [
+     -1353.5,
+     -1507.3
+    ],
+    "footprintM2": 61,
+    "heightM": 8.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1275218578,
+    "section": "wuse2 base square",
+    "centre": [
+     -1470.6,
+     -1547.5
+    ],
+    "footprintM2": 67,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1275218579,
+    "section": "wuse2 base square",
+    "centre": [
+     -1614.9,
+     -1539.1
+    ],
+    "footprintM2": 549,
+    "heightM": 6.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1275218580,
+    "section": "wuse2 base square",
+    "centre": [
+     -1636.5,
+     -1567.2
+    ],
+    "footprintM2": 380,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903709,
+    "section": "wuse2 base square",
+    "centre": [
+     -1401.5,
+     -1363
+    ],
+    "footprintM2": 117,
+    "heightM": 5.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1279903710,
+    "section": "wuse2 base square",
+    "centre": [
+     -1681.4,
+     -1501.2
+    ],
+    "footprintM2": 909,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279903711,
+    "section": "wuse2 base square",
+    "centre": [
+     -1763.2,
+     -1501.2
+    ],
+    "footprintM2": 1094,
+    "heightM": 5.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279903712,
+    "section": "wuse2 base square",
+    "centre": [
+     -1727.7,
+     -1495.4
+    ],
+    "footprintM2": 288,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903713,
+    "section": "wuse2 base square",
+    "centre": [
+     -1744.6,
+     -1476.8
+    ],
+    "footprintM2": 381,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903714,
+    "section": "wuse2 base square",
+    "centre": [
+     -1697,
+     -1466.2
+    ],
+    "footprintM2": 385,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903715,
+    "section": "wuse2 base square",
+    "centre": [
+     -1656,
+     -1429.3
+    ],
+    "footprintM2": 293,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903716,
+    "section": "wuse2 base square",
+    "centre": [
+     -1664.3,
+     -1515.5
+    ],
+    "footprintM2": 529,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279903717,
+    "section": "wuse2 base square",
+    "centre": [
+     -1643.2,
+     -1541.4
+    ],
+    "footprintM2": 1110,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279903718,
+    "section": "wuse2 base square",
+    "centre": [
+     -1687.1,
+     -1542.4
+    ],
+    "footprintM2": 365,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903719,
+    "section": "wuse2 base square",
+    "centre": [
+     -1768.7,
+     -1467.9
+    ],
+    "footprintM2": 385,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903724,
+    "section": "wuse2 base square",
+    "centre": [
+     -1698.5,
+     -1390.3
+    ],
+    "footprintM2": 1874,
+    "heightM": 6.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279903725,
+    "section": "wuse2 base square",
+    "centre": [
+     -1623.4,
+     -1400.1
+    ],
+    "footprintM2": 909,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279903727,
+    "section": "wuse2 base square",
+    "centre": [
+     -1723.6,
+     -1429.8
+    ],
+    "footprintM2": 367,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903729,
+    "section": "wuse2 base square",
+    "centre": [
+     -1562.9,
+     -1436.9
+    ],
+    "footprintM2": 125,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1279903732,
+    "section": "wuse2 base square",
+    "centre": [
+     -1772.8,
+     -1323.7
+    ],
+    "footprintM2": 330,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279903733,
+    "section": "wuse2 base square",
+    "centre": [
+     -1757.3,
+     -1391.5
+    ],
+    "footprintM2": 321,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279904787,
+    "section": "wuse2 base square",
+    "centre": [
+     -1905.2,
+     -1313
+    ],
+    "footprintM2": 296,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279904788,
+    "section": "wuse2 base square",
+    "centre": [
+     -1869.7,
+     -1292.1
+    ],
+    "footprintM2": 418,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279904789,
+    "section": "wuse2 base square",
+    "centre": [
+     -1855.8,
+     -1271.2
+    ],
+    "footprintM2": 317,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279904790,
+    "section": "wuse2 base square",
+    "centre": [
+     -1712.7,
+     -1355.9
+    ],
+    "footprintM2": 466,
+    "heightM": 6,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279904794,
+    "section": "wuse2 base square",
+    "centre": [
+     -1818.2,
+     -1422.5
+    ],
+    "footprintM2": 113,
+    "heightM": 3.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1279904795,
+    "section": "wuse2 base square",
+    "centre": [
+     -1806.7,
+     -1461.1
+    ],
+    "footprintM2": 419,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279904796,
+    "section": "wuse2 base square",
+    "centre": [
+     -1837.9,
+     -1451.8
+    ],
+    "footprintM2": 270,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279904797,
+    "section": "wuse2 base square",
+    "centre": [
+     -1828.9,
+     -1434.2
+    ],
+    "footprintM2": 157,
+    "heightM": 3.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1279904832,
+    "section": "wuse2 base square",
+    "centre": [
+     -1864.9,
+     -997.5
+    ],
+    "footprintM2": 222,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1484721998,
+    "section": "wuse2 base square",
+    "centre": [
+     -1598.5,
+     -1566.5
+    ],
+    "footprintM2": 893,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1563415383,
+    "section": "wuse2 base square",
+    "centre": [
+     -1794.6,
+     -1050.2
+    ],
+    "footprintM2": 289,
+    "heightM": 6.4,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 514247805,
+    "section": "wuse2-e1",
+    "centre": [
+     -1201.5,
+     -1496.8
+    ],
+    "footprintM2": 318,
+    "heightM": 4,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 514341588,
+    "section": "wuse2-e1",
+    "centre": [
+     -1188.4,
+     -1519.1
+    ],
+    "footprintM2": 281,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 514341590,
+    "section": "wuse2-e1",
+    "centre": [
+     -1214.2,
+     -1520.6
+    ],
+    "footprintM2": 352,
+    "heightM": 4,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 802922549,
+    "section": "wuse2-e1",
+    "centre": [
+     -1047,
+     -1359
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802922550,
+    "section": "wuse2-e1",
+    "centre": [
+     -1037.5,
+     -1352.7
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802922551,
+    "section": "wuse2-e1",
+    "centre": [
+     -1028.9,
+     -1346.9
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802922552,
+    "section": "wuse2-e1",
+    "centre": [
+     -1020.1,
+     -1341.2
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802922553,
+    "section": "wuse2-e1",
+    "centre": [
+     -1011.4,
+     -1335.4
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802922554,
+    "section": "wuse2-e1",
+    "centre": [
+     -1002.5,
+     -1329.6
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802922555,
+    "section": "wuse2-e1",
+    "centre": [
+     -993.7,
+     -1323.6
+    ],
+    "footprintM2": 135,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923735,
+    "section": "wuse2-e1",
+    "centre": [
+     -1025.8,
+     -1391.5
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923736,
+    "section": "wuse2-e1",
+    "centre": [
+     -1016.8,
+     -1385.3
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923737,
+    "section": "wuse2-e1",
+    "centre": [
+     -1007.9,
+     -1379.7
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923738,
+    "section": "wuse2-e1",
+    "centre": [
+     -999.5,
+     -1373.6
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923739,
+    "section": "wuse2-e1",
+    "centre": [
+     -989.9,
+     -1367.4
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923740,
+    "section": "wuse2-e1",
+    "centre": [
+     -981.3,
+     -1361.6
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 802923741,
+    "section": "wuse2-e1",
+    "centre": [
+     -972.6,
+     -1355.9
+    ],
+    "footprintM2": 134,
+    "heightM": 6.4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1087150520,
+    "section": "wuse2-e1",
+    "centre": [
+     -738.2,
+     -1271.5
+    ],
+    "footprintM2": 499,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1087150527,
+    "section": "wuse2-e1",
+    "centre": [
+     -782.1,
+     -1225.6
+    ],
+    "footprintM2": 484,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1087150529,
+    "section": "wuse2-e1",
+    "centre": [
+     -756.2,
+     -1192.3
+    ],
+    "footprintM2": 484,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1087150531,
+    "section": "wuse2-e1",
+    "centre": [
+     -796.5,
+     -1204.4
+    ],
+    "footprintM2": 484,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1087150532,
+    "section": "wuse2-e1",
+    "centre": [
+     -825.7,
+     -1225.2
+    ],
+    "footprintM2": 361,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150533,
+    "section": "wuse2-e1",
+    "centre": [
+     -803.4,
+     -1248.9
+    ],
+    "footprintM2": 361,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150534,
+    "section": "wuse2-e1",
+    "centre": [
+     -791,
+     -1263.3
+    ],
+    "footprintM2": 361,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150535,
+    "section": "wuse2-e1",
+    "centre": [
+     -766.4,
+     -1283.7
+    ],
+    "footprintM2": 361,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150536,
+    "section": "wuse2-e1",
+    "centre": [
+     -777.3,
+     -1344.8
+    ],
+    "footprintM2": 361,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150537,
+    "section": "wuse2-e1",
+    "centre": [
+     -796.6,
+     -1324.8
+    ],
+    "footprintM2": 361,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150538,
+    "section": "wuse2-e1",
+    "centre": [
+     -810.1,
+     -1312.3
+    ],
+    "footprintM2": 361,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150539,
+    "section": "wuse2-e1",
+    "centre": [
+     -832.3,
+     -1288
+    ],
+    "footprintM2": 361,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150540,
+    "section": "wuse2-e1",
+    "centre": [
+     -845.1,
+     -1273.4
+    ],
+    "footprintM2": 361,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150541,
+    "section": "wuse2-e1",
+    "centre": [
+     -866.1,
+     -1248.9
+    ],
+    "footprintM2": 361,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150543,
+    "section": "wuse2-e1",
+    "centre": [
+     -857.2,
+     -1300.9
+    ],
+    "footprintM2": 362,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1087150544,
+    "section": "wuse2-e1",
+    "centre": [
+     -826.9,
+     -1335.5
+    ],
+    "footprintM2": 361,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274785883,
+    "section": "wuse2-e1",
+    "centre": [
+     -1162.8,
+     -1528.6
+    ],
+    "footprintM2": 117,
+    "heightM": 4.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785885,
+    "section": "wuse2-e1",
+    "centre": [
+     -1300.9,
+     -1452.8
+    ],
+    "footprintM2": 69,
+    "heightM": 8,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785887,
+    "section": "wuse2-e1",
+    "centre": [
+     -1276.1,
+     -1343.5
+    ],
+    "footprintM2": 124,
+    "heightM": 8,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785888,
+    "section": "wuse2-e1",
+    "centre": [
+     -1292.4,
+     -1355.5
+    ],
+    "footprintM2": 138,
+    "heightM": 7.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785890,
+    "section": "wuse2-e1",
+    "centre": [
+     -1301.6,
+     -1387.4
+    ],
+    "footprintM2": 329,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274785891,
+    "section": "wuse2-e1",
+    "centre": [
+     -1309.8,
+     -1367.1
+    ],
+    "footprintM2": 134,
+    "heightM": 7,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785895,
+    "section": "wuse2-e1",
+    "centre": [
+     -1195.9,
+     -1459.2
+    ],
+    "footprintM2": 96,
+    "heightM": 3.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274785898,
+    "section": "wuse2-e1",
+    "centre": [
+     -1304,
+     -1270.9
+    ],
+    "footprintM2": 276,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274785899,
+    "section": "wuse2-e1",
+    "centre": [
+     -1284.8,
+     -1255.4
+    ],
+    "footprintM2": 484,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274785900,
+    "section": "wuse2-e1",
+    "centre": [
+     -1269.4,
+     -1236.4
+    ],
+    "footprintM2": 517,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274785901,
+    "section": "wuse2-e1",
+    "centre": [
+     -1254.1,
+     -1249.4
+    ],
+    "footprintM2": 120,
+    "heightM": 3,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274875722,
+    "section": "wuse2-e1",
+    "centre": [
+     -1281.1,
+     -1007
+    ],
+    "footprintM2": 501,
+    "heightM": 6.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274875724,
+    "section": "wuse2-e1",
+    "centre": [
+     -1257.4,
+     -1034.9
+    ],
+    "footprintM2": 225,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274875725,
+    "section": "wuse2-e1",
+    "centre": [
+     -1271.6,
+     -1047.7
+    ],
+    "footprintM2": 426,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274875726,
+    "section": "wuse2-e1",
+    "centre": [
+     -1248.4,
+     -1022.8
+    ],
+    "footprintM2": 188,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274875727,
+    "section": "wuse2-e1",
+    "centre": [
+     -1271.7,
+     -1024.6
+    ],
+    "footprintM2": 107,
+    "heightM": 4.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274875728,
+    "section": "wuse2-e1",
+    "centre": [
+     -1305.2,
+     -1016.1
+    ],
+    "footprintM2": 188,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274875729,
+    "section": "wuse2-e1",
+    "centre": [
+     -1321.6,
+     -1026.8
+    ],
+    "footprintM2": 68,
+    "heightM": 3.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274875730,
+    "section": "wuse2-e1",
+    "centre": [
+     -1322.8,
+     -1001
+    ],
+    "footprintM2": 111,
+    "heightM": 6,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274878629,
+    "section": "wuse2-e1",
+    "centre": [
+     -1008.9,
+     -1016.7
+    ],
+    "footprintM2": 72,
+    "heightM": 5.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274878632,
+    "section": "wuse2-e1",
+    "centre": [
+     -1216.3,
+     -1060.3
+    ],
+    "footprintM2": 419,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878633,
+    "section": "wuse2-e1",
+    "centre": [
+     -1205.6,
+     -1072.2
+    ],
+    "footprintM2": 220,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878634,
+    "section": "wuse2-e1",
+    "centre": [
+     -1193.8,
+     -1083.6
+    ],
+    "footprintM2": 448,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878635,
+    "section": "wuse2-e1",
+    "centre": [
+     -1222.3,
+     -1096
+    ],
+    "footprintM2": 398,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878642,
+    "section": "wuse2-e1",
+    "centre": [
+     -1329.6,
+     -1012.5
+    ],
+    "footprintM2": 63,
+    "heightM": 5.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274878645,
+    "section": "wuse2-e1",
+    "centre": [
+     -1141.2,
+     -1117.1
+    ],
+    "footprintM2": 196,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878647,
+    "section": "wuse2-e1",
+    "centre": [
+     -1155.1,
+     -1144.3
+    ],
+    "footprintM2": 165,
+    "heightM": 2.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274878648,
+    "section": "wuse2-e1",
+    "centre": [
+     -1161.8,
+     -1157.3
+    ],
+    "footprintM2": 428,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878650,
+    "section": "wuse2-e1",
+    "centre": [
+     -1107.9,
+     -1148.7
+    ],
+    "footprintM2": 137,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274878651,
+    "section": "wuse2-e1",
+    "centre": [
+     -1028.2,
+     -1097.7
+    ],
+    "footprintM2": 443,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878659,
+    "section": "wuse2-e1",
+    "centre": [
+     -888.2,
+     -1038.6
+    ],
+    "footprintM2": 314,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878660,
+    "section": "wuse2-e1",
+    "centre": [
+     -919.3,
+     -1056.6
+    ],
+    "footprintM2": 1135,
+    "heightM": 5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274878661,
+    "section": "wuse2-e1",
+    "centre": [
+     -901.8,
+     -1083.4
+    ],
+    "footprintM2": 95,
+    "heightM": 4,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274878662,
+    "section": "wuse2-e1",
+    "centre": [
+     -870.6,
+     -1064.6
+    ],
+    "footprintM2": 280,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274878664,
+    "section": "wuse2-e1",
+    "centre": [
+     -908.8,
+     -1101.4
+    ],
+    "footprintM2": 208,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879749,
+    "section": "wuse2-e1",
+    "centre": [
+     -1303.7,
+     -1088.9
+    ],
+    "footprintM2": 305,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879750,
+    "section": "wuse2-e1",
+    "centre": [
+     -1291.6,
+     -1110.3
+    ],
+    "footprintM2": 629,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879753,
+    "section": "wuse2-e1",
+    "centre": [
+     -1317.3,
+     -1101.8
+    ],
+    "footprintM2": 232,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882903,
+    "section": "wuse2-e1",
+    "centre": [
+     -1333.4,
+     -1194.4
+    ],
+    "footprintM2": 223,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882906,
+    "section": "wuse2-e1",
+    "centre": [
+     -1299.7,
+     -1158.9
+    ],
+    "footprintM2": 216,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882907,
+    "section": "wuse2-e1",
+    "centre": [
+     -1305.1,
+     -1151.4
+    ],
+    "footprintM2": 80,
+    "heightM": 8,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274882909,
+    "section": "wuse2-e1",
+    "centre": [
+     -1276.2,
+     -1163.9
+    ],
+    "footprintM2": 341,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882910,
+    "section": "wuse2-e1",
+    "centre": [
+     -1292.6,
+     -1172.4
+    ],
+    "footprintM2": 85,
+    "heightM": 6,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274882911,
+    "section": "wuse2-e1",
+    "centre": [
+     -1319.9,
+     -1211.6
+    ],
+    "footprintM2": 517,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274882916,
+    "section": "wuse2-e1",
+    "centre": [
+     -1255.1,
+     -1213.1
+    ],
+    "footprintM2": 231,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882917,
+    "section": "wuse2-e1",
+    "centre": [
+     -1245.9,
+     -1222.9
+    ],
+    "footprintM2": 122,
+    "heightM": 7.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274882919,
+    "section": "wuse2-e1",
+    "centre": [
+     -1217.8,
+     -1213.6
+    ],
+    "footprintM2": 250,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882920,
+    "section": "wuse2-e1",
+    "centre": [
+     -1193.8,
+     -1202.5
+    ],
+    "footprintM2": 338,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882922,
+    "section": "wuse2-e1",
+    "centre": [
+     -1231.1,
+     -1190.6
+    ],
+    "footprintM2": 432,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274882924,
+    "section": "wuse2-e1",
+    "centre": [
+     -1269.3,
+     -1117.6
+    ],
+    "footprintM2": 178,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274882925,
+    "section": "wuse2-e1",
+    "centre": [
+     -1276.2,
+     -1126.7
+    ],
+    "footprintM2": 152,
+    "heightM": 7,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274882926,
+    "section": "wuse2-e1",
+    "centre": [
+     -1284.6,
+     -1134.1
+    ],
+    "footprintM2": 86,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274882927,
+    "section": "wuse2-e1",
+    "centre": [
+     -1290.3,
+     -1145.2
+    ],
+    "footprintM2": 141,
+    "heightM": 4.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274884061,
+    "section": "wuse2-e1",
+    "centre": [
+     -1206.7,
+     -1309.6
+    ],
+    "footprintM2": 128,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274884069,
+    "section": "wuse2-e1",
+    "centre": [
+     -1127.6,
+     -1447.6
+    ],
+    "footprintM2": 357,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884070,
+    "section": "wuse2-e1",
+    "centre": [
+     -1093.6,
+     -1505.5
+    ],
+    "footprintM2": 344,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884071,
+    "section": "wuse2-e1",
+    "centre": [
+     -1122.2,
+     -1553.1
+    ],
+    "footprintM2": 432,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884072,
+    "section": "wuse2-e1",
+    "centre": [
+     -1156.8,
+     -1572.6
+    ],
+    "footprintM2": 552,
+    "heightM": 5.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274884073,
+    "section": "wuse2-e1",
+    "centre": [
+     -1148.1,
+     -1421.5
+    ],
+    "footprintM2": 252,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884075,
+    "section": "wuse2-e1",
+    "centre": [
+     -1092.7,
+     -1529.1
+    ],
+    "footprintM2": 511,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274884078,
+    "section": "wuse2-e1",
+    "centre": [
+     -983.7,
+     -1530.3
+    ],
+    "footprintM2": 1107,
+    "heightM": 5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274884080,
+    "section": "wuse2-e1",
+    "centre": [
+     -1001.4,
+     -1446.7
+    ],
+    "footprintM2": 217,
+    "heightM": 2.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884082,
+    "section": "wuse2-e1",
+    "centre": [
+     -952,
+     -1438.4
+    ],
+    "footprintM2": 486,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274884086,
+    "section": "wuse2-e1",
+    "centre": [
+     -898.1,
+     -1392.7
+    ],
+    "footprintM2": 329,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884088,
+    "section": "wuse2-e1",
+    "centre": [
+     -911.2,
+     -1370
+    ],
+    "footprintM2": 337,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884089,
+    "section": "wuse2-e1",
+    "centre": [
+     -928.9,
+     -1350.8
+    ],
+    "footprintM2": 332,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274884092,
+    "section": "wuse2-e1",
+    "centre": [
+     -937.5,
+     -1323
+    ],
+    "footprintM2": 76,
+    "heightM": 8,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274884093,
+    "section": "wuse2-e1",
+    "centre": [
+     -920,
+     -1342.3
+    ],
+    "footprintM2": 68,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274884095,
+    "section": "wuse2-e1",
+    "centre": [
+     -955.7,
+     -1303.3
+    ],
+    "footprintM2": 68,
+    "heightM": 7,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274884096,
+    "section": "wuse2-e1",
+    "centre": [
+     -1091.3,
+     -1377
+    ],
+    "footprintM2": 122,
+    "heightM": 4.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274884105,
+    "section": "wuse2-e1",
+    "centre": [
+     -851,
+     -1546
+    ],
+    "footprintM2": 917,
+    "heightM": 6,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274884106,
+    "section": "wuse2-e1",
+    "centre": [
+     -916.8,
+     -1550.5
+    ],
+    "footprintM2": 999,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274884107,
+    "section": "wuse2-e1",
+    "centre": [
+     -939.9,
+     -1566
+    ],
+    "footprintM2": 180,
+    "heightM": 4,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275218540,
+    "section": "wuse2-e1",
+    "centre": [
+     -1253,
+     -1600.8
+    ],
+    "footprintM2": 366,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275219108,
+    "section": "wuse2-e1",
+    "centre": [
+     -1291.4,
+     -1599.3
+    ],
+    "footprintM2": 110,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1275219148,
+    "section": "wuse2-e1",
+    "centre": [
+     -1300.4,
+     -1554.4
+    ],
+    "footprintM2": 334,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1275219928,
+    "section": "wuse2-e1",
+    "centre": [
+     -803.7,
+     -1540.9
+    ],
+    "footprintM2": 1173,
+    "heightM": 7,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1275236992,
+    "section": "wuse2-e1",
+    "centre": [
+     -768.6,
+     -1549.9
+    ],
+    "footprintM2": 290,
+    "heightM": 3.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1276246617,
+    "section": "wuse2-e1",
+    "centre": [
+     -813.4,
+     -1126.5
+    ],
+    "footprintM2": 117,
+    "heightM": 7.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1276246618,
+    "section": "wuse2-e1",
+    "centre": [
+     -833.8,
+     -1104.3
+    ],
+    "footprintM2": 194,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1276246619,
+    "section": "wuse2-e1",
+    "centre": [
+     -848.9,
+     -1089.3
+    ],
+    "footprintM2": 169,
+    "heightM": 7.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1279640275,
+    "section": "wuse2-e1",
+    "centre": [
+     -806.6,
+     -1070.7
+    ],
+    "footprintM2": 358,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279640277,
+    "section": "wuse2-e1",
+    "centre": [
+     -833.7,
+     -1020.7
+    ],
+    "footprintM2": 698,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279641207,
+    "section": "wuse2-e1",
+    "centre": [
+     -852.4,
+     -1121
+    ],
+    "footprintM2": 217,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279641208,
+    "section": "wuse2-e1",
+    "centre": [
+     -866.3,
+     -1105
+    ],
+    "footprintM2": 204,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1279674021,
+    "section": "wuse2-e1",
+    "centre": [
+     -753.6,
+     -1300.2
+    ],
+    "footprintM2": 546,
+    "heightM": 3,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 282932394,
+    "section": "wuse2-s1",
+    "centre": [
+     -1910.7,
+     -632.1
+    ],
+    "footprintM2": 423,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 891293860,
+    "section": "wuse2-s1",
+    "centre": [
+     -1698.6,
+     -977.5
+    ],
+    "footprintM2": 257,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 891293862,
+    "section": "wuse2-s1",
+    "centre": [
+     -1741.9,
+     -961.7
+    ],
+    "footprintM2": 174,
+    "heightM": 7,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 891293863,
+    "section": "wuse2-s1",
+    "centre": [
+     -1753.6,
+     -932.8
+    ],
+    "footprintM2": 311,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 891293864,
+    "section": "wuse2-s1",
+    "centre": [
+     -1762.2,
+     -939.2
+    ],
+    "footprintM2": 278,
+    "heightM": 4,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 891293867,
+    "section": "wuse2-s1",
+    "centre": [
+     -1703.5,
+     -940.7
+    ],
+    "footprintM2": 243,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 891293868,
+    "section": "wuse2-s1",
+    "centre": [
+     -1717.8,
+     -926.3
+    ],
+    "footprintM2": 293,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844498,
+    "section": "wuse2-s1",
+    "centre": [
+     -1552.3,
+     -420.1
+    ],
+    "footprintM2": 231,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844499,
+    "section": "wuse2-s1",
+    "centre": [
+     -1563.1,
+     -401.4
+    ],
+    "footprintM2": 233,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844503,
+    "section": "wuse2-s1",
+    "centre": [
+     -1492.9,
+     -417
+    ],
+    "footprintM2": 302,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844504,
+    "section": "wuse2-s1",
+    "centre": [
+     -1517.1,
+     -400.8
+    ],
+    "footprintM2": 176,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274844505,
+    "section": "wuse2-s1",
+    "centre": [
+     -1518.7,
+     -426.6
+    ],
+    "footprintM2": 229,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844507,
+    "section": "wuse2-s1",
+    "centre": [
+     -1576.2,
+     -489.3
+    ],
+    "footprintM2": 492,
+    "heightM": 8.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274844508,
+    "section": "wuse2-s1",
+    "centre": [
+     -1556.9,
+     -515.3
+    ],
+    "footprintM2": 611,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274844510,
+    "section": "wuse2-s1",
+    "centre": [
+     -1532.4,
+     -566
+    ],
+    "footprintM2": 225,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844516,
+    "section": "wuse2-s1",
+    "centre": [
+     -1504.2,
+     -517.8
+    ],
+    "footprintM2": 375,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844517,
+    "section": "wuse2-s1",
+    "centre": [
+     -1486.6,
+     -542.6
+    ],
+    "footprintM2": 413,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844518,
+    "section": "wuse2-s1",
+    "centre": [
+     -1466.7,
+     -531.4
+    ],
+    "footprintM2": 413,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844519,
+    "section": "wuse2-s1",
+    "centre": [
+     -1454,
+     -554
+    ],
+    "footprintM2": 160,
+    "heightM": 7,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274844520,
+    "section": "wuse2-s1",
+    "centre": [
+     -1448.2,
+     -563.6
+    ],
+    "footprintM2": 161,
+    "heightM": 6.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274844521,
+    "section": "wuse2-s1",
+    "centre": [
+     -1473.2,
+     -571.6
+    ],
+    "footprintM2": 318,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844523,
+    "section": "wuse2-s1",
+    "centre": [
+     -1445.1,
+     -441.2
+    ],
+    "footprintM2": 652,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274844524,
+    "section": "wuse2-s1",
+    "centre": [
+     -1446.7,
+     -483.9
+    ],
+    "footprintM2": 336,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844525,
+    "section": "wuse2-s1",
+    "centre": [
+     -1418.5,
+     -487.8
+    ],
+    "footprintM2": 292,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844528,
+    "section": "wuse2-s1",
+    "centre": [
+     -1406.6,
+     -506.8
+    ],
+    "footprintM2": 218,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844529,
+    "section": "wuse2-s1",
+    "centre": [
+     -1412.9,
+     -537.1
+    ],
+    "footprintM2": 360,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844534,
+    "section": "wuse2-s1",
+    "centre": [
+     -1398.3,
+     -446.9
+    ],
+    "footprintM2": 202,
+    "heightM": 5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844535,
+    "section": "wuse2-s1",
+    "centre": [
+     -1385.8,
+     -467.9
+    ],
+    "footprintM2": 216,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844539,
+    "section": "wuse2-s1",
+    "centre": [
+     -1347.9,
+     -558.2
+    ],
+    "footprintM2": 278,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274844540,
+    "section": "wuse2-s1",
+    "centre": [
+     -1370.9,
+     -569.5
+    ],
+    "footprintM2": 197,
+    "heightM": 5.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845033,
+    "section": "wuse2-s1",
+    "centre": [
+     -1492.6,
+     -686.7
+    ],
+    "footprintM2": 283,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845034,
+    "section": "wuse2-s1",
+    "centre": [
+     -1521.5,
+     -681.9
+    ],
+    "footprintM2": 421,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845035,
+    "section": "wuse2-s1",
+    "centre": [
+     -1530.3,
+     -657.9
+    ],
+    "footprintM2": 65,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274845036,
+    "section": "wuse2-s1",
+    "centre": [
+     -1550.8,
+     -652.3
+    ],
+    "footprintM2": 338,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845037,
+    "section": "wuse2-s1",
+    "centre": [
+     -1567.6,
+     -635.1
+    ],
+    "footprintM2": 333,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845038,
+    "section": "wuse2-s1",
+    "centre": [
+     -1574.2,
+     -620.8
+    ],
+    "footprintM2": 184,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845039,
+    "section": "wuse2-s1",
+    "centre": [
+     -1591.3,
+     -564.8
+    ],
+    "footprintM2": 177,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274845041,
+    "section": "wuse2-s1",
+    "centre": [
+     -1614.5,
+     -565.3
+    ],
+    "footprintM2": 204,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845042,
+    "section": "wuse2-s1",
+    "centre": [
+     -1505.5,
+     -602.9
+    ],
+    "footprintM2": 225,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845043,
+    "section": "wuse2-s1",
+    "centre": [
+     -1495.4,
+     -620.3
+    ],
+    "footprintM2": 210,
+    "heightM": 3,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845046,
+    "section": "wuse2-s1",
+    "centre": [
+     -1444.9,
+     -611.4
+    ],
+    "footprintM2": 291,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845047,
+    "section": "wuse2-s1",
+    "centre": [
+     -1428.2,
+     -602.7
+    ],
+    "footprintM2": 264,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845050,
+    "section": "wuse2-s1",
+    "centre": [
+     -1611.5,
+     -519.4
+    ],
+    "footprintM2": 368,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845055,
+    "section": "wuse2-s1",
+    "centre": [
+     -1675.8,
+     -493.7
+    ],
+    "footprintM2": 267,
+    "heightM": 8,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274845065,
+    "section": "wuse2-s1",
+    "centre": [
+     -1345.1,
+     -695.2
+    ],
+    "footprintM2": 544,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274845067,
+    "section": "wuse2-s1",
+    "centre": [
+     -1357.8,
+     -729.3
+    ],
+    "footprintM2": 329,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274846608,
+    "section": "wuse2-s1",
+    "centre": [
+     -1388.1,
+     -753.8
+    ],
+    "footprintM2": 317,
+    "heightM": 6,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274846613,
+    "section": "wuse2-s1",
+    "centre": [
+     -1400.7,
+     -796.1
+    ],
+    "footprintM2": 376,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274846614,
+    "section": "wuse2-s1",
+    "centre": [
+     -1379.1,
+     -815.8
+    ],
+    "footprintM2": 512,
+    "heightM": 7.5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274846615,
+    "section": "wuse2-s1",
+    "centre": [
+     -1354.4,
+     -837.3
+    ],
+    "footprintM2": 407,
+    "heightM": 7.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274846618,
+    "section": "wuse2-s1",
+    "centre": [
+     -1330.2,
+     -791.2
+    ],
+    "footprintM2": 594,
+    "heightM": 6,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274846619,
+    "section": "wuse2-s1",
+    "centre": [
+     -1341.1,
+     -772.5
+    ],
+    "footprintM2": 620,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274875683,
+    "section": "wuse2-s1",
+    "centre": [
+     -1373.6,
+     -922
+    ],
+    "footprintM2": 551,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274875684,
+    "section": "wuse2-s1",
+    "centre": [
+     -1409.5,
+     -901
+    ],
+    "footprintM2": 554,
+    "heightM": 6,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274875685,
+    "section": "wuse2-s1",
+    "centre": [
+     -1515.1,
+     -800.6
+    ],
+    "footprintM2": 236,
+    "heightM": 6.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274875686,
+    "section": "wuse2-s1",
+    "centre": [
+     -1553.8,
+     -809.3
+    ],
+    "footprintM2": 168,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274875711,
+    "section": "wuse2-s1",
+    "centre": [
+     -1346.8,
+     -951.5
+    ],
+    "footprintM2": 214,
+    "heightM": 8.5,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274875716,
+    "section": "wuse2-s1",
+    "centre": [
+     -1394.4,
+     -947.4
+    ],
+    "footprintM2": 538,
+    "heightM": 5,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274875717,
+    "section": "wuse2-s1",
+    "centre": [
+     -1418.3,
+     -937.5
+    ],
+    "footprintM2": 88,
+    "heightM": 4.5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1274875719,
+    "section": "wuse2-s1",
+    "centre": [
+     -1442.7,
+     -966
+    ],
+    "footprintM2": 259,
+    "heightM": 7,
+    "proposedCategory": "middle-class"
+   },
+   {
+    "osmWay": 1274879729,
+    "section": "wuse2-s1",
+    "centre": [
+     -1578.4,
+     -952.9
+    ],
+    "footprintM2": 450,
+    "heightM": 6,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1274879730,
+    "section": "wuse2-s1",
+    "centre": [
+     -1580,
+     -932.3
+    ],
+    "footprintM2": 98,
+    "heightM": 5,
+    "proposedCategory": "self-contained-apartments"
+   },
+   {
+    "osmWay": 1279904828,
+    "section": "wuse2-s1",
+    "centre": [
+     -1943.1,
+     -958
+    ],
+    "footprintM2": 810,
+    "heightM": 7,
+    "proposedCategory": "luxury"
+   },
+   {
+    "osmWay": 1279904831,
+    "section": "wuse2-s1",
+    "centre": [
+     -1901.9,
+     -933.2
+    ],
+    "footprintM2": 515,
+    "heightM": 8,
+    "proposedCategory": "luxury"
+   }
+  ]
+ }
+}

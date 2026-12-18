@@ -62,6 +62,11 @@ export const TILES = {
   'wuse2-sq5_2': { id: 'wuse2-sq5_2', name: 'Road connector [5,2]', offset: [5, 2], districtId: 'wuse-2', roadsOnly: true, connector: true },
   'wuse2-sq3_-1': { id: 'wuse2-sq3_-1', name: 'Road connector [3,-1]', offset: [3, -1], districtId: 'wuse-2', roadsOnly: true, connector: true },
   'wuse2-sq2_4': { id: 'wuse2-sq2_4', name: 'Road connector [2,4]', offset: [2, 4], districtId: 'wuse-2', roadsOnly: true, connector: true },
+  // H02 (18 Dec 2026, docs/abuja/h01/master-plan.md): two CONNECTOR squares south of Wuse II. They carry Herbert Macaulay Way
+  // past the New Dawn Community plot and its legal way back north (Samuel Ademulegun Avenue). Outside Wuse II: road
+  // corridors only, same rule.
+  'wuse2-sq2_5': { id: 'wuse2-sq2_5', name: 'Road connector [2,5]', offset: [2, 5], districtId: 'wuse-2', roadsOnly: true, connector: true },
+  'wuse2-sq3_5': { id: 'wuse2-sq3_5', name: 'Road connector [3,5]', offset: [3, 5], districtId: 'wuse-2', roadsOnly: true, connector: true },
 };
 
 /** Lat/lon of a tile's centre: the benchmark's grid centre moved by whole windows (shared edges match exactly). */

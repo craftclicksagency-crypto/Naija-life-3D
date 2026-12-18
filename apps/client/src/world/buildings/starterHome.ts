@@ -1,4 +1,4 @@
-import { SECTION } from '../streetlife/layout';
+import { SECTION } from '../streetlife/layout.ts';
 import type { EnterableBuildingDef, Fixture } from './enterable';
 
 /**

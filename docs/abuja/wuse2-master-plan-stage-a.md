@@ -151,7 +151,7 @@ Stage B then merges the Estate with the surrounding network under the chosen opt
 
 Stages C–H follow the brief, in the section order of §4. No commit or push without approval.
 
-## 8. Progress after Stage A (updated 18 Dec 2026, Stage C.4-A)
+## 8. Progress after Stage A (updated 18 Dec 2026, Stage C.4-A.2)
 
 | Stage | Status | What it did | Report |
 |---|---|---|---|
@@ -160,7 +160,9 @@ Stages C–H follow the brief, in the section order of §4. No commit or push wi
 | C.1 | accepted | the 17 planned sections (window, `wuse2-e1`, `wuse2-s1`, 14 road-only squares) | `wuse2-stage-c1.md` |
 | C.2 | done | 5 connector squares; links to the expressways; grade-separation audit; mapped-only roads on the map | `wuse2-stage-c2.md` |
 | C.3 | approved | 13 more connector squares; one network; every one-way gap at the outer edge; minimap shows mapped-only roads | `wuse2-stage-c3.md` |
-| C.4-A | pilot, awaiting approval | audit of the 39 crossings (8 sites); elevation design, bridge kit and dev preview of Ahmadu Bello Way over Nnamdi Azikiwe Expressway; contract for Crusher. Not in play | `wuse2-stage-c4a.md` |
+| C.4-A | approved 18 Dec 2026 | audit of the 39 crossings (8 sites); elevation design, bridge kit and dev preview of Ahmadu Bello Way over Nnamdi Azikiwe Expressway; contract for Crusher. Not in play | `wuse2-stage-c4a.md` |
+| C.4-A.1 | approved 18 Dec 2026 | visual refinement of the same pilot: seamless ramp merges, textures, piers, walls, walkways, signs, lighting, drainage; reusable design library and kit. Not in play | `wuse2-stage-c4a1.md` |
+| C.4-A.2 | finished, awaiting approval | corrections to the same pilot: ramp junction, tie-ins, dropped kerbs, light below, no freeze on loading; ramps on either side; closed ramp and engine requirements handed to Crusher. Not in play | `wuse2-stage-c4a2.md` |
 
 After C.3:
 
@@ -170,6 +172,6 @@ After C.3:
 
 Bridges and flyovers are still flat in play (39 road-over-road crossings at 8 sites). C.4-A designed the first
 (Ahmadu Bello Way over Nnamdi Azikiwe Expressway) as a dev preview only; its heights are design assumptions, and its
-integration waits for Crusher's level-aware ground, collision and navigation (`wuse2-stage-c4a.md` §8). Buildings
+integration waits for Crusher's level-aware ground, collision and navigation (CRUSHER_HANDOFF §12). Buildings
 remain deferred in every road-only square. **Connector squares are road corridors, not playable districts:** Maitama, Garki, the CBD and the
 other neighbouring districts are still mapped only.
