@@ -1,0 +1,734 @@
+[
+  {
+    "label": "police_one near",
+    "file": "apps/client/public/models/vehicles/collection/police_one_near.glb",
+    "MB": 3.062,
+    "triangles": 107470,
+    "vertices": 92820,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 929,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 338,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "normal",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 395,
+        "gpuMB": 22.37
+      }
+    ],
+    "gpuMB": {
+      "buffers": 2.65,
+      "textures": 67.11,
+      "total": 69.76
+    }
+  },
+  {
+    "label": "police_one far",
+    "file": "apps/client/public/models/vehicles/collection/police_one_far.glb",
+    "MB": 1.083,
+    "triangles": 54430,
+    "vertices": 56034,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 136,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 71,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 41,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 1.22,
+      "textures": 16.78,
+      "total": 18
+    }
+  },
+  {
+    "label": "police_one lod0",
+    "file": "apps/client/public/models/vehicles/collection/police_one_lod0.glb",
+    "MB": 2.017,
+    "triangles": 35944,
+    "vertices": 67515,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 396,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 150,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 478,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 1.3,
+      "textures": 33.55,
+      "total": 34.85
+    }
+  },
+  {
+    "label": "police_one lod1",
+    "file": "apps/client/public/models/vehicles/collection/police_one_lod1.glb",
+    "MB": 0.796,
+    "triangles": 16054,
+    "vertices": 29102,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 136,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 44,
+        "gpuMB": 1.4
+      },
+      {
+        "slot": "normal",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 172,
+        "gpuMB": 1.4
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.56,
+      "textures": 8.39,
+      "total": 8.95
+    }
+  },
+  {
+    "label": "police_one lod2",
+    "file": "apps/client/public/models/vehicles/collection/police_one_lod2.glb",
+    "MB": 0.257,
+    "triangles": 7254,
+    "vertices": 14044,
+    "drawCalls": 1,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 39,
+        "gpuMB": 1.4
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "256x256",
+        "mime": "image/webp",
+        "fileKB": 15,
+        "gpuMB": 0.35
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.27,
+      "textures": 1.75,
+      "total": 2.02
+    }
+  },
+  {
+    "label": "police_one lod3",
+    "file": "apps/client/public/models/vehicles/collection/police_one_lod3.glb",
+    "MB": 0.051,
+    "triangles": 1500,
+    "vertices": 2618,
+    "drawCalls": 1,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "128x128",
+        "mime": "image/webp",
+        "fileKB": 4,
+        "gpuMB": 0.09
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "64x64",
+        "mime": "image/webp",
+        "fileKB": 3,
+        "gpuMB": 0.02
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.05,
+      "textures": 0.11,
+      "total": 0.16
+    }
+  },
+  {
+    "label": "sport_gt near",
+    "file": "apps/client/public/models/vehicles/collection/sport_gt_near.glb",
+    "MB": 3.151,
+    "triangles": 102980,
+    "vertices": 92711,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 831,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 517,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "normal",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 398,
+        "gpuMB": 22.37
+      }
+    ],
+    "gpuMB": {
+      "buffers": 2.1,
+      "textures": 67.11,
+      "total": 69.21
+    }
+  },
+  {
+    "label": "sport_gt far",
+    "file": "apps/client/public/models/vehicles/collection/sport_gt_far.glb",
+    "MB": 0.971,
+    "triangles": 34670,
+    "vertices": 37992,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 193,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 152,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 37,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.82,
+      "textures": 16.78,
+      "total": 17.59
+    }
+  },
+  {
+    "label": "sport_gt lod0",
+    "file": "apps/client/public/models/vehicles/collection/sport_gt_lod0.glb",
+    "MB": 1.781,
+    "triangles": 35971,
+    "vertices": 52057,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 433,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 219,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 337,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 1.05,
+      "textures": 33.55,
+      "total": 34.6
+    }
+  },
+  {
+    "label": "sport_gt lod1",
+    "file": "apps/client/public/models/vehicles/collection/sport_gt_lod1.glb",
+    "MB": 0.743,
+    "triangles": 13983,
+    "vertices": 22494,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 180,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 84,
+        "gpuMB": 1.4
+      },
+      {
+        "slot": "normal",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 130,
+        "gpuMB": 1.4
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.44,
+      "textures": 8.39,
+      "total": 8.83
+    }
+  },
+  {
+    "label": "sport_gt lod2",
+    "file": "apps/client/public/models/vehicles/collection/sport_gt_lod2.glb",
+    "MB": 0.163,
+    "triangles": 5500,
+    "vertices": 6224,
+    "drawCalls": 1,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 43,
+        "gpuMB": 1.4
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "256x256",
+        "mime": "image/webp",
+        "fileKB": 21,
+        "gpuMB": 0.35
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.13,
+      "textures": 1.75,
+      "total": 1.88
+    }
+  },
+  {
+    "label": "sport_gt lod3",
+    "file": "apps/client/public/models/vehicles/collection/sport_gt_lod3.glb",
+    "MB": 0.048,
+    "triangles": 1500,
+    "vertices": 2270,
+    "drawCalls": 1,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "128x128",
+        "mime": "image/webp",
+        "fileKB": 7,
+        "gpuMB": 0.09
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "64x64",
+        "mime": "image/webp",
+        "fileKB": 3,
+        "gpuMB": 0.02
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.05,
+      "textures": 0.11,
+      "total": 0.15
+    }
+  },
+  {
+    "label": "city_car near",
+    "file": "apps/client/public/models/vehicles/collection/city_car_near.glb",
+    "MB": 3.204,
+    "triangles": 93770,
+    "vertices": 85050,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "normal",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 956,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 514,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 425,
+        "gpuMB": 22.37
+      }
+    ],
+    "gpuMB": {
+      "buffers": 1.92,
+      "textures": 67.11,
+      "total": 69.03
+    }
+  },
+  {
+    "label": "city_car far",
+    "file": "apps/client/public/models/vehicles/collection/city_car_far.glb",
+    "MB": 1.093,
+    "triangles": 33844,
+    "vertices": 40073,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 231,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 124,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 109,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.84,
+      "textures": 16.78,
+      "total": 17.62
+    }
+  },
+  {
+    "label": "city_car lod0",
+    "file": "apps/client/public/models/vehicles/collection/city_car_lod0.glb",
+    "MB": 2.023,
+    "triangles": 35883,
+    "vertices": 61277,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 454,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 390,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 244,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 1.2,
+      "textures": 33.55,
+      "total": 34.75
+    }
+  },
+  {
+    "label": "city_car lod1",
+    "file": "apps/client/public/models/vehicles/collection/city_car_lod1.glb",
+    "MB": 0.793,
+    "triangles": 13971,
+    "vertices": 25097,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "normal",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 153,
+        "gpuMB": 1.4
+      },
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 166,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 76,
+        "gpuMB": 1.4
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.49,
+      "textures": 8.39,
+      "total": 8.87
+    }
+  },
+  {
+    "label": "city_car lod2",
+    "file": "apps/client/public/models/vehicles/collection/city_car_lod2.glb",
+    "MB": 0.131,
+    "triangles": 5500,
+    "vertices": 5880,
+    "drawCalls": 1,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "512x512",
+        "mime": "image/webp",
+        "fileKB": 24,
+        "gpuMB": 1.4
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "256x256",
+        "mime": "image/webp",
+        "fileKB": 12,
+        "gpuMB": 0.35
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.13,
+      "textures": 1.75,
+      "total": 1.87
+    }
+  },
+  {
+    "label": "city_car lod3",
+    "file": "apps/client/public/models/vehicles/collection/city_car_lod3.glb",
+    "MB": 0.046,
+    "triangles": 1500,
+    "vertices": 2248,
+    "drawCalls": 1,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "128x128",
+        "mime": "image/webp",
+        "fileKB": 5,
+        "gpuMB": 0.09
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "64x64",
+        "mime": "image/webp",
+        "fileKB": 2,
+        "gpuMB": 0.02
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.04,
+      "textures": 0.11,
+      "total": 0.15
+    }
+  }
+]

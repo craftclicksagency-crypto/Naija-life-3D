@@ -12,21 +12,21 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 | `gr_corolla_2023` | 2023 Toyota GR Corolla | Approved private cars | 4.41 × 2.07 × 1.50 | 64k (**3.2× over**) | 1.1 MB | 28k | 4.0k | CC-BY-4.0 (verified) |
 | `supra_1987` | 1987 Toyota Supra Turbo | Approved private cars | 4.62 × 1.81 × 1.32 | 62k (**3.1× over**) | 1.5 MB | 43k | 4.0k | CC-BY-4.0 (unresolved) |
 | `firebird_1970` | 1970 Pontiac Firebird Trans Am | Approved private cars | 4.87 × 1.85 × 1.28 | 124k (**6.2× over**) | 1.2 MB | 82k | 4.0k | CC-BY-4.0 (verified) |
-| `bus_city` | Abuja City Bus | City fleet | 10.50 × 2.56 × 2.75 | 105k (**5.2× over**) | 4.1 MB | same as near | 64k | **none** (manifest says "user-supplied") |
-| `star_limo` | Celebrity Executive SUV | City fleet | 5.00 × 2.19 × 2.02 | 103k (**5.1× over**) | 2.7 MB | same as near | 41k | **none** (manifest says "user-supplied") |
-| `sport_porsche` | Porsche GT | City fleet | 4.57 × 2.01 × 1.35 | 103k (**5.1× over**) | 3.2 MB | same as near | 30k | **none** (manifest says "user-supplied") |
-| `car_two` | Capital SUV | City fleet | 4.93 × 2.16 × 2.11 | 103k (**5.1× over**) | 3.5 MB | same as near | 31k | **none** (manifest says "user-supplied") |
-| `police_one` | Police Response | City fleet | 5.10 × 2.42 × 2.55 | 107k (**5.4× over**) | 3.1 MB | same as near | 54k | **none** (manifest says "user-supplied") |
-| `patrol` | Police Patrol | City fleet | 4.95 × 2.16 × 1.47 | 103k (**5.1× over**) | 2.4 MB | same as near | 29k | **none** (manifest says "user-supplied") |
-| `police_two` | Security Interceptor | City fleet | 5.03 × 2.24 × 2.09 | 183k (**9.1× over**) | 3.5 MB | same as near | 116k | **none** (manifest says "user-supplied") |
-| `bike_city` | Midnight Rider | City fleet | 2.16 × 0.83 × 1.26 | 126k (**6.3× over**) | 3.7 MB | same as near | 43k | **none** (manifest says "user-supplied") |
-| `bike_sport` | Circuit Sport Bike | City fleet | 2.10 × 0.88 × 1.18 | 169k (**8.4× over**) | 4.5 MB | same as near | 92k | **none** (manifest says "user-supplied") |
-| `city_jeep` | Jeep Overland | City fleet | 4.93 × 2.17 × 2.50 | 164k (**8.2× over**) | 4.9 MB | same as near | 101k | **none** (manifest says "user-supplied") |
-| `city_car` | City Hatch | City fleet | 4.32 × 1.96 × 1.41 | 94k (**4.7× over**) | 3.2 MB | same as near | 38k | **none** (manifest says "user-supplied") |
-| `puch` | Puch RS | City fleet | 4.58 × 2.08 × 1.33 | 163k (**8.1× over**) | 4.3 MB | same as near | 104k | **none** (manifest says "user-supplied") |
-| `sport_gt` | Crimson GT | City fleet | 4.55 × 2.14 × 1.18 | 103k (**5.1× over**) | 3.2 MB | same as near | 35k | **none** (manifest says "user-supplied") |
-| `car_4k` | Onyx Touring | City fleet | 4.86 × 2.20 × 1.65 | 103k (**5.2× over**) | 2.5 MB | same as near | 28k | **none** (manifest says "user-supplied") |
-| `car_d` | Copper Touring | City fleet | 4.86 × 2.19 × 1.65 | 103k (**5.2× over**) | 2.5 MB | same as near | 28k | **none** (manifest says "user-supplied") |
+| `bus_city` | Abuja City Bus | City fleet | 10.50 × 2.56 × 2.75 | 105k (**5.2× over**) | 4.0 MB | same as near | 34k | commercial:owner-made (unresolved) |
+| `star_limo` | Celebrity Executive SUV | City fleet | 5.00 × 2.19 × 2.02 | 103k (**5.1× over**) | 2.7 MB | same as near | 30k | commercial:owner-made (unresolved) |
+| `sport_porsche` | Zuma GT | City fleet | 4.57 × 2.01 × 1.35 | 103k (**5.1× over**) | 3.2 MB | same as near | 28k | commercial:owner-made (unresolved) |
+| `car_two` | Capital SUV | City fleet | 4.93 × 2.16 × 2.11 | 103k (**5.2× over**) | 3.5 MB | same as near | 30k | commercial:owner-made (unresolved) |
+| `police_one` | Police Response | City fleet | 5.10 × 2.42 × 2.55 | 107k (**5.4× over**) | 3.1 MB | same as near | 54k | commercial:owner-made (verified) |
+| `patrol` | Police Patrol | City fleet | 4.95 × 2.16 × 1.47 | 103k (**5.1× over**) | 2.4 MB | same as near | 28k | commercial:owner-made (unresolved) |
+| `police_two` | Security Interceptor | City fleet | 5.03 × 2.24 × 2.09 | 183k (**9.1× over**) | 3.5 MB | same as near | 116k | commercial:owner-made (verified) |
+| `bike_city` | Midnight Rider | City fleet | 2.16 × 0.83 × 1.26 | 126k (**6.3× over**) | 3.7 MB | same as near | 43k | commercial:owner-made (verified) |
+| `bike_sport` | Circuit Sport Bike | City fleet | 2.10 × 0.88 × 1.18 | 169k (**8.4× over**) | 4.5 MB | same as near | 92k | commercial:owner-made (verified) |
+| `city_jeep` | Sahel Trekker | City fleet | 4.93 × 2.17 × 2.50 | 142k (**7.1× over**) | 4.5 MB | same as near | 48k | commercial:owner-made (unresolved) |
+| `city_car` | City Hatch | City fleet | 4.32 × 1.96 × 1.41 | 94k (**4.7× over**) | 3.2 MB | same as near | 34k | commercial:owner-made (unresolved) |
+| `puch` | Kestrel RS | City fleet | 4.58 × 2.08 × 1.33 | 133k (**6.7× over**) | 3.8 MB | same as near | 56k | commercial:owner-made (unresolved) |
+| `sport_gt` | Crimson GT | City fleet | 4.55 × 2.14 × 1.18 | 103k (**5.1× over**) | 3.2 MB | same as near | 35k | commercial:owner-made (verified) |
+| `car_4k` | Onyx Touring | City fleet | 4.86 × 2.20 × 1.65 | 103k (**5.1× over**) | 2.5 MB | same as near | 28k | commercial:owner-made (unresolved) |
+| `car_d` | Copper Touring | City fleet | 4.86 × 2.19 × 1.65 | 103k (**5.1× over**) | 2.5 MB | same as near | 28k | commercial:owner-made (unresolved) |
 
 ## Per vehicle
 
@@ -98,7 +98,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.62, 1.00, 4.09]; front_passenger [-0.55, 1.00, 2.10]; rear_left [0.55, 1.00, -1.00]; rear_right [-0.55, 1.00, -1.00]
 - Door access: driver_door→driver [1.78, 0.00, 4.09] reach 1.25; passenger_door→front_passenger [-1.78, 0.00, 4.09] reach 1.25; rear_left_door→rear_left [1.78, 0.00, -0.58] reach 1.25; rear_right_door→rear_right [-1.78, 0.00, -0.58] reach 1.25
 - Exits: driver_door [1.93, 0.37]; driver_rear [1.93, -0.68]; passenger_door [-3.80, 4.00]; passenger_rear [-1.93, -0.68]; behind [0.00, -5.97]; front [0.00, 5.97]
-- Files: near `/models/vehicles/collection/bus_city_near.glb`, mid `/models/vehicles/collection/bus_city_near.glb`, far `/models/vehicles/collection/bus_city_far.glb`; source `Public Bus.glb`
+- Files: near `/models/vehicles/collection/bus_city_near.glb`, mid `/models/vehicles/collection/bus_city_near.glb`, far `/models/vehicles/collection/bus_city_far.glb`; source `Public Bus (marks painted out).glb`
 
 ### `star_limo`: Celebrity Executive SUV
 
@@ -108,9 +108,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.22]; front_passenger [-0.36, 0.45, -0.22]; rear_left [0.36, 0.45, -1.12]; rear_right [-0.36, 0.45, -1.12]
 - Door access: driver_door→driver [1.60, 0.00, -0.07] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.07] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.02] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.02] reach 1.25
 - Exits: driver_door [1.75, -0.07]; driver_rear [1.75, -1.12]; passenger_door [-1.75, -0.07]; passenger_rear [-1.75, -1.12]; behind [0.00, -3.22]; front [0.00, 3.22]
-- Files: near `/models/vehicles/collection/star_limo_near.glb`, mid `/models/vehicles/collection/star_limo_near.glb`, far `/models/vehicles/collection/star_limo_far.glb`; source `Celebrity Car.glb`
+- Files: near `/models/vehicles/collection/star_limo_near.glb`, mid `/models/vehicles/collection/star_limo_near.glb`, far `/models/vehicles/collection/star_limo_far.glb`; source `Celebrity Car (badges painted out).glb`
 
-### `sport_porsche`: Porsche GT
+### `sport_porsche`: Zuma GT
 
 - Class coupe, capacity 2, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.463 m, track 1.554 m
@@ -118,7 +118,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.25]; front_passenger [-0.36, 0.45, -0.25]
 - Door access: driver_door→driver [1.50, 0.00, -0.10] reach 1.25; passenger_door→front_passenger [-1.50, 0.00, -0.10] reach 1.25
 - Exits: driver_door [1.65, -0.10]; driver_rear [1.65, -1.15]; passenger_door [-1.65, -0.10]; passenger_rear [-1.65, -1.15]; behind [0.00, -3.00]; front [0.00, 3.00]
-- Files: near `/models/vehicles/collection/sport_porsche_near.glb`, mid `/models/vehicles/collection/sport_porsche_near.glb`, far `/models/vehicles/collection/sport_porsche_far.glb`; source `porsche_Car.glb`
+- Files: near `/models/vehicles/collection/sport_porsche_near.glb`, mid `/models/vehicles/collection/sport_porsche_near.glb`, far `/models/vehicles/collection/sport_porsche_far.glb`; source `porsche_Car (badges painted out).glb`
 
 ### `car_two`: Capital SUV
 
@@ -128,7 +128,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
 - Door access: driver_door→driver [1.58, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.03] reach 1.25
 - Exits: driver_door [1.73, -0.08]; driver_rear [1.73, -1.13]; passenger_door [-1.73, -0.08]; passenger_rear [-1.73, -1.13]; behind [0.00, -3.18]; front [0.00, 3.18]
-- Files: near `/models/vehicles/collection/car_two_near.glb`, mid `/models/vehicles/collection/car_two_near.glb`, far `/models/vehicles/collection/car_two_far.glb`; source `Car 2.glb`
+- Files: near `/models/vehicles/collection/car_two_near.glb`, mid `/models/vehicles/collection/car_two_near.glb`, far `/models/vehicles/collection/car_two_far.glb`; source `Car 2 (marks painted out).glb`
 
 ### `police_one`: Police Response
 
@@ -148,7 +148,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.22]; front_passenger [-0.36, 0.45, -0.22]; rear_left [0.36, 0.45, -1.12]; rear_right [-0.36, 0.45, -1.12]
 - Door access: driver_door→driver [1.58, 0.00, -0.07] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.07] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.02] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.02] reach 1.25
 - Exits: driver_door [1.73, -0.07]; driver_rear [1.73, -1.12]; passenger_door [-1.73, -0.07]; passenger_rear [-1.73, -1.12]; behind [0.00, -3.19]; front [0.00, 3.19]
-- Files: near `/models/vehicles/collection/patrol_near.glb`, mid `/models/vehicles/collection/patrol_near.glb`, far `/models/vehicles/collection/patrol_far.glb`; source `Police Patrol car.glb`
+- Files: near `/models/vehicles/collection/patrol_near.glb`, mid `/models/vehicles/collection/patrol_near.glb`, far `/models/vehicles/collection/patrol_far.glb`; source `Police Patrol car (Naija markings).glb`
 
 ### `police_two`: Security Interceptor
 
@@ -180,7 +180,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Exits: driver_door [1.09, -0.30]; driver_rear [1.09, -1.35]; passenger_door [-1.09, -0.30]; passenger_rear [-1.09, -1.35]; behind [0.00, -1.77]; front [0.00, 1.77]
 - Files: near `/models/vehicles/collection/bike_sport_near.glb`, mid `/models/vehicles/collection/bike_sport_near.glb`, far `/models/vehicles/collection/bike_sport_far.glb`; source `Bike 2.glb`
 
-### `city_jeep`: Jeep Overland
+### `city_jeep`: Sahel Trekker
 
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.88 m, track 1.794 m
@@ -188,7 +188,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
 - Door access: driver_door→driver [1.58, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.03] reach 1.25
 - Exits: driver_door [1.73, -0.08]; driver_rear [1.73, -1.13]; passenger_door [-1.73, -0.08]; passenger_rear [-1.73, -1.13]; behind [0.00, -3.19]; front [0.00, 3.19]
-- Files: near `/models/vehicles/collection/city_jeep_near.glb`, mid `/models/vehicles/collection/city_jeep_near.glb`, far `/models/vehicles/collection/city_jeep_far.glb`; source `Jeep CAR.glb`
+- Files: near `/models/vehicles/collection/city_jeep_near.glb`, mid `/models/vehicles/collection/city_jeep_near.glb`, far `/models/vehicles/collection/city_jeep_far.glb`; source `Jeep CAR (marks painted out).glb`
 
 ### `city_car`: City Hatch
 
@@ -198,9 +198,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.27]; front_passenger [-0.36, 0.45, -0.27]; rear_left [0.36, 0.45, -1.17]; rear_right [-0.36, 0.45, -1.17]
 - Door access: driver_door→driver [1.48, 0.00, -0.12] reach 1.25; passenger_door→front_passenger [-1.48, 0.00, -0.12] reach 1.25; rear_left_door→rear_left [1.48, 0.00, -1.07] reach 1.25; rear_right_door→rear_right [-1.48, 0.00, -1.07] reach 1.25
 - Exits: driver_door [1.63, -0.12]; driver_rear [1.63, -1.17]; passenger_door [-1.63, -0.12]; passenger_rear [-1.63, -1.17]; behind [0.00, -2.88]; front [0.00, 2.88]
-- Files: near `/models/vehicles/collection/city_car_near.glb`, mid `/models/vehicles/collection/city_car_near.glb`, far `/models/vehicles/collection/city_car_far.glb`; source `Car.glb`
+- Files: near `/models/vehicles/collection/city_car_near.glb`, mid `/models/vehicles/collection/city_car_near.glb`, far `/models/vehicles/collection/city_car_far.glb`; source `Car (badges painted out).glb`
 
-### `puch`: Puch RS
+### `puch`: Kestrel RS
 
 - Class coupe, capacity 2, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.405 m, track 1.65 m
@@ -208,7 +208,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.25]; front_passenger [-0.36, 0.45, -0.25]
 - Door access: driver_door→driver [1.54, 0.00, -0.10] reach 1.25; passenger_door→front_passenger [-1.54, 0.00, -0.10] reach 1.25
 - Exits: driver_door [1.69, -0.10]; driver_rear [1.69, -1.15]; passenger_door [-1.69, -0.10]; passenger_rear [-1.69, -1.15]; behind [0.00, -3.01]; front [0.00, 3.01]
-- Files: near `/models/vehicles/collection/puch_near.glb`, mid `/models/vehicles/collection/puch_near.glb`, far `/models/vehicles/collection/puch_far.glb`; source `puch 2.glb`
+- Files: near `/models/vehicles/collection/puch_near.glb`, mid `/models/vehicles/collection/puch_near.glb`, far `/models/vehicles/collection/puch_far.glb`; source `puch 2 (badges painted out).glb`
 
 ### `sport_gt`: Crimson GT
 
@@ -228,7 +228,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
 - Door access: driver_door→driver [1.60, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.03] reach 1.25
 - Exits: driver_door [1.75, -0.08]; driver_rear [1.75, -1.13]; passenger_door [-1.75, -0.08]; passenger_rear [-1.75, -1.13]; behind [0.00, -3.15]; front [0.00, 3.15]
-- Files: near `/models/vehicles/collection/car_4k_near.glb`, mid `/models/vehicles/collection/car_4k_near.glb`, far `/models/vehicles/collection/car_4k_far.glb`; source `Car 4k.glb`
+- Files: near `/models/vehicles/collection/car_4k_near.glb`, mid `/models/vehicles/collection/car_4k_near.glb`, far `/models/vehicles/collection/car_4k_far.glb`; source `Car 4k (game plates, badges painted out).glb`
 
 ### `car_d`: Copper Touring
 
@@ -238,4 +238,4 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
 - Door access: driver_door→driver [1.60, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.03] reach 1.25
 - Exits: driver_door [1.75, -0.08]; driver_rear [1.75, -1.13]; passenger_door [-1.75, -0.08]; passenger_rear [-1.75, -1.13]; behind [0.00, -3.15]; front [0.00, 3.15]
-- Files: near `/models/vehicles/collection/car_d_near.glb`, mid `/models/vehicles/collection/car_d_near.glb`, far `/models/vehicles/collection/car_d_far.glb`; source `Car D.glb`
+- Files: near `/models/vehicles/collection/car_d_near.glb`, mid `/models/vehicles/collection/car_d_near.glb`, far `/models/vehicles/collection/car_d_far.glb`; source `Car D (game plates, badges painted out).glb`

@@ -2,7 +2,6 @@
   "note": "Licence verification of every vehicle model shipped in apps/client/public/models/fleet. Checked against the source page (Sketchfab API v3, https://api.sketchfab.com/v3/models/<uid>), not only the metadata inside the file. status 'verified' = the source page states a licence that allows commercial use with attribution, the creator matches, and nothing in the file contradicts it; 'unresolved' = a provenance question remains, so tools/release/check-licences.mjs blocks release packaging until it is resolved (the dev build is unaffected). Trademarks (car makers' names and badges) are not covered by any of these copyright licences; see docs/abuja/vehicle-collection.md.",
   "checkedOn": "2026-10-26",
   "modifications": "Converted for real-time use by tools/asset-pipeline/build-fleet.mjs: rescaled to real length, re-oriented, split into body, wheels and steering wheel; polygon reduction into near, mid and far levels of detail; textures resized and averaged; materials merged; glass made see-through. Not otherwise altered.",
-  "branchNote": "integration/dec18: the painted-out copies that the ownerMade records below describe as the game source are NOT in this branch, because those ten records are still unresolved. This branch keeps the city-vehicle models already on main. Only the names (Zuma GT, Sahel Trekker, Kestrel RS) and the statuses are current here.",
   "vehicles": [
     {
       "id": "w201_1982",

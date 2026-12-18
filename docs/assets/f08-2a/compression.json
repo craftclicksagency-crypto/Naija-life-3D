@@ -1,0 +1,210 @@
+[
+  {
+    "file": "police_two_near.glb",
+    "imagesKB": 955,
+    "meshoptKB": 3436,
+    "noneKB": 6358,
+    "dracoKB": 2010,
+    "geometryKB": {
+      "meshopt": 2481,
+      "none": 5404,
+      "draco": 1055
+    },
+    "decodeMs": {
+      "meshopt": 27.7,
+      "draco": 193.6
+    }
+  },
+  {
+    "file": "police_two_lod0.glb",
+    "imagesKB": 371,
+    "meshoptKB": 1292,
+    "noneKB": 1846,
+    "dracoKB": 849,
+    "geometryKB": {
+      "meshopt": 921,
+      "none": 1476,
+      "draco": 478
+    },
+    "decodeMs": {
+      "meshopt": 10,
+      "draco": 64.7
+    }
+  },
+  {
+    "file": "police_two_lod1.glb",
+    "imagesKB": 132,
+    "meshoptKB": 507,
+    "noneKB": 714,
+    "dracoKB": 343,
+    "geometryKB": {
+      "meshopt": 375,
+      "none": 581,
+      "draco": 211
+    },
+    "decodeMs": {
+      "meshopt": 8.6,
+      "draco": 27.6
+    }
+  },
+  {
+    "file": "police_two_lod2.glb",
+    "imagesKB": 48,
+    "meshoptKB": 208,
+    "noneKB": 297,
+    "dracoKB": 138,
+    "geometryKB": {
+      "meshopt": 160,
+      "none": 249,
+      "draco": 90
+    },
+    "decodeMs": {
+      "meshopt": 1.8,
+      "draco": 12.3
+    }
+  },
+  {
+    "file": "police_two_lod3.glb",
+    "imagesKB": 6,
+    "meshoptKB": 46,
+    "noneKB": 64,
+    "dracoKB": 30,
+    "geometryKB": {
+      "meshopt": 40,
+      "none": 58,
+      "draco": 24
+    },
+    "decodeMs": {
+      "meshopt": 0.8,
+      "draco": 4.6
+    }
+  },
+  {
+    "file": "bus_city_lod0.glb",
+    "imagesKB": 865,
+    "meshoptKB": 1784,
+    "noneKB": 2393,
+    "dracoKB": 1320,
+    "geometryKB": {
+      "meshopt": 918,
+      "none": 1528,
+      "draco": 454
+    },
+    "decodeMs": {
+      "meshopt": 13.2,
+      "draco": 83.1
+    }
+  },
+  {
+    "file": "bus_city_lod1.glb",
+    "imagesKB": 345,
+    "meshoptKB": 717,
+    "noneKB": 944,
+    "dracoKB": 550,
+    "geometryKB": {
+      "meshopt": 373,
+      "none": 600,
+      "draco": 205
+    },
+    "decodeMs": {
+      "meshopt": 4.1,
+      "draco": 24.2
+    }
+  },
+  {
+    "file": "bus_city_lod2.glb",
+    "imagesKB": 68,
+    "meshoptKB": 156,
+    "noneKB": 220,
+    "dracoKB": 119,
+    "geometryKB": {
+      "meshopt": 88,
+      "none": 152,
+      "draco": 52
+    },
+    "decodeMs": {
+      "meshopt": 1.3,
+      "draco": 6.8
+    }
+  },
+  {
+    "file": "bus_city_lod3.glb",
+    "imagesKB": 25,
+    "meshoptKB": 70,
+    "noneKB": 92,
+    "dracoKB": 53,
+    "geometryKB": {
+      "meshopt": 44,
+      "none": 67,
+      "draco": 27
+    },
+    "decodeMs": {
+      "meshopt": 0.7,
+      "draco": 3.3
+    }
+  },
+  {
+    "file": "bike_sport_lod0.glb",
+    "imagesKB": 870,
+    "meshoptKB": 1666,
+    "noneKB": 2120,
+    "dracoKB": 1275,
+    "geometryKB": {
+      "meshopt": 796,
+      "none": 1249,
+      "draco": 404
+    },
+    "decodeMs": {
+      "meshopt": 9.5,
+      "draco": 61.7
+    }
+  },
+  {
+    "file": "bike_sport_lod1.glb",
+    "imagesKB": 329,
+    "meshoptKB": 646,
+    "noneKB": 802,
+    "dracoKB": 503,
+    "geometryKB": {
+      "meshopt": 317,
+      "none": 472,
+      "draco": 173
+    },
+    "decodeMs": {
+      "meshopt": 3.1,
+      "draco": 17.8
+    }
+  },
+  {
+    "file": "bike_sport_lod2.glb",
+    "imagesKB": 107,
+    "meshoptKB": 254,
+    "noneKB": 322,
+    "dracoKB": 189,
+    "geometryKB": {
+      "meshopt": 147,
+      "none": 215,
+      "draco": 82
+    },
+    "decodeMs": {
+      "meshopt": 1.8,
+      "draco": 15.2
+    }
+  },
+  {
+    "file": "bike_sport_lod3.glb",
+    "imagesKB": 9,
+    "meshoptKB": 41,
+    "noneKB": 54,
+    "dracoKB": 31,
+    "geometryKB": {
+      "meshopt": 32,
+      "none": 45,
+      "draco": 22
+    },
+    "decodeMs": {
+      "meshopt": 0.7,
+      "draco": 2.6
+    }
+  }
+]

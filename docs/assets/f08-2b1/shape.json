@@ -1,0 +1,194 @@
+{
+  "bus_city": [
+    {
+      "level": "far",
+      "meanMm": 4.9,
+      "p99Mm": 34.9,
+      "maxMm": 131.3
+    },
+    {
+      "level": "lod0",
+      "meanMm": 1.6,
+      "p99Mm": 6.8,
+      "maxMm": 94.7
+    },
+    {
+      "level": "lod1",
+      "meanMm": 5,
+      "p99Mm": 22.6,
+      "maxMm": 32.1
+    },
+    {
+      "level": "lod2",
+      "meanMm": 24.7,
+      "p99Mm": 186.7,
+      "maxMm": 709.8
+    },
+    {
+      "level": "lod3",
+      "meanMm": 23.8,
+      "p99Mm": 183.9,
+      "maxMm": 710.5
+    }
+  ],
+  "police_two": [
+    {
+      "level": "far",
+      "meanMm": 3,
+      "p99Mm": 18.2,
+      "maxMm": 24.4
+    },
+    {
+      "level": "lod0",
+      "meanMm": 2.1,
+      "p99Mm": 9.1,
+      "maxMm": 12
+    },
+    {
+      "level": "lod1",
+      "meanMm": 5,
+      "p99Mm": 23.3,
+      "maxMm": 33.2
+    },
+    {
+      "level": "lod2",
+      "meanMm": 13.5,
+      "p99Mm": 70.4,
+      "maxMm": 162.8
+    },
+    {
+      "level": "lod3",
+      "meanMm": 18.8,
+      "p99Mm": 73.9,
+      "maxMm": 137.3
+    }
+  ],
+  "bike_city": [
+    {
+      "level": "far",
+      "meanMm": 2.5,
+      "p99Mm": 11,
+      "maxMm": 17.6
+    },
+    {
+      "level": "lod0",
+      "meanMm": 0.8,
+      "p99Mm": 2.6,
+      "maxMm": 3.7
+    },
+    {
+      "level": "lod1",
+      "meanMm": 2.9,
+      "p99Mm": 11.5,
+      "maxMm": 19.9
+    },
+    {
+      "level": "lod2",
+      "meanMm": 8.7,
+      "p99Mm": 55.3,
+      "maxMm": 80.9
+    },
+    {
+      "level": "lod3",
+      "meanMm": 8.1,
+      "p99Mm": 31,
+      "maxMm": 87.7
+    }
+  ],
+  "bike_sport": [
+    {
+      "level": "far",
+      "meanMm": 2.2,
+      "p99Mm": 10.3,
+      "maxMm": 13.7
+    },
+    {
+      "level": "lod0",
+      "meanMm": 1.5,
+      "p99Mm": 5.9,
+      "maxMm": 8
+    },
+    {
+      "level": "lod1",
+      "meanMm": 4.2,
+      "p99Mm": 21.5,
+      "maxMm": 85.8
+    },
+    {
+      "level": "lod2",
+      "meanMm": 9.7,
+      "p99Mm": 62.4,
+      "maxMm": 89
+    },
+    {
+      "level": "lod3",
+      "meanMm": 8.5,
+      "p99Mm": 36.4,
+      "maxMm": 47.6
+    }
+  ],
+  "city_jeep": [
+    {
+      "level": "far",
+      "meanMm": 5,
+      "p99Mm": 21.1,
+      "maxMm": 31.7
+    },
+    {
+      "level": "lod0",
+      "meanMm": 2.7,
+      "p99Mm": 12.9,
+      "maxMm": 29.4
+    },
+    {
+      "level": "lod1",
+      "meanMm": 6.7,
+      "p99Mm": 27.6,
+      "maxMm": 152.8
+    },
+    {
+      "level": "lod2",
+      "meanMm": 20.7,
+      "p99Mm": 92.4,
+      "maxMm": 418.1
+    },
+    {
+      "level": "lod3",
+      "meanMm": 20.4,
+      "p99Mm": 98.5,
+      "maxMm": 433.9
+    }
+  ],
+  "car_4k": [
+    {
+      "level": "far",
+      "meanMm": 0.8,
+      "p99Mm": 3.2,
+      "maxMm": 5.3
+    },
+    {
+      "level": "lod0",
+      "meanMm": 0.5,
+      "p99Mm": 2.2,
+      "maxMm": 3.7
+    },
+    {
+      "level": "lod1",
+      "meanMm": 4.2,
+      "p99Mm": 20,
+      "maxMm": 26.8
+    },
+    {
+      "level": "lod2",
+      "meanMm": 15.5,
+      "p99Mm": 60.7,
+      "maxMm": 96.3
+    },
+    {
+      "level": "lod3",
+      "meanMm": 15.7,
+      "p99Mm": 56.6,
+      "maxMm": 95.4
+    }
+  ]
+}

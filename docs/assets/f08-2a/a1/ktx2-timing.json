@@ -1,0 +1,898 @@
+{
+  "police_two_lod0_a1": {
+    "runs": [
+      {
+        "loadMs": 315.2999999821186,
+        "uploadMs": 60.5,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 889.8000000119209,
+        "uploadMs": 67.5,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 2619.5,
+        "uploadMs": 108,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 1130.5,
+        "uploadMs": 99.09999999403954,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 4620.9000000059605,
+        "uploadMs": 152.09999999403954,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 1131,
+      "uploadMs": 99
+    }
+  },
+  "police_two_lod0_a1_ktxe": {
+    "runs": [
+      {
+        "loadMs": 397.09999999403954,
+        "uploadMs": 4.199999988079071,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 614.5999999940395,
+        "uploadMs": 4.0999999940395355,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 1320.199999988079,
+        "uploadMs": 5.200000017881393,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 1171.5999999940395,
+        "uploadMs": 7.200000017881393,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 2149.0999999940395,
+        "uploadMs": 12.600000023841858,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 1172,
+      "uploadMs": 5
+    }
+  },
+  "police_two_lod0_a1_ktxu": {
+    "runs": [
+      {
+        "loadMs": 840.9000000059605,
+        "uploadMs": 7.399999976158142,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 1282.800000011921,
+        "uploadMs": 11.599999994039536,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 3858.7999999821186,
+        "uploadMs": 3,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 3613.800000011921,
+        "uploadMs": 4.800000011920929,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 3194.9000000059605,
+        "uploadMs": 9.399999976158142,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 3195,
+      "uploadMs": 7
+    }
+  },
+  "bus_city_lod0_a1": {
+    "runs": [
+      {
+        "loadMs": 426.59999999403954,
+        "uploadMs": 61.79999998211861,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 3147,
+        "uploadMs": 100.59999999403954,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 1596.199999988079,
+        "uploadMs": 101,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 2431.5,
+        "uploadMs": 139.59999999403954,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 3026.0999999940395,
+        "uploadMs": 118.80000001192093,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 2432,
+      "uploadMs": 101
+    }
+  },
+  "bus_city_lod0_a1_ktxe": {
+    "runs": [
+      {
+        "loadMs": 582.2000000178814,
+        "uploadMs": 14.099999994039536,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 2237.699999988079,
+        "uploadMs": 3.5999999940395355,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 661,
+        "uploadMs": 9.599999994039536,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 3343.5999999940395,
+        "uploadMs": 13,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 4567.699999988079,
+        "uploadMs": 9.300000011920929,
+        "textures": [
+          {
+            "w": 2048,
+            "h": 2048,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 2238,
+      "uploadMs": 10
+    }
+  },
+  "police_two_lod1_a1": {
+    "runs": [
+      {
+        "loadMs": 368.40000000596046,
+        "uploadMs": 13.400000005960464,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 737.2000000178814,
+        "uploadMs": 14,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 264.2000000178814,
+        "uploadMs": 15.199999988079071,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 753.8999999761581,
+        "uploadMs": 25.5,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      },
+      {
+        "loadMs": 2054.4000000059605,
+        "uploadMs": 10.599999994039536,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": false,
+            "format": 1023
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 737,
+      "uploadMs": 14
+    }
+  },
+  "police_two_lod1_a1_ktxe": {
+    "runs": [
+      {
+        "loadMs": 268.59999999403954,
+        "uploadMs": 1.800000011920929,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 1284.2000000178814,
+        "uploadMs": 6.699999988079071,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 242,
+        "uploadMs": 2,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 2317.5,
+        "uploadMs": 1.600000023841858,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      },
+      {
+        "loadMs": 636.8000000119209,
+        "uploadMs": 1.300000011920929,
+        "textures": [
+          {
+            "w": 1024,
+            "h": 1024,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          },
+          {
+            "w": 512,
+            "h": 512,
+            "compressed": true,
+            "format": 36492
+          }
+        ]
+      }
+    ],
+    "median": {
+      "loadMs": 637,
+      "uploadMs": 2
+    }
+  }
+}

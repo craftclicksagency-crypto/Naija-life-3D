@@ -1,0 +1,978 @@
+[
+ {
+  "repeat": 0,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:32:47.409Z",
+  "count": 5,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 1812,
+  "durationS": 20,
+  "fps": 90.6,
+  "frameMs": {
+   "mean": 11.03,
+   "p50": 9.7,
+   "p95": 18.4,
+   "p99": 27.5,
+   "max": 172
+  },
+  "renderMs": {
+   "mean": 10.26,
+   "p50": 8.8,
+   "p95": 16.7,
+   "p99": 26.4
+  },
+  "triangles": {
+   "mean": 335359,
+   "max": 459157
+  },
+  "drawCalls": {
+   "mean": 20,
+   "max": 26
+  },
+  "loadMs": {
+   "allVisible": 1024,
+   "allVisibleSinceNavigation": 3285,
+   "glbBeforeFirstView": 4,
+   "glbMBBeforeFirstView": 8.88,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 75.8,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 13.4,
+    "texturesMB": 117.5,
+    "totalMB": 131,
+    "uniqueTextures": 13
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:33:13.511Z",
+  "count": 5,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 2702,
+  "durationS": 20,
+  "fps": 135.2,
+  "frameMs": {
+   "mean": 7.4,
+   "p50": 6.5,
+   "p95": 13.2,
+   "p99": 25.5,
+   "max": 125.9
+  },
+  "renderMs": {
+   "mean": 6.59,
+   "p50": 5.8,
+   "p95": 10.8,
+   "p99": 24.3
+  },
+  "triangles": {
+   "mean": 23446,
+   "max": 54789
+  },
+  "drawCalls": {
+   "mean": 8,
+   "max": 15
+  },
+  "loadMs": {
+   "allVisible": 424,
+   "allVisibleSinceNavigation": 2358,
+   "glbBeforeFirstView": 8,
+   "glbMBBeforeFirstView": 3.88,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 50.3,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 2.3,
+    "texturesMB": 42.7,
+    "totalMB": 45,
+    "uniqueTextures": 13
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:33:41.780Z",
+  "count": 10,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 1102,
+  "durationS": 20,
+  "fps": 55.2,
+  "frameMs": {
+   "mean": 18.13,
+   "p50": 15.1,
+   "p95": 35.4,
+   "p99": 45,
+   "max": 332.6
+  },
+  "renderMs": {
+   "mean": 16.85,
+   "p50": 13.9,
+   "p95": 33.7,
+   "p99": 42.4
+  },
+  "triangles": {
+   "mean": 753397,
+   "max": 980139
+  },
+  "drawCalls": {
+   "mean": 39,
+   "max": 50
+  },
+  "loadMs": {
+   "allVisible": 885,
+   "allVisibleSinceNavigation": 4057,
+   "glbBeforeFirstView": 4,
+   "glbMBBeforeFirstView": 8.88,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 77.1,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 16.7,
+    "texturesMB": 184.6,
+    "totalMB": 201.3,
+    "uniqueTextures": 16
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:34:08.475Z",
+  "count": 10,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 2477,
+  "durationS": 20,
+  "fps": 123.9,
+  "frameMs": {
+   "mean": 8.07,
+   "p50": 7.4,
+   "p95": 13.1,
+   "p99": 27.4,
+   "max": 111
+  },
+  "renderMs": {
+   "mean": 7.29,
+   "p50": 6.7,
+   "p95": 10.9,
+   "p99": 25.8
+  },
+  "triangles": {
+   "mean": 47416,
+   "max": 93287
+  },
+  "drawCalls": {
+   "mean": 15,
+   "max": 21
+  },
+  "loadMs": {
+   "allVisible": 477,
+   "allVisibleSinceNavigation": 2959,
+   "glbBeforeFirstView": 9,
+   "glbMBBeforeFirstView": 5.97,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 59.8,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 2.7,
+    "texturesMB": 46.2,
+    "totalMB": 48.9,
+    "uniqueTextures": 17
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:34:34.992Z",
+  "count": 20,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 963,
+  "durationS": 20,
+  "fps": 48.2,
+  "frameMs": {
+   "mean": 20.74,
+   "p50": 19.6,
+   "p95": 32.3,
+   "p99": 41.2,
+   "max": 137.6
+  },
+  "renderMs": {
+   "mean": 19.75,
+   "p50": 18.7,
+   "p95": 30.7,
+   "p99": 39.8
+  },
+  "triangles": {
+   "mean": 1490888,
+   "max": 1817208
+  },
+  "drawCalls": {
+   "mean": 81,
+   "max": 98
+  },
+  "loadMs": {
+   "allVisible": 938,
+   "allVisibleSinceNavigation": 2787,
+   "glbBeforeFirstView": 5,
+   "glbMBBeforeFirstView": 12.91,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 78.9,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 21.7,
+    "texturesMB": 251.7,
+    "totalMB": 273.5,
+    "uniqueTextures": 19
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:35:00.969Z",
+  "count": 20,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 1730,
+  "durationS": 20,
+  "fps": 86.6,
+  "frameMs": {
+   "mean": 11.55,
+   "p50": 9.7,
+   "p95": 23.7,
+   "p99": 32.2,
+   "max": 234.2
+  },
+  "renderMs": {
+   "mean": 10.2,
+   "p50": 8.7,
+   "p95": 20.6,
+   "p99": 30
+  },
+  "triangles": {
+   "mean": 88803,
+   "max": 148657
+  },
+  "drawCalls": {
+   "mean": 28,
+   "max": 37
+  },
+  "loadMs": {
+   "allVisible": 432,
+   "allVisibleSinceNavigation": 2352,
+   "glbBeforeFirstView": 10,
+   "glbMBBeforeFirstView": 6.22,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 59.3,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 4.5,
+    "texturesMB": 81.5,
+    "totalMB": 85.9,
+    "uniqueTextures": 22
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:35:28.503Z",
+  "count": 30,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 667,
+  "durationS": 20,
+  "fps": 33.4,
+  "frameMs": {
+   "mean": 29.94,
+   "p50": 27.5,
+   "p95": 47.3,
+   "p99": 59.1,
+   "max": 269
+  },
+  "renderMs": {
+   "mean": 27.69,
+   "p50": 25.7,
+   "p95": 45,
+   "p99": 53
+  },
+  "triangles": {
+   "mean": 2257713,
+   "max": 2757300
+  },
+  "drawCalls": {
+   "mean": 121,
+   "max": 145
+  },
+  "loadMs": {
+   "allVisible": 1371,
+   "allVisibleSinceNavigation": 3537,
+   "glbBeforeFirstView": 5,
+   "glbMBBeforeFirstView": 12.91,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 79.6,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 21.7,
+    "texturesMB": 251.7,
+    "totalMB": 273.5,
+    "uniqueTextures": 19
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 0,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:35:55.488Z",
+  "count": 30,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 1467,
+  "durationS": 20,
+  "fps": 73.4,
+  "frameMs": {
+   "mean": 13.63,
+   "p50": 11.4,
+   "p95": 29.1,
+   "p99": 38.3,
+   "max": 121.6
+  },
+  "renderMs": {
+   "mean": 12.05,
+   "p50": 10.1,
+   "p95": 27.4,
+   "p99": 35.8
+  },
+  "triangles": {
+   "mean": 142838,
+   "max": 228808
+  },
+  "drawCalls": {
+   "mean": 42,
+   "max": 57
+  },
+  "loadMs": {
+   "allVisible": 570,
+   "allVisibleSinceNavigation": 3078,
+   "glbBeforeFirstView": 10,
+   "glbMBBeforeFirstView": 6.22,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 64.8,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 5.1,
+    "texturesMB": 89.9,
+    "totalMB": 94.9,
+    "uniqueTextures": 25
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:36:22.175Z",
+  "count": 5,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 1457,
+  "durationS": 20,
+  "fps": 72.9,
+  "frameMs": {
+   "mean": 13.71,
+   "p50": 11.9,
+   "p95": 30.3,
+   "p99": 37.8,
+   "max": 221.7
+  },
+  "renderMs": {
+   "mean": 12.61,
+   "p50": 10.7,
+   "p95": 27.8,
+   "p99": 36.9
+  },
+  "triangles": {
+   "mean": 330542,
+   "max": 459157
+  },
+  "drawCalls": {
+   "mean": 20,
+   "max": 26
+  },
+  "loadMs": {
+   "allVisible": 1002,
+   "allVisibleSinceNavigation": 3012,
+   "glbBeforeFirstView": 4,
+   "glbMBBeforeFirstView": 8.88,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 74.4,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 13.4,
+    "texturesMB": 117.5,
+    "totalMB": 131,
+    "uniqueTextures": 13
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:36:48.734Z",
+  "count": 5,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 2395,
+  "durationS": 20,
+  "fps": 119.8,
+  "frameMs": {
+   "mean": 8.35,
+   "p50": 7.1,
+   "p95": 14.7,
+   "p99": 33.1,
+   "max": 127.7
+  },
+  "renderMs": {
+   "mean": 7.5,
+   "p50": 6.3,
+   "p95": 13.2,
+   "p99": 31.6
+  },
+  "triangles": {
+   "mean": 23155,
+   "max": 54789
+  },
+  "drawCalls": {
+   "mean": 8,
+   "max": 15
+  },
+  "loadMs": {
+   "allVisible": 699,
+   "allVisibleSinceNavigation": 2773,
+   "glbBeforeFirstView": 8,
+   "glbMBBeforeFirstView": 3.88,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 50.9,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 2.3,
+    "texturesMB": 42.7,
+    "totalMB": 45,
+    "uniqueTextures": 13
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:37:15.968Z",
+  "count": 10,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 1071,
+  "durationS": 20,
+  "fps": 53.6,
+  "frameMs": {
+   "mean": 18.66,
+   "p50": 16.2,
+   "p95": 37,
+   "p99": 45.5,
+   "max": 248.1
+  },
+  "renderMs": {
+   "mean": 17.1,
+   "p50": 14.9,
+   "p95": 34.3,
+   "p99": 42.7
+  },
+  "triangles": {
+   "mean": 756415,
+   "max": 980139
+  },
+  "drawCalls": {
+   "mean": 40,
+   "max": 50
+  },
+  "loadMs": {
+   "allVisible": 934,
+   "allVisibleSinceNavigation": 3331,
+   "glbBeforeFirstView": 4,
+   "glbMBBeforeFirstView": 8.88,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 74.8,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 13.4,
+    "texturesMB": 117.5,
+    "totalMB": 131,
+    "uniqueTextures": 13
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:37:42.524Z",
+  "count": 10,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 2140,
+  "durationS": 20,
+  "fps": 107,
+  "frameMs": {
+   "mean": 9.34,
+   "p50": 7.9,
+   "p95": 17.5,
+   "p99": 33.8,
+   "max": 147.9
+  },
+  "renderMs": {
+   "mean": 8.33,
+   "p50": 7.1,
+   "p95": 15.4,
+   "p99": 31.4
+  },
+  "triangles": {
+   "mean": 47277,
+   "max": 93287
+  },
+  "drawCalls": {
+   "mean": 15,
+   "max": 21
+  },
+  "loadMs": {
+   "allVisible": 546,
+   "allVisibleSinceNavigation": 2771,
+   "glbBeforeFirstView": 9,
+   "glbMBBeforeFirstView": 5.97,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 53.7,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 2.7,
+    "texturesMB": 46.2,
+    "totalMB": 48.9,
+    "uniqueTextures": 17
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:38:09.363Z",
+  "count": 20,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 940,
+  "durationS": 20,
+  "fps": 47.2,
+  "frameMs": {
+   "mean": 21.2,
+   "p50": 18.9,
+   "p95": 37.7,
+   "p99": 47.5,
+   "max": 189.2
+  },
+  "renderMs": {
+   "mean": 19.99,
+   "p50": 17.8,
+   "p95": 36.2,
+   "p99": 45.7
+  },
+  "triangles": {
+   "mean": 1488849,
+   "max": 1817208
+  },
+  "drawCalls": {
+   "mean": 81,
+   "max": 98
+  },
+  "loadMs": {
+   "allVisible": 1379,
+   "allVisibleSinceNavigation": 3104,
+   "glbBeforeFirstView": 5,
+   "glbMBBeforeFirstView": 12.91,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 79.6,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 21.7,
+    "texturesMB": 251.7,
+    "totalMB": 273.5,
+    "uniqueTextures": 19
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:38:35.794Z",
+  "count": 20,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 1798,
+  "durationS": 20,
+  "fps": 90,
+  "frameMs": {
+   "mean": 11.12,
+   "p50": 9,
+   "p95": 23.6,
+   "p99": 35.3,
+   "max": 153.9
+  },
+  "renderMs": {
+   "mean": 9.71,
+   "p50": 8,
+   "p95": 20.6,
+   "p99": 32.7
+  },
+  "triangles": {
+   "mean": 89371,
+   "max": 147937
+  },
+  "drawCalls": {
+   "mean": 28,
+   "max": 37
+  },
+  "loadMs": {
+   "allVisible": 559,
+   "allVisibleSinceNavigation": 2620,
+   "glbBeforeFirstView": 10,
+   "glbMBBeforeFirstView": 6.22,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 59.7,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 4.5,
+    "texturesMB": 81.5,
+    "totalMB": 85.9,
+    "uniqueTextures": 22
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "off",
+  "extra": "",
+  "at": "2026-12-18T02:39:03.515Z",
+  "count": 30,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": false,
+  "frames": 658,
+  "durationS": 20,
+  "fps": 32.9,
+  "frameMs": {
+   "mean": 30.35,
+   "p50": 27.4,
+   "p95": 50.3,
+   "p99": 62.9,
+   "max": 263
+  },
+  "renderMs": {
+   "mean": 28,
+   "p50": 25.4,
+   "p95": 47,
+   "p99": 56.4
+  },
+  "triangles": {
+   "mean": 2226933,
+   "max": 2757300
+  },
+  "drawCalls": {
+   "mean": 119,
+   "max": 145
+  },
+  "loadMs": {
+   "allVisible": 1162,
+   "allVisibleSinceNavigation": 3535,
+   "glbBeforeFirstView": 5,
+   "glbMBBeforeFirstView": 12.91,
+   "glbDuringRun": 6,
+   "glbMBDuringRun": 17.43
+  },
+  "memory": {
+   "jsHeapMB": 78.4,
+   "rendererGeometries": 30,
+   "rendererTextures": 20,
+   "gpuEstimate": {
+    "geometryMB": 21.7,
+    "texturesMB": 251.7,
+    "totalMB": 273.5,
+    "uniqueTextures": 19
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ },
+ {
+  "repeat": 1,
+  "mode": "on",
+  "extra": "",
+  "at": "2026-12-18T02:39:30.530Z",
+  "count": 30,
+  "ids": [
+   "police_two",
+   "bus_city",
+   "bike_sport"
+  ],
+  "lods": true,
+  "frames": 1521,
+  "durationS": 20,
+  "fps": 76.1,
+  "frameMs": {
+   "mean": 13.14,
+   "p50": 10.9,
+   "p95": 29.5,
+   "p99": 36.8,
+   "max": 91.2
+  },
+  "renderMs": {
+   "mean": 11.62,
+   "p50": 9.6,
+   "p95": 27.3,
+   "p99": 34.8
+  },
+  "triangles": {
+   "mean": 143933,
+   "max": 233421
+  },
+  "drawCalls": {
+   "mean": 42,
+   "max": 57
+  },
+  "loadMs": {
+   "allVisible": 763,
+   "allVisibleSinceNavigation": 3011,
+   "glbBeforeFirstView": 10,
+   "glbMBBeforeFirstView": 6.22,
+   "glbDuringRun": 12,
+   "glbMBDuringRun": 9.08
+  },
+  "memory": {
+   "jsHeapMB": 63.7,
+   "rendererGeometries": 36,
+   "rendererTextures": 32,
+   "gpuEstimate": {
+    "geometryMB": 5.1,
+    "texturesMB": 89.9,
+    "totalMB": 94.9,
+    "uniqueTextures": 25
+   }
+  },
+  "viewport": {
+   "width": 812,
+   "height": 375,
+   "dpr": 1
+  }
+ }
+]

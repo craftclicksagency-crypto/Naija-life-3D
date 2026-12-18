@@ -1,0 +1,32 @@
+== desktop-1600x720
+car_4k side           far 1.31  lod0 0.94  lod1 1.49  lod2 2.07  lod3 2.69
+car_4k front          far 1.14  lod0 1.00  lod1 1.42  lod2 2.06  lod3 2.16
+car_4k rear           far 0.96  lod0 0.88  lod1 1.48  lod2 1.97  lod3 2.21
+car_4k three_quarter  far 0.82  lod0 0.62  lod1 0.97  lod2 1.48  lod3 1.52
+car_4k wheel          far 6.09  lod0 4.07  lod1 6.92  lod2 10.57  lod3 11.55
+bike_city side           far 0.25  lod0 0.18  lod1 0.28  lod2 0.53  lod3 0.63
+bike_city front          far 0.33  lod0 0.21  lod1 0.33  lod2 0.65  lod3 0.72
+bike_city rear           far 0.31  lod0 0.21  lod1 0.31  lod2 0.51  lod3 0.64
+bike_city three_quarter  far 0.24  lod0 0.17  lod1 0.26  lod2 0.44  lod3 0.50
+bike_city wheel          far 2.57  lod0 1.58  lod1 2.60  lod2 4.53  lod3 5.26
+city_jeep side           far 1.86  lod0 1.23  lod1 1.83  lod2 2.94  lod3 3.46
+city_jeep front          far 1.96  lod0 1.58  lod1 2.37  lod2 3.82  lod3 4.35
+city_jeep rear           far 1.86  lod0 1.36  lod1 2.05  lod2 2.87  lod3 3.09
+city_jeep three_quarter  far 1.20  lod0 0.92  lod1 1.40  lod2 2.10  lod3 2.37
+city_jeep wheel          far 6.35  lod0 4.29  lod1 6.12  lod2 10.96  lod3 11.72
+== landscape-640x360
+car_4k side           far 1.62  lod0 1.17  lod1 1.85  lod2 2.51  lod3 3.22
+car_4k front          far 1.37  lod0 1.23  lod1 1.69  lod2 2.55  lod3 2.61
+car_4k rear           far 1.23  lod0 1.15  lod1 1.86  lod2 2.47  lod3 2.76
+car_4k three_quarter  far 0.96  lod0 0.85  lod1 1.24  lod2 1.84  lod3 1.88
+car_4k wheel          far 6.83  lod0 4.74  lod1 8.05  lod2 12.05  lod3 13.14
+bike_city side           far 0.28  lod0 0.25  lod1 0.35  lod2 0.60  lod3 0.73
+bike_city front          far 0.37  lod0 0.28  lod1 0.41  lod2 0.74  lod3 0.83
+bike_city rear           far 0.35  lod0 0.29  lod1 0.40  lod2 0.61  lod3 0.75
+bike_city three_quarter  far 0.26  lod0 0.25  lod1 0.32  lod2 0.50  lod3 0.59
+bike_city wheel          far 3.00  lod0 1.94  lod1 3.08  lod2 5.40  lod3 6.32
+city_jeep side           far 2.12  lod0 1.46  lod1 2.15  lod2 3.46  lod3 4.08
+city_jeep front          far 2.24  lod0 1.88  lod1 2.78  lod2 4.56  lod3 5.23
+city_jeep rear           far 1.99  lod0 1.57  lod1 2.38  lod2 3.31  lod3 3.58
+city_jeep three_quarter  far 1.37  lod0 1.15  lod1 1.63  lod2 2.44  lod3 2.78
+city_jeep wheel          far 6.59  lod0 4.49  lod1 6.46  lod2 11.89  lod3 12.79

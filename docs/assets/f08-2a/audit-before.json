@@ -1,0 +1,260 @@
+[
+  {
+    "label": "police_two near",
+    "file": "apps/client/public/models/vehicles/collection/police_two_near.glb",
+    "MB": 3.518,
+    "triangles": 182786,
+    "vertices": 176704,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 317,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 478,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "normal",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 160,
+        "gpuMB": 22.37
+      }
+    ],
+    "gpuMB": {
+      "buffers": 4.82,
+      "textures": 67.11,
+      "total": 71.93
+    }
+  },
+  {
+    "label": "police_two far",
+    "file": "apps/client/public/models/vehicles/collection/police_two_far.glb",
+    "MB": 2.035,
+    "triangles": 115543,
+    "vertices": 125606,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 80,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 102,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 30,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 3.23,
+      "textures": 16.78,
+      "total": 20.01
+    }
+  },
+  {
+    "label": "bus_city near",
+    "file": "apps/client/public/models/vehicles/collection/bus_city_near.glb",
+    "MB": 4.029,
+    "triangles": 104938,
+    "vertices": 100891,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 1261,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 526,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "normal",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 738,
+        "gpuMB": 22.37
+      }
+    ],
+    "gpuMB": {
+      "buffers": 2.84,
+      "textures": 67.11,
+      "total": 69.94
+    }
+  },
+  {
+    "label": "bus_city far",
+    "file": "apps/client/public/models/vehicles/collection/bus_city_far.glb",
+    "MB": 1.299,
+    "triangles": 34173,
+    "vertices": 44374,
+    "drawCalls": 5,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 374,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 128,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 129,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 0.92,
+      "textures": 16.78,
+      "total": 17.69
+    }
+  },
+  {
+    "label": "bike_sport near",
+    "file": "apps/client/public/models/vehicles/collection/bike_sport_near.glb",
+    "MB": 4.52,
+    "triangles": 168790,
+    "vertices": 158862,
+    "drawCalls": 4,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 992,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 576,
+        "gpuMB": 22.37
+      },
+      {
+        "slot": "normal",
+        "size": "2048x2048",
+        "mime": "image/webp",
+        "fileKB": 606,
+        "gpuMB": 22.37
+      }
+    ],
+    "gpuMB": {
+      "buffers": 4.43,
+      "textures": 67.11,
+      "total": 71.53
+    }
+  },
+  {
+    "label": "bike_sport far",
+    "file": "apps/client/public/models/vehicles/collection/bike_sport_far.glb",
+    "MB": 2.03,
+    "triangles": 92478,
+    "vertices": 103370,
+    "drawCalls": 4,
+    "materials": 1,
+    "vertexColours": false,
+    "compression": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
+    ],
+    "textures": [
+      {
+        "slot": "baseColor",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 273,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "metallicRoughness",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 150,
+        "gpuMB": 5.59
+      },
+      {
+        "slot": "normal",
+        "size": "1024x1024",
+        "mime": "image/webp",
+        "fileKB": 101,
+        "gpuMB": 5.59
+      }
+    ],
+    "gpuMB": {
+      "buffers": 2.68,
+      "textures": 16.78,
+      "total": 19.45
+    }
+  }
+]

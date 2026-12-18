@@ -17,7 +17,7 @@ export interface VehicleModelSpec {
   name: string;
   vehicleClass: 'saloon' | 'coupe' | 'hatchback' | 'suv' | 'van' | 'minibus' | 'tricycle' | 'motorcycle';
   /** Served model files (near = detailed with interior; mid = exterior, moving wheels; far = one draw call). */
-  files: { near: string; mid?: string | null; far: string | null };
+  files: { near: string; mid?: string | null; far: string | null; /** Optimised levels 0–3 by distance (F08.2-A pilot); absent: near/far only. */ lods?: string[] };
   /** Required: who made it and under which licence (CC0, CC-BY or a stored commercial licence; never NC/ND). */
   licence: { id: string; author: string; source: string };
   /** Metres. */

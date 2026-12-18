@@ -1,0 +1,394 @@
+[
+  {
+    "file": "police_two_lod0_a1.glb",
+    "variant": "ktxu",
+    "out": "police_two_lod0_a1_ktxu.glb",
+    "glbBytesBefore": 1808936,
+    "glbBytesAfter": 5004568,
+    "encodeMs": 308717,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          2048,
+          2048
+        ],
+        "webpBytes": 217092,
+        "ktx2Bytes": 2020273,
+        "mode": "UASTC",
+        "encodeMs": 126163,
+        "gpuRGBA8": 22369621,
+        "gpuCompressed": 5592405
+      },
+      {
+        "slot": "mr",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 168834,
+        "ktx2Bytes": 862653,
+        "mode": "UASTC",
+        "encodeMs": 76010,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      },
+      {
+        "slot": "normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 478428,
+        "ktx2Bytes": 1177044,
+        "mode": "UASTC",
+        "encodeMs": 106056,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      }
+    ]
+  },
+  {
+    "file": "police_two_lod0_a1.glb",
+    "variant": "ktxe",
+    "out": "police_two_lod0_a1_ktxe.glb",
+    "glbBytesBefore": 1808936,
+    "glbBytesAfter": 2682012,
+    "encodeMs": 231723,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          2048,
+          2048
+        ],
+        "webpBytes": 217092,
+        "ktx2Bytes": 405242,
+        "mode": "ETC1S",
+        "encodeMs": 93728,
+        "gpuRGBA8": 22369621,
+        "gpuCompressed": 2796203
+      },
+      {
+        "slot": "mr",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 168834,
+        "ktx2Bytes": 155131,
+        "mode": "ETC1S",
+        "encodeMs": 29533,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 699051
+      },
+      {
+        "slot": "normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 478428,
+        "ktx2Bytes": 1177044,
+        "mode": "UASTC",
+        "encodeMs": 107954,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      }
+    ]
+  },
+  {
+    "file": "police_two_lod1_a1.glb",
+    "variant": "ktxu",
+    "out": "police_two_lod1_a1_ktxu.glb",
+    "glbBytesBefore": 687184,
+    "glbBytesAfter": 1684964,
+    "encodeMs": 96370,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 80122,
+        "ktx2Bytes": 688340,
+        "mode": "UASTC",
+        "encodeMs": 68873,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      },
+      {
+        "slot": "mr",
+        "size": [
+          512,
+          512
+        ],
+        "webpBytes": 55966,
+        "ktx2Bytes": 270955,
+        "mode": "UASTC",
+        "encodeMs": 9050,
+        "gpuRGBA8": 1398101,
+        "gpuCompressed": 349525
+      },
+      {
+        "slot": "normal",
+        "size": [
+          512,
+          512
+        ],
+        "webpBytes": 166330,
+        "ktx2Bytes": 340873,
+        "mode": "UASTC",
+        "encodeMs": 17384,
+        "gpuRGBA8": 1398101,
+        "gpuCompressed": 349525
+      }
+    ]
+  },
+  {
+    "file": "police_two_lod1_a1.glb",
+    "variant": "ktxe",
+    "out": "police_two_lod1_a1_ktxe.glb",
+    "glbBytesBefore": 687184,
+    "glbBytesAfter": 936724,
+    "encodeMs": 41717,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 80122,
+        "ktx2Bytes": 152074,
+        "mode": "ETC1S",
+        "encodeMs": 19685,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 699051
+      },
+      {
+        "slot": "mr",
+        "size": [
+          512,
+          512
+        ],
+        "webpBytes": 55966,
+        "ktx2Bytes": 58999,
+        "mode": "ETC1S",
+        "encodeMs": 6643,
+        "gpuRGBA8": 1398101,
+        "gpuCompressed": 174763
+      },
+      {
+        "slot": "normal",
+        "size": [
+          512,
+          512
+        ],
+        "webpBytes": 166330,
+        "ktx2Bytes": 340873,
+        "mode": "UASTC",
+        "encodeMs": 15159,
+        "gpuRGBA8": 1398101,
+        "gpuCompressed": 349525
+      }
+    ]
+  },
+  {
+    "file": "bus_city_lod0_a1.glb",
+    "variant": "ktxu",
+    "out": "bus_city_lod0_a1_ktxu.glb",
+    "glbBytesBefore": 2094420,
+    "glbBytesAfter": 5780364,
+    "encodeMs": 291672,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          2048,
+          2048
+        ],
+        "webpBytes": 612574,
+        "ktx2Bytes": 2925375,
+        "mode": "UASTC",
+        "encodeMs": 172352,
+        "gpuRGBA8": 22369621,
+        "gpuCompressed": 5592405
+      },
+      {
+        "slot": "mr",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 174538,
+        "ktx2Bytes": 868351,
+        "mode": "UASTC",
+        "encodeMs": 50531,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      },
+      {
+        "slot": "normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 370298,
+        "ktx2Bytes": 1049624,
+        "mode": "UASTC",
+        "encodeMs": 68069,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      }
+    ]
+  },
+  {
+    "file": "bus_city_lod0_a1.glb",
+    "variant": "ktxe",
+    "out": "bus_city_lod0_a1_ktxe.glb",
+    "glbBytesBefore": 2094420,
+    "glbBytesAfter": 2748536,
+    "encodeMs": 186887,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          2048,
+          2048
+        ],
+        "webpBytes": 612574,
+        "ktx2Bytes": 585707,
+        "mode": "ETC1S",
+        "encodeMs": 132930,
+        "gpuRGBA8": 22369621,
+        "gpuCompressed": 2796203
+      },
+      {
+        "slot": "mr",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 174538,
+        "ktx2Bytes": 176192,
+        "mode": "ETC1S",
+        "encodeMs": 15499,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 699051
+      },
+      {
+        "slot": "normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 370298,
+        "ktx2Bytes": 1049624,
+        "mode": "UASTC",
+        "encodeMs": 38293,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      }
+    ]
+  },
+  {
+    "file": "bike_sport_lod0_a1.glb",
+    "variant": "ktxu",
+    "out": "bike_sport_lod0_a1_ktxu.glb",
+    "glbBytesBefore": 2074480,
+    "glbBytesAfter": 5362972,
+    "encodeMs": 225172,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          2048,
+          2048
+        ],
+        "webpBytes": 510456,
+        "ktx2Bytes": 2517182,
+        "mode": "UASTC",
+        "encodeMs": 101396,
+        "gpuRGBA8": 22369621,
+        "gpuCompressed": 5592405
+      },
+      {
+        "slot": "mr",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 236928,
+        "ktx2Bytes": 933121,
+        "mode": "UASTC",
+        "encodeMs": 53014,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      },
+      {
+        "slot": "normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 513622,
+        "ktx2Bytes": 1099176,
+        "mode": "UASTC",
+        "encodeMs": 70475,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      }
+    ]
+  },
+  {
+    "file": "bike_sport_lod0_a1.glb",
+    "variant": "ktxe",
+    "out": "bike_sport_lod0_a1_ktxe.glb",
+    "glbBytesBefore": 2074480,
+    "glbBytesAfter": 2645964,
+    "encodeMs": 300445,
+    "textures": [
+      {
+        "slot": "base",
+        "size": [
+          2048,
+          2048
+        ],
+        "webpBytes": 510456,
+        "ktx2Bytes": 534952,
+        "mode": "ETC1S",
+        "encodeMs": 132925,
+        "gpuRGBA8": 22369621,
+        "gpuCompressed": 2796203
+      },
+      {
+        "slot": "mr",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 236928,
+        "ktx2Bytes": 198352,
+        "mode": "ETC1S",
+        "encodeMs": 75886,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 699051
+      },
+      {
+        "slot": "normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "webpBytes": 513622,
+        "ktx2Bytes": 1099176,
+        "mode": "UASTC",
+        "encodeMs": 91202,
+        "gpuRGBA8": 5592405,
+        "gpuCompressed": 1398101
+      }
+    ]
+  }
+]

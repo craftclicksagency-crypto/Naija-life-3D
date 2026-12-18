@@ -1,0 +1,26 @@
+== desktop-1600x720
+police_two side           lod0 0.83  lod1 1.60  lod2 2.72  lod3 2.63
+police_two front          lod0 1.03  lod1 1.44  lod2 1.94  lod3 2.37
+police_two three_quarter  lod0 0.69  lod1 1.02  lod2 1.55  lod3 1.65
+police_two wheel          lod0 3.78  lod1 6.75  lod2 12.46  lod3 12.20
+bus_city side           lod0 4.22  lod1 6.93  lod2 19.55  lod3 20.14
+bus_city front          lod0 3.10  lod1 4.73  lod2 12.58  lod3 12.67
+bus_city three_quarter  lod0 1.72  lod1 2.71  lod2 8.42  lod3 8.42
+bus_city wheel          lod0 7.06  lod1 11.67  lod2 28.10  lod3 29.64
+bike_sport side           lod0 0.21  lod1 0.36  lod2 0.64  lod3 0.58
+bike_sport front          lod0 0.26  lod1 0.47  lod2 0.72  lod3 0.70
+bike_sport three_quarter  lod0 0.21  lod1 0.36  lod2 0.58  lod3 0.52
+bike_sport wheel          lod0 1.92  lod1 3.55  lod2 6.00  lod3 5.49
+== landscape-640x360
+police_two side           lod0 1.03  lod1 1.87  lod2 3.20  lod3 3.08
+police_two front          lod0 1.30  lod1 1.78  lod2 2.34  lod3 2.87
+police_two three_quarter  lod0 0.91  lod1 1.24  lod2 1.81  lod3 1.88
+police_two wheel          lod0 4.21  lod1 7.20  lod2 13.25  lod3 13.17
+bus_city side           lod0 4.51  lod1 7.35  lod2 22.73  lod3 23.33
+bus_city front          lod0 3.71  lod1 5.68  lod2 15.49  lod3 15.60
+bus_city three_quarter  lod0 2.18  lod1 3.23  lod2 10.47  lod3 10.45
+bus_city wheel          lod0 6.76  lod1 11.62  lod2 27.16  lod3 28.95
+bike_sport side           lod0 0.28  lod1 0.43  lod2 0.72  lod3 0.66
+bike_sport front          lod0 0.35  lod1 0.55  lod2 0.83  lod3 0.81
+bike_sport three_quarter  lod0 0.30  lod1 0.44  lod2 0.67  lod3 0.60
+bike_sport wheel          lod0 2.34  lod1 4.26  lod2 7.24  lod3 6.58

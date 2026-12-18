@@ -149,7 +149,8 @@ function vehicleReport(m) {
   const fleet = read('fleetManifest.json');
   const city = read('cityFleet.json');
   const register = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/licences/vehicles.json'), 'utf8'));
-  const lic = new Map(register.vehicles.map((v) => [v.id, v]));
+  // downloaded models (vehicles) and the owner's own models (ownerMade) are both licence records
+  const lic = new Map([...register.vehicles, ...(register.ownerMade ?? [])].map((v) => [v.id, v]));
   const rows = [];
   const detail = [];
   for (const [group, man] of [['Approved private cars', fleet], ['City fleet', city]]) {

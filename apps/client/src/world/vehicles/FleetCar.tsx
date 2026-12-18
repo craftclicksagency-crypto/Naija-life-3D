@@ -2,7 +2,8 @@ import React, { Component, Suspense, useCallback, useEffect, useMemo, useRef, us
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { fleetSpecOf, seatGeometry } from './fleet';
+import { fleetCars, fleetSpecOf, seatGeometry } from './fleet';
+import { LOD_DWELL, LOD_PX, lodForPixels, projectedPixels } from './lodSelect';
 import { prepareCabin, prepareDistantCar } from './prepareCabin';
 import { vehicleTransform, type VehiclePlacement } from './vehiclePlacements';
 import { autoDrive, carMotion } from '../../gameplay/vehicleDriving';
@@ -347,8 +348,128 @@ const FarModel: React.FC<{ p: VehiclePlacement; url: string; travel: WheelTravel
   </primitive>;
 };
 
+/**
+ * Optimised levels (F08.2-A pilot, 17 Dec 2026), for vehicles whose spec lists four `files.lods`: the level follows
+ * the car's size on screen (lodSelect.ts). The previous level stays drawn until the next one has loaded and its
+ * materials have compiled (no gap or pop-in), and a car changes level at most every LOD_DWELL seconds. While the car is
+ * occupied the detailed near model is drawn as before (cabin, steering wheel, occupants).
+ * `?fleetLods=off` turns the levels off (the old near/far behaviour), for before-and-after measurements.
+ */
+const lodsOff = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('fleetLods') === 'off';
+
+const LodModel: React.FC<{ p: VehiclePlacement; url: string; travel: WheelTravel; castShadow: boolean; onReady: () => void }> = ({ p, url, travel, castShadow, onReady }) => {
+  const spec = fleetSpecOf(p.type)!;
+  const { scene } = useGLTF(url);
+  useModelLifetime(url);
+  const obj = useMemo(() => {
+    // the same material treatment as the near model, so switching levels does not change the paint
+    if (spec.licence.id !== 'user-supplied') polishVehicleMaterials(scene);
+    const c = scene.clone(true);
+    c.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = castShadow; o.receiveShadow = true; } });
+    c.name = 'fleet_lod_' + p.key;
+    placeAt(c, p);
+    return c;
+  }, [scene, p, castShadow, spec.licence.id]);
+  useWheelAnimation(obj, p, travel);
+  useFrame(() => placeAt(obj, p));
+  useEffect(onReady, [onReady]);
+  return <primitive object={obj}>
+    {p.motorcade?.security && spec.licence.id !== 'user-supplied' && <SecurityBar height={spec.size.height} />}
+  </primitive>;
+};
+
 /** A placed car of the approved collection, with distance-based detail. */
-export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shadows?: boolean; proxiesOnly?: boolean }> = ({ p, npcDriver = false, shadows = true, proxiesOnly = false }) => {
+export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shadows?: boolean; proxiesOnly?: boolean }> = (props) => {
+  const lods = fleetSpecOf(props.p.type)?.files.lods;
+  return lods?.length === 4 && !lodsOff ? <LodFleetCar {...props} lods={lods} /> : <TwoLevelFleetCar {...props} />;
+};
+
+/**
+ * The smallest level of every vehicle that has levels (about 50–70 KB each), fetched once when the first such vehicle
+ * appears, so a car that spawns later is drawn at once instead of popping in after its download.
+ */
+let farLevelsPreloaded = false;
+const prefetched = new Set<string>();
+function preloadFarLevels() {
+  if (farLevelsPreloaded) return;
+  farLevelsPreloaded = true;
+  for (const s of fleetCars()) if (s.files.lods?.length === 4) useGLTF.preload(s.files.lods[3]);
+}
+
+const LodFleetCar: React.FC<{ p: VehiclePlacement; lods: string[]; npcDriver?: boolean; shadows?: boolean; proxiesOnly?: boolean }> = ({ p, lods, npcDriver = false, shadows = true, proxiesOnly = false }) => {
+  const spec = fleetSpecOf(p.type)!;
+  preloadFarLevels();
+  const { camera, size } = useThree();
+  const isTraffic = p.key.startsWith('traffic_') || p.key.startsWith('traffic-');
+  const radius = useMemo(() => 0.5 * Math.hypot(spec.size.length, spec.size.width, spec.size.height), [spec]);
+  // 'full' = the detailed near model (occupied); 0–3 = optimised levels
+  const [want, setWant] = useState<number | 'full'>(() => (vehicleOccupancy.get().occupied?.instanceId === p.key ? 'full' : 3));
+  // the level actually drawn: null until the first one has loaded (F08.2-A.1: a placeholder that is itself still loading
+  // suspended the scene-wide boundary and hid every car for a moment when a traffic car spawned)
+  const [shown, setShown] = useState<number | 'full' | null>(null);
+  // the far levels are small: keep them loaded with the car, so moving away never waits for a download
+  useModelLifetime(lods[2]);
+  useModelLifetime(lods[3]);
+  const travel = useRef(0);
+  const last = useRef(-1), lastSwitch = useRef(-10);
+  const group = useRef<THREE.Group>(null);
+  useFrame((state, dt) => {
+    travel.current += (carMotion(p.key)?.speed ?? 0) * Math.min(dt, 0.1);
+    if (proxiesOnly) return;
+    const inUse = vehicleOccupancy.get().occupied?.instanceId === p.key;
+    const t = state.clock.elapsedTime;
+    if (!inUse && t - last.current < 0.12) return;
+    last.current = t;
+    let next: number | 'full';
+    if (inUse) next = 'full';
+    else {
+      const w = p.world ?? vehicleTransform(p).position;
+      const cam = camera as THREE.PerspectiveCamera;
+      const d = Math.max(0.1, Math.hypot(cam.position.x - w.x, cam.position.y - (w.y ?? 0), cam.position.z - w.z));
+      const px = projectedPixels(radius, d, cam.fov ?? 50, size.height);
+      next = lodForPixels(px, want === 'full' ? 0 : want);
+      // approaching the next finer level: start its download now, so the switch does not wait for it
+      const cur = want === 'full' ? 0 : want;
+      if (cur > 0 && px > LOD_PX[cur - 1] / 1.6 && !prefetched.has(lods[cur - 1])) { prefetched.add(lods[cur - 1]); useGLTF.preload(lods[cur - 1]); }
+      // development builds: the selector's own inputs, for the level-switching checks (test-results/ui-shots/lodgame.spec.ts)
+      if (import.meta.env.DEV && group.current) group.current.userData.lodDebug = { d, px, want, t, x: w.x, z: w.z };
+      if (next !== want && want !== 'full' && t - lastSwitch.current < LOD_DWELL) return;
+    }
+    if (next !== want) { lastSwitch.current = t; setWant(next); }
+  });
+  const level = proxiesOnly ? 3 : want;
+  // what stays on screen while another level loads: the level last drawn, in a boundary of its own, so that even if it
+  // is not in memory any more it can only blank this car, never suspend the scene around it
+  // (nothing drawn yet, or this same level being rebuilt: the smallest level, preloaded, rather than an empty space)
+  const placeholder = (instead: number | 'full'): React.ReactNode => {
+    const l = shown !== null && shown !== instead ? shown : instead !== 3 ? 3 : null;
+    return l === null ? null : <Suspense fallback={null}>{l === 3 ? <LodModel p={p} url={lods[3]} travel={travel} castShadow={false} onReady={() => undefined} /> : element(l, () => undefined)}</Suspense>;
+  };
+  const element = (l: number | 'full', onReady: () => void): React.ReactNode => l === 'full' || l === 0
+    ? <NearModel p={p} url={l === 'full' ? spec.files.near : lods[0]} travel={travel} shadows={shadows && !isTraffic} fallback={placeholder(l)}>
+        <LodReady onReady={onReady} />
+        <Occupants p={p} npcDriver={npcDriver} />
+      </NearModel>
+    : <LodModel p={p} url={lods[l]} travel={travel} castShadow={l === 1} onReady={onReady} />;
+  const ready = useCallback(() => setShown(level), [level]);
+  return (
+    <group ref={group} name={`fleet-car-${p.key}`} userData={{ lod: shown, type: p.type }}>
+      <FleetModelErrorBoundary key={String(level)} url={level === 'full' ? spec.files.near : lods[level]} fallback={level === 3 ? null : <Suspense fallback={null}><LodModel p={p} url={lods[3]} travel={travel} castShadow={false} onReady={() => undefined} /></Suspense>}>
+        <Suspense fallback={placeholder(level)}>
+          {element(level, ready)}
+        </Suspense>
+      </FleetModelErrorBoundary>
+    </group>
+  );
+};
+
+/** Marks a level as drawn once the near model has compiled its materials (it renders its children only then). */
+const LodReady: React.FC<{ onReady: () => void }> = ({ onReady }) => {
+  useEffect(onReady, [onReady]);
+  return null;
+};
+
+const TwoLevelFleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shadows?: boolean; proxiesOnly?: boolean }> = ({ p, npcDriver = false, shadows = true, proxiesOnly = false }) => {
   const spec = fleetSpecOf(p.type);
   const { camera } = useThree();
   const isTraffic = p.key.startsWith('traffic_') || p.key.startsWith('traffic-');
@@ -386,7 +507,7 @@ export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shad
     </FleetModelErrorBoundary>
   );
   return (
-    <group name={`fleet-car-${p.key}`}>
+    <group name={`fleet-car-${p.key}`} userData={{ type: p.type }}>
       {/* Keep the proxy visible while the full model loads and compiles. */}
       <FleetModelErrorBoundary key={activeUrl} url={activeUrl} fallback={level === 'far' ? null : safeFar}>
         <Suspense fallback={safeFar}>

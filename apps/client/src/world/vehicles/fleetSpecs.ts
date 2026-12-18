@@ -22,6 +22,8 @@ export interface FleetManifestEntry {
   near: { file: string; MB: number; triangles: number; sourceTriangles: number; primitives: number; materials: number; textures: number; partTriangles: Record<string, number> };
   mid: { file: string; MB: number; triangles: number; sourceTriangles: number; textures: number };
   far: { file: string; MB: number; triangles: number; sourceTriangles: number };
+  /** Optimised levels 0–3 (tools/asset-pipeline/build-vehicle-lods.mjs, F08.2-A pilot). */
+  lods?: { file: string; MB: number; triangles: number; budget: number; drawCalls: number; textures: number[] | 0; extentDeltaMetres: number }[];
   size: { length: number; width: number; height: number };
   wheels: { id: WheelId; hub: [number, number, number]; radius: number; width: number }[];
   wheelBase: number;
@@ -148,6 +150,7 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
       near: m.near.file, mid: m.mid?.file ?? null,
       // This exterior preserves the Corolla's window frames, trim and separate wheels.
       far: m.id === 'gr_corolla_2023' ? m.mid?.file ?? m.far.file : m.far.file,
+      ...(m.lods?.length === 4 ? { lods: m.lods.map((l) => l.file) } : {}),
     },
     licence: { id: licenceId(m.licence), author: m.author ?? '', source: m.sourceUrl ?? '' },
     size: { length, width, height },

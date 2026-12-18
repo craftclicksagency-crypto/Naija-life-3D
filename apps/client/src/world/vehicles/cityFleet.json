@@ -2,12 +2,17 @@
   "bus_city": {
     "id": "bus_city",
     "name": "Abuja City Bus",
-    "source": "Public Bus.glb",
+    "source": "Public Bus (marks painted out).glb",
+    "paintedFrom": {
+      "source": "Public Bus.glb",
+      "sha256": "51adeeea3a7258f5d07425cdeb424b5ad2d9a87bb9916447407da5c09ad434ab",
+      "by": "F08.1, 17 Dec 2026 (tools/asset-pipeline/mask-from-view.mjs, paint-out-logo.mjs --mask-in, decal-from-view.mjs): maker name and model lettering (front, both sides, roof), front and rear crests, bumper text, rear grille symbol and destination text painted out; the route number 34 kept. Licence status unchanged (unresolved)."
+    },
     "suppliedFrom": "User upload",
-    "sha256": "51adeeea3a7258f5d07425cdeb424b5ad2d9a87bb9916447407da5c09ad434ab",
+    "sha256": "1f4943367649cca014c36296c20503970ff063eeee414614bec70e1afa306034",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Public Bus.glb",
+    "sourceUrl": "/models/vehicles/Public Bus (marks painted out).glb",
     "size": {
       "length": 10.49925,
       "width": 2.56258,
@@ -61,62 +66,132 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/bus_city_near.glb",
-      "MB": 4.13678,
-      "triangles": 104998,
+      "MB": 4.02909,
+      "triangles": 104938,
       "sourceTriangles": 2115264,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 98917,
-        "wheel_FL": 1545,
-        "wheel_FR": 1695,
-        "wheel_RL": 698,
-        "wheel_RR": 2143
+        "body": 98584,
+        "wheel_FL": 1715,
+        "wheel_FR": 1743,
+        "wheel_RL": 798,
+        "wheel_RR": 2098
       }
     },
     "far": {
       "file": "/models/vehicles/collection/bus_city_far.glb",
-      "MB": 1.72482,
-      "triangles": 64004,
+      "MB": 1.29888,
+      "triangles": 34173,
       "sourceTriangles": 2115264,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 58352,
-        "wheel_FL": 1396,
-        "wheel_FR": 1575,
-        "wheel_RL": 655,
-        "wheel_RR": 2026
+        "body": 28999,
+        "wheel_FL": 1314,
+        "wheel_FR": 1410,
+        "wheel_RL": 693,
+        "wheel_RR": 1757
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/bus_city_near.glb",
-      "MB": 4.13678,
-      "triangles": 104998,
+      "MB": 4.02909,
+      "triangles": 104938,
       "sourceTriangles": 2115264,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 98917,
-        "wheel_FL": 1545,
-        "wheel_FR": 1695,
-        "wheel_RL": 698,
-        "wheel_RR": 2143
+        "body": 98584,
+        "wheel_FL": 1715,
+        "wheel_FR": 1743,
+        "wheel_RL": 798,
+        "wheel_RR": 2098
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/bus_city_lod0.glb",
+        "MB": 2.09442,
+        "triangles": 38064,
+        "budget": 38000,
+        "drawCalls": 5,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 1689232,
+        "missedRays": 75849
+      },
+      {
+        "file": "/models/vehicles/collection/bus_city_lod1.glb",
+        "MB": 0.84966,
+        "triangles": 14957,
+        "budget": 15000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 489970,
+        "missedRays": 13427
+      },
+      {
+        "file": "/models/vehicles/collection/bus_city_lod2.glb",
+        "MB": 0.15645,
+        "triangles": 6000,
+        "budget": 6000,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 174105,
+        "missedRays": 0,
+        "glassTexels": 30347
+      },
+      {
+        "file": "/models/vehicles/collection/bus_city_lod3.glb",
+        "MB": 0.07125,
+        "triangles": 1800,
+        "budget": 1800,
+        "drawCalls": 1,
+        "textures": [
+          256,
+          128
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 46025,
+        "missedRays": 0,
+        "glassTexels": 8047
+      }
+    ]
   },
   "star_limo": {
     "id": "star_limo",
     "name": "Celebrity Executive SUV",
-    "source": "Celebrity Car.glb",
+    "source": "Celebrity Car (badges painted out).glb",
     "suppliedFrom": "User upload",
-    "sha256": "8b43582a46ba4846353949fb1934959c5f872fd1ae58aa0beeb6e48847041f35",
+    "sha256": "f29fde86e2efd294728eeb71569d75eaf97302165245f78b44f0cc6d1ed0da19",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Celebrity Car.glb",
+    "sourceUrl": "/models/vehicles/Celebrity Car (badges painted out).glb",
     "size": {
       "length": 4.99966,
       "width": 2.19001,
@@ -170,62 +245,67 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/star_limo_near.glb",
-      "MB": 2.7465,
-      "triangles": 102994,
+      "MB": 2.71074,
+      "triangles": 102898,
       "sourceTriangles": 1437340,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 73161,
-        "wheel_FL": 7663,
-        "wheel_FR": 8104,
-        "wheel_RL": 7464,
-        "wheel_RR": 6602
+        "body": 70544,
+        "wheel_FL": 8290,
+        "wheel_FR": 8649,
+        "wheel_RL": 8184,
+        "wheel_RR": 7231
       }
     },
     "far": {
       "file": "/models/vehicles/collection/star_limo_far.glb",
-      "MB": 0.97972,
-      "triangles": 40521,
+      "MB": 0.82881,
+      "triangles": 30346,
       "sourceTriangles": 1437340,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 28028,
-        "wheel_FL": 3171,
-        "wheel_FR": 3316,
-        "wheel_RL": 3203,
-        "wheel_RR": 2803
+        "body": 19046,
+        "wheel_FL": 2826,
+        "wheel_FR": 2927,
+        "wheel_RL": 2930,
+        "wheel_RR": 2617
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/star_limo_near.glb",
-      "MB": 2.7465,
-      "triangles": 102994,
+      "MB": 2.71074,
+      "triangles": 102898,
       "sourceTriangles": 1437340,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 73161,
-        "wheel_FL": 7663,
-        "wheel_FR": 8104,
-        "wheel_RL": 7464,
-        "wheel_RR": 6602
+        "body": 70544,
+        "wheel_FL": 8290,
+        "wheel_FR": 8649,
+        "wheel_RL": 8184,
+        "wheel_RR": 7231
       }
+    },
+    "paintedFrom": {
+      "source": "Celebrity Car.glb",
+      "sha256": "8b43582a46ba4846353949fb1934959c5f872fd1ae58aa0beeb6e48847041f35",
+      "by": "tools/asset-pipeline/paint-out-logo.mjs, 16 Dec 2026: maker badges and lettering painted out (assets/licences/vehicles.json)"
     }
   },
   "sport_porsche": {
     "id": "sport_porsche",
     "name": "Zuma GT",
-    "source": "porsche_Car.glb",
+    "source": "porsche_Car (badges painted out).glb",
     "suppliedFrom": "User upload",
-    "sha256": "7093695c3d8c17687745a4ff9b59c86331744e25478d898602dd0d03b68119a1",
+    "sha256": "c39128bbccd15b742eceec4086fc9a040789adf652d51f9d051b10318764c6ee",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/porsche_Car.glb",
+    "sourceUrl": "/models/vehicles/porsche_Car (badges painted out).glb",
     "size": {
       "length": 4.56994,
       "width": 2.00998,
@@ -279,62 +359,72 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/sport_porsche_near.glb",
-      "MB": 3.15078,
-      "triangles": 102986,
+      "MB": 3.2207,
+      "triangles": 102994,
       "sourceTriangles": 2044090,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 51235,
-        "wheel_FL": 14294,
-        "wheel_FR": 12574,
-        "wheel_RL": 13175,
-        "wheel_RR": 11708
+        "body": 52008,
+        "wheel_FL": 12161,
+        "wheel_FR": 11656,
+        "wheel_RL": 13970,
+        "wheel_RR": 13199
       }
     },
     "far": {
       "file": "/models/vehicles/collection/sport_porsche_far.glb",
-      "MB": 0.83542,
-      "triangles": 30224,
+      "MB": 0.77494,
+      "triangles": 27803,
       "sourceTriangles": 2044090,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 13832,
-        "wheel_FL": 3886,
-        "wheel_FR": 3712,
-        "wheel_RL": 4517,
-        "wheel_RR": 4277
+        "body": 14041,
+        "wheel_FL": 3282,
+        "wheel_FR": 3147,
+        "wheel_RL": 3770,
+        "wheel_RR": 3563
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/sport_porsche_near.glb",
-      "MB": 3.15078,
-      "triangles": 102986,
+      "MB": 3.2207,
+      "triangles": 102994,
       "sourceTriangles": 2044090,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 51235,
-        "wheel_FL": 14294,
-        "wheel_FR": 12574,
-        "wheel_RL": 13175,
-        "wheel_RR": 11708
+        "body": 52008,
+        "wheel_FL": 12161,
+        "wheel_FR": 11656,
+        "wheel_RL": 13970,
+        "wheel_RR": 13199
       }
+    },
+    "paintedFrom": {
+      "source": "porsche_Car.glb",
+      "sha256": "7093695c3d8c17687745a4ff9b59c86331744e25478d898602dd0d03b68119a1",
+      "by": "tools/asset-pipeline/paint-out-logo.mjs, 17 Dec 2026: \"GT3 RS\" side stripes, bonnet crest and lettering painted out (assets/licences/vehicles.json)"
     }
   },
   "car_two": {
     "id": "car_two",
     "name": "Capital SUV",
-    "source": "Car 2.glb",
+    "source": "Car 2 (marks painted out).glb",
+    "paintedFrom": {
+      "source": "Car 2.glb",
+      "sha256": "cc6999e3160c9444f5daba49d1c1aada2205a84c9da40333e421c02a540bf533",
+      "by": "F08.1, 17 Dec 2026 (tools/asset-pipeline/mask-from-view.mjs, paint-out-logo.mjs --mask-in, decal-from-view.mjs): DEFENDER bonnet and tailgate letters and the oval maker badge painted out. Raised letter geometry remains. Licence status unchanged (unresolved)."
+    },
     "suppliedFrom": "User upload",
-    "sha256": "cc6999e3160c9444f5daba49d1c1aada2205a84c9da40333e421c02a540bf533",
+    "sha256": "3dd3355b0e604416e6bb51b2909663f4413616a7f73809a93dc2855afffea509",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Car 2.glb",
+    "sourceUrl": "/models/vehicles/Car 2 (marks painted out).glb",
     "size": {
       "length": 4.92906,
       "width": 2.15636,
@@ -388,50 +478,50 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/car_two_near.glb",
-      "MB": 3.4929,
-      "triangles": 102996,
+      "MB": 3.50416,
+      "triangles": 103000,
       "sourceTriangles": 1927934,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 64596,
-        "wheel_FL": 10445,
-        "wheel_FR": 10052,
-        "wheel_RL": 8844,
-        "wheel_RR": 9059
+        "body": 62814,
+        "wheel_FL": 10352,
+        "wheel_FR": 10006,
+        "wheel_RL": 9846,
+        "wheel_RR": 9982
       }
     },
     "far": {
       "file": "/models/vehicles/collection/car_two_far.glb",
-      "MB": 0.86793,
-      "triangles": 31031,
+      "MB": 0.82484,
+      "triangles": 29699,
       "sourceTriangles": 1927934,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 17439,
-        "wheel_FL": 3514,
-        "wheel_FR": 3396,
-        "wheel_RL": 3209,
-        "wheel_RR": 3473
+        "body": 16957,
+        "wheel_FL": 3208,
+        "wheel_FR": 3033,
+        "wheel_RL": 3200,
+        "wheel_RR": 3301
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/car_two_near.glb",
-      "MB": 3.4929,
-      "triangles": 102996,
+      "MB": 3.50416,
+      "triangles": 103000,
       "sourceTriangles": 1927934,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 64596,
-        "wheel_FL": 10445,
-        "wheel_FR": 10052,
-        "wheel_RL": 8844,
-        "wheel_RR": 9059
+        "body": 62814,
+        "wheel_FL": 10352,
+        "wheel_FR": 10006,
+        "wheel_RL": 9846,
+        "wheel_RR": 9982
       }
     }
   },
@@ -542,17 +632,91 @@
         "wheel_RL": 5418,
         "wheel_RR": 5202
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/police_one_lod0.glb",
+        "MB": 2.01742,
+        "triangles": 35944,
+        "budget": 36000,
+        "drawCalls": 5,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 2007086,
+        "missedRays": 19006
+      },
+      {
+        "file": "/models/vehicles/collection/police_one_lod1.glb",
+        "MB": 0.7961,
+        "triangles": 16054,
+        "budget": 14000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 592268,
+        "missedRays": 12035
+      },
+      {
+        "file": "/models/vehicles/collection/police_one_lod2.glb",
+        "MB": 0.25734,
+        "triangles": 7254,
+        "budget": 5500,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 106055,
+        "missedRays": 27198
+      },
+      {
+        "file": "/models/vehicles/collection/police_one_lod3.glb",
+        "MB": 0.05128,
+        "triangles": 1500,
+        "budget": 1500,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 11037,
+        "missedRays": 0,
+        "glassTexels": 2018
+      }
+    ]
   },
   "patrol": {
     "id": "patrol",
     "name": "Police Patrol",
-    "source": "Police Patrol car.glb",
+    "source": "Police Patrol car (Naija markings).glb",
+    "paintedFrom": {
+      "source": "Police Patrol car.glb",
+      "sha256": "c3d74b24e0cef953a5f4dfbd80b6ac334076378e87e5dbd31d08fd38eb5cd82e",
+      "by": "F08.1, 17 Dec 2026 (tools/asset-pipeline/mask-from-view.mjs, paint-out-logo.mjs --mask-in, decal-from-view.mjs): mirrored POLICE on the right side, both mottos, both shields and the rear plate text painted out; replaced with right-reading POLICE, an original Naija Life shield (green band, black star), CITY PATROL on both sills and the fictional plate NL 5512 PT. Licence status unchanged (unresolved)."
+    },
     "suppliedFrom": "User upload",
-    "sha256": "c3d74b24e0cef953a5f4dfbd80b6ac334076378e87e5dbd31d08fd38eb5cd82e",
+    "sha256": "d765e8ae7c985729523a5277fddcd61897d0bdbf97fb97ba2d70c3a75f9a44cb",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Police Patrol car.glb",
+    "sourceUrl": "/models/vehicles/Police Patrol car (Naija markings).glb",
     "size": {
       "length": 4.94912,
       "width": 2.16001,
@@ -606,50 +770,50 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/patrol_near.glb",
-      "MB": 2.3782,
-      "triangles": 102988,
+      "MB": 2.35318,
+      "triangles": 102998,
       "sourceTriangles": 971968,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 59822,
-        "wheel_FL": 11934,
-        "wheel_FR": 10980,
-        "wheel_RL": 10172,
-        "wheel_RR": 10080
+        "body": 60124,
+        "wheel_FL": 12164,
+        "wheel_FR": 11130,
+        "wheel_RL": 9926,
+        "wheel_RR": 9654
       }
     },
     "far": {
       "file": "/models/vehicles/collection/patrol_far.glb",
-      "MB": 0.7063,
-      "triangles": 28692,
+      "MB": 0.68111,
+      "triangles": 27952,
       "sourceTriangles": 971968,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 16150,
-        "wheel_FL": 3222,
-        "wheel_FR": 3042,
-        "wheel_RL": 3074,
-        "wheel_RR": 3204
+        "body": 16230,
+        "wheel_FL": 3284,
+        "wheel_FR": 3004,
+        "wheel_RL": 2680,
+        "wheel_RR": 2754
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/patrol_near.glb",
-      "MB": 2.3782,
-      "triangles": 102988,
+      "MB": 2.35318,
+      "triangles": 102998,
       "sourceTriangles": 971968,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 59822,
-        "wheel_FL": 11934,
-        "wheel_FR": 10980,
-        "wheel_RL": 10172,
-        "wheel_RR": 10080
+        "body": 60124,
+        "wheel_FL": 12164,
+        "wheel_FR": 11130,
+        "wheel_RL": 9926,
+        "wheel_RR": 9654
       }
     }
   },
@@ -760,7 +924,76 @@
         "wheel_RL": 8785,
         "wheel_RR": 8195
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/police_two_lod0.glb",
+        "MB": 1.80894,
+        "triangles": 35640,
+        "budget": 36000,
+        "drawCalls": 5,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 2084544,
+        "missedRays": 25277
+      },
+      {
+        "file": "/models/vehicles/collection/police_two_lod1.glb",
+        "MB": 0.68718,
+        "triangles": 13934,
+        "budget": 14000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 530117,
+        "missedRays": 25630
+      },
+      {
+        "file": "/models/vehicles/collection/police_two_lod2.glb",
+        "MB": 0.20846,
+        "triangles": 6109,
+        "budget": 5500,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 100758,
+        "missedRays": 23134
+      },
+      {
+        "file": "/models/vehicles/collection/police_two_lod3.glb",
+        "MB": 0.04776,
+        "triangles": 1496,
+        "budget": 1500,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 13276,
+        "missedRays": 0,
+        "glassTexels": 1341
+      }
+    ]
   },
   "bike_city": {
     "id": "bike_city",
@@ -843,7 +1076,76 @@
         "steer_FL": 23727,
         "wheel_RL": 4814
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/bike_city_lod0.glb",
+        "MB": 1.72323,
+        "triangles": 27967,
+        "budget": 28000,
+        "drawCalls": 4,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 1131743,
+        "missedRays": 19011
+      },
+      {
+        "file": "/models/vehicles/collection/bike_city_lod1.glb",
+        "MB": 0.73192,
+        "triangles": 9992,
+        "budget": 10000,
+        "drawCalls": 4,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 373132,
+        "missedRays": 22579
+      },
+      {
+        "file": "/models/vehicles/collection/bike_city_lod2.glb",
+        "MB": 0.22761,
+        "triangles": 4632,
+        "budget": 4000,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 87015,
+        "missedRays": 24165
+      },
+      {
+        "file": "/models/vehicles/collection/bike_city_lod3.glb",
+        "MB": 0.04077,
+        "triangles": 898,
+        "budget": 900,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 10348,
+        "missedRays": 0,
+        "glassTexels": 3042
+      }
+    ]
   },
   "bike_sport": {
     "id": "bike_sport",
@@ -926,17 +1228,91 @@
         "steer_FL": 20185,
         "wheel_RL": 3370
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/bike_sport_lod0.glb",
+        "MB": 2.07448,
+        "triangles": 27835,
+        "budget": 28000,
+        "drawCalls": 4,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 1354904,
+        "missedRays": 39522
+      },
+      {
+        "file": "/models/vehicles/collection/bike_sport_lod1.glb",
+        "MB": 0.7838,
+        "triangles": 9810,
+        "budget": 10000,
+        "drawCalls": 4,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 370733,
+        "missedRays": 29921
+      },
+      {
+        "file": "/models/vehicles/collection/bike_sport_lod2.glb",
+        "MB": 0.24998,
+        "triangles": 4259,
+        "budget": 4000,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 83781,
+        "missedRays": 20301
+      },
+      {
+        "file": "/models/vehicles/collection/bike_sport_lod3.glb",
+        "MB": 0.04358,
+        "triangles": 892,
+        "budget": 900,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 10402,
+        "missedRays": 0,
+        "glassTexels": 3501
+      }
+    ]
   },
   "city_jeep": {
     "id": "city_jeep",
     "name": "Sahel Trekker",
-    "source": "Jeep CAR.glb",
+    "source": "Jeep CAR (marks painted out).glb",
+    "paintedFrom": {
+      "source": "Jeep CAR.glb",
+      "sha256": "2b5ec4b5b7ad0d663263d139173535970932d4467577fceddebf73e9c47d051c",
+      "by": "F08.1, 17 Dec 2026 (tools/asset-pipeline/mask-from-view.mjs, paint-out-logo.mjs --mask-in, decal-from-view.mjs): small maker lettering on the winch and bumper painted out. The modelled seven-slot grille remains. Licence status unchanged (unresolved)."
+    },
     "suppliedFrom": "User upload",
-    "sha256": "2b5ec4b5b7ad0d663263d139173535970932d4467577fceddebf73e9c47d051c",
+    "sha256": "5aa096e1c62887c1515bd08fe3c4559bb8bd2a5a2ca90d06f5d0271eaa3e4e3e",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Jeep CAR.glb",
+    "sourceUrl": "/models/vehicles/Jeep CAR (marks painted out).glb",
     "size": {
       "length": 4.9321,
       "width": 2.16771,
@@ -990,62 +1366,132 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/city_jeep_near.glb",
-      "MB": 4.86121,
-      "triangles": 164054,
+      "MB": 4.47972,
+      "triangles": 141982,
       "sourceTriangles": 4921020,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 139780,
-        "wheel_FL": 6277,
-        "wheel_FR": 6197,
-        "wheel_RL": 5966,
-        "wheel_RR": 5834
+        "body": 119390,
+        "wheel_FL": 6048,
+        "wheel_FR": 5828,
+        "wheel_RL": 5389,
+        "wheel_RR": 5327
       }
     },
     "far": {
       "file": "/models/vehicles/collection/city_jeep_far.glb",
-      "MB": 2.11545,
-      "triangles": 101365,
+      "MB": 1.36481,
+      "triangles": 48344,
       "sourceTriangles": 4921020,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 82481,
-        "wheel_FL": 4917,
-        "wheel_FR": 4734,
-        "wheel_RL": 4695,
-        "wheel_RR": 4538
+        "body": 34536,
+        "wheel_FL": 3583,
+        "wheel_FR": 3518,
+        "wheel_RL": 3385,
+        "wheel_RR": 3322
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/city_jeep_near.glb",
-      "MB": 4.86121,
-      "triangles": 164054,
+      "MB": 4.47972,
+      "triangles": 141982,
       "sourceTriangles": 4921020,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 139780,
-        "wheel_FL": 6277,
-        "wheel_FR": 6197,
-        "wheel_RL": 5966,
-        "wheel_RR": 5834
+        "body": 119390,
+        "wheel_FL": 6048,
+        "wheel_FR": 5828,
+        "wheel_RL": 5389,
+        "wheel_RR": 5327
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/city_jeep_lod0.glb",
+        "MB": 2.35167,
+        "triangles": 35895,
+        "budget": 36000,
+        "drawCalls": 5,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 1847551,
+        "missedRays": 67637
+      },
+      {
+        "file": "/models/vehicles/collection/city_jeep_lod1.glb",
+        "MB": 1.00292,
+        "triangles": 17671,
+        "budget": 14000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 503272,
+        "missedRays": 21255
+      },
+      {
+        "file": "/models/vehicles/collection/city_jeep_lod2.glb",
+        "MB": 0.21834,
+        "triangles": 5500,
+        "budget": 5500,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 149196,
+        "missedRays": 0,
+        "glassTexels": 28734
+      },
+      {
+        "file": "/models/vehicles/collection/city_jeep_lod3.glb",
+        "MB": 0.05248,
+        "triangles": 1498,
+        "budget": 1500,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 11649,
+        "missedRays": 0,
+        "glassTexels": 2604
+      }
+    ]
   },
   "city_car": {
     "id": "city_car",
     "name": "City Hatch",
-    "source": "Car.glb",
+    "source": "Car (badges painted out).glb",
     "suppliedFrom": "User upload",
-    "sha256": "6d63873ead6af6623f30ccc3b66951d6e74fb8f9de62a5b00681160e2a6c2eea",
+    "sha256": "626db7a0d94601321e3c9d02ffcfdacc51f400f8daa9c9bf0b5a203747281ea9",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Car.glb",
+    "sourceUrl": "/models/vehicles/Car (badges painted out).glb",
     "size": {
       "length": 4.32,
       "width": 1.96184,
@@ -1099,7 +1545,7 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/city_car_near.glb",
-      "MB": 3.21007,
+      "MB": 3.20386,
       "triangles": 93770,
       "sourceTriangles": 93770,
       "textures": 3,
@@ -1115,23 +1561,23 @@
     },
     "far": {
       "file": "/models/vehicles/collection/city_car_far.glb",
-      "MB": 1.16574,
-      "triangles": 37564,
+      "MB": 1.09316,
+      "triangles": 33844,
       "sourceTriangles": 93770,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 14565,
-        "wheel_FL": 6373,
-        "wheel_FR": 6134,
-        "wheel_RL": 4876,
-        "wheel_RR": 5616
+        "body": 13161,
+        "wheel_FL": 5888,
+        "wheel_FR": 5555,
+        "wheel_RL": 4307,
+        "wheel_RR": 4933
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/city_car_near.glb",
-      "MB": 3.21007,
+      "MB": 3.20386,
       "triangles": 93770,
       "sourceTriangles": 93770,
       "textures": 3,
@@ -1144,17 +1590,92 @@
         "wheel_RL": 10305,
         "wheel_RR": 11047
       }
-    }
+    },
+    "paintedFrom": {
+      "source": "Car.glb",
+      "sha256": "6d63873ead6af6623f30ccc3b66951d6e74fb8f9de62a5b00681160e2a6c2eea",
+      "by": "tools/asset-pipeline/paint-out-logo.mjs, 16 Dec 2026: maker badges and lettering painted out (assets/licences/vehicles.json)"
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/city_car_lod0.glb",
+        "MB": 2.02301,
+        "triangles": 35883,
+        "budget": 36000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          2048,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 1432498,
+        "missedRays": 11445
+      },
+      {
+        "file": "/models/vehicles/collection/city_car_lod1.glb",
+        "MB": 0.7927,
+        "triangles": 13971,
+        "budget": 14000,
+        "drawCalls": 5,
+        "textures": [
+          512,
+          1024,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 470429,
+        "missedRays": 10065
+      },
+      {
+        "file": "/models/vehicles/collection/city_car_lod2.glb",
+        "MB": 0.13081,
+        "triangles": 5500,
+        "budget": 5500,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 122678,
+        "missedRays": 0,
+        "glassTexels": 4070
+      },
+      {
+        "file": "/models/vehicles/collection/city_car_lod3.glb",
+        "MB": 0.04648,
+        "triangles": 1500,
+        "budget": 1500,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 13772,
+        "missedRays": 0,
+        "glassTexels": 659
+      }
+    ]
   },
   "puch": {
     "id": "puch",
     "name": "Kestrel RS",
-    "source": "puch 2.glb",
+    "source": "puch 2 (badges painted out).glb",
     "suppliedFrom": "User upload",
-    "sha256": "79fc018b62cb3c919630967cd007d7c54d7e732ae1f99c05c96d133314d08d22",
+    "sha256": "e02a9de0400e4c86a6317d3ced647175ab11c8a99fc5e3805af1fc3b3f186656",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/puch 2.glb",
+    "sourceUrl": "/models/vehicles/puch 2 (badges painted out).glb",
     "size": {
       "length": 4.57801,
       "width": 2.07536,
@@ -1208,51 +1729,56 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/puch_near.glb",
-      "MB": 4.26797,
-      "triangles": 162590,
+      "MB": 3.83665,
+      "triangles": 133014,
       "sourceTriangles": 5628034,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 129040,
-        "wheel_FL": 8817,
-        "wheel_FR": 8315,
-        "wheel_RL": 8413,
-        "wheel_RR": 8005
+        "body": 106083,
+        "wheel_FL": 6945,
+        "wheel_FR": 6713,
+        "wheel_RL": 6766,
+        "wheel_RR": 6507
       }
     },
     "far": {
       "file": "/models/vehicles/collection/puch_far.glb",
-      "MB": 2.14676,
-      "triangles": 103819,
+      "MB": 1.46039,
+      "triangles": 56177,
       "sourceTriangles": 5628034,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 75434,
-        "wheel_FL": 7603,
-        "wheel_FR": 6995,
-        "wheel_RL": 7043,
-        "wheel_RR": 6744
+        "body": 35872,
+        "wheel_FL": 5277,
+        "wheel_FR": 5087,
+        "wheel_RL": 4951,
+        "wheel_RR": 4990
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/puch_near.glb",
-      "MB": 4.26797,
-      "triangles": 162590,
+      "MB": 3.83665,
+      "triangles": 133014,
       "sourceTriangles": 5628034,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 129040,
-        "wheel_FL": 8817,
-        "wheel_FR": 8315,
-        "wheel_RL": 8413,
-        "wheel_RR": 8005
+        "body": 106083,
+        "wheel_FL": 6945,
+        "wheel_FR": 6713,
+        "wheel_RL": 6766,
+        "wheel_RR": 6507
       }
+    },
+    "paintedFrom": {
+      "source": "puch 2.glb",
+      "sha256": "79fc018b62cb3c919630967cd007d7c54d7e732ae1f99c05c96d133314d08d22",
+      "by": "tools/asset-pipeline/paint-out-logo.mjs, 17 Dec 2026: number plates, \"RS\" lettering and crest badges painted out (assets/licences/vehicles.json)"
     }
   },
   "sport_gt": {
@@ -1362,17 +1888,92 @@
         "wheel_RL": 13049,
         "wheel_RR": 12892
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/sport_gt_lod0.glb",
+        "MB": 1.78054,
+        "triangles": 35971,
+        "budget": 36000,
+        "drawCalls": 5,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 1826540,
+        "missedRays": 20159
+      },
+      {
+        "file": "/models/vehicles/collection/sport_gt_lod1.glb",
+        "MB": 0.74258,
+        "triangles": 13983,
+        "budget": 14000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 511998,
+        "missedRays": 15103
+      },
+      {
+        "file": "/models/vehicles/collection/sport_gt_lod2.glb",
+        "MB": 0.16348,
+        "triangles": 5500,
+        "budget": 5500,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 170678,
+        "missedRays": 0,
+        "glassTexels": 16072
+      },
+      {
+        "file": "/models/vehicles/collection/sport_gt_lod3.glb",
+        "MB": 0.0484,
+        "triangles": 1500,
+        "budget": 1500,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 14357,
+        "missedRays": 0,
+        "glassTexels": 1666
+      }
+    ]
   },
   "car_4k": {
     "id": "car_4k",
     "name": "Onyx Touring",
-    "source": "Car 4k.glb",
+    "source": "Car 4k (game plates, badges painted out).glb",
+    "paintedFrom": {
+      "source": "Car 4k.glb",
+      "sha256": "5174de722fafc6765c0bdb4d97d92828ba16639b190b7963bc1e26956980c205",
+      "by": "tools/asset-pipeline/paint-out-logo.mjs and replace-plate.mjs, 17 Dec 2026: German-format plates replaced with fictional game plates (NL 4821 AB), small print under the rear plate painted out; then F08.1, 17 Dec 2026 (tools/asset-pipeline/mask-from-view.mjs, paint-out-logo.mjs --mask-in, decal-from-view.mjs): grille star (dark disc decal), bonnet ornament print, tailgate star and both front-wing badges painted out. Raised star and ornament geometry remains. Licence status unchanged (unresolved)."
+    },
     "suppliedFrom": "User upload",
-    "sha256": "5174de722fafc6765c0bdb4d97d92828ba16639b190b7963bc1e26956980c205",
+    "sha256": "adeae6838ddcc4e4d55a2a32fe9d8aae09ff8f80c5f1251cc5e9aade7b1deff3",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Car 4k.glb",
+    "sourceUrl": "/models/vehicles/Car 4k (game plates, badges painted out).glb",
     "size": {
       "length": 4.85929,
       "width": 2.19561,
@@ -1426,62 +2027,137 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/car_4k_near.glb",
-      "MB": 2.51571,
-      "triangles": 103000,
+      "MB": 2.49339,
+      "triangles": 102996,
       "sourceTriangles": 1212780,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 60182,
-        "wheel_FL": 11646,
-        "wheel_FR": 11498,
-        "wheel_RL": 9868,
-        "wheel_RR": 9806
+        "body": 60293,
+        "wheel_FL": 11780,
+        "wheel_FR": 11766,
+        "wheel_RL": 9728,
+        "wheel_RR": 9429
       }
     },
     "far": {
       "file": "/models/vehicles/collection/car_4k_far.glb",
-      "MB": 0.73467,
-      "triangles": 27830,
+      "MB": 0.71777,
+      "triangles": 27805,
       "sourceTriangles": 1212780,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 16249,
-        "wheel_FL": 3144,
-        "wheel_FR": 3104,
-        "wheel_RL": 2664,
-        "wheel_RR": 2669
+        "body": 16278,
+        "wheel_FL": 3180,
+        "wheel_FR": 3176,
+        "wheel_RL": 2626,
+        "wheel_RR": 2545
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/car_4k_near.glb",
-      "MB": 2.51571,
-      "triangles": 103000,
+      "MB": 2.49339,
+      "triangles": 102996,
       "sourceTriangles": 1212780,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 60182,
-        "wheel_FL": 11646,
-        "wheel_FR": 11498,
-        "wheel_RL": 9868,
-        "wheel_RR": 9806
+        "body": 60293,
+        "wheel_FL": 11780,
+        "wheel_FR": 11766,
+        "wheel_RL": 9728,
+        "wheel_RR": 9429
       }
-    }
+    },
+    "lods": [
+      {
+        "file": "/models/vehicles/collection/car_4k_lod0.glb",
+        "MB": 1.44619,
+        "triangles": 35995,
+        "budget": 36000,
+        "drawCalls": 5,
+        "textures": [
+          2048,
+          1024,
+          1024
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 2013187,
+        "missedRays": 7353
+      },
+      {
+        "file": "/models/vehicles/collection/car_4k_lod1.glb",
+        "MB": 0.60929,
+        "triangles": 15940,
+        "budget": 14000,
+        "drawCalls": 5,
+        "textures": [
+          1024,
+          512,
+          512
+        ],
+        "normalMap": true,
+        "method": "re-baked atlas",
+        "extentDeltaMetres": 0,
+        "texels": 516180,
+        "missedRays": 19821
+      },
+      {
+        "file": "/models/vehicles/collection/car_4k_lod2.glb",
+        "MB": 0.14708,
+        "triangles": 5500,
+        "budget": 5500,
+        "drawCalls": 1,
+        "textures": [
+          512,
+          256
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 155065,
+        "missedRays": 0,
+        "glassTexels": 5333
+      },
+      {
+        "file": "/models/vehicles/collection/car_4k_lod3.glb",
+        "MB": 0.04599,
+        "triangles": 1500,
+        "budget": 1500,
+        "drawCalls": 1,
+        "textures": [
+          128,
+          64
+        ],
+        "normalMap": false,
+        "method": "voxel shell, re-baked",
+        "extentDeltaMetres": 0,
+        "texels": 13309,
+        "missedRays": 0,
+        "glassTexels": 664
+      }
+    ]
   },
   "car_d": {
     "id": "car_d",
     "name": "Copper Touring",
-    "source": "Car D.glb",
+    "source": "Car D (game plates, badges painted out).glb",
+    "paintedFrom": {
+      "source": "Car D.glb",
+      "sha256": "5174de722fafc6765c0bdb4d97d92828ba16639b190b7963bc1e26956980c205",
+      "by": "tools/asset-pipeline/paint-out-logo.mjs and replace-plate.mjs, 17 Dec 2026: German-format plates replaced with fictional game plates (NL 7306 KD), small print under the rear plate painted out; then F08.1, 17 Dec 2026 (tools/asset-pipeline/mask-from-view.mjs, paint-out-logo.mjs --mask-in, decal-from-view.mjs): grille star (dark disc decal), bonnet ornament print, tailgate star and both front-wing badges painted out. Raised star and ornament geometry remains. Licence status unchanged (unresolved)."
+    },
     "suppliedFrom": "User upload",
-    "sha256": "5174de722fafc6765c0bdb4d97d92828ba16639b190b7963bc1e26956980c205",
+    "sha256": "fc3054500d08139b88ebc92f33560f5029d1083fd795222d0b5074497d415214",
     "licence": "user-supplied",
     "author": "User upload",
-    "sourceUrl": "/models/vehicles/Car D.glb",
+    "sourceUrl": "/models/vehicles/Car D (game plates, badges painted out).glb",
     "size": {
       "length": 4.85694,
       "width": 2.1937,
@@ -1535,50 +2211,50 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/car_d_near.glb",
-      "MB": 2.51607,
-      "triangles": 103000,
+      "MB": 2.49473,
+      "triangles": 102994,
       "sourceTriangles": 1212780,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 60143,
-        "wheel_FL": 11812,
-        "wheel_FR": 11548,
-        "wheel_RL": 9761,
-        "wheel_RR": 9736
+        "body": 60523,
+        "wheel_FL": 11624,
+        "wheel_FR": 11708,
+        "wheel_RL": 9686,
+        "wheel_RR": 9453
       }
     },
     "far": {
       "file": "/models/vehicles/collection/car_d_far.glb",
-      "MB": 0.73548,
-      "triangles": 27876,
+      "MB": 0.71895,
+      "triangles": 27805,
       "sourceTriangles": 1212780,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 16237,
-        "wheel_FL": 3188,
-        "wheel_FR": 3116,
-        "wheel_RL": 2635,
-        "wheel_RR": 2700
+        "body": 16341,
+        "wheel_FL": 3138,
+        "wheel_FR": 3160,
+        "wheel_RL": 2614,
+        "wheel_RR": 2552
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/car_d_near.glb",
-      "MB": 2.51607,
-      "triangles": 103000,
+      "MB": 2.49473,
+      "triangles": 102994,
       "sourceTriangles": 1212780,
       "textures": 3,
       "primitives": 5,
       "materials": 1,
       "partTriangles": {
-        "body": 60143,
-        "wheel_FL": 11812,
-        "wheel_FR": 11548,
-        "wheel_RL": 9761,
-        "wheel_RR": 9736
+        "body": 60523,
+        "wheel_FL": 11624,
+        "wheel_FR": 11708,
+        "wheel_RL": 9686,
+        "wheel_RR": 9453
       }
     }
   }
