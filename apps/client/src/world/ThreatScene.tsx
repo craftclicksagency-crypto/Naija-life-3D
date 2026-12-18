@@ -4,11 +4,12 @@ import { GltfCharacter } from '../character/GltfCharacter';
 import type { CharacterAssetId } from '../character/config/characterAssets';
 import { createCharacterMotion, localPlayerMotion, type CharacterMotion } from '../engine/playerMotion';
 import { useUnderworld } from '../gameplay/underworld';
+import type { ThreatKind } from '../gameplay/underworldCore';
 import { StreetCast } from './streetCast';
 
 /**
  * The street encounter behind the Underworld threats (owner decision, 16 Dec 2026: "Street Runner and Mask Man go in
- * Underworld scenes"). While a shakedown or a kidnap ambush is open, two men come up behind the player on foot, step
+ * Underworld scenes"; 18 Dec 2026: the owner's Gost upload leads the kidnap ambush's "masked men", with Mask Man). While a shakedown or a kidnap ambush is open, two men come up behind the player on foot, step
  * round in front of them and stand facing them; once the player resolves it on the phone (pay, intimidate, fight),
  * they run off ahead, away from the camera, and fade out. Presentation only: the encounter's rules stay in gameplay/underworldCore.ts.
  *
@@ -18,8 +19,12 @@ import { StreetCast } from './streetCast';
  * player's back, where the camera is.
  */
 
-/** The two men. A player wearing one of these looks meets the Shadow model in their place. */
-const CREW: readonly CharacterAssetId[] = ['street_runner', 'mask_man'];
+type Threat = Exclude<ThreatKind, 'none'>;
+/** The two men for each threat. A player wearing one of these looks meets the Shadow model in their place. */
+const CREWS: Record<Threat, readonly CharacterAssetId[]> = {
+  'thug-shakedown': ['street_runner', 'mask_man'],
+  'kidnap-ambush': ['gost', 'mask_man'],
+};
 const SPARE: CharacterAssetId = 'shadow_figure';
 
 const TRAIL_STEP = 0.5; // m between recorded footsteps
@@ -51,8 +56,8 @@ interface Thug {
 }
 
 /** Players wearing one of the crew's looks meet the spare model instead, never a copy of themselves. */
-export function threatCrew(player: CharacterAssetId | null | undefined): CharacterAssetId[] {
-  return CREW.map((id) => (id === player ? SPARE : id));
+export function threatCrew(player: CharacterAssetId | null | undefined, threat: Threat = 'thug-shakedown'): CharacterAssetId[] {
+  return CREWS[threat].map((id) => (id === player ? SPARE : id));
 }
 
 const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
@@ -69,7 +74,9 @@ const spot = (t: Thug) => {
 export const ThreatScene: React.FC<{ paused?: boolean }> = ({ paused = false }) => {
   const { activeThreat } = useUnderworld();
   const player = useContext(StreetCast)?.player;
-  const crew = useMemo(() => threatCrew(player), [player]);
+  // The threat that brought the men: kept while they leave (activeThreat is already 'none' by then).
+  const [threat, setThreat] = useState<Threat>('thug-shakedown');
+  const crew = useMemo(() => threatCrew(player, threat), [player, threat]);
 
   // Footsteps of the player on foot. `base` is the absolute index of trail[0].
   const trail = useRef<Point[]>([]);
@@ -107,6 +114,7 @@ export const ThreatScene: React.FC<{ paused?: boolean }> = ({ paused = false }) 
         m.animation = 'walk';
         return { motion: m, slot, next: fromTrail ? base.current + i + 1 : -1, phase: 'follow', anchor: null, exit: [], leaveT: 0 };
       });
+      setThreat(activeThreat);
       setShown(true);
     } else if (thugs.current) {
       for (const t of thugs.current) {
@@ -244,7 +252,7 @@ export const ThreatScene: React.FC<{ paused?: boolean }> = ({ paused = false }) 
             rotationY={0}
             velocity={{ x: 0, y: 0, z: 0 }}
             animation="idle"
-            displayName={activeThreat === 'kidnap-ambush' ? 'Ambusher' : 'Area boy'}
+            displayName={threat === 'kidnap-ambush' ? 'Ambusher' : 'Area boy'}
             assetId={crew[k]}
             npc
             gender="male"

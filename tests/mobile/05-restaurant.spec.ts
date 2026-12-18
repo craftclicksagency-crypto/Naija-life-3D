@@ -6,7 +6,8 @@ import { SHEET, TouchDriver, auditLayout, econ, enterWorld, hooks, noIssues, rot
  * app, dine-in at the assigned table, and leftovers packed into the Bag on leaving.
  * Rotates the phone with the menu panel open.
  */
-const TO_COUNTER: [number, number][] = [[24.3, 14.7], [26.4, 14.8], [26.4, 16.2], [26.4, 18.2], [26.8, 23.2]];
+// Ends at the order point in front of the kitchen island's bar stools (restaurant.ts RESTAURANT_STATIONS.counter).
+const TO_COUNTER: [number, number][] = [[24.3, 14.7], [26.4, 14.8], [26.4, 16.2], [26.4, 18.2], [26.8, 20.9]];
 
 test('restaurant: takeaway, Bag, dine-in, leftovers', async ({ page, browserName }, testInfo) => {
   testInfo.annotations.push({ type: 'setup', description: 'SETUP ONLY: player placed on the pavement aisle outside the restaurant (setup.placePlayerAt); walking in uses the touch joystick' });

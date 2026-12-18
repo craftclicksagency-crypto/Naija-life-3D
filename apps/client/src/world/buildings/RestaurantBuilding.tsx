@@ -7,13 +7,17 @@ import { HEIGHTS, SECTION, seededRandom } from '../streetlife/layout';
 import { activeDineIn, findItem, useEconomy } from '../../gameplay/demoEconomy';
 import { BuildingFrame, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
 import { CounterStaff } from './CounterStaff';
-import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from './restaurant';
+import { BuildingModel } from './EstateBuildings';
+import { KITCHEN, RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from './restaurant';
 
 /**
  * Iya Bisi's Kitchen: a shopfront in the arcade of the cream commercial block
- * (sign on the block's sign band, glazed dining window, open door), with a
- * counter, kitchen hatch, menu board, drinks cooler and three two-seat tables.
- * The interior mounts only when the player is nearby.
+ * (sign on the block's sign band, glazed dining window, open door), with the
+ * owner's open kitchen model against the back wall (its island is the order
+ * counter), a menu board, drinks cooler and three two-seat tables.
+ * The interior mounts only when the player is nearby; the kitchen model loads
+ * during play only (the opening cover waits for every pending loader, and the
+ * restaurant is across the road from the spawn point).
  */
 
 const wallMat = new THREE.MeshStandardMaterial({ color: '#efe3cf', roughness: 0.85 });
@@ -42,7 +46,13 @@ function terrazzoTexture(w: number, d: number) {
 }
 const floorMat = new THREE.MeshStandardMaterial({ map: terrazzoTexture(RESTAURANT.width - 0.4, RESTAURANT.depth - 0.4), roughness: 0.55 });
 
-export const RestaurantBuilding: React.FC<{ playerRef: React.MutableRefObject<THREE.Vector3> }> = ({ playerRef }) => {
+export const RestaurantBuilding: React.FC<{
+  playerRef: React.MutableRefObject<THREE.Vector3>;
+  /** In play (not the opening): only then does the kitchen model load. */
+  active: boolean;
+  /** Low graphics: the light copy of the kitchen only. */
+  lowQuality: boolean;
+}> = ({ playerRef, active, lowQuality }) => {
   const def = RESTAURANT;
   const hw = def.width / 2;
   const door = def.openings.find((o) => o.kind === 'door')!;
@@ -98,9 +108,16 @@ export const RestaurantBuilding: React.FC<{ playerRef: React.MutableRefObject<TH
       <InteriorLoader def={def} playerRef={playerRef}>
         <RestaurantInterior />
         <DineInFood />
-        {/* Counter server between the counter (x 2.5 … 3.2) and the kitchen hatch (x 4.15), facing the dining room.
+        {/* The owner's kitchen (restaurant.ts KITCHEN): one uniform scale, open front toward the door. */}
+        {active && (
+          <group position={[KITCHEN.x, 0, KITCHEN.z]} rotation={[0, KITCHEN.yaw, 0]} scale={KITCHEN.k}>
+            <BuildingModel id={KITCHEN.model} band={2} lowQuality={lowQuality} folder="interiors" />
+          </group>
+        )}
+        {/* Counter server in the kitchen's cook's aisle (x 1.78 … 3.22, between the island and the back cabinets),
+            facing the dining room across the island.
             Ankara Elegance: no one else in the Estate wears her (Kayode outside is the Young Hustler). */}
-        <CounterStaff x={3.65} z={-2.8} yaw={-Math.PI / 2} assetId="ankara_elegance" role="Counter server" />
+        <CounterStaff x={2.5} z={-2.8} yaw={-Math.PI / 2} assetId="ankara_elegance" role="Counter server" />
       </InteriorLoader>
     </BuildingFrame>
   );
@@ -129,39 +146,21 @@ const RestaurantInterior: React.FC = () => {
       b.add(key, new THREE.CylinderGeometry(r, r, h, 14), localMatrix(I, x, y, z), color);
     const r = seededRandom(281);
 
-    // Counter (tiled front, wooden top) with a return closing the staff area
-    box('tile', 0.7, 1.0, 4.0, 2.85, 0.5, -2.8);
-    box('wood', 0.8, 0.05, 4.1, 2.85, 1.03, -2.8);
-    box('tile', 1.3, 1.0, 0.2, 3.85, 0.5, -0.9);
-    box('wood', 1.3, 0.05, 0.24, 3.85, 1.03, -0.9);
-    // Till and food warmer pans on the counter
-    box('metal', 0.3, 0.18, 0.35, 2.7, 1.14, -1.35);
-    box('darkWood', 0.03, 0.2, 0.28, 2.55, 1.3, -1.35);
-    for (let i = 0; i < 4; i++) {
-      const z = -4.3 + i * 0.62;
-      box('metal', 0.55, 0.1, 0.5, 2.9, 1.1, z);
-      box('food', 0.45, 0.04, 0.4, 2.9, 1.16, z, ['#d2691e', '#e6b422', '#8b2f1f', '#f3e3c3'][i]);
-    }
-    box('glass', 0.5, 0.35, 2.5, 2.9, 1.35, -3.37);
+    // The counter, food warmers and kitchen hatch wall that stood here are now the owner's kitchen model
+    // (RestaurantBuilding: KITCHEN), whose island is the order counter.
 
-    // Kitchen hatch wall behind the counter: shelves with pots and coolers
-    box('white', 0.1, 2.2, 3.8, 4.45, 1.1, -2.9);
-    for (const y of [0.9, 1.5]) {
-      box('darkWood', 0.25, 0.04, 3.6, 4.27, y, -2.9);
-      for (let z = -4.5; z < -1.3; z += 0.55) cyl('metal', 0.09 + r() * 0.03, 0.22 + r() * 0.1, 4.27, y + 0.15, z);
-    }
-
-    // Drinks cooler on the side wall
-    box('white', 1.0, 1.9, 0.05, 1.1, 0.95, -4.78);
-    box('white', 0.05, 1.9, 0.5, 0.6, 0.95, -4.55);
-    box('white', 0.05, 1.9, 0.5, 1.6, 0.95, -4.55);
-    box('white', 1.0, 0.15, 0.5, 1.1, 1.83, -4.55);
-    box('light', 0.9, 0.02, 0.4, 1.1, 1.75, -4.55);
+    // Drinks cooler on the side wall, between the plant and the door leaf (centre x = cx)
+    const cx = -3.0;
+    box('white', 1.0, 1.9, 0.05, cx, 0.95, -4.78);
+    box('white', 0.05, 1.9, 0.5, cx - 0.5, 0.95, -4.55);
+    box('white', 0.05, 1.9, 0.5, cx + 0.5, 0.95, -4.55);
+    box('white', 1.0, 0.15, 0.5, cx, 1.83, -4.55);
+    box('light', 0.9, 0.02, 0.4, cx, 1.75, -4.55);
     for (const y of [0.35, 0.8, 1.25]) {
-      box('metal', 0.9, 0.02, 0.45, 1.1, y - 0.02, -4.55);
-      for (let x = 0.7; x < 1.52; x += 0.1) cyl('food', 0.035, 0.24, x, y + 0.12, -4.6, ['#9fd3ea', '#7a1f2b', '#d43d3d', '#e8a23a'][Math.floor(r() * 4)]);
+      box('metal', 0.9, 0.02, 0.45, cx, y - 0.02, -4.55);
+      for (let x = cx - 0.4; x < cx + 0.42; x += 0.1) cyl('food', 0.035, 0.24, x, y + 0.12, -4.6, ['#9fd3ea', '#7a1f2b', '#d43d3d', '#e8a23a'][Math.floor(r() * 4)]);
     }
-    box('glass', 0.95, 1.8, 0.03, 1.1, 0.95, -4.31);
+    box('glass', 0.95, 1.8, 0.03, cx, 0.95, -4.31);
 
     // Tables with two chairs each (chairs face each other across the table)
     for (const t of RESTAURANT_STATIONS.tables) {
@@ -180,8 +179,8 @@ const RestaurantInterior: React.FC = () => {
     cyl('darkWood', 0.22, 0.45, -4.25, 0.225, -4.55);
     b.add('leaves', new THREE.SphereGeometry(0.4, 10, 8), localMatrix(I, -4.25, 0.95, -4.55));
 
-    // Ceiling lights
-    for (const [x, z] of [[-2.0, -2.4], [1.0, -2.4], [-2.0, 2.6], [1.0, 2.6]]) box('light', 1.0, 0.04, 0.5, x, RESTAURANT.ceiling - 0.03, z);
+    // Ceiling lights (the one by the order point clears the kitchen's canopy, x ≥ 0.58)
+    for (const [x, z] of [[-2.0, -2.4], [-0.5, -2.4], [-2.0, 2.6], [1.0, 2.6]]) box('light', 1.0, 0.04, 0.5, x, RESTAURANT.ceiling - 0.03, z);
     return b.build();
   }, []);
 
@@ -193,19 +192,20 @@ const RestaurantInterior: React.FC = () => {
       {[...geometries].map(([key, g]) => (
         <mesh key={key} geometry={g} material={MATS[key]} castShadow={key !== 'glass' && key !== 'light'} receiveShadow />
       ))}
-      {/* Menu board above the kitchen hatch, facing the counter */}
+      {/* Menu board on the side wall between the cooler and the kitchen, facing the order point */}
       <CanvasTextPanel
-        position={[4.47, 2.85, -2.9]}
-        rotation={[0, -Math.PI / 2, 0]}
-        width={3.2}
-        height={1.25}
+        position={[-0.95, 2.35, -4.77]}
+        rotation={[0, 0, 0]}
+        width={3.0}
+        height={1.2}
         background="#1c1917"
         border={{ color: '#b9461c', width: 0.03 }}
         radius={0.05}
         lines={[{ text: 'MENU', size: 0.13, weight: 800, color: '#fbbf24', letterSpacing: 0.1 }, ...menuLines]}
       />
+      {/* Hung under the kitchen's front beam (beam face x 0.70, underside 3.12 m), over the middle of the island */}
       <CanvasTextPanel
-        position={[2.47, 1.55, -2.8]}
+        position={[0.66, 2.95, -2.8]}
         rotation={[0, -Math.PI / 2, 0]}
         width={1.4}
         height={0.28}

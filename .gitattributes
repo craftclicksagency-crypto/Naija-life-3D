@@ -29,3 +29,4 @@ apps/client/public/models/characters/Sulex[[:space:]]Character[[:space:]](2).glb
 apps/client/public/models/characters/Streen[[:space:]]Runner.glb filter=lfs diff=lfs merge=lfs -text
 apps/client/public/models/characters/Women[[:space:]]Character[[:space:]](christ).glb filter=lfs diff=lfs merge=lfs -text
 apps/client/public/models/characters/politician.glb filter=lfs diff=lfs merge=lfs -text
+apps/client/public/models/characters/Gost.glb filter=lfs diff=lfs merge=lfs -text

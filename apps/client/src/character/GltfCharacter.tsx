@@ -682,7 +682,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const usesAuthoredOutfitTextures =
     assetConfig.id === 'street_resident' ||
     isNewResident(assetConfig.id) ||
-    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'kareem' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'kareem' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'gost' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'politician_agbada' ||
     assetConfig.id === 'musician_star' ||
     assetConfig.id === 'business_mogul' ||
@@ -693,7 +693,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const preservesAuthoredPbr =
     isNewResident(assetConfig.id) ||
     assetConfig.glbUrl === POLITICIAN_URL ||
-    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'kareem' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
+    assetConfig.id === 'amara' || assetConfig.id === 'zara' || assetConfig.id === 'iron_sentinel' || assetConfig.id === 'sulex' || assetConfig.id === 'kareem' || assetConfig.id === 'police_officer' || assetConfig.id === 'young_hustler' || assetConfig.id === 'taxi_driver' || assetConfig.id === 'mama_chidi' || assetConfig.id === 'woman_hustler' || assetConfig.id === 'mask_man' || assetConfig.id === 'shadow_figure' || assetConfig.id === 'gost' || assetConfig.id === 'street_runner' || assetConfig.id === 'ankara_elegance' ||
     assetConfig.id === 'woman_muslim' ||
     assetConfig.id === 'woman_ankara' ||
     assetConfig.id === 'citizen_female';

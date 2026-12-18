@@ -10,10 +10,10 @@ Triangle budgets (Visual Asset Master Checklist §19): main playable character 1
 | Id | Name | Loaded file | Size | Triangles | Joints | Embedded clips | Licence (config) |
 |---|---|---|---|---|---|---|---|
 | `citizen_male` | NPC Driver · Politician Agbada Rig | `/models/outfits/politician_agbada.glb` | 1.7 MB | 12k (**2.4× over**) | 24 | `Running`, `Walking`, `Idle_6` | Project Asset |
-| `politician_agbada` | Politician · White & Gold Agbada | `/models/outfits/politician_agbada.glb` | 1.7 MB | 12k (within) | 24 | `Running`, `Walking`, `Idle_6` | Project Asset |
+| `politician_agbada` | Politician | `/models/characters/politician_cream_agbada.glb` | 10.0 MB | 91k (**3.6× over**) | 49 | `Running`, `Walking` | User supplied |
 | `musician_star` | Musician · Afrobeats Star | `/models/outfits/musician_star.glb` | 1.3 MB | 10k (within) | 24 | `Running`, `Walking`, `Excited_Walk_F`, `Stage_Walk` | Project Asset |
 | `business_mogul` | Business Mogul · Executive Suit | `/models/outfits/business_mogul.glb` | 1.2 MB | 10k (within) | 24 | `Running`, `Walking` | Project Asset |
-| `woman_muslim` | Female Citizen · Emerald Grace | `/models/characters/emerald_grace.glb` | 6.7 MB | 39k (**1.5× over**) | 34 | `Running`, `Walking`, `Walking_Woman` | Project Asset |
+| `woman_muslim` | Female Citizen · Emerald Grace | `/models/characters/emerald_grace.glb` | 16.0 MB | 39k (**1.5× over**) | 34 | `Running`, `Walking`, `Walking_Woman` | Project Asset |
 | `boy9` | Tobi | `/models/characters/boy9.glb` | 2.4 MB | 49k (**9.8× over**) | 52 | `Running`, `Walking` | User supplied |
 | `boy10` | Emeka | `/models/characters/boy10.glb` | 2.6 MB | 59k (**11.8× over**) | 28 | `Running`, `Walking` | User supplied |
 | `boy13` | Daniel | `/models/characters/boy13.glb` | 4.3 MB | 47k (**9.5× over**) | 52 | `Running`, `Walking` | User supplied |
@@ -25,9 +25,21 @@ Triangle budgets (Visual Asset Master Checklist §19): main playable character 1
 | `red_rider` | Red Rider | `/models/characters/naija_citizen_9ja.glb` | 7.7 MB | 50k (**2.0× over**) | 65 | `Armature.001|mixamo.com|Layer0`, `Armature.001|mixamo.com|Layer0.001`, `Armature.002|mixamo.com|Layer0`, `Armature.003|mixamo.com|Layer0`, `Armature.004|mixamo.com|Layer0`, `Armature.005|mixamo.com|Layer0`, `Armature.006|mixamo.com|Layer0`, `Armature.006|mixamo.com|Layer0.001`, `Armature|mixamo.com|Layer0` | User supplied |
 | `amara` | Amara | `/models/characters/amara.glb` | 5.0 MB | 93k (**3.7× over**) | 52 | `Running`, `Walking`, `Walking_Woman`, `open_door`, `open_door_1` | User supplied |
 | `zara` | Zara | `/models/characters/zara.glb` | 5.7 MB | 92k (**3.7× over**) | 52 | `Running`, `Walking`, `Sit_Cross_Legged`, `Walking_Woman`, `open_door` | User supplied |
+| `iron_sentinel` | Iron Sentinel | `/models/characters/iron_sentinel.glb` | 10.4 MB | 106k (**4.2× over**) | 52 | `Running`, `Walking` | User supplied |
+| `sulex` | Sulex | /models/characters/sulex.glb?v=2 | **file missing** | | | | |
+| `kareem` | Kareem | `/models/characters/kareem.glb` | 6.8 MB | 99k (**4.0× over**) | 52 | `Running`, `Walking`, `_360_Power_Spin_Jump` | User supplied |
+| `young_hustler` | Young Hustler | `/models/characters/young_hustler.glb` | 8.9 MB | 98k (**3.9× over**) | 52 | `Running`, `Walking` | User supplied |
+| `taxi_driver` | Driver | `/models/characters/taxi_driver.glb` | 11.5 MB | 93k (**3.7× over**) | 52 | `Running`, `Walking`, `Sit_and_Drink` | User supplied |
+| `mama_chidi` | Mama Chidi | `/models/characters/mama_chidi.glb` | 13.0 MB | 87k (**3.5× over**) | 52 | `Running`, `Walking` | User supplied |
+| `woman_hustler` | Young Hustler (woman) | `/models/characters/woman_hustler.glb` | 10.2 MB | 98k (**3.9× over**) | 52 | `Running`, `Walking` | User supplied |
+| `mask_man` | Mask Man | `/models/characters/mask_man.glb` | 7.8 MB | 119k (**4.7× over**) | 52 | `Running`, `Walking` | User supplied |
+| `shadow_figure` | Shadow | `/models/characters/shadow_figure.glb` | 10.4 MB | 119k (**4.8× over**) | 34 | `Running`, `Walking` | User supplied |
+| `gost` | Gost | `/models/characters/gost_figure.glb` | 7.5 MB | 82k (**3.3× over**) | 52 | `Running`, `Walking`, `_360_Power_Spin_Jump`, `Agree_Gesture`, `Alert_Quick_Turn_Right`, `Attack`, `Axe_Stance` | User supplied |
+| `street_runner` | Street Runner | `/models/characters/street_runner.glb` | 6.1 MB | 97k (**3.9× over**) | 52 | `Running`, `Walking` | User supplied |
+| `police_officer` | Police officer | `/models/characters/police_officer.glb` | 8.9 MB | 90k (**3.6× over**) | 52 | `Running`, `Walking` | User supplied |
 | `ankara_elegance` | Ankara Elegance | `/models/characters/ankara-elegance-npc.glb` | 8.4 MB | 79k (**3.2× over**) | 63 | `Running`, `Walking`, `Walking_Woman`, `open_door`, `open_door_1` | User supplied |
-| `woman_ankara` | Female Citizen · Regal Ankara Grace | `/models/characters/regal_ankara_grace.glb` | 6.6 MB | 28k (**1.1× over**) | 66 | `Running`, `Walking`, `Walking_Woman` | Project Asset |
-| `citizen_female` | Female Citizen · Emerald Grace | `/models/characters/emerald_grace.glb` | 6.7 MB | 39k (**1.5× over**) | 34 | `Running`, `Walking`, `Walking_Woman` | Project Asset |
+| `woman_ankara` | Female Citizen · Regal Ankara Grace | `/models/characters/regal_ankara_grace.glb` | 7.5 MB | 28k (**1.1× over**) | 66 | `Running`, `Walking`, `Walking_Woman` | Project Asset |
+| `citizen_female` | Female Citizen · Emerald Grace | `/models/characters/emerald_grace.glb` | 16.0 MB | 39k (**1.5× over**) | 34 | `Running`, `Walking`, `Walking_Woman` | Project Asset |
 | `street_resident` | Resident in patterned tunic | `/models/outfits/business_mogul.glb` | 1.2 MB | 10k (**2.1× over**) | 24 | `Running`, `Walking` | Project Asset |
 
 ## What each animation state plays
@@ -53,12 +65,23 @@ another state's clip (for example, wave playing a walk). `—` means nothing pla
 | `red_rider` | derived:standing | Armature.001|mixamo.com|Layer0 | Armature.001|mixamo.com|Layer0 | Armature.001|mixamo.com|Layer0 | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
 | `amara` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
 | `zara` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
+| `iron_sentinel` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `kareem` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `young_hustler` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `taxi_driver` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `mama_chidi` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `woman_hustler` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `mask_man` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `shadow_figure` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `gost` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `street_runner` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `police_officer` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `ankara_elegance` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
 | `woman_ankara` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `citizen_female` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `street_resident` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 
-## Bindings that point to clips missing from the file (45)
+## Bindings that point to clips missing from the file (39)
 
 - `citizen_male` wave: binds `Dance`, which is not in the file
 - `citizen_male` dance: binds `Dance`, which is not in the file
@@ -66,12 +89,6 @@ another state's clip (for example, wave playing a walk). `—` means nothing pla
 - `citizen_male` action: binds `GiveCash`, which is not in the file
 - `citizen_male` sit_down: binds `Sit`, which is not in the file
 - `citizen_male` seated_idle: binds `Sit`, which is not in the file
-- `politician_agbada` wave: binds `Dance`, which is not in the file
-- `politician_agbada` dance: binds `Dance`, which is not in the file
-- `politician_agbada` give_cash: binds `GiveCash`, which is not in the file
-- `politician_agbada` action: binds `GiveCash`, which is not in the file
-- `politician_agbada` sit_down: binds `Sit`, which is not in the file
-- `politician_agbada` seated_idle: binds `Sit`, which is not in the file
 - `musician_star` give_cash: binds `GiveCash`, which is not in the file
 - `musician_star` sit_down: binds `Sit`, which is not in the file
 - `musician_star` seated_idle: binds `Sit`, which is not in the file

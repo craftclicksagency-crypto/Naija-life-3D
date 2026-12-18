@@ -181,7 +181,7 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       config.id === 'musician_star' ||
       config.id === 'business_mogul' ||
       config.id === 'woman_muslim' ||
-      config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'iron_sentinel' || config.id === 'sulex' || config.id === 'kareem' || config.id === 'police_officer' || config.id === 'young_hustler' || config.id === 'taxi_driver' || config.id === 'mama_chidi' || config.id === 'woman_hustler' || config.id === 'mask_man' || config.id === 'shadow_figure' || config.id === 'street_runner' || config.id === 'ankara_elegance' ||
+      config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'iron_sentinel' || config.id === 'sulex' || config.id === 'kareem' || config.id === 'police_officer' || config.id === 'young_hustler' || config.id === 'taxi_driver' || config.id === 'mama_chidi' || config.id === 'woman_hustler' || config.id === 'mask_man' || config.id === 'shadow_figure' || config.id === 'gost' || config.id === 'street_runner' || config.id === 'ankara_elegance' ||
       config.id === 'woman_ankara' ||
       config.id === 'citizen_female' ||
       url.includes('/models/outfits/');
@@ -189,7 +189,7 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       const preservesPbr =
         config.glbUrl === POLITICIAN_URL ||
         config.id === 'woman_muslim' ||
-        config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'iron_sentinel' || config.id === 'sulex' || config.id === 'kareem' || config.id === 'police_officer' || config.id === 'young_hustler' || config.id === 'taxi_driver' || config.id === 'mama_chidi' || config.id === 'woman_hustler' || config.id === 'mask_man' || config.id === 'shadow_figure' || config.id === 'street_runner' || config.id === 'ankara_elegance' ||
+        config.id === 'street_guy' || helmetedRider || config.id === 'amara' || config.id === 'zara' || config.id === 'iron_sentinel' || config.id === 'sulex' || config.id === 'kareem' || config.id === 'police_officer' || config.id === 'young_hustler' || config.id === 'taxi_driver' || config.id === 'mama_chidi' || config.id === 'woman_hustler' || config.id === 'mask_man' || config.id === 'shadow_figure' || config.id === 'gost' || config.id === 'street_runner' || config.id === 'ankara_elegance' ||
         config.id === 'woman_ankara' ||
         config.id === 'citizen_female';
       mats = prepareAuthoredOutfitMaterials(

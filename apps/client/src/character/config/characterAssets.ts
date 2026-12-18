@@ -34,6 +34,7 @@ export type CharacterAssetId =
   | 'woman_hustler'
   | 'mask_man'
   | 'shadow_figure'
+  | 'gost'
   | 'street_runner'
   | 'ankara_elegance';
 
@@ -104,6 +105,7 @@ export const STARTER_MODELS: Record<string, CharacterAssetId> = {
   f_starter_mama_chidi: 'mama_chidi',
   m_starter_mask: 'mask_man',
   m_starter_shadow: 'shadow_figure',
+  m_starter_gost: 'gost',
   m_starter_runner: 'street_runner',
   f_starter_casual: 'ankara_elegance',
 };
@@ -487,6 +489,12 @@ const baseAssets: Record<Exclude<CharacterAssetId, "street_resident">, Character
     'Mask Man, owner upload 15 Dec 2026. 36.5 MB -> 8.2 MB.'),
   shadow_figure: meshyWalker('shadow_figure', 'Shadow', 'Shadow.glb', 119,
     'Shadow, owner upload 15 Dec 2026 (34-joint Mixamo rig). 48.2 MB -> 10.9 MB.'),
+  // Owner upload, 18 Dec 2026 (Meshy AI Pro): a hooded, faceless figure in a long black coat. Leads the kidnap ambush
+  // with Mask Man (world/ThreatScene.tsx).
+  // Game file gost_figure.glb, not gost.glb: on Windows that name is the same file as the raw Gost.glb upload.
+  gost: meshyWalker('gost', 'Gost', 'Gost.glb', 82,
+    'Gost, owner upload 18 Dec 2026 (52-joint Mixamo rig). 16.5 MB -> 7.9 MB. Also ships _360_Power_Spin_Jump, Agree_Gesture, Alert_Quick_Turn_Right, Attack and Axe_Stance (unused).',
+    '/models/characters/gost_figure.glb'),
   street_runner: meshyWalker('street_runner', 'Street Runner', 'Streen Runner.glb', 97,
     'Street Runner, owner upload 15 Dec 2026. 32.1 MB -> 6.4 MB.'),
   police_officer: meshyWalker('police_officer', 'Police officer', 'police.glb', 90,
@@ -652,7 +660,7 @@ export function resolveClipBinding(
  * Politician / default resolves to `politician_agbada`.
  */
 /** A Meshy character that ships only Walking and Running (standing pose derived from Walking). */
-function meshyWalker(id: 'iron_sentinel' | 'sulex' | 'kareem' | 'police_officer' | 'politician_agbada' | 'young_hustler' | 'taxi_driver' | 'mama_chidi' | 'woman_hustler' | 'mask_man' | 'shadow_figure' | 'street_runner', displayName: string, source: string, kTris: number, note: string, glbUrl = '/models/characters/' + id + '.glb',
+function meshyWalker(id: 'iron_sentinel' | 'sulex' | 'kareem' | 'police_officer' | 'politician_agbada' | 'young_hustler' | 'taxi_driver' | 'mama_chidi' | 'woman_hustler' | 'mask_man' | 'shadow_figure' | 'gost' | 'street_runner', displayName: string, source: string, kTris: number, note: string, glbUrl = '/models/characters/' + id + '.glb',
   opts: { gender?: 'male' | 'female'; walkSpeed?: number } = {}): CharacterAssetConfig {
   const walkSpeed = opts.walkSpeed ?? 2.3;
   return {
@@ -758,7 +766,7 @@ function residentModel(id: ChildId | 'rider' | 'street_guy', displayName: string
 const NPC_COPIES: Partial<Record<CharacterAssetId, string>> = {
   amara: 'amara', zara: 'zara', ankara_elegance: 'ankara_elegance', woman_muslim: 'woman_muslim', citizen_female: 'woman_muslim',
   woman_ankara: 'woman_ankara', street_guy: 'street_guy', young_hustler: 'young_hustler', woman_hustler: 'woman_hustler',
-  shadow_figure: 'shadow_figure', mask_man: 'mask_man', street_runner: 'street_runner', mama_chidi: 'mama_chidi', taxi_driver: 'taxi_driver', politician_agbada: 'politician_agbada',
+  shadow_figure: 'shadow_figure', gost: 'gost', mask_man: 'mask_man', street_runner: 'street_runner', mama_chidi: 'mama_chidi', taxi_driver: 'taxi_driver', politician_agbada: 'politician_agbada',
   boy9: 'boy9', boy10: 'boy10', boy13: 'boy13', girl7: 'girl7', girl9: 'girl9', girl12: 'girl12', rider: 'rider', red_rider: 'red_rider',
 };
 
@@ -809,7 +817,7 @@ export function resolveCharacterAsset(
   if (explicitlyAgbada) return CHARACTER_ASSETS.politician_agbada;
 
   if (isNewResident(assetId)) return CHARACTER_ASSETS[assetId];
-  if (assetId === 'amara' || assetId === 'zara' || assetId === 'iron_sentinel' || assetId === 'sulex' || assetId === 'police_officer' || assetId === 'young_hustler' || assetId === 'taxi_driver' || assetId === 'mama_chidi' || assetId === 'woman_hustler' || assetId === 'mask_man' || assetId === 'shadow_figure' || assetId === 'street_runner') return CHARACTER_ASSETS[assetId];
+  if (assetId === 'amara' || assetId === 'zara' || assetId === 'iron_sentinel' || assetId === 'sulex' || assetId === 'police_officer' || assetId === 'young_hustler' || assetId === 'taxi_driver' || assetId === 'mama_chidi' || assetId === 'woman_hustler' || assetId === 'mask_man' || assetId === 'shadow_figure' || assetId === 'gost' || assetId === 'street_runner') return CHARACTER_ASSETS[assetId];
   if (assetId === 'ankara_elegance') return CHARACTER_ASSETS.ankara_elegance;
   if (assetId === 'woman_ankara') {
     return CHARACTER_ASSETS.woman_ankara;

@@ -401,5 +401,31 @@
    1.8218,
    0.625
   ]
+ },
+ {
+  "id": "restaurant-kitchen",
+  "out": "apps/client/public/models/interiors/hq/restaurant-kitchen.glb",
+  "from": 1887888,
+  "triangles": 249998,
+  "texture": 2048,
+  "mb": 3.25,
+  "extent": [
+   1.9032,
+   1.3649,
+   1.8667
+  ]
+ },
+ {
+  "id": "restaurant-kitchen",
+  "out": "apps/client/public/models/interiors/restaurant-kitchen.glb",
+  "from": 1887888,
+  "triangles": 59942,
+  "texture": 1024,
+  "mb": 0.91,
+  "extent": [
+   1.9032,
+   1.3649,
+   1.8667
+  ]
  }
 ]

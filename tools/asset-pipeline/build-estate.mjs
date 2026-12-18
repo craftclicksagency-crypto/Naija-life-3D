@@ -31,6 +31,10 @@ const SOURCES = {
   // 16 Dec 2026: the owner's model of the real Abuja City Gate (Meshy AI Pro). Owner decision: it appears only in the
   // arrival opening (roadmap Phase 02), never placed in the playable world, because the real gate stands on the airport road.
   landmarks: { 'Abuja Gate': 'abuja-city-gate' },
+  // 18 Dec 2026: the owner's restaurant upload (Meshy AI Pro) is a furnished open kitchen (wood-clad kitchen unit,
+  // range hood, sink, fridge, island with four bar stools), not a building exterior. It stands inside Iya Bisi's
+  // Kitchen as the restaurant's own kitchen (world/buildings/restaurant.ts KITCHEN).
+  interiors: { Restaurant: 'restaurant-kitchen' },
 };
 /** Per folder: [subfolder, triangles, texture px] for each copy written. */
 const COPIES = {
@@ -41,6 +45,9 @@ const COPIES = {
   // Seen from a passing car in the opening: the light copy keeps more triangles than a building's so the thin cables
   // and the map of Nigeria keep their shape.
   landmarks: [['hq/', HQ_TRIANGLES, 2048], ['', 40_000, 1024]],
+  // Always seen from a few metres inside the room: the light copy (phones on Low) keeps more triangles than a
+  // building's so the stools, the hood and the produce on the island keep their shape.
+  interiors: [['hq/', HQ_TRIANGLES, 2048], ['', 60_000, 1024]],
 };
 const PROP_OVERRIDES = { counter: [['', 20000, 2048]] };
 

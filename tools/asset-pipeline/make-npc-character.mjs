@@ -30,7 +30,8 @@ if (!src || !dst) {
   console.error('Usage: make-npc-character.mjs <character.glb> <output_npc.glb> [targetTriangles=half]');
   process.exit(1);
 }
-if (fs.existsSync(dst) && fs.realpathSync(dst) === fs.realpathSync(src)) {
+// .native resolves the on-disk name: on Windows "gost.glb" and "Gost.glb" are the same file.
+if (fs.existsSync(dst) && fs.realpathSync.native(dst) === fs.realpathSync.native(src)) {
   console.error('Refusing to overwrite the source asset.');
   process.exit(1);
 }

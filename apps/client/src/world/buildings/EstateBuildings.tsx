@@ -25,7 +25,7 @@ import type { GraphicsQuality } from '../../types';
 
 const NEAR_RADIUS = 48;
 const FAR_RADIUS = 240;
-const url = (id: string, near: boolean) => `/models/buildings/${near ? 'hq/' : ''}${id}.glb`;
+const url = (id: string, near: boolean, folder = 'buildings') => `/models/${folder}/${near ? 'hq/' : ''}${id}.glb`;
 export const ESTATE_ADDITION_URLS = ESTATE_ADDITIONS.flatMap((d) => [url(d.id, false), url(d.id, true)]);
 
 const _st = { s: 0, u: 0 };
@@ -88,14 +88,14 @@ export function placement(def: EstateBuilding) {
   return { position: [at.x, at.y, at.z] as [number, number, number], yaw: Math.atan2(toStreet.x - at.x, toStreet.z - at.z) };
 }
 
-export const BuildingModel: React.FC<{ id: string; band: 0 | 1 | 2; lowQuality: boolean }> = ({ id, band, lowQuality }) => {
+export const BuildingModel: React.FC<{ id: string; band: 0 | 1 | 2; lowQuality: boolean; folder?: string }> = ({ id, band, lowQuality, folder }) => {
   if (band === 0) return null;
-  const far = <Model src={url(id, false)} />;
+  const far = <Model src={url(id, false, folder)} />;
   if (band === 1 || lowQuality) return <Suspense fallback={null}>{far}</Suspense>;
   // the far copy stands in while the near copy loads
   return (
     <Suspense fallback={<Suspense fallback={null}>{far}</Suspense>}>
-      <Model src={url(id, true)} />
+      <Model src={url(id, true, folder)} />
     </Suspense>
   );
 };

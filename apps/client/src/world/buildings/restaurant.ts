@@ -11,15 +11,28 @@ import type { EnterableBuildingDef } from './enterable';
  * side of the road s = 24 - z):
  *   doorway        front wall, z -3.2 … -1.6 (1.6 m wide, 2.4 m high)
  *   dining window  front wall, z 0.4 … 4.2
- *   counter        x 2.5 … 3.2, z -4.8 … -0.8, with a return closing the staff area
- *   kitchen hatch  back wall behind the counter, menu board above it
+ *   kitchen        the owner's kitchen model (KITCHEN), against the back wall facing the door: x 0.58 … 4.5,
+ *                  z -4.78 … -0.22. Its island is the order counter; the server works the cook's aisle behind it.
+ *   bar stools     in front of the island, x 0.05 … 0.58
+ *   drinks cooler  side wall by the door; menu board on the side wall facing the order point
  *   tables 1-3     two-seat tables along the window side (z 1.75 … 3.45)
- *   aisle          z -0.8 … 1.75 runs the full depth: door → counter → tables
+ *   aisle          z -0.2 … 1.75 runs the full depth: door → order point → tables
  */
 
 /** Ground-floor slot cut out of the commercial block for the restaurant (street s). */
 export const RESTAURANT_SLOT = { s0: 19, s1: 29 };
 const FRONT_U = SECTION.commercialFrontU + 1.4; // recessed shopfront line
+
+/**
+ * The owner's kitchen upload (assets/models/interiors/Restaurant.glb, Meshy AI Pro, 18 Dec 2026), built by
+ * tools/asset-pipeline/build-estate.mjs into models/interiors/{hq/,}restaurant-kitchen.glb (front = +Z, x and z
+ * centred, base at y = 0; extent 1.9032 × 1.3649 × 1.8667 model units). One uniform scale, never stretched:
+ * k = 2.4 puts the island top at 1.0 m and the stool seats at 0.70 m (measured on the mesh: 0.42 and 0.29 units),
+ * so the kitchen is 4.57 m wide, 4.48 m deep and 3.28 m tall, under the 3.6 m ceiling.
+ * Turned so its open front faces the door (yaw -π/2: model +Z → local -x, model +x → local +z):
+ * local x = x - k·modelZ, local z = z + k·modelX. Its back stands on the back wall (x 4.5), its side on the side wall (z -4.8).
+ */
+export const KITCHEN = { model: 'restaurant-kitchen', k: 2.4, x: 2.26, z: -2.5, yaw: -Math.PI / 2, height: 3.28 };
 
 export const RESTAURANT: EnterableBuildingDef = {
   id: 'iya_bisi_kitchen',
@@ -36,10 +49,11 @@ export const RESTAURANT: EnterableBuildingDef = {
     { kind: 'window', z0: 0.4, z1: 4.2, y0: 0.9, y1: 2.7 },
   ],
   fixtures: [
-    { id: 'counter', rect: { x0: 2.5, x1: 3.2, z0: -4.8, z1: -0.8 }, height: 1.05, solid: true },
-    { id: 'counter return', rect: { x0: 3.2, x1: 4.5, z0: -1.0, z1: -0.8 }, height: 1.05, solid: true },
-    { id: 'kitchen hatch', rect: { x0: 4.15, x1: 4.5, z0: -4.8, z1: -1.0 }, height: 2.2, solid: true },
-    { id: 'drinks cooler', rect: { x0: 0.6, x1: 1.6, z0: -4.8, z1: -4.3 }, height: 1.9, solid: true },
+    // The kitchen model: back cabinets, cook's aisle and island (model z -0.93 … 0.70), closed to customers.
+    { id: 'kitchen', rect: { x0: 0.58, x1: 4.5, z0: -4.8, z1: -0.2 }, height: KITCHEN.height, solid: true },
+    // Its four bar stools (model z 0.72 … 0.92, x -0.75 … 0.55).
+    { id: 'bar stools', rect: { x0: 0.05, x1: 0.58, z0: -4.35, z1: -1.15 }, height: 1.0, solid: true },
+    { id: 'drinks cooler', rect: { x0: -3.5, x1: -2.5, z0: -4.8, z1: -4.3 }, height: 1.9, solid: true },
     { id: 'table 1', rect: { x0: -3.25, x1: -2.35, z0: 1.75, z1: 3.45 }, height: 0.95, solid: true },
     { id: 'table 2', rect: { x0: -0.85, x1: 0.05, z0: 1.75, z1: 3.45 }, height: 0.95, solid: true },
     { id: 'table 3', rect: { x0: 1.55, x1: 2.45, z0: 1.75, z1: 3.45 }, height: 0.95, solid: true },
@@ -63,8 +77,8 @@ export interface DiningTable {
 }
 
 export const RESTAURANT_STATIONS = {
-  /** Order, pay and collect takeaway here. */
-  counter: { x: 1.85, z: -2.8, radius: 1.3 },
+  /** Order, pay and collect takeaway here: in front of the bar stools, at the middle of the kitchen island. */
+  counter: { x: -0.45, z: -2.8, radius: 1.3 },
   tables: [
     { id: 't1', name: 'Table 1', x: -2.8, z: 2.6, standX: -2.8, standZ: 1.2, radius: 1.0 },
     { id: 't2', name: 'Table 2', x: -0.4, z: 2.6, standX: -0.4, standZ: 1.2, radius: 1.0 },

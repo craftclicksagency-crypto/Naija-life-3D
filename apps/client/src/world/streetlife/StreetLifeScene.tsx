@@ -82,7 +82,7 @@ export const StreetLifeScene: React.FC<StreetLifeSceneProps> = React.memo(
         {playActive && <LinkWatcher world="estate" prewarmAtSpawn={prewarmLinkAtSpawn} />}
         {/* Enterable buildings (interior detail loads only nearby) */}
         <MamaChidiShop playerRef={focus} />
-        <RestaurantBuilding playerRef={focus} />
+        <RestaurantBuilding playerRef={focus} active={playActive} lowQuality={quality === 'low'} />
         <StarterHome playerRef={focus} />
         <EstateAdditions active={playActive} quality={quality} playerRef={focus} />
         {VEHICLE_MODELS_ACTIVE && <VehicleFleet playerRef={focus} quality={quality} />}

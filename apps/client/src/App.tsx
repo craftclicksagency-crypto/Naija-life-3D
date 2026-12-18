@@ -648,7 +648,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave, syncSave, onUpda
     profile.appearance.assetId === 'musician_star' ||
     profile.appearance.assetId === 'business_mogul' ||
     profile.appearance.assetId === 'woman_muslim' ||
-    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'iron_sentinel' || profile.appearance.assetId === 'sulex' || profile.appearance.assetId === 'kareem' || profile.appearance.assetId === 'police_officer' || profile.appearance.assetId === 'young_hustler' || profile.appearance.assetId === 'taxi_driver' || profile.appearance.assetId === 'mama_chidi' || profile.appearance.assetId === 'woman_hustler' || profile.appearance.assetId === 'mask_man' || profile.appearance.assetId === 'shadow_figure' || profile.appearance.assetId === 'street_runner' || profile.appearance.assetId === 'ankara_elegance' ||
+    profile.appearance.assetId === 'amara' || profile.appearance.assetId === 'zara' || profile.appearance.assetId === 'iron_sentinel' || profile.appearance.assetId === 'sulex' || profile.appearance.assetId === 'kareem' || profile.appearance.assetId === 'police_officer' || profile.appearance.assetId === 'young_hustler' || profile.appearance.assetId === 'taxi_driver' || profile.appearance.assetId === 'mama_chidi' || profile.appearance.assetId === 'woman_hustler' || profile.appearance.assetId === 'mask_man' || profile.appearance.assetId === 'shadow_figure' || profile.appearance.assetId === 'gost' || profile.appearance.assetId === 'street_runner' || profile.appearance.assetId === 'ankara_elegance' ||
     profile.appearance.assetId === 'woman_ankara' ||
     profile.appearance.assetId === 'citizen_female'
     ? profile.appearance.assetId
