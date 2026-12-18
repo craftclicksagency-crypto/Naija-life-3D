@@ -178,3 +178,9 @@ The street map `streets/wuse-2.json` no longer stores `pts`. The client derives 
 35 sections, 184.8 km, one network but for a 52 m stub on the outer edge. Report: `docs/abuja/wuse2-stage-c3.md`.
 
 **Connector squares are road corridors, not playable districts.** Their OSM buildings stay counted and deferred.
+
+## 9. H02: the two sections toward New Dawn Community (18 Dec 2026)
+
+Connector squares [2,5] and [3,5], built by the C.3 rule; [2,4], [3,4] and [4,4] were rebuilt so their roads meet them. 37 sections, 20 of them connectors. The street map holds 1,120 roads (257 KB of its 360 KB budget).
+
+The fictional access lane is not in these tiles. `tools/geo/build-access-lane.mjs` writes it to `public/geo/fictional/new-dawn-lane.json`, and the game lays it over section [2,4] when that loads. Run the tool again whenever [2,4] is rebuilt; a test fails if the patch no longer fits. Report: `docs/abuja/h01/h02-report.md`.

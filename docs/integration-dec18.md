@@ -12,16 +12,23 @@ A development branch, not a release. It starts from `main` (`1de9d99`) and must 
 - A release build keeps cars without a verified licence out of traffic and motorcades (`gameplay/releaseFleet.ts`), and the
   licence register has the stricter results of the 17 December marks audit.
 
+- Cleaned copies of ten city cars, with badges and lettering painted out, and detail levels (F08.2) for nine vehicles. The
+  owner made these models in Meshy AI Pro. Ten of the records stay unresolved because of car brands and body shapes, so a
+  release build is still blocked.
+- New Dawn Community and the road to it (H01 to H03), **unfinished**: new players do not start there. Its rooms on the west
+  side use a model without a licence, which is not in this repository, so they are missing in development too.
+- The first bridge (C.4-A to C.4-A.2), **a development preview, not in the game**: `?bridgePilot`. C.4-A.2 awaits approval.
+- A fix for a taxi that never set off (`gameplay/taxiDriver.ts`, `tests/perf/taxi-second-ride.spec.ts`).
+
 ## What is not in it, and why
 
 | Left out | Reason |
 |---|---|
 | Models and pictures of 12 cars: `escalade_2021`, `land_cruiser_2022`, `bmw_7_e38`, `suburban`, `maybach_vision6`, `cyber_car`, `defender_130`, `eqs_580_2021`, `civic_type_r`, `cullinan`, `dawn_2016`, `cybertruck` | No source page, creator or licence is recorded |
-| New painted copies of ten city cars (`bus_city`, `car_4k`, `car_d`, `car_two`, `city_car`, `city_jeep`, `patrol`, `puch`, `sport_porsche`, `star_limo`) | Their licence records are still unresolved. The versions already on `main` stay in use |
 | Two further uploaded models kept outside the game files | Rights not confirmed |
 | Seven source models over 100 MB: `Clinic.glb`, `Meshy_AI_Autumn_Hearth_Haven_20261118_texture.glb`, four trees, `Golf_Cart.glb` | GitHub's file limit. The game uses the smaller models built from them, which are here |
 | The first upload of Gost's source model | Replaced by the second one, which is here |
-| Vehicle detail levels (F08.2), the elevated interchange pilot (C.4-A), the New Dawn Community plans (H01, H02) | Not finished, or not approved for a commit |
+| Original car models, painted source models, and one unidentified G63 | Size, and rights not confirmed |
 
 None of these files is anywhere in the commits this branch adds to `main`.
 

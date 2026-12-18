@@ -13,6 +13,8 @@ import { CONNECTED_AREAS, isConnectedArea, playerAbuja, useAbujaNetwork, abujaNe
 import { estateGamePlaces } from '../../world/link/estatePlaces';
 import { FLAGSHIP_VENUES } from '../../world/wuse2/wuse2Places';
 import { ESTATE_STREET_ID, LINK_ROAD_ID, estateStreetLine, estateSUToAbuja } from '../../world/link/abujaNetwork';
+import { LANE_LINE, LANE_NAME, LANE_WIDTH } from '../../world/link/newDawnLane';
+import { COMMUNITY_NAME, PLOT } from '../../world/community/communityPlan';
 import { GROUNDS, estateNetworkRoads, inEstateGrounds } from '../../world/streetlife/estateRoads';
 import { LINK_CENTRELINE, T as GATE_T, abujaToEstate, estateToAbuja, estateYawToAbuja, onLink, pastGate } from '../../world/link/abujaLink';
 import { nearestEdge, type RoadGraph } from '../../world/wuse2/geo/roadGraph';
@@ -375,11 +377,20 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
       ctx.lineWidth = Math.max(2, 12 * pxPerM); ctx.strokeStyle = '#a8957a'; ctx.stroke();
       ctx.lineWidth = Math.max(1.4, 7 * pxPerM); ctx.strokeStyle = '#4a5058'; ctx.stroke();
       pts(fx.linkWuse); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
+      // H02: the access lane to New Dawn Community's plot, fictional and drawn the same way
+      // H03: New Dawn Community's plot, fictional
+      pts(fx.community); ctx.closePath(); ctx.fillStyle = 'rgba(245,166,35,0.16)'; ctx.fill(); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
+      if (v.ppd >= LOD.streets) label(`${COMMUNITY_NAME} (fictional)`, X((fx.community[0][0] + fx.community[2][0]) / 2), Y(mercY((fx.community[0][1] + fx.community[2][1]) / 2)), '700 12px system-ui', '#fbbf24', 2);
+      pts(fx.lane);
+      ctx.lineWidth = Math.max(2, (LANE_WIDTH + 5) * pxPerM); ctx.strokeStyle = '#a8957a'; ctx.stroke();
+      ctx.lineWidth = Math.max(1.4, LANE_WIDTH * pxPerM); ctx.strokeStyle = '#4a5058'; ctx.stroke();
+      ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
       // the gate: an amber badge where the estate (inset) joins the real street map
       const gx = X(fx.gate[0]), gy = Y(mercY(fx.gate[1])), r = 8;
       ctx.beginPath(); ctx.roundRect(gx - r, gy - r, 2 * r, 2 * r, 4); ctx.fillStyle = '#f5a623'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0b1118'; ctx.stroke();
       ctx.fillStyle = '#0b1118'; ctx.font = '800 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('AE', gx, gy + 0.5);
       label('Abuja Estate (fictional) · see inset', gx, gy - 18, '700 12px system-ui', '#fbbf24');
+      if (v.ppd >= LOD.streets) label(`${LANE_NAME} (fictional)`, X(fx.lane[1][0]), Y(mercY(fx.lane[1][1])) + 14, '600 11px system-ui', '#fcd34d', 2);
       if (v.ppd >= LOD.streets) label('Estate Link Road (fictional)', X(fx.linkMid[0]), Y(mercY(fx.linkMid[1])), '600 11px system-ui', '#fcd34d', 2);
     }
     if (fct && v.ppd >= LOD.districts * 1.3) for (const d of fct.districts) { if (!visible(d.bbox)) continue; const [lon, lat] = labelPoint(d); label(d.name, X(lon), Y(mercY(lat)), '700 12px system-ui', '#e7f5ea'); }
@@ -738,7 +749,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
 /** Abuja Estate's outline, the Estate Link and the estate street (fictional placement), computed once: the link's Wuse II side
  * and the gate for the main map, the rest (Abuja frame metres) for the inset. */
 type XZ = [number, number];
-let fictionalCache: { outline: LonLat[]; link: LonLat[]; street: LonLat[]; roads: LonLat[][]; centre: LonLat; linkMid: LonLat; linkWuse: LonLat[]; gate: LonLat;
+let fictionalCache: { outline: LonLat[]; link: LonLat[]; street: LonLat[]; roads: LonLat[][]; centre: LonLat; linkMid: LonLat; linkWuse: LonLat[]; gate: LonLat; lane: LonLat[]; community: LonLat[];
   xz: { outline: XZ[]; roads: XZ[][]; box: [number, number, number, number] } } | null = null;
 function fictional() {
   if (fictionalCache) return fictionalCache;
@@ -757,7 +768,7 @@ function fictional() {
   const all = [...outlineXZ, ...roadsXZ.flat()];
   const box: [number, number, number, number] = [Math.min(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[0])), Math.max(...all.map((q) => q[1]))];
   const linkWuse = LINK_CENTRELINE.slice(0, 2).map(([X, Z]) => ll(X, Z));
-  fictionalCache = { outline, link, street, roads, centre: ll(...estateToAbuja(c.x, c.z)), linkMid: ll((LINK_CENTRELINE[0][0] + LINK_CENTRELINE[1][0]) / 2, (LINK_CENTRELINE[0][1] + LINK_CENTRELINE[1][1]) / 2), linkWuse, gate: ll(GATE_T[0], GATE_T[1]), xz: { outline: outlineXZ, roads: roadsXZ, box } };
+  fictionalCache = { outline, link, street, roads, centre: ll(...estateToAbuja(c.x, c.z)), linkMid: ll((LINK_CENTRELINE[0][0] + LINK_CENTRELINE[1][0]) / 2, (LINK_CENTRELINE[0][1] + LINK_CENTRELINE[1][1]) / 2), linkWuse, gate: ll(GATE_T[0], GATE_T[1]), lane: LANE_LINE.map(([X, Z]) => ll(X, Z)), community: [ll(PLOT.x0, PLOT.z0), ll(PLOT.x1, PLOT.z0), ll(PLOT.x1, PLOT.z1), ll(PLOT.x0, PLOT.z1)], xz: { outline: outlineXZ, roads: roadsXZ, box } };
   return fictionalCache;
 }
 

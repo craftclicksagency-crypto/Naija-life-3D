@@ -65,6 +65,8 @@ export default defineConfig({
           originals.add(path.join(source,'models','characters',name+'.glb'));
         // Output of the developer "export city to GLB" button; the game never loads it.
         originals.add(path.join(source,'models','wuse_2_city.glb'));
+        // Models with no verified licence, for development only (New Dawn Community's rooms, H03): never in a build.
+        originals.add(path.join(source,'models','dev-only'));
         fs.cpSync(source, dir, {
           recursive: true,
           force: false,

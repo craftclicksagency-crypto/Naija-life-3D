@@ -13,6 +13,7 @@ import { makeGroundY, makeRoadDistance, makeRoadSurfaceTest, type TerrainGrid } 
 import { distToRing, makeLayerTest } from '../geo/streetFurniture.ts';
 import type { Wuse2Road } from '../wuse2Data.ts';
 import { liftedGround } from '../../link/linkJunction.ts';
+import { LANE_TILE, withLane, type LanePatch } from '../../link/newDawnLane.ts';
 
 export interface TileIndexEntry {
   id: string; name: string; districtId: string; offset: [number, number];
@@ -106,6 +107,12 @@ export async function fetchTile(e: TileIndexEntry, neighbourGroundY?: (x: number
     fetch(e.base + e.files.grey).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileGrey>; }),
     fetch(e.base + e.files.roads).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileRoads>; }),
   ]);
+  // H02: the fictional access lane to New Dawn Community, kept apart from the OpenStreetMap tile it lies in
+  if (e.id === LANE_TILE) {
+    const patch = await fetch('/geo/fictional/new-dawn-lane.json').then((r) => { if (!r.ok) throw new Error(`access lane: ${r.status}`); return r.json() as Promise<LanePatch>; });
+    const layers = withLane(roads.layers, patch);
+    if (layers) roads.layers = layers; else console.error('the access lane was built for another version of its tile: run node tools/geo/build-access-lane.mjs');
+  }
   return deriveTile(e, grey, roads, neighbourGroundY);
 }
 

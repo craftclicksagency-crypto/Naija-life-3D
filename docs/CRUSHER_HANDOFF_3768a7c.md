@@ -383,3 +383,163 @@ server path, car physics, collision validation or your engine architecture. Plea
      - Samples: `docs/recordings/wuse2-stage-c3/drive-{sani-abacha-north,nae-north,constitution-5_4}-samples.json`
        (git-ignored, on this machine).
 
+## 12. Wuse II Stage C.4-A: highway infrastructure pilot (18 Dec 2026, Sulex track; not in play)
+
+Nothing in your systems was changed. C.4-A and C.4-A.1 are approved; C.4-A.2 (final corrections and this handoff) awaits
+approval. The owner's rule: the bridge stays out of the playable world until the multi-level road engine is ready.
+
+**Start here:**
+
+| What | Where |
+|---|---|
+| The contract (schema 2) | `data/geo/interchange-pilot-ab-nae.json`, written by `tools/geo/interchange-pilot.ts` |
+| Reference reader: surfaces at a point, and which one a body is on | `apps/client/src/world/infrastructure/levels.ts` |
+| Points with expected answers, to test your engine against | `data/geo/interchange-pilot-ab-nae-checks.json` (tolerance 2 cm) |
+| Geometry, and loading it without a freeze | `bridgeKit.ts`, `kitLoader.ts` in the same folder |
+| Level of detail | `lod.ts` in the same folder |
+| Ground roads without the raised stretches | `tools/geo/pilot-ground-roads.mjs` (today only the preview's copy) |
+| Dev preview | `?bridgePilot`; made-up test site with ramps on both sides: `?bridgePilot&site=sides` |
+| Full specification | `docs/abuja/wuse2-stage-c4a2.md`, and `wuse2-stage-c4a1.md` for sizes |
+
+**Approved values:** 5.5 m clearance, 6 % maximum grade, OSM alignments unchanged, own structure for ramp 169622029,
+protected walkways. All other heights and sizes are design values, not survey data.
+
+### The contract
+
+`sectionColumns` names the columns of every `sections` row. One row is one cross-section, about a metre apart:
+
+| Columns | Meaning |
+|---|---|
+| `s`, `x`, `z` | distance along the road; its centre in world metres |
+| `ux`, `uz` | unit vector across the road, towards its right |
+| `a`, `b` | offsets of the running surface's left and right edges along that vector |
+| `y`, `ya`, `yb` | surface height at the centre and at each edge |
+| `yo` | decks: height at the walkway's outer edge, without its kerb |
+| `wk` | decks, **new in C.4-A.2**: the walkway's height above the road: 0.15 m, down to 0 at a crossing |
+| `d1` to `d7` | **new in C.4-A.2**: how far the surface departs from the straight line `ya` to `yb` at each eighth of the width. Zero almost everywhere; up to 0.13 m at a wide ramp mouth over a dip |
+| `g`, `ga`, `gb` | ground height at the centre and at the structure's outer edges |
+| `kind` | 1 on piers (open underneath), 0 on solid fill |
+| `walk` | 1 where a walkway runs outside the right barrier |
+| `lo`, `ro` | 1 where the left or right barrier is open |
+| `key` | 1: no level of detail may drop this section; 2: only the far level may |
+
+Two rows can share one `s`: the cross-section changes there. Do not interpolate between them.
+
+- `decks[]`: `tieInM` (where the road leaves the ground), `viaductM`, `supports[]` (`columns`, `columnM`, `lineDir`, `lineHalfM`),
+  `openings[]` and `noses[]` (ramp mouths and tapers, each with `side`: 1 right, -1 left), `crossingsM` (where the walkway is
+  crossed), `underLights[]`, `outerLeftM`, `outerRightM`.
+- `ramps[]`: `osmIds`, `merge` (with `side`), `access`, `endsOnRamp`, `sections`, `supports`.
+- `belowRoads[]`: the four carriageways that stay on the ground, unchanged.
+
+### 12.1 Road elevation on several levels
+
+Today every height comes from `physicsWorld.getGroundHeight(x, z)` (`engine/physics/collision.ts`), which has one answer per
+point. `wuse2Physics.ts`, `GeoTiles.tsx` and `linkPhysics.ts` each wrap `groundSampler`.
+
+1. **Add the height the caller is at now:** for example `getGroundHeight(x, z, fromY)`. The answer is the highest surface at
+   most 0.5 m above `fromY`, otherwise the ground (`standOn` in `levels.ts`). With no `fromY`, keep today's answer, the ground.
+2. **Give `fromY` in every call that follows a moving body.** Callers today: `LocalPlayer.tsx`, `vehicleDriving.ts`,
+   `vehicleOccupancy.ts`, `FleetVehicles.tsx`, `traffic.ts`, `taxiDriver.ts`, `localTransport.ts`, `carDelivery.ts`, and `App.tsx`
+   (save and restore). One that is missed will drop its body from the deck to the road below.
+3. **On a section,** height at offset o runs linearly from `ya` to `yb`, plus `d1` to `d7` between the eighths
+   (`surfaceY` in `contract.ts`). Leaving them out puts a step of up to 13 cm in front of ramp 585654962. Where a road runs underneath, the levels are at least
+   6.5 m apart (5.5 m clearance and the 1 m deck), so 0.5 m never confuses them.
+4. **A level changes only by driving** through a tie-in or a ramp. Past a nose the ramp's own sections take over; they start on
+   the deck's surface, so there is no step. Where two surfaces overlap at a join they agree to within 3 cm.
+5. **Camera.** `cameraFloor(x, z)` needs the same treatment: above the deck when on it, and a ceiling at the underside when below.
+6. **Ground roads.** In play, the section's `roads.json` has to leave out the raised stretches (`GEO_CUT` in `build-roads.mjs`).
+   Leave the terrain as it is.
+
+### 12.2 Collision
+
+`physicsWorld` colliders already have `minY` and `maxY`, so both levels can use the existing `addSegment`, `addPolygon` and `addCircle`.
+
+| Part | Shape |
+|---|---|
+| Barriers | 0.9 m high, 0.4 m wide, outside `a` and `b`; none where `lo` or `ro` is 1 |
+| Parapet | 0.9 m high, 0.3 m wide, outside the walkway |
+| Fill (`kind` 0) | solid from the ground to the surface |
+| Piers | a cylinder of `columnM` at each of `columns`; round their foot a plinth 1 m high |
+| Abutments | a box 1.2 m thick along `lineDir`, `lineHalfM` each way |
+| Underside | a ceiling at `y` − 1.0 m (decks) or `y` − 0.8 m (ramps) |
+| Junction of two ramps | a 0.5 m post at each corner |
+| Lamp posts | on the parapet, at `furniture.lamps` |
+
+Where a barrier is open at a crossing, a car can physically reach the walkway. Either stop it there with an invisible collider for
+vehicles only, or accept it.
+
+### 12.3 Navigation
+
+1. **Edges need a height.** The graph already has no junction where the two roads cross (tested). Lookups by position do not
+   know that: `nearestEdge` and the snapping in `routeBetween` can pick the other level. Give edges their heights and compare them
+   with the body's.
+2. **Traffic, taxis and auto drive** set cars on the road with `getGroundHeight`: see 12.1. Check sight and gaps by level, so that
+   a car below does not brake for one above.
+3. **Minimap and map:** draw the deck over the road below, and take the street name from the level the player is on.
+
+### 12.4 Ramp 169622029: leave it out of driving
+
+**Checked on 18 Dec 2026:** OpenStreetMap tags the way `access=no`. The tag came with version 6 on 26 Aug 2025; versions 1 to 5
+(2012 to 2023) had none. Our download of 16 Dec 2026 has it too, but the build drops `access`, so the game treats the ramp as open.
+
+**The owner's decision:** keep the ramp and its no-entry sign, and leave it out of traffic, taxi and auto-drive routes.
+
+- **Where:** driving in `routeBetween` (`world/wuse2/geo/routing.ts`), for the start, the end and the way between; and `isThrough` in
+  `gameplay/traffic.ts`, which accepts it today (4.5 m wide, `trunk_link`) and spawns cars on it.
+- **How:** carry OSM's `access` through `tools/geo/build-street-map.ts` and the tiles' `tile.json` to `RoadIn` and `GraphEdge`, then skip
+  `access === 'no'` when driving. Keep the edge in the graph, so the map still draws the road.
+- **Effect, calculated:** the ramp is 25 m long. With it closed, every junction that could be reached still can, and every one that led back still does.
+  The direct turn from ramp 169622038 to Ahmadu Bello Way over it goes, and the built area has no other way between those two points.
+- **Other closed ways in the network:** 79854041 (142 m; way round 2.8 km) and 620846780 (64 m; way round 4.9 km), both tagged as
+  disused motorway links. Closing them cuts no junction off either. They are the same case; leaving them out needs the owner's word.
+- Do not close `access=private` ways with the same rule: estates and compounds use them.
+- A player can still drive up it by hand. The sign is the only thing that says no; add a barrier if that is not enough.
+
+Figures: `data/geo/closed-roads.json`, from `tools/geo/closed-roads.ts`.
+
+### 12.5 Pedestrians
+
+- **The walkway** lies between `b` + 0.4 m and `b` + 2.2 m, at the surface height plus `wk`. It meets the ground pavement at both tie-ins.
+- **Crossings** are at `crossingsM`: 3.2 m before each right-hand nose, and at each right-hand ramp mouth. The kerb comes down to the
+  road over 2.4 m on each side, so there is nothing to step over. Ramp traffic should give way.
+- **At a nose** the way runs along the outer walkway, across the marked crossing, then on along the deck's own walkway.
+- **NPCs:** `streetNpcsCore.ts` reads one `groundY(x, z)`; it needs `fromY` too. Its `isCarriageway` has to answer by level.
+- Ramps have no walkway, and the decks have none on the left.
+
+### 12.6 Server validation
+
+Today the server only stores saves: `validateSave` in `apps/server/accounts.mjs` checks that `x`, `y`, `z` and `yaw` are numbers, and
+nothing checks movement. When it does, or when saves are checked:
+
+1. **Accept a height** only if it is within 0.5 m of the ground or of a surface of the structure at that point.
+2. **Refuse a change of level** without a path: between two reports, the height may change by at most 6 % of the distance travelled plus
+   0.5 m, unless the player used a teleport the server allowed.
+3. **Use the same data.** `levels.ts` has no browser code, so the server can run it; compare versions of the contract by `generated`.
+4. **Store the height** in saves as now. On loading, choose the surface nearest to the saved `y`, not the ground.
+
+### 12.7 Level of detail
+
+The kit has three levels. `lod.ts` has the rule; only the preview calls it.
+
+- **Distance** is to the nearest part of the structure (`footprint`, `distanceTo`), not to its middle: the decks are 360 m long.
+- **Switch** to medium at 140 m and to far at 380 m. Go coarser 10 % later and finer 10 % sooner, at most every 0.5 s.
+- **One level for the whole interchange.** Keep all three on the GPU and show one; changing `visible` costs nothing.
+- **Small screens:** pass `scale` below 1. No value is proposed, because no phone has been measured.
+- **Load with `loadBridgeKit`,** at least 600 m before the bridge, and add it to the scene only when its promise resolves. It works in a
+  worker and links shaders in the background. Then call `setNight` at dusk and dawn. Budget: 1,539 KB of meshes, seven textures.
+- **Collision must not depend on the level of detail.** Take it from the contract.
+
+### Acceptance tests proposed
+
+- A car on the expressway drives under at full speed without touching the deck; one on Ahmadu Bello Way stays on it.
+- No level change except at tie-ins and ramps, also after save and load, teleport and network correction.
+- Along the outer edge of a merge the surface is steeper than along its centre: up to 9.5 % over a few metres. Check that cars take it well.
+- Each merge driven both ways at speed with no bump; ramp 169622029 onto ramp 368774505 included.
+- Barriers stop a car everywhere except at the openings.
+- A pedestrian walks from tie-in to tie-in on each walkway, over every crossing.
+- No traffic, taxi or auto-drive route uses ramp 169622029.
+- Traffic on both levels; the camera never inside the fill.
+- All points of the checks file within 2 cm.
+
+**Tests today:** `tests/geo/bridge-pilot.test.ts`, `bridge-levels.test.ts` and `bridge-sides.test.ts` (27 tests: design, geometry,
+map data and the reference reader; no physics).

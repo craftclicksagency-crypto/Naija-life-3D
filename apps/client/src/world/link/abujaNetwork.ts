@@ -14,6 +14,7 @@ import { PLAYABLE, streetPoint, worldToStreet } from '../streetlife/layout.ts';
 import { D0, ESTATE_LINK_U, G, LINK_NAME, T, abujaToEstate, estateToAbuja, onLink, onWuseLink, pastGate, type XZ } from './abujaLink.ts';
 import { J1, R1_NODES, estateNetworkRoads, inEstateGrounds, inEstateRoadsInterior, type SU } from '../streetlife/estateRoads.ts';
 import { CROSSINGS, inJunction } from './linkJunction.ts';
+import { LANE_ID, LANE_JOINS_OSM_WAY, LANE_JUNCTION, LANE_LINE, LANE_NAME, LANE_WIDTH } from './newDawnLane.ts';
 
 export type AreaId = 'wuse-2' | 'abuja-estate';
 export interface NetworkRoad { osmId?: number; name: string | null; highway: string; width: number; oneway?: boolean; lanes?: number | null; xz?: XZ[] }
@@ -120,13 +121,18 @@ export function buildAbujaNetwork(wuseRoads: NetworkRoad[], playable: Box[], are
   const throughLink = (x: number, z: number) => { const l = onWuseLink(x, z); return !!l && l.seg !== 0 && Math.hypot(x - D0[0], z - D0[1]) >= 16 && !inJunction(x, z, 1); };
   const open = clipRoads(roads, [], (x, z) => !throughLink(x, z)).map((r) => {
     const c = CROSSINGS.find((k) => k.osmId === r.osmId);
+    if (r.osmId === LANE_JOINS_OSM_WAY) return { ...r, points: withVertex(r.points, LANE_JUNCTION) };
     return c ? { ...r, points: withVertex(r.points, JUNCTION_NODES[CROSSINGS.indexOf(c)]) } : r;
   });
+  // H02: the fictional access lane to New Dawn Community's plot joins Herbert Macaulay Way's southbound carriageway at a
+  // shared node (newDawnLane.ts), where that road is built
+  if (open.some((r) => r.osmId === LANE_JOINS_OSM_WAY && r.points.some((p) => dist(p, LANE_JUNCTION) < 0.01))) open.push({ osmId: LANE_ID, name: LANE_NAME, highway: 'service', lanes: 2, oneway: false, points: LANE_LINE });
   // the link starts at the exact OSM end point of Dokolo Close (a shared node = a junction), crosses both carriageways
   // of Ahmadu Bello Way at shared nodes, and J1 is a vertex of the link: the estate's Back Lane joins there
   open.push({ osmId: LINK_ROAD_ID, name: LINK_NAME, highway: 'residential', lanes: 2, oneway: false, points: [D0, ...[...JUNCTION_NODES].sort((p, q) => dist(p, D0) - dist(q, D0)), T, J1_ABUJA, G] });
   open.push({ osmId: ESTATE_STREET_ID, name: ESTATE_STREET_NAME, highway: 'residential', lanes: 2, oneway: false, points: estateStreetLine() });
   const widths = new Map(wuseRoads.map((r) => [r.osmId ?? 0, r.width]));
+  widths.set(LANE_ID, LANE_WIDTH);
   // the estate's own roads share exact vertices with the street (J2, the ring's south node), the link (J1) and each other
   for (const r of estateNetworkRoads()) {
     open.push({ osmId: r.networkId, name: r.name, highway: 'residential', lanes: r.lanes, oneway: r.oneway, points: r.points.map(estateSUToAbuja) });

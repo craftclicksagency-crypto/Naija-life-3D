@@ -4,6 +4,7 @@ import { localPlayerMotion } from '../engine/playerMotion';
 import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { Interactable, OpenPanel, nearbyInteractables } from '../gameplay/interactions';
 import { worldToStreet } from '../world/streetlife/layout';
+import { playerStreetPoint } from '../world/community/streetPoint';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 import { RESTAURANT } from '../world/buildings/restaurant';
@@ -47,7 +48,7 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
   );
 
   // Leaving the shop with an unpaid basket puts the items back (nothing is charged).
-  const { s, u } = worldToStreet(playerX, playerZ);
+  const { s, u } = playerStreetPoint(playerX, playerZ);
   const inside = isInside(MAMA_CHIDI, s, u, 0.1);
   const wasInside = useRef(inside);
   useEffect(() => {

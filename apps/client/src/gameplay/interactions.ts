@@ -8,6 +8,7 @@ import { ENTERABLE_VEHICLES, accessPointsWorld, vehicleOccupancy } from './vehic
 import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { placementById } from '../world/vehicles/vehiclePlacements';
 import { activeLocationId } from '../world/activeLocation';
+import { inCommunityBuilding, playerStreetPoint } from '../world/community/streetPoint';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -64,9 +65,11 @@ export function registerInteractable(i: Interactable) {
 
 export function nearbyInteractables(x: number, z: number, econ: EconomyState): Interactable[] {
   const loc = activeLocationId();
-  const { s, u } = worldToStreet(x, z);
+  const { s, u } = playerStreetPoint(x, z);
+  // New Dawn Community (H03): its home and shops are the estate's own buildings, so their stations answer there too
+  const estateStations = inCommunityBuilding(x, z);
   return [...registry.values()]
-    .filter((i) => (i.location ?? 'abuja-estate') === loc)
+    .filter((i) => (i.location ?? 'abuja-estate') === loc || (estateStations && !i.location && !i.at))
     .map((i) => {
       if (i.at) { const [ix, iz] = i.at(); return { i, d: Math.hypot(x - ix, z - iz) }; }
       return { i, d: Math.hypot(s - i.s, u - i.u) };

@@ -20,6 +20,8 @@ import { GeoDistrict } from './GeoDistrict';
 import { TerrainMesh, ensureWuse2TerrainResources } from './TerrainMesh';
 import { StreetFeatures } from './StreetFeatures';
 import { GeoTiles } from './tiles/GeoTiles';
+import { NewDawnCommunity } from '../community/NewDawnCommunity';
+import { communityPlaceName } from '../community/communityPlan';
 import { tileStore } from './tiles/tileStore';
 import { useDistrictNameAt } from '../districtAt';
 import { useAbujaNetwork } from '../link/networkStore';
@@ -444,6 +446,8 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       {base && mountStage >= 3 && <React.Suspense fallback={null}><StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" /></React.Suspense>}
       {/* expansion tiles next to the window, streamed in and out as the player moves */}
       {base && mountStage >= 3 && <React.Suspense fallback={null}><GeoTiles onInitial={onTilesInitial} /></React.Suspense>}
+      {/* the fictional starter neighbourhood south of the district (H03) */}
+      {base && mountStage >= 3 && <React.Suspense fallback={null}><NewDawnCommunity active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} /></React.Suspense>}
       {/* AI traffic on the roads of the area and its loaded tiles */}
       {base && playActive && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
       {base && playActive && mountStage >= 2 && (
@@ -485,7 +489,10 @@ export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boo
   const inWuse = playerX >= BOUNDS.min[0] && playerX <= BOUNDS.max[0] && playerZ >= BOUNDS.min[1] && playerZ <= BOUNDS.max[1];
   const road = onLink(playerX, playerZ) && (playerZ > BOUNDS.max[1] || !near) ? LINK_NAME : near?.edge.name ?? (near ? 'unnamed road' : null);
   const compass = near ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((Math.atan2(near.dir[0], -near.dir[1]) * 180) / Math.PI + 360) % 360) / 45) % 8] : '';
-  const district = useDistrictNameAt(playerX, playerZ) ?? DISTRICT.displayName;
+  const districtName = useDistrictNameAt(playerX, playerZ);
+  // New Dawn Community (H03) is fictional: its own name stands there, never a real district's
+  const community = communityPlaceName(playerX, playerZ);
+  const district = community ?? districtName ?? DISTRICT.displayName;
   // the edge of the loaded area (Wuse II and its loaded tiles): what lies beyond (unmapped today)
   const loaded = (x: number, z: number) => (x >= BOUNDS.min[0] && x <= BOUNDS.max[0] && z >= BOUNDS.min[1] && z <= BOUNDS.max[1]) || tileStore.list().some((t) => t.inside(x, z));
   const nearEdge = [[12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dz]) => !loaded(playerX + dx, playerZ + dz));
@@ -494,7 +501,7 @@ export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boo
   return (
     <div className="glass-panel" data-testid="wuse2-hud" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', padding: '4px 10px', fontSize: '0.72rem', color: '#e5e7eb', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
       {edge && <div data-testid="map-edge" style={{ color: '#fcd34d' }}>{edge}</div>}
-      <b data-testid="hud-district">{district}</b>{road ? ` · ${road}` : ''}{driving ? ` · ${Math.round(Math.abs(drivingState.speed) * 3.6)} km/h${compass ? ` · road runs ${compass}` : ''}` : ''}
+      <b data-testid="hud-district">{district}</b>{road && !community ? ` · ${road}` : ''}{driving ? ` · ${Math.round(Math.abs(drivingState.speed) * 3.6)} km/h${compass ? ` · road runs ${compass}` : ''}` : ''}
     </div>
   );
 };

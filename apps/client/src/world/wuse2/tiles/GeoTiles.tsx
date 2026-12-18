@@ -25,6 +25,8 @@ const MAPPED_W: Record<string, number> = { motorway: 10, trunk: 10, primary: 9, 
 import { arrival, tileAt, tileDrivable, tileStore } from './tileStore';
 import { onWuseLink } from '../../link/abujaLink';
 import { onJunctionAbw } from '../../link/linkJunction';
+import { LANE_LINE, LANE_NAME, LANE_WIDTH } from '../../link/newDawnLane';
+import { communityGround, onCommunityStreet } from '../../community/communityPlan';
 
 /**
  * Streams the expansion tiles next to Wuse II (world/wuse2/tiles/tileData.ts) in and out as the player
@@ -90,7 +92,9 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
       // Way crosses it (linkJunction.ts): there the tile's road surfaces are the ground
       if (onWuseLink(x, z) && !onJunctionAbw(x, z)) return baseGround(x, z);
       const t = tileAt(x, z);
-      return t ? t.ground(x, z) : baseGround(x, z);
+      if (!t) return baseGround(x, z);
+      const own = communityGround(x, z, t.groundY(x, z)); // New Dawn Community's earth, streets and floors (H03)
+      return own === null ? t.ground(x, z) : Math.max(own, t.ground(x, z));
     };
     const wrappedFloor = (x: number, z: number) => {
       if (onWuseLink(x, z) && !onJunctionAbw(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
@@ -99,7 +103,7 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
     };
     physicsWorld.groundSampler = wrappedGround;
     physicsWorld.cameraFloor = wrappedFloor;
-    setExtraDrivable(tileDrivable);
+    setExtraDrivable((x, z) => tileDrivable(x, z) || (onCommunityStreet(x, z) && !!tileAt(x, z)));
     return () => {
       if (physicsWorld.owner === 'wuse-2' && physicsWorld.groundSampler === wrappedGround) {
         physicsWorld.groundSampler = baseGround;
@@ -151,7 +155,7 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
     let live = true;
     void Promise.all([mapData.streets('wuse-2.json'), tileIndex()]).then(([s, index]) => {
       if (!live) return;
-      all = { bounds: index.map((e) => e.bounds), roads: s.roads.filter((r) => r.xz?.length).map((r) => ({ name: r.name, highway: r.highway, widthM: r.width, points: r.xz! })) };
+      all = { bounds: index.map((e) => e.bounds), roads: [...s.roads.filter((r) => r.xz?.length).map((r) => ({ name: r.name, highway: r.highway, widthM: r.width, points: r.xz! })), { name: `${LANE_NAME} (fictional)`, highway: 'service', widthM: LANE_WIDTH, points: LANE_LINE }] };
       update();
       // the mapped-only roads (lon/lat in the file) in world coordinates
       if (s.mapped) void mapData.mappedRoads(s.mapped).then((mr) => {

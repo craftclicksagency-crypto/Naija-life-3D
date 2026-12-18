@@ -34,6 +34,10 @@ Thumbs.db
 assets/source/
 /human character.glb
 
+# Development-only models with no verified licence (H03): never committed
+/Ghetto slum.glb
+apps/client/public/models/dev-only/
+
 # Dev canvas/HUD recordings (written by the dev server; kept locally)
 docs/recordings/
 

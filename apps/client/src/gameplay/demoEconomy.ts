@@ -18,7 +18,7 @@ import {
   type ShopItem,
   type WalletTransaction,
 } from '@naija-life/shared';
-import { worldToStreet } from '../world/streetlife/layout';
+import { playerStreetPoint } from '../world/community/streetPoint';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { toStreet } from '../world/buildings/enterable';
 import { findOutfit, ownedGarments, type ClothingSlot, type EquippedClothes } from '../wardrobe/catalogue';
@@ -277,7 +277,7 @@ function commit(next: EconomyState) {
 const fail = <T>(error: Extract<ActionResult<T>, { ok: false }>['error'], message: string): ActionResult<T> => ({ ok: false, error, message });
 
 function distanceTo(x: number, z: number, p: { s: number; u: number }): number {
-  const st = worldToStreet(x, z);
+  const st = playerStreetPoint(x, z);
   return Math.hypot(st.s - p.s, st.u - p.u);
 }
 
