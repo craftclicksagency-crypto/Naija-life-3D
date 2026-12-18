@@ -28,6 +28,9 @@ export interface SeatGeometry {
   floor: number;
   /** The measured steering wheel (driver), if the model has one. */
   wheel?: { centre: [number, number, number]; axis: [number, number, number]; radius: number } | null;
+  /** A motorcycle's measured handlebar grips and footpegs, +X side first (vehicleRigs.ts, VR02). */
+  grips?: [[number, number, number], [number, number, number]];
+  pegs?: [[number, number, number], [number, number, number]];
 }
 export interface SeatedFigureProps extends SeatGeometry {
   role: SeatRole;
@@ -90,7 +93,7 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = (props) => (
   </SeatedFigureErrorBoundary>
 );
 
-const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, motorcycle, role, wheelAngle, opacity, name, assetId }) => {
+const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, motorcycle, grips, pegs, role, wheelAngle, opacity, name, assetId }) => {
   const isPlayer = name.startsWith('player-');
   const resolvedAssetId: CharacterAssetId = assetId ?? (isPlayer ? 'politician_agbada' : 'citizen_male');
   const config = CHARACTER_ASSETS[resolvedAssetId];
@@ -152,10 +155,11 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
     };
     const setHands = (angle: number) => {
       if (motorcycle) {
-        targets.leftHand.set(0.31, 1.04, 0.37);
-        targets.rightHand.set(-0.31, 1.04, 0.37);
-        targets.leftFoot.set(0.26, 0.33, -0.16);
-        targets.rightFoot.set(-0.26, 0.33, -0.16);
+        // the rig's measured grips and pegs (feet on top of them), else the original fixed rider pose
+        if (grips) { targets.leftHand.fromArray(grips[0]); targets.rightHand.fromArray(grips[1]); }
+        else { targets.leftHand.set(0.31, 1.04, 0.37); targets.rightHand.set(-0.31, 1.04, 0.37); }
+        if (pegs) { targets.leftFoot.set(pegs[0][0], pegs[0][1] + 0.03, pegs[0][2]); targets.rightFoot.set(pegs[1][0], pegs[1][1] + 0.03, pegs[1][2]); }
+        else { targets.leftFoot.set(0.26, 0.33, -0.16); targets.rightFoot.set(-0.26, 0.33, -0.16); }
       } else if (role === 'driver' && wheel) gripPoints(wheel, angle, targets);
       else { targets.leftHand.set(seat[0] + 0.17, seat[1] + 0.2, seat[2] + 0.38); targets.rightHand.set(seat[0] - 0.17, seat[1] + 0.2, seat[2] + 0.38); } // on the thighs
     };
@@ -227,7 +231,7 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       }
     }
     return { holder, model, mixer, hasSitClip: Boolean(sitClip), rig, mats, targets, setHands };
-  }, [gltf, config, seat, roof, floor, wheel, motorcycle, role, name, isPlayer, helmetedRider]);
+  }, [gltf, config, seat, roof, floor, wheel, motorcycle, grips, pegs, role, name, isPlayer, helmetedRider]);
   useEffect(() => {
     if (!isPlayer) return;
     const stdMats = built.mats.filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial);

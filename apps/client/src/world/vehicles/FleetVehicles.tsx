@@ -18,6 +18,7 @@ import { fleetSpecOf } from './fleet';
 import { footprint, footprintOnSurface } from './vehicleFootprint';
 import { FleetCar } from './FleetCar';
 import { registerDynamicPlacement, type VehiclePlacement } from './vehiclePlacements';
+import { PILOT_KEY_PREFIX, PILOT_SPOT, pilotRequest } from '../../dev/vehiclePilot';
 
 export interface StreetCarSeed {
   id: string;
@@ -47,7 +48,14 @@ export const STREET_CAR_SEEDS: StreetCarSeed[] = [
   { id: 'street-wuse-4', typeId: 'firebird_1970', districtId: 'wuse-2', x: -1819.64, z: -1012.40, yaw: 2.281 },
 ];
 
-const streetCarPoses = new Map<string, StreetCarSeed>(STREET_CAR_SEEDS.map((s) => [s.id, { ...s }]));
+/** Development only (VR01): `?vehiclePilot=<rigged type>` adds one pilot street car by the Estate spawn (dev/vehiclePilot.ts). */
+const pilotType = pilotRequest(typeof window !== 'undefined' ? window.location.search : '', !!import.meta.env?.DEV);
+const PILOT_SEEDS: StreetCarSeed[] = pilotType ? (() => {
+  const pt = streetPoint(PILOT_SPOT.s, PILOT_SPOT.u, 0);
+  return [{ id: PILOT_KEY_PREFIX + pilotType, typeId: pilotType, districtId: 'abuja-estate' as AreaId, x: +pt.x.toFixed(2), z: +pt.z.toFixed(2), yaw: PILOT_SPOT.yaw }];
+})() : [];
+
+const streetCarPoses = new Map<string, StreetCarSeed>([...STREET_CAR_SEEDS, ...PILOT_SEEDS].map((s) => [s.id, { ...s }]));
 const drivenStreetCars = new Set<string>();
 
 // Resolve authored street parking against the loaded district, including narrow posts.

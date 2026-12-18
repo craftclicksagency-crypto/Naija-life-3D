@@ -16,6 +16,7 @@ import { UPLOADED } from '../../tools/asset-pipeline/uploaded-cars-config.mjs';
 import { licenceBlockers, shippedVehicles } from '../../tools/release/check-licences.mjs';
 import { fleetSpec, type FleetManifestEntry } from '../../apps/client/src/world/vehicles/fleetSpecs.ts';
 import { validateVehicleSpec } from '../../apps/client/src/world/vehicles/vehicleAdapter.ts';
+import { vehicleRigOf } from '../../apps/client/src/world/vehicles/vehicleRigs.ts';
 import { CAR_PRICES } from '../../apps/client/src/gameplay/vehicleEconomy.ts';
 import { PRESIDENT_CAR, formation } from '../../apps/client/src/gameplay/motorcade.ts';
 
@@ -23,7 +24,7 @@ const M: Record<string, FleetManifestEntry & { seatY: number; materialNotes: str
   JSON.parse(fs.readFileSync('apps/client/src/world/vehicles/uploadedFleet.json', 'utf8'));
 const IDS_16 = ['escalade_2021', 'land_cruiser_2022', 'bmw_7_e38', 'suburban', 'maybach_vision6', 'cyber_car', 'defender_130'];
 /**
- * The uploads of 18 Dec 2026 and the real cars' wheelbases in metres (makers' published figures),
+ * The uploads of 18 Dec 2026 (rigged, VR03) and the real cars' wheelbases in metres (makers' published figures),
  * which the built models, scaled to the real length, must match within 3%.
  */
 const REAL_WHEELBASE_18: Record<string, number> = { eqs_580_2021: 3.21, civic_type_r: 2.7, cullinan: 3.295, dawn_2016: 3.112, cybertruck: 3.807 };
@@ -98,6 +99,7 @@ test('the half-modelled Maybach is mirrored into a whole, symmetric car', async 
 
 test('drivers sit on the measured side, behind the wheel, at the car\'s own seat height; every spec passes the adapter', () => {
   // no separate steering wheel found: the Maybach has none; the EQS's and the Cybertruck's are fused into the body
+  // (their rigs, VR03, record where the hands go)
   const drive: Record<string, string> = { cyber_car: 'right-hand', maybach_vision6: 'unknown', eqs_580_2021: 'unknown', cybertruck: 'unknown' };
   for (const m of Object.values(M)) {
     assert.equal(m.drive, drive[m.id] ?? 'left-hand', `${m.id}: drive side`);
@@ -105,6 +107,15 @@ test('drivers sit on the measured side, behind the wheel, at the car\'s own seat
     assert.deepEqual(validateVehicleSpec(s), [], `${m.id} spec`);
     assert.ok(CAR_PRICES[m.id] > 0 && s.roles.includes('owned'), `${m.id}: for sale`);
     const driver = s.seats.find((x) => x.id === 'driver')!;
+    const rig = vehicleRigOf(m.id);
+    if (rig) {
+      // rigged (VR03): the measured seats replace the generic ones, the driver in line with the steering wheel
+      assert.ok(REAL_WHEELBASE_18[m.id], `${m.id}: only the 18 Dec uploads are rigged`);
+      assert.deepEqual(driver.local, rig.occupants!.seats[0].local);
+      assert.ok(Math.abs(driver.local[0] - (m.steering ?? rig.steering).centre[0]) < 0.06, `${m.id}: driver behind the wheel`);
+      assert.ok(s.eye[1] > driver.local[1] && s.eye[1] < s.size.height - 0.05, `${m.id}: eye inside the cabin`);
+      continue;
+    }
     if (m.steering) {
       assert.equal(Math.sign(driver.local[0]), Math.sign(m.steering.centre[0]), `${m.id}: driver behind the wheel`);
       // the seat cushion sits below the wheel's centre: tall SUVs get a higher seat than the saloon default

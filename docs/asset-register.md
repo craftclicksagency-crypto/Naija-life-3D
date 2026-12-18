@@ -164,8 +164,7 @@ the Century, which did this before, stays in the motorcade as an escort.
 `build-fleet.mjs --uploaded` into `models/vehicles/collection/<id>_near|_mid|_far.glb`, for sale at the Car Dealer with
 a dealership picture in `models/vehicles/previews/`). They drive through the existing engine like the seven above.
 Measured rigs for all five (VR03, `pilot` status: seats, floor, roof and steering wheel measured on each model;
-`docs/assets/vehicle-rigging-vr03.md`) build on the VR02 rigging work (`world/vehicles/vehicleRigs.ts`) and are
-committed together with it; until then the five use the generic seat estimates.
+`docs/assets/vehicle-rigging-vr03.md`) are in `world/vehicles/vehicleRigs.ts`, beside the VR01 and VR02 rigs.
 - **Licence: not recorded, release blocked.** No source page, creator or licence was given, and the files carry none.
   The concerns found in the files are recorded under `uploads` in `assets/licences/vehicles.json` (not licence
   records: the gate reports each as "no licence record"). **Likely game rips:** the EQS's mesh names

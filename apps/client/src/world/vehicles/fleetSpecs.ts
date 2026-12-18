@@ -1,4 +1,5 @@
 import type { VehicleModelSpec, VehicleRole, WheelId } from './vehicleAdapter';
+import { vehicleRigOf } from './vehicleRigs.ts';
 
 /**
  * Specs for the approved vehicle collection (pure; tests/geo/fleet.test.ts): the measured part of each
@@ -69,7 +70,7 @@ const GAME: Record<string, { vehicleClass: VehicleModelSpec['vehicleClass']; doo
   maybach_vision6: cityVehicle('coupe', 2),
   cyber_car: cityVehicle('suv', 5),
   defender_130: cityVehicle('suv', 5),
-  // the owner's uploads of 18 Dec 2026 (uploadedFleet.json)
+  // the owner's uploads of 18 Dec 2026 (uploadedFleet.json; rigged in vehicleRigs.ts, VR03)
   eqs_580_2021: cityVehicle('saloon', 5),
   civic_type_r: { ...cityVehicle('hatchback', 5), driving: { maxSpeed: 30, maxReverse: 6.5, accel: 10.5, brake: 16, maxSteer: 0.62 } },
   cullinan: cityVehicle('suv', 5),
@@ -92,37 +93,52 @@ const SEAT_Y = 0.45, EYE_ABOVE_SEAT = 0.7;
 export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleModelSpec | null {
   if (!game) return null;
   const { length, width, height } = m.size;
+  // a rigged car (vehicleRigs.ts, VR01) uses its measured cabin centre and steering position
+  const rig = vehicleRigOf(m.id);
   // the driver sits behind the measured steering wheel; without one, at a typical left-hand-drive spot
-  const sw = m.steering?.centre ?? [0.36, 0.8, length * 0.08];
-  const side = Math.sign(sw[0]) || 1; // +1: left-hand drive (driver on +X)
+  const sw = m.steering?.centre ?? rig?.steering.centre ?? [0.36, 0.8, length * 0.08];
+  // seats sit either side of the cabin's centre line (the wheel track's centre unless measured otherwise)
+  const cx = rig?.cabinCentreX ?? 0;
+  const side = Math.sign(sw[0] - cx) || 1; // +1: left-hand drive (driver on +X)
   const seatZ = sw[2] - 0.62, rearZ = seatZ - 0.9;
-  const sx = Math.abs(sw[0]);
+  const sx = Math.abs(sw[0] - cx);
   const seatY = m.seatY ?? SEAT_Y;
   const seats: VehicleModelSpec['seats'] = [
-    { id: 'driver', local: [side * sx, seatY, seatZ] },
-    { id: 'front_passenger', local: [-side * sx, seatY, seatZ] },
+    { id: 'driver', local: [cx + side * sx, seatY, seatZ] },
+    { id: 'front_passenger', local: [cx - side * sx, seatY, seatZ] },
   ];
-  if (game.capacity > 2) seats.push({ id: 'rear_left', local: [0.36, seatY, rearZ] }, { id: 'rear_right', local: [-0.36, seatY, rearZ] });
+  if (game.capacity > 2) seats.push({ id: 'rear_left', local: [cx + 0.36, seatY, rearZ] }, { id: 'rear_right', local: [cx - 0.36, seatY, rearZ] });
   const bike = game.vehicleClass === 'motorcycle';
   const bus = game.vehicleClass === 'minibus';
-  if (bike) seats.splice(0, seats.length, { id: 'driver', local: [0, height * 0.60, -0.36] });
-  if (bus) {
+  // a rig with measured occupants (vehicleRigs.ts, VR02) replaces every estimate above and the class overrides below
+  const occ = rig?.occupants;
+  if (occ) seats.splice(0, seats.length, ...occ.seats.slice(0, game.capacity).map((x) => ({ id: x.id, local: [...x.local] as [number, number, number] })));
+  else if (bike) seats.splice(0, seats.length, { id: 'driver', local: [0, height * 0.60, -0.36] });
+  if (bus && !occ) {
     seats[0].local = [0.62, 1, length * 0.39];
     seats[1].local = [-0.55, 1, length * 0.2];
     seats[2].local = [0.55, 1, -1];
     seats[3].local = [-0.55, 1, -1];
   }
   const out = width / 2 + 0.5;
+  // boarding points beside the seats (or at a rig's measured doors): the front pair and the rear pair
+  const seatAt = (id: string) => seats.find((x) => x.id === id)?.local[2];
+  const frontZ = occ ? occ.doorZ?.front ?? (seatAt('driver') ?? seatZ) + 0.15 : seatZ + 0.15;
+  const rearDoorZ = occ ? occ.doorZ?.rear ?? (seatAt('rear_left') ?? (seatAt('driver') ?? seatZ) - 0.9) + 0.1 : rearZ + 0.1;
   const access: VehicleModelSpec['access'] = [
-    { id: 'driver_door', local: [side * out, 0, seatZ + 0.15], reach: 1.25, seat: 'driver' },
-    { id: 'passenger_door', local: [-side * out, 0, seatZ + 0.15], reach: 1.25, seat: 'front_passenger' },
+    { id: 'driver_door', local: [side * out, 0, frontZ], reach: 1.25, seat: 'driver' },
+    { id: 'passenger_door', local: [-side * out, 0, occ ? occ.doorZ?.front ?? (seatAt('front_passenger') ?? seatZ) + 0.15 : frontZ], reach: 1.25, seat: 'front_passenger' },
   ];
-  if (game.doors === 4) access.push({ id: 'rear_left_door', local: [out, 0, rearZ + 0.1], reach: 1.25, seat: 'rear_left' }, { id: 'rear_right_door', local: [-out, 0, rearZ + 0.1], reach: 1.25, seat: 'rear_right' });
+  if (game.doors === 4) access.push({ id: 'rear_left_door', local: [out, 0, rearDoorZ], reach: 1.25, seat: 'rear_left' }, { id: 'rear_right_door', local: [-out, 0, rearDoorZ], reach: 1.25, seat: 'rear_right' });
   if (bike) access.splice(1);
-  if (bus) {
+  if (bus && !occ) {
     access[0].local = [out, 0, length * 0.39];
     access[1].local = [-out, 0, length * 0.39];
   }
+  // only seats the car has get a boarding point
+  for (let i = access.length - 1; i >= 0; i--) if (!seats.some((x) => x.id === access[i].seat)) access.splice(i, 1);
+  const exitFrontZ = frontZ, exitRearZ = occ ? rearDoorZ - (occ.doorZ ? 0 : 0.1) : rearZ;
+  const driverSeat = seats[0].local;
   const exitSide = width / 2 + 0.65, end = length / 2 + 0.72;
   return {
     typeId: m.id,
@@ -146,14 +162,16 @@ export function fleetSpec(m: FleetManifestEntry, game = GAME[m.id]): VehicleMode
     collision: { length, width, height },
     capacity: game.capacity,
     exits: [
-      { id: 'driver_door', label: "driver's side", local: [side * exitSide, seatZ + 0.15] },
-      { id: 'driver_rear', label: "driver's side (rear)", local: [side * exitSide, rearZ] },
-      { id: 'passenger_door', label: 'passenger side', local: bus ? [-3.8, 4] : [-side * exitSide, seatZ + 0.15] },
-      { id: 'passenger_rear', label: 'passenger side (rear)', local: [-side * exitSide, rearZ] },
+      { id: 'driver_door', label: "driver's side", local: [side * exitSide, exitFrontZ] },
+      { id: 'driver_rear', label: "driver's side (rear)", local: [side * exitSide, exitRearZ] },
+      { id: 'passenger_door', label: 'passenger side', local: bus ? [-3.8, 4] : [-side * exitSide, exitFrontZ] },
+      { id: 'passenger_rear', label: 'passenger side (rear)', local: [-side * exitSide, exitRearZ] },
       { id: 'behind', label: 'behind the car', local: [0, -end] },
       { id: 'front', label: 'in front of the car', local: [0, end] },
     ],
-    eye: [side * sx, Math.min(height - 0.12, seatY + EYE_ABOVE_SEAT), seatZ + 0.05],
+    eye: occ
+      ? [driverSeat[0], Math.min(Math.min(occ.roof, height) - 0.12, driverSeat[1] + EYE_ABOVE_SEAT), driverSeat[2] + 0.05]
+      : [cx + side * sx, Math.min(height - 0.12, seatY + EYE_ABOVE_SEAT), seatZ + 0.05],
   };
 }
 

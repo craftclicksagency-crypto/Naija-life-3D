@@ -3,6 +3,7 @@ import manifest from './fleetManifest.json';
 import uploadedFleet from './uploadedFleet.json';
 import { vehicleModels, type VehicleModelSpec } from './vehicleAdapter';
 import { fleetSpec, type FleetManifestEntry } from './fleetSpecs';
+import { vehicleRigOf } from './vehicleRigs';
 import type { SeatGeometry } from '../../character/SeatedFigure';
 
 /**
@@ -45,14 +46,20 @@ const seatCache = new Map<string, SeatGeometry | null>();
 export function seatGeometry(type: string, seat: string): SeatGeometry | null {
   const k = `${type}:${seat}`;
   if (seatCache.has(k)) return seatCache.get(k)!;
-  const f = fleetSpecOf(type), m = fleetManifestOf(type);
+  const f = fleetSpecOf(type), m = fleetManifestOf(type), rig = vehicleRigOf(type);
   const s = f?.seats.find((x) => x.id === seat);
+  const occ = rig?.occupants, moto = f?.vehicleClass === 'motorcycle';
   const g: SeatGeometry | null = f && s ? {
     seat: s.local,
-    roof: f.vehicleClass === 'motorcycle' ? 2.2 : f.size.height,
-    motorcycle: f.vehicleClass === 'motorcycle',
-    floor: Math.min(...f.wheels.map((w) => w.hub[1])) - 0.02,
-    wheel: seat === 'driver' && m?.steering ? { centre: m.steering.centre, axis: m.steering.axis, radius: m.steering.radius } : null,
+    // a rig's measured roof skin and footwell floor (VR02), else the overall height and the wheel hubs
+    roof: occ?.roof ?? (moto ? 2.2 : f.size.height),
+    motorcycle: moto,
+    floor: occ?.seats.find((x) => x.id === seat)?.floor ?? occ?.floor ?? Math.min(...f.wheels.map((w) => w.hub[1])) - 0.02,
+    // the measured steering wheel, or a rigged car's steering pose target (vehicleRigs.ts); a rider holds the grips
+    wheel: seat !== 'driver' || moto ? null
+      : m?.steering ? { centre: m.steering.centre, axis: m.steering.axis, radius: m.steering.radius }
+      : rig ? { centre: rig.steering.centre, axis: rig.steering.axis, radius: rig.steering.radius } : null,
+    ...(moto && seat === 'driver' && occ?.rider ? { grips: occ.rider.grips, pegs: occ.rider.pegs } : {}),
   } : null;
   seatCache.set(k, g);
   return g;
