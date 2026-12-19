@@ -20,8 +20,9 @@ A development branch, not a release. It starts from `main` (`1de9d99`) and must 
 - The first bridge (C.4-A to C.4-A.2), **a development preview, not in the game**: `?bridgePilot`. C.4-A.2 awaits approval.
 - A fix for a taxi that never set off (`gameplay/taxiDriver.ts`, `tests/perf/taxi-second-ride.spec.ts`).
 - Fixes for journeys that got stuck: road surfaces at the edges of the new sections no longer rise into walls; estate traffic
-  goes round the estate's loop instead of stopping for good in its lane at the end of the road; traffic cars waiting for each
-  other back out of it; traffic finds more road before its route ends (`gameplay/trafficRoutes.ts`) instead of parking in the
+  goes round the estate's loop instead of stopping for good in its lane at the end of the road; traffic enters a junction only
+  when it can get all the way through, gives way to the player's car crossing, lets side roads take their turn, and whole
+  queues back out of a standoff; traffic finds more road before its route ends (`gameplay/trafficRoutes.ts`) instead of parking in the
   lane, and backs up once for a standing car across its way; a car parked with its nose over the road's edge can drive off again; and a taxi passenger gets out onto the pavement where there is one beside the door.
 
 ## What is not in it, and why

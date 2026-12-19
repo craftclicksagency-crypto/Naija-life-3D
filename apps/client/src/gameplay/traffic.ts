@@ -148,7 +148,7 @@ function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: 
   const spec = fleetSpecOf(type);
   if (!spec) return null;
   const car = makeTrafficCar(`traffic_${++seq}`, { length: spec.collision.length, width: spec.collision.width, wheelBase: spec.wheelBase, maxSteer: spec.driving.maxSteer }, lane, junctions, cruise, v);
-  if (member) car.s = member.start;
+  if (member) { car.s = member.start; car.group = 'motorcade'; }
   const pose = trafficPose(car);
   const p: VehiclePlacement = { key: car.id, type, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: pose.x, y: physicsWorld.getGroundHeight(pose.x, pose.z), z: pose.z, yaw: pose.yaw }, drivable: false, location: activeLocationId() };
   p.motorcade = member;

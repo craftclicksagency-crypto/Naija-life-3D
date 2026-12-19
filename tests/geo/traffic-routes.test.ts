@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { analyse } from '../../tools/geo/wuse2-connectivity.ts';
-import { isThrough, onwardLane } from '../../apps/client/src/gameplay/trafficRoutes.ts';
+import { isThrough, onward, onwardLane } from '../../apps/client/src/gameplay/trafficRoutes.ts';
 
 type XZ = [number, number];
 type Box = { min: XZ; max: XZ };
@@ -50,8 +50,9 @@ test('traffic near the player finds more road, all of it loaded, the way it face
       let next: ReturnType<typeof onwardLane> = null;
       for (let look = 0; look < 10 && !next; look++) next = onwardLane(net, s.x, s.z, s.yaw, { tries: 2, near: 80, min: 30, rand, drivable });
       if (!next) {
-        // allowed only in a close: facing into it, the map itself has no way on, to any junction
-        if (!net.graph.nodes.some((n) => { const d = Math.hypot(n.x - s.x, n.z - s.z); return d >= 80 && d <= 900 && net.route(s.x, s.z, n.x, n.z, 'drive', s.yaw); })) closes++;
+        // allowed only where the map itself has no way on: facing into a close, or out of the built roads
+        const on = net.graph.edges.filter((e) => onward(net.graph).has(e.id));
+        if (!on.some((e) => { const p = e.points[e.points.length >> 1], d = Math.hypot(p[0] - s.x, p[1] - s.z); const r = d >= 80 && d <= 900 ? net.route(s.x, s.z, p[0], p[1], 'drive', s.yaw) : null; return !!r && r.endOffset <= 1; })) closes++;
         continue;
       }
       found++;
@@ -60,7 +61,7 @@ test('traffic near the player finds more road, all of it loaded, the way it face
       const b = next.lane.find((p) => Math.hypot(p[0] - next.lane[0][0], p[1] - next.lane[0][1]) > 2)!;
       assert.ok((b[0] - next.lane[0][0]) * Math.sin(s.yaw) + (b[1] - next.lane[0][1]) * Math.cos(s.yaw) > 0, `${name}: the way it faces`);
     }
-    assert.equal(found + closes, from.length, `${name}: ${found} of ${from.length} find more road, ${closes} face into a close`);
+    assert.equal(found + closes, from.length, `${name}: ${found} of ${from.length} find more road, ${closes} have no way on`);
     assert.ok(found >= from.length * 0.7, `${name}: ${found} of ${from.length}`);
   }
 });
@@ -73,4 +74,29 @@ test('at the edge of the loaded roads: as far as they go, and on once the next s
   const end = short.lane.at(-1)!, q = short.lane.at(-2)!, yaw = Math.atan2(end[0] - q[0], end[1] - q[1]);
   assert.equal(onwardLane(net, end[0], end[1], yaw, { ...opts, drivable: () => false }), null, 'nothing loaded: no road');
   assert.ok(onwardLane(net, end[0], end[1], yaw, { ...opts, drivable: () => true }), 'loaded: on it goes');
+});
+
+test('the streets traffic is sent to always have a next street, whichever way they are driven: none is a close', () => {
+  const on = onward(net.graph), { nodes, edges } = net.graph;
+  assert.ok(on.size > edges.length * 0.4, `${on.size} of ${edges.length} streets`);
+  for (const id of on) {
+    const e = edges[id];
+    // a drive from here that comes back to a street it has been on, the same way: it can go round for ever
+    for (const n of e.oneway ? [e.to] : [e.from, e.to]) {
+      const path = new Set<string>(), ended = new Set<string>();
+      const round = (street: number, at: number): boolean => {
+        const key = `${street}>${at}`;
+        if (path.has(key)) return true;
+        if (ended.has(key)) return false;
+        path.add(key);
+        for (const o of nodes[at].edges) {
+          if (o === street || (edges[o].oneway && edges[o].from !== at)) continue;
+          if (round(o, edges[o].from === at ? edges[o].to : edges[o].from)) return true;
+        }
+        path.delete(key); ended.add(key);
+        return false;
+      };
+      assert.ok(round(id, n), `street ${id} leads on`);
+    }
+  }
 });

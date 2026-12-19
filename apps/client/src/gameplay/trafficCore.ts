@@ -40,12 +40,16 @@ export interface TrafficCar {
   hornCooldown: number;
   /** Passing a stationary obstacle (a parked or waiting car, a person): offset (m, left of the lane) between s0 and s1, eased in and out. */
   pass: { id: string; s0: number; s1: number; off: number } | null;
-  /** The traffic car it waits for now: the one ahead in its lane, or the one it yields a junction to. */
+  /** The car it waits for now: the one ahead in its lane (the player's too), or the traffic car it yields a junction to. */
   waitsFor: string | null;
   /** Backing out of a standoff: to this arc length, then letting the others go first for `wait` seconds. */
-  backing: { to: number; wait: number } | null;
-  /** The standing car across its way that it has already backed up for (once each time it meets one). */
-  gaveWayTo: string | null;
+  backing: { to: number; wait: number; patience: number } | null;
+  /** The standing car across its way that it has backed up for, and how often (a few times at most). */
+  gaveWayTo: { id: string; times: number } | null;
+  /** The junction it waits for while others use it. */
+  wants: string | null;
+  /** Cars that drive as one (a motorcade) never yield a junction to each other. */
+  group?: string;
 }
 export interface TrafficObstacle {
   id: string;
@@ -83,9 +87,16 @@ const PASS_CLEAR = 0.5; // metres kept from the obstacle's side while passing
 const HOLD_GIVE_UP = 6; // seconds stopped before a held junction (not in it) before giving it up
 const HORN_COOLDOWN = 15;
 const STANDOFF_AFTER = 5; // seconds stopped, each waiting for the other, before one of them backs up
+const BACK_ENOUGH = 5; // metres that clear the way for the others at most crossings
 const BACK_MAX = 8, BACK_MIN = 2; // metres it backs up (clear road behind it), and the least worth doing
 const BACK_SPEED = 1.5; // m/s
 const BACK_WAIT = 6; // seconds it then lets the others go first
+const BACK_PATIENCE = 10; // seconds it waits for the queue behind it to make room
+const LINKED = 30; // metres: junctions closer together than this are entered only with a claim on all of them
+const LINKED_MAX = 40; // metres: not further than this ahead (a route may come back to the same crossing)
+const TURN_AFTER = 12; // seconds waiting for a junction after which it is this car's turn, before any that come later
+const GIVE_WAY_MAX = 3; // times a car backs up for the same standing car
+const GIVE_WAY_TIME = 3.5; // seconds from a junction at which a moving car that is not traffic (the player's) has priority
 
 /** Resample a polyline every `step` metres (keeps the end). */
 export function resamplePath(points: XZ[], step = STEP): { path: XZ[]; cum: number[] } {
@@ -239,69 +250,152 @@ function desired(c: TrafficCar): number {
   return Math.min(c.cruise, Math.max(2.5, Math.sqrt(LATERAL / Math.max(k, 1e-4))));
 }
 
-/**
- * Junction rules (unsignalised and signalised alike, after the signal): a car must hold a junction to enter
- * it. It may take it when nobody holds it, or the holders came in the same way (following each other); a car
- * from a minor road also waits while a car on the major road is close to the junction. Released once clear.
- */
-function junctionHold(c: TrafficCar, cars: TrafficCar[], holders: Map<string, Set<TrafficCar>>): number | null {
-  const front = c.s + c.spec.length / 2, rear = c.s - c.spec.length / 2;
-  let stopAt: number | null = null;
-  for (const j of c.junctions) {
-    const set = holders.get(j.id) ?? new Set<TrafficCar>();
-    holders.set(j.id, set);
-    if (c.holds.has(j.id)) {
-      if (rear > j.s + JUNCTION_CLEAR) { c.holds.delete(j.id); set.delete(c); }
-      continue;
-    }
-    if (front < j.s - JUNCTION_HOLD - 12 || rear > j.s) continue; // not yet near, or already through
-    // a holder stopped before the junction for a while (held up by something else) gives it up
-    for (const o of [...set]) { const oj = o.junctions.find((x) => x.id === j.id); if (o !== c && oj && o.stoppedFor > HOLD_GIVE_UP && o.s + o.spec.length / 2 < oj.s - 1) { set.delete(o); o.holds.delete(j.id); } }
-    const others = [...set].filter((o) => o !== c);
-    const conflict = others.find((o) => o.junctions.find((x) => x.id === j.id)?.entry !== j.entry);
-    const major = !j.minor ? undefined : cars.find((o) => o !== c && o.junctions.some((x) => x.id === j.id && !x.minor && x.s - (o.s + o.spec.length / 2) < MAJOR_RADIUS && x.s - (o.s + o.spec.length / 2) > -2 && !o.holds.has(j.id) && o.v > 0.5));
-    if (!conflict && !major) { c.holds.add(j.id); set.add(c); continue; }
-    stopAt = j.s - JUNCTION_HOLD;
-    c.waitsFor = (conflict ?? major)!.id;
-    break;
-  }
-  return stopAt;
+/** Does car `o` wait for car `c`, directly or through others? */
+function waitsOn(o: TrafficCar, c: TrafficCar, cars: TrafficCar[]): boolean {
+  const seen = new Set<string>();
+  for (let id = o.waitsFor; id && !seen.has(id); id = cars.find((x) => x.id === id)?.waitsFor ?? null) { if (id === c.id) return true; seen.add(id); }
+  return false;
 }
 
-/** Clear road (m, at most `max`) behind a car on the line it came by. */
-function roomBehind(c: TrafficCar, others: TrafficObstacle[], max: number): number {
+/** The junction as a car comes to it next (a route may pass one twice), or as it last passed it. */
+function nextPass(c: TrafficCar, id: string): TrafficJunction | undefined {
+  const rear = c.s - c.spec.length / 2;
+  let last: TrafficJunction | undefined;
+  for (const j of c.junctions) if (j.id === id) { last = j; if (j.s + JUNCTION_CLEAR >= rear) return j; }
+  return last;
+}
+
+/**
+ * Junction rules (unsignalised and signalised alike, after the signal): a car must hold a junction to enter it. It may
+ * take it when nobody holds it, or the holders came in the same way (following each other); a car from a minor road also
+ * waits while a car on the major road is close to the junction. Released once clear. So that cars never stand in a
+ * junction waiting for each other, it goes in only
+ *  - with a claim on the junctions close behind it too (the two sides of a dual carriageway): all of them, or none;
+ *  - when there is room for it beyond them (not onto the tail of a standing queue, nor past a car standing before them);
+ *  - after a car that is not traffic (the player's, a taxi) that is about to cross.
+ */
+function junctionHold(c: TrafficCar, cars: TrafficCar[], holders: Map<string, Set<TrafficCar>>, obstacles: TrafficObstacle[], queueAt: { s: number; id: string } | null): number | null {
+  const front = c.s + c.spec.length / 2, rear = c.s - c.spec.length / 2;
+  c.wants = null;
+  const holdersOf = (id: string) => { let set = holders.get(id); if (!set) holders.set(id, (set = new Set<TrafficCar>())); return set; };
+  const ahead = c.junctions.filter((j) => rear <= j.s + JUNCTION_CLEAR).sort((a, b) => a.s - b.s);
+  for (const j of c.junctions) if (rear > j.s + JUNCTION_CLEAR && c.holds.has(j.id) && !ahead.some((a) => a.id === j.id && a.s - front < LINKED)) { c.holds.delete(j.id); holdersOf(j.id).delete(c); }
+  for (let n = 0; n < ahead.length; n++) {
+    const j = ahead[n];
+    if (c.holds.has(j.id) || rear > j.s) continue;
+    if (front < j.s - JUNCTION_HOLD - 12) break; // not yet near
+    // this junction and those linked to it
+    const linked = [j];
+    for (let k = n + 1; k < ahead.length && ahead[k].s - linked[linked.length - 1].s < LINKED && ahead[k].s - j.s < LINKED_MAX; k++) linked.push(ahead[k]);
+    let waitFor: string | null = null, wait = false;
+    for (const q of linked) {
+      const set = holdersOf(q.id);
+      // a holder stopped before the junction for a while (held up by something else) gives it up
+      for (const o of [...set]) { const oj = nextPass(o, q.id); if (o !== c && oj && o.stoppedFor > HOLD_GIVE_UP && o.s + o.spec.length / 2 < oj.s - 1) { set.delete(o); o.holds.delete(q.id); } }
+      const conflict = [...set].find((o) => o !== c && !(c.group && o.group === c.group) && nextPass(o, q.id)?.entry !== q.entry);
+      if (conflict) { waitFor = conflict.id; wait = true; break; }
+    }
+    // a car that has waited its time goes before those that come after it, from a minor road too
+    if (!wait && c.holds.size === 0) {
+      const first = cars.find((o) => o !== c && !waitsOn(o, c, cars) && !(c.group && o.group === c.group) && o.reason === 'yield' && o.stoppedFor > TURN_AFTER && o.stoppedFor > c.stoppedFor && o.wants !== null && linked.some((q) => q.id === o.wants && nextPass(o, q.id)?.entry !== q.entry));
+      if (first) { waitFor = first.id; wait = true; }
+    }
+    if (!wait && j.minor && c.stoppedFor < TURN_AFTER) {
+      const major = cars.find((o) => o !== c && !(c.group && o.group === c.group) && o.junctions.some((x) => x.id === j.id && !x.minor && x.s - (o.s + o.spec.length / 2) < MAJOR_RADIUS && x.s - (o.s + o.spec.length / 2) > -2 && !o.holds.has(j.id) && o.v > 0.5));
+      if (major) { waitFor = major.id; wait = true; }
+    }
+    if (wait) c.wants = j.id;
+    if (!wait && queueAt && queueAt.s < linked[linked.length - 1].s + JUNCTION_CLEAR + c.spec.length) { waitFor = queueAt.id; wait = true; }
+    if (!wait) {
+      const p = poseAt(c, j.s);
+      wait = obstacles.some((o) => {
+        if (o.length < 2 || o.keepLane || o.speed < 1) return false;
+        const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), dx = p.x - o.x, dz = p.z - o.z, along = dx * fx + dz * fz;
+        return fx * p.hx + fz * p.hz < 0.7 && along > -o.length && along < Math.max(8, o.speed * GIVE_WAY_TIME) && Math.abs(dx * fz - dz * fx) < 8;
+      });
+    }
+    if (wait) { c.waitsFor = waitFor; return j.s - JUNCTION_HOLD; }
+    for (const q of linked) { c.holds.add(q.id); holdersOf(q.id).add(c); }
+  }
+  return null;
+}
+
+/** Does an obstacle stand the way the car goes at arc length s (the tail of a queue), not across or against it? */
+const sameWay = (c: TrafficCar, s: number, o: TrafficObstacle) => { const p = poseAt(c, s); return p.hx * Math.sin(o.yaw) + p.hz * Math.cos(o.yaw) > 0.5; };
+
+/** Clear road (m, at most `max`) behind a car on the line it came by, and what ends it. */
+function behind(c: TrafficCar, others: TrafficObstacle[], max: number): { room: number; by: TrafficObstacle | null } {
   const rear = c.s - c.spec.length / 2;
   for (let d = 0.5; d <= max + 1; d += 0.5) {
-    if (rear - d < 0) return Math.max(0, d - 1.5);
+    if (rear - d < 0) return { room: Math.max(0, d - 1.5), by: null };
     const p = lineAt(c, rear - d);
-    if (others.some((o) => boxDist(p.x, p.z, o) < c.spec.width / 2 + 0.2)) return Math.max(0, d - 1.5);
+    const by = others.find((o) => boxDist(p.x, p.z, o) < c.spec.width / 2 + 0.2);
+    if (by) return { room: Math.max(0, d - 1.5), by };
   }
-  return max;
+  return { room: max, by: null };
 }
+const roomBehind = (c: TrafficCar, others: TrafficObstacle[], max: number) => behind(c, others, max).room;
 
 /** One step of a car backing out of a standoff; it has given up the junctions it has not passed. */
 function stepBacking(c: TrafficCar, others: TrafficObstacle[], dt: number, holders: Map<string, Set<TrafficCar>>) {
   const b = c.backing!;
-  c.v = 0; c.reason = 'yield'; c.waitsFor = null; c.honk = false; c.heldBy = 0; c.stoppedFor += dt;
+  c.v = 0; c.reason = 'yield'; c.waitsFor = null; c.wants = null; // it lets the others go: not its turn
+  c.honk = false; c.heldBy = 0; c.stoppedFor += dt;
   for (const j of c.junctions) if (c.holds.has(j.id) && c.s - c.spec.length / 2 < j.s) { c.holds.delete(j.id); holders.get(j.id)?.delete(c); }
   if (c.s > b.to && roomBehind(c, others, 1) > 0.2) c.s = Math.max(b.to, c.s - BACK_SPEED * dt);
+  else if (c.s > b.to && (b.patience -= dt) > 0) return; // the car behind it is backing up too
   else { b.to = c.s; if ((b.wait -= dt) <= 0) { c.backing = null; c.stoppedFor = 0; } }
 }
 
+/** The queue that would have to back up for a car to do so (itself first), and the clear road (m) behind the last of it. */
+function queueBehind(c: TrafficCar, cars: TrafficCar[], obstaclesFor: (c: TrafficCar) => TrafficObstacle[]): { queue: TrafficCar[]; room: number } {
+  const queue = [c];
+  for (;;) {
+    const last = queue[queue.length - 1], { room, by } = behind(last, obstaclesFor(last), BACK_MAX);
+    if (room >= BACK_MIN) return { queue, room };
+    // the car behind follows it (round a bend too), or at least stands the same way
+    const next = by ? cars.find((o) => o.id === by.id && !queue.includes(o) && !o.backing && o.v < 0.2 && (o.waitsFor === last.id || Math.cos(by.yaw - trafficPose(last).yaw) > 0.7)) : undefined;
+    if (!next) return { queue, room: 0 };
+    queue.push(next);
+  }
+}
+/** The car, and any queue behind it, backs up and lets the others go first. False when there is no room. */
+function backUp(q: { queue: TrafficCar[]; room: number }): boolean {
+  if (q.room < BACK_MIN) return false;
+  for (const o of q.queue) o.backing = { to: o.s - q.room, wait: BACK_WAIT, patience: BACK_PATIENCE };
+  return true;
+}
+
+/** The traffic car that stands close before the nose of a standing car that is not traffic (the player's, a taxi). */
+function inFrontOf(o: TrafficObstacle, cars: TrafficCar[], poses: TrafficObstacle[]): string | null {
+  const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw);
+  for (let d = o.length / 2 + 0.5; d <= o.length / 2 + 6; d += 0.5) {
+    const n = poses.findIndex((p) => boxDist(o.x + fx * d, o.z + fz * d, p) < o.width / 2 + 0.2);
+    if (n >= 0) return cars[n].id;
+  }
+  return null;
+}
+
 /**
- * Stopped cars that wait for each other in a ring (each ahead of, or holding the junction for, the next) would stay
- * there for ever. The one with the most clear road behind it backs up and lets the others go first.
+ * Stopped cars that wait for each other in a ring (each ahead of, or holding the junction for, the next; the player's
+ * car or a taxi may be one of them) would stay there for ever. The one that needs the fewest others to back up with it
+ * does so, as far as clears the way if it can, and lets the rest go first.
  */
-function breakStandoff(cars: TrafficCar[], obstaclesFor: (c: TrafficCar) => TrafficObstacle[]) {
-  const byId = new Map(cars.map((c) => [c.id, c]));
+function breakStandoff(cars: TrafficCar[], obstaclesFor: (c: TrafficCar) => TrafficObstacle[], poses: TrafficObstacle[], obstacles: TrafficObstacle[]) {
+  const next = new Map<string, string | null>();
+  for (const c of cars) next.set(c.id, !c.backing && c.stoppedFor > STANDOFF_AFTER ? c.waitsFor : null);
+  for (const o of obstacles) if (o.length > 2 && !o.keepLane && o.speed < 0.1 && cars.some((c) => c.waitsFor === o.id)) next.set(o.id, inFrontOf(o, cars, poses));
+  const tried = new Set<string>();
   for (const c of cars) {
-    const ring: TrafficCar[] = [];
-    let o: TrafficCar | undefined = c;
-    while (o && !ring.includes(o) && !o.backing && o.waitsFor && o.stoppedFor > STANDOFF_AFTER) { ring.push(o); o = byId.get(o.waitsFor); }
-    if (o !== c || ring.length < 2) continue;
-    const best = ring.map((r) => ({ r, room: roomBehind(r, obstaclesFor(r), BACK_MAX) })).sort((a, b) => b.room - a.room)[0];
-    if (best.room >= BACK_MIN) best.r.backing = { to: best.r.s - best.room, wait: BACK_WAIT };
-    return;
+    const ring: string[] = [];
+    let id: string | null | undefined = c.id;
+    while (id && !ring.includes(id) && next.get(id)) { ring.push(id); id = next.get(id); }
+    if (id !== c.id || ring.length < 2 || tried.has(c.id)) continue;
+    ring.forEach((r) => tried.add(r));
+    const enough = (q: { room: number }) => (q.room >= BACK_ENOUGH ? 0 : 1);
+    const best = cars.filter((r) => ring.includes(r.id)).map((r) => queueBehind(r, cars, obstaclesFor)).filter((q) => q.room >= BACK_MIN)
+      .sort((a, b) => enough(a) - enough(b) || a.queue.length - b.queue.length || b.room - a.room)[0];
+    if (best) backUp(best); // (a ring with no room anywhere does not keep the others waiting)
   }
 }
 
@@ -331,9 +425,9 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
     const fp = poseAt(c, front);
     const line = env.stopLine?.(c, [fp.x, fp.z], [fp.hx, fp.hz], LOOK) ?? null;
     if (line !== null && line < gap) { gap = Math.max(0, line); vl = 0; c.reason = 'signal'; }
-    const hold = junctionHold(c, cars, holders);
+    const hold = junctionHold(c, cars, holders, env.obstacles, lead?.traffic && lead.v < 1 && sameWay(c, front + lead.gap, lead.o) ? { s: front + lead.gap, id: lead.o.id } : null);
     if (hold !== null && hold - front < gap) { gap = Math.max(0, hold - front); vl = 0; c.reason = 'yield'; }
-    else c.waitsFor = c.reason === 'leader' ? lead!.o.id : null;
+    else c.waitsFor = c.reason === 'leader' || (c.reason === 'obstacle' && lead!.o.length > 2) ? lead!.o.id : null;
     const endGap = L - front + IDM.minGap; // stop with the front at the end
     if (endGap < gap) { gap = endGap; vl = 0; if (endGap < 15) c.reason = 'end'; }
     const a = Math.max(-IDM.maxDecel, Math.min(IDM.accel, idmAccel(c.v, c.pass ? Math.min(desired(c), PASS_SPEED) : desired(c), gap, vl)));
@@ -349,21 +443,20 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
     c.honk = false;
     if (c.v < 0.2) c.stoppedFor += dt; else c.stoppedFor = 0;
     if (c.v < 0.2 && c.reason === 'obstacle') c.heldBy += dt; else c.heldBy = 0;
-    // a car that is not traffic (the player's, a taxi) standing across its way, waiting for it to go: back up once and let it by
+    // a car that is not traffic (the player's, a taxi) standing across its way, waiting for it to go: back up and let it by
     if (c.reason === 'free' && c.v > 1) c.gaveWayTo = null;
-    if (c.heldBy > STANDOFF_AFTER && !c.pass && lead && c.gaveWayTo !== lead.o.id && !lead.o.keepLane && lead.o.length > 2 && lead.o.speed < 0.1 && Math.abs(Math.sin(lead.o.yaw - poses[n].yaw)) > 0.5) {
-      const back = roomBehind(c, others, BACK_MAX);
-      if (back >= BACK_MIN) { c.gaveWayTo = lead.o.id; c.backing = { to: c.s - back, wait: BACK_WAIT }; }
+    if (c.heldBy > STANDOFF_AFTER && !c.pass && lead && (c.gaveWayTo?.id !== lead.o.id || c.gaveWayTo.times < GIVE_WAY_MAX) && !lead.o.keepLane && lead.o.length > 2 && lead.o.speed < 0.1 && Math.cos(lead.o.yaw - poses[n].yaw) < 0.85) {
+      if (backUp(queueBehind(c, cars, (o) => [...poses.filter((_, i) => cars[i] !== o), ...env.obstacles]))) c.gaveWayTo = { id: lead.o.id, times: (c.gaveWayTo?.id === lead.o.id ? c.gaveWayTo.times : 0) + 1 };
     }
     if (c.heldBy > HORN_AFTER && c.hornCooldown === 0) { c.honk = true; c.hornCooldown = HORN_COOLDOWN; }
   }
-  breakStandoff(cars, (c) => [...poses.filter((_, i) => cars[i] !== c), ...env.obstacles]);
+  breakStandoff(cars, (c) => [...poses.filter((_, i) => cars[i] !== c), ...env.obstacles], poses, env.obstacles);
 }
 
 /** A new traffic car on a lane path. */
 export function makeTrafficCar(id: string, spec: TrafficSpec, lane: XZ[], junctions: TrafficJunction[], cruise: number, v = 0): TrafficCar {
   const { path, cum } = resamplePath(lane);
-  return { id, spec, path, cum, junctions, s: spec.length / 2 + 0.5, v, cruise, reason: 'free', heldBy: 0, stoppedFor: 0, holds: new Set(), honk: false, hornCooldown: 0, pass: null, waitsFor: null, backing: null, gaveWayTo: null };
+  return { id, spec, path, cum, junctions, s: spec.length / 2 + 0.5, v, cruise, reason: 'free', heldBy: 0, stoppedFor: 0, holds: new Set(), honk: false, hornCooldown: 0, pass: null, waitsFor: null, backing: null, gaveWayTo: null, wants: null };
 }
 
 /** Extend a car's path with more lane (it continues seamlessly; arc lengths of what it has stay the same). */

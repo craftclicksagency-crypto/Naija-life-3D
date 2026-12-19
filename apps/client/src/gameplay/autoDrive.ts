@@ -244,7 +244,7 @@ export class AutoDriver {
     if (gap <= 0.3) {
       // stopped behind something: wait; pass it once it has stayed put; resume as soon as it clears
       // waiting at a red light, or behind traffic that will move on, is not being blocked
-      this.blockedFor = atSignal ? 0 : this.blockedFor + dt * (soft ? 1 / 3 : 1);
+      this.blockedFor = atSignal ? 0 : this.blockedFor + dt * (soft ? 1 / 6 : 1); // a minute in a queue is not a blocked road
       this.activity = atSignal ? 'signal' : 'waiting';
       this.stall = { t: 0, s: this.s }; // waiting is not a stall
       if (!this.pass && !soft && this.blockedFor > (this.opts.passAfter ?? Infinity) && Math.abs(car.speed) < 0.3 && this.planPass(free, sensors)) { this.blockedFor = 0; this.activity = 'passing'; }
