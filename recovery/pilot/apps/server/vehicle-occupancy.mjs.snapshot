@@ -1,0 +1,166 @@
+import { randomUUID } from 'node:crypto';
+import { vehicleType } from './vehicle-access.mjs';
+
+const reject = error => ({ok:false,error});
+
+export function createOccupancyManager() {
+  const byAccount = new Map();
+  const byVehicle = new Map();
+
+  function get(accountId) {
+    const record = byAccount.get(accountId);
+    return record ? structuredClone(record) : null;
+  }
+
+  function occupants(instanceId) {
+    const seats = byVehicle.get(instanceId);
+
+    return Object.fromEntries(
+      [...(seats ?? new Map())].map(
+        ([seat,record]) => [seat,record.accountId]
+      )
+    );
+  }
+
+  function reserve({
+    accountId,
+    instanceId,
+    typeId,
+    seatId,
+    districtId,
+    timestamp
+  }) {
+    if (
+      typeof accountId !== 'string' ||
+      !accountId ||
+      typeof instanceId !== 'string' ||
+      !instanceId ||
+      !['abuja-estate','wuse-2'].includes(districtId) ||
+      !Number.isFinite(timestamp) ||
+      timestamp < 0
+    ) {
+      return reject('invalid_reservation');
+    }
+
+    const type = vehicleType(typeId);
+
+    if (!type) {
+      return reject('unknown_vehicle_type');
+    }
+
+    if (!type.seats.some(s => s.id === seatId)) {
+      return reject('invalid_seat');
+    }
+
+    if (byAccount.has(accountId)) {
+      return reject('already_in_vehicle');
+    }
+
+    let seats = byVehicle.get(instanceId);
+
+    if (seats?.has(seatId)) {
+      return reject('seat_occupied');
+    }
+
+    if (seats && [...seats.values()].some(
+      record =>
+        record.typeId !== typeId ||
+        record.districtId !== districtId
+    )) {
+      return reject('vehicle_state_conflict');
+    }
+
+    const record = Object.freeze({
+      reservationId: randomUUID(),
+      accountId,
+      instanceId,
+      typeId,
+      seatId,
+      districtId,
+      driver: seatId === 'driver',
+      enteredAt: timestamp
+    });
+
+    if (!seats) {
+      seats = new Map();
+      byVehicle.set(instanceId,seats);
+    }
+
+    // Synchronous critical section: no await between
+    // checking and assigning the seat.
+    seats.set(seatId,record);
+    byAccount.set(accountId,record);
+
+    return {
+      ok:true,
+      occupancy:structuredClone(record)
+    };
+  }
+
+  function release({
+    accountId,
+    instanceId,
+    reservationId
+  }) {
+    const record = byAccount.get(accountId);
+
+    if (!record) {
+      return reject('not_in_vehicle');
+    }
+
+    if (
+      record.instanceId !== instanceId ||
+      record.reservationId !== reservationId
+    ) {
+      return reject('occupancy_mismatch');
+    }
+
+    const seats = byVehicle.get(instanceId);
+
+    if (seats?.get(record.seatId) !== record) {
+      return reject('occupancy_state_conflict');
+    }
+
+    seats.delete(record.seatId);
+    byAccount.delete(accountId);
+
+    if (!seats.size) {
+      byVehicle.delete(instanceId);
+    }
+
+    return {ok:true};
+  }
+
+  function snapshot() {
+    return structuredClone(
+      [...byAccount.values()]
+    );
+  }
+
+  function verify() {
+    let total = 0;
+
+    for (const [instanceId,seats] of byVehicle) {
+      for (const [seatId,record] of seats) {
+        total++;
+
+        if (
+          record.instanceId !== instanceId ||
+          record.seatId !== seatId ||
+          byAccount.get(record.accountId) !== record
+        ) return false;
+      }
+    }
+
+    return total === byAccount.size;
+  }
+
+  return {
+    reserve,
+    release,
+    get,
+    occupants,
+    snapshot,
+    verify
+  };
+}

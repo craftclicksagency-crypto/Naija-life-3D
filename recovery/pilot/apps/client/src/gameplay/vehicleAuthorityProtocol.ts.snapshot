@@ -1,0 +1,80 @@
+export type WorldDistrict = 'abuja-estate' | 'wuse-2';
+export interface VehiclePose { x: number; z: number; yaw: number }
+export interface VehicleWorldInstance extends VehiclePose {
+  instanceId: string; templateId: string | null; typeId: string;
+  districtId: WorldDistrict; speed: number; status: string;
+  revision: string; authorizationEnabled: boolean;
+}
+export interface DriverReservation {
+  instanceId: string; reservationId: string; sequence: number;
+}
+export interface DrivingState extends VehiclePose {
+  speed: number; steer: number; pedal: number; contact: boolean;
+}
+export interface RecoveredDriver extends DriverReservation, DrivingState {
+  seatId: string; driver: boolean; typeId: string; templateId: string | null;
+  revision: string;
+}
+export interface RecoveredPosition {
+  mode: 'walking' | 'driving';
+  acceptedPosition: VehiclePose & {districtId: WorldDistrict};
+  revision: string; vehicle: RecoveredDriver | null;
+}
+export interface VehicleEntry extends DriverReservation {
+  seatId: 'driver'; driver: true; districtId: WorldDistrict;
+  revision: string; doorId: string; vehiclePosition: VehiclePose;
+}
+export interface VehicleExit {
+  instanceId: string; reservationId: string; districtId: WorldDistrict;
+  revision: string; exitId: string; position: VehiclePose & { y: number };
+}
+export interface VehicleDrive extends DriverReservation {
+  districtId: WorldDistrict; revision: string; simulatedSeconds: number;
+  state: DrivingState & {y: number}; collided: boolean; blocked: boolean;
+  slid: boolean; exitAvailable: boolean;
+}
+export function indexVehicleWorld(vehicles: readonly VehicleWorldInstance[]) {
+  const byInstance = new Map<string, VehicleWorldInstance>();
+  const byTemplate = new Map<string, VehicleWorldInstance>();
+  for (const v of vehicles) {
+    if (!v.instanceId || byInstance.has(v.instanceId)) throw Error('Duplicate or invalid vehicle instance');
+    if (!['abuja-estate','wuse-2'].includes(v.districtId) || ![v.x,v.z,v.yaw,v.speed].every(Number.isFinite)) throw Error('Invalid vehicle world pose');
+    if (v.templateId && byTemplate.has(v.templateId)) throw Error('Duplicate vehicle template');
+    byInstance.set(v.instanceId, {...v});
+    if (v.templateId) byTemplate.set(v.templateId, byInstance.get(v.instanceId)!);
+  }
+  return {byInstance, byTemplate};
+}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function requireId(id: string) {
+  if (typeof id !== 'string' || !uuid.test(id)) throw Error('Persistent UUID required');
+}
+export function entryPayload(instanceId: string) {
+  requireId(instanceId);
+  return {action:'enter' as const, instanceId, seatId:'driver' as const};
+}
+export function exitPayload(reservation: DriverReservation) {
+  requireId(reservation.instanceId); requireId(reservation.reservationId);
+  return {action:'exit' as const, instanceId:reservation.instanceId,reservationId:reservation.reservationId};
+}
+export function drivePayload(reservation: DriverReservation, throttle: number, steer: number) {
+  requireId(reservation.instanceId); requireId(reservation.reservationId);
+  if (!Number.isSafeInteger(reservation.sequence) || reservation.sequence < 0 || reservation.sequence >= Number.MAX_SAFE_INTEGER || ![throttle,steer].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)) throw Error('Invalid driving controls or sequence');
+  return {instanceId:reservation.instanceId,reservationId:reservation.reservationId,sequence:reservation.sequence+1,throttle,steer};
+}
+
+/** Acknowledgements are for one reservation and one outstanding command only. */
+export const DRIVE_INTERVAL_MS=65;
+export function driveReplyStatus(sent:DriverReservation,r:VehicleDrive,spec:{maxSpeed:number;maxReverse:number;maxSteer:number}){
+  if(r.instanceId!==sent.instanceId || r.reservationId!==sent.reservationId ||
+     r.districtId!=='abuja-estate' || !Number.isSafeInteger(r.sequence))return 'invalid';
+  if(r.sequence<=sent.sequence)return 'stale';
+  const s=r.state;
+  if(r.sequence!==sent.sequence+1 || !s ||
+     ![s.x,s.y,s.z,s.yaw,s.speed,s.steer,s.pedal,r.simulatedSeconds].every(Number.isFinite) ||
+     r.simulatedSeconds<.05 || r.simulatedSeconds>.125 ||
+     s.speed>spec.maxSpeed || s.speed< -spec.maxReverse || Math.abs(s.steer)>spec.maxSteer ||
+     Math.abs(s.pedal)>1 || typeof s.contact!=='boolean' || typeof r.collided!=='boolean' ||
+     typeof r.blocked!=='boolean' || (r.blocked && s.speed!==0))return 'invalid';
+  return 'accepted';
+}

@@ -1,0 +1,250 @@
+import { authoritativeGameClient as api, serverVehiclePilotEnabled } from './authoritativeGameClient';
+import { indexVehicleWorld, type DriverReservation, type DrivingState, type VehicleWorldInstance, type RecoveredPosition } from './vehicleAuthorityProtocol';
+import { placementById } from '../world/vehicles/vehiclePlacements';
+import { vehicleOccupancy, accessPointsWorld } from './vehicleOccupancy';
+import { localPlayerMotion } from '../engine/playerMotion';
+import { physicsWorld } from '../engine/physics/collision';
+import { activeLocationId, activeLocation } from '../world/activeLocation';
+import { inputManager } from '../engine/input/InputManager';
+
+import { fleetSpecOf } from '../world/vehicles/fleet';
+import { driveReplyStatus, DRIVE_INTERVAL_MS } from './vehicleAuthorityProtocol';
+import type { Confirmation } from './pilotPrediction';
+import type { CarSpec } from './carPhysics';
+
+export let drivingTelemetry: typeof import('../dev/drivingTelemetry') | undefined;
+if(import.meta.env.DEV && typeof window!=='undefined' && new URLSearchParams(window.location.search).has('drivingTelemetry')){
+  void import('../dev/drivingTelemetry').then(m=>{drivingTelemetry=m;});
+}
+
+const KEY = 'street-estate-1';
+const DISTRICT = 'abuja-estate';
+type Target = {confirmation:Confirmation;state:DrivingState;collided:boolean;blocked:boolean};
+type Feedback = {ok:boolean;text:string};
+let token: string|null = null;
+let epoch=0;
+let busy=false;
+let actionPending=false;
+let ready=false;
+let world = new Map<string,VehicleWorldInstance>();
+let reservation: DriverReservation|null=null;
+let target: Target|null=null;
+let lastSent=0;
+let error='';
+
+function refreshSession(){
+  const current=serverVehiclePilotEnabled()?api.getToken():null;
+  if(current!==token){
+    token=current;epoch++;busy=false;actionPending=false;ready=false;world=new Map();reservation=null;target=null;lastSent=0;error='';
+  }
+  return token!==null;
+}
+const live=(generation:number)=>generation===epoch && token===api.getToken() && serverVehiclePilotEnabled();
+const sceneReady=()=>activeLocation.get().phase==='ready' && !inputManager.resetRequested && !!physicsWorld.groundSampler;
+const fail=(text:string):Feedback=>({ok:false,text});
+const message=(r:{error?:string;message?:string})=>[r.message,r.error ? '('+r.error+')' : ''].filter(Boolean).join(' ') || 'Server request rejected.';
+function setCarPose(pose:{x:number;z:number;yaw:number}){
+  const p=placementById(KEY);
+  if(!p?.world) return false;
+  const y=physicsWorld.getGroundHeight(pose.x,pose.z);
+  if(!Number.isFinite(y)) return false;
+  Object.assign(p.world,{x:pose.x,z:pose.z,yaw:pose.yaw,y,pitch:0,roll:0});
+  return true;
+}
+function setWalking(p:{x:number;z:number;yaw?:number;districtId:string}){
+  if(p.districtId!==activeLocationId() || !sceneReady()) return false;
+  const y=physicsWorld.getGroundHeight(p.x,p.z);
+  if(![p.x,p.z,y].every(Number.isFinite)) return false;
+  vehicleOccupancy.applyServerWalking({x:p.x,z:p.z,y,yaw:p.yaw ?? localPlayerMotion.rotationY});
+  return true;
+}
+function applyRecovery(r:RecoveredPosition){
+  if(r.acceptedPosition.districtId!==activeLocationId() || !sceneReady()) throw Error('Server position is in a different or unloaded district.');
+  if(r.mode==='walking'){
+    if(!setWalking(r.acceptedPosition)) throw Error('Walking position not ready.');
+    reservation=null;target=null;
+  } else {
+    const v=r.vehicle;
+    if(!v || !v.driver || v.templateId!==KEY || v.instanceId!==world.get(KEY)?.instanceId) throw Error('Unsupported server reservation.');
+    const continuing=reservation?.reservationId===v.reservationId && vehicleOccupancy.get().occupied?.instanceId===KEY;
+    const limits=fleetSpecOf('w201_1982')?.driving;
+    if(!limits || v.typeId!=='w201_1982' || v.sequence<0 || typeof v.contact!=='boolean' ||
+      v.speed>limits.maxSpeed || v.speed< -limits.maxReverse || Math.abs(v.steer)>limits.maxSteer ||
+      Math.abs(v.pedal)>1 || ![v.x,v.z,v.yaw,v.speed,v.steer,v.pedal].every(Number.isFinite) || !Number.isSafeInteger(v.sequence) ||
+      (continuing && v.sequence<reservation!.sequence) || !physicsWorld.isInsideBounds(v.x,v.z)) throw Error('Invalid recovered driving state.');
+    if(!continuing && !setCarPose(v)) throw Error('Pilot car not loaded.');
+    reservation={instanceId:v.instanceId,reservationId:v.reservationId,sequence:v.sequence};
+    target={confirmation:{reservationId:v.reservationId,sequence:v.sequence,sentAt:performance.now(),simulatedSeconds:0},state:{x:v.x,z:v.z,yaw:v.yaw,speed:v.speed,steer:v.steer,pedal:v.pedal,contact:v.contact},collided:v.contact,blocked:false};
+    if(!continuing && !vehicleOccupancy.applyServerDriver(KEY,false)) throw Error('Could not restore driver seat.');
+  }
+  ready=true;error='';
+}
+async function recover(generation:number){
+  const w=await api.fetchPersistentVehicleWorld();
+  if(!live(generation)) return;
+  if(!w.ok) throw Error(message(w));
+  world=indexVehicleWorld(w.vehicles).byTemplate;
+  const r=await api.recoverWorldPosition();
+  if(!live(generation)) return;
+  if(!r.ok) throw Error(message(r));
+  applyRecovery(r);
+}
+export function pilotParkedPose(key:string){
+  if(!refreshSession() || (key===KEY && reservation)) return null;
+  return world.get(key) ?? null;
+}
+// The world listing is an identity/pose snapshot, not an authorization decision.
+function pilotIdentity(key:string):VehicleWorldInstance|null {
+  const car=world.get(key);
+  return key===KEY && car?.templateId===KEY && car.typeId==='w201_1982' && car.districtId===DISTRICT && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(car.instanceId) ? car : null;
+}
+export function pilotCanEnter(key:string){
+  return refreshSession() && ready && !reservation && activeLocationId()===DISTRICT && pilotIdentity(key)!==null;
+}
+export function invalidatePilotView(){
+  epoch++;busy=false;actionPending=false;ready=false;
+}
+export async function synchronizePilot(){
+  if(!refreshSession() || busy || actionPending || !sceneReady()) return;
+  if(ready && reservation && vehicleOccupancy.get().occupied?.instanceId===KEY) return;
+  if(vehicleOccupancy.get().pendingPlacement) return;
+  const generation=epoch;busy=true;
+  try{
+    if(!ready || reservation){await recover(generation);return;}
+    const p=localPlayerMotion.position;
+    const r=await api.updatePosition(p.x,p.z,activeLocationId());
+    if(!live(generation)) return;
+    if(!r.ok){
+      if(r.acceptedPosition && r.error!=='walking_blocked_by_occupancy') setWalking(r.acceptedPosition);
+      else if(r.error==='walking_blocked_by_occupancy' || r.error==='position_recovery_required') ready=false;
+    }
+  }catch(e){if(live(generation)){ready=false;error=String(e);}}
+  finally{if(live(generation)) busy=false;}
+}
+export async function pilotEnter(key:string,x:number,z:number):Promise<Feedback>{
+  if(!pilotCanEnter(key)) return fail(error || 'Pilot vehicle identity or position is not ready.');
+  if(busy) return fail('Synchronizing. Try again.');
+  if(vehicleOccupancy.get().occupied || vehicleOccupancy.get().pendingPlacement) return fail('Finish the current movement first.');
+  const generation=epoch;busy=true;
+  try{
+    const r=await api.updatePosition(x,z,DISTRICT);
+    if(!live(generation)) return fail('Session changed.');
+    if(!r.ok){if(r.acceptedPosition)setWalking(r.acceptedPosition);return fail(message(r));}
+    const car=pilotIdentity(key);
+    if(!car) return fail('No matching persistent Mercedes identity.');
+    if(!placementById(key)?.world) return fail('Car not loaded.');
+    const entered=await api.enterPersistentVehicle(car.instanceId);
+    if(!live(generation)) return fail('Session changed.');
+    if(!entered.ok) return fail(message(entered));
+    reservation={instanceId:entered.instanceId,reservationId:entered.reservationId,sequence:entered.sequence};
+    target={confirmation:{reservationId:entered.reservationId,sequence:entered.sequence,sentAt:performance.now(),simulatedSeconds:0},state:{...entered.vehiclePosition,speed:0,steer:0,pedal:0,contact:false},collided:false,blocked:false};
+    if(!setCarPose(entered.vehiclePosition) || !vehicleOccupancy.applyServerDriver(key,true)){
+      ready=false;return fail('Entry committed; recovering driver seat.');
+    }
+    lastSent=performance.now();return {ok:true,text:'Server vehicle ready. Accelerate, brake and steer.'};
+  }catch(e){if(live(generation)) ready=false;return fail(String(e));}
+  finally{if(live(generation))busy=false;}
+}
+export function pilotDriveFrame(key:string,throttle:number,steer:number,spec:CarSpec):Target|null{
+  if(!refreshSession() || key!==KEY || !reservation || !target || activeLocationId()!==DISTRICT) return null;
+  if(!ready) return null;
+  const now=performance.now();
+  if(!busy && !actionPending && now-lastSent>=DRIVE_INTERVAL_MS){
+    const generation=epoch;const sent={...reservation};busy=true;lastSent=now;
+    const clamp=(n:number)=>Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
+    drivingTelemetry?.sent();
+    void (async()=>{
+      try{
+        const r=await api.drivePersistentVehicle(sent,clamp(throttle),clamp(steer));
+        if(!live(generation) || reservation?.reservationId!==sent.reservationId || reservation.sequence!==sent.sequence){
+          drivingTelemetry?.stale();return;
+        }
+        if(!r.ok){
+          // No clock advance on a rate limit. Retry the latest controls, not a queued packet.
+          if(r.error==='input_rate_limited')return;
+          ready=false;error=message(r);return;
+        }
+        const status=driveReplyStatus(sent,r,spec);
+        if(status==='stale'){drivingTelemetry?.stale();return;}
+        if(status!=='accepted' || !target || !physicsWorld.isInsideBounds(r.state.x,r.state.z) ||
+           Math.hypot(r.state.x-target.state.x,r.state.z-target.state.z)>spec.maxSpeed*r.simulatedSeconds+.001) throw Error('Invalid driving snapshot.');
+        reservation={instanceId:r.instanceId,reservationId:r.reservationId,sequence:r.sequence};
+        target={state:r.state,collided:r.collided,blocked:r.blocked,confirmation:{
+          reservationId:r.reservationId,sequence:r.sequence,sentAt:now,
+          simulatedSeconds:r.simulatedSeconds,blockedThrottle:r.blocked?clamp(throttle):undefined
+        }};
+      }catch(e){if(live(generation)){ready=false;error=String(e);}}
+      finally{if(live(generation)){busy=false;drivingTelemetry?.received(performance.now()-now);}}
+    })();
+  }
+  return target;
+}
+export async function pilotExit(key:string):Promise<Feedback>{
+  if(!refreshSession() || key!==KEY || !reservation || !target || !ready) return fail(error || 'Recover the server reservation first.');
+  if(busy) return fail('Waiting for the current driving input. Try again.');
+  if(Math.abs(target.state.speed)>.5) return fail('Stop the car first.');
+  const generation=epoch;busy=true;
+  try{
+    const r=await api.exitPersistentVehicle(reservation);
+    if(!live(generation))return fail('Session changed.');
+    if(!r.ok)return fail(message(r));
+    const pose=target.state;
+    setCarPose(pose);
+    const car=world.get(KEY);
+    if(car)world.set(KEY,{...car,x:pose.x,z:pose.z,yaw:pose.yaw,speed:0,status:'parked',revision:r.revision});
+    reservation=null;target=null;
+    vehicleOccupancy.applyServerWalking(r.position,true);
+    return {ok:true,text:'Vehicle parked. Safe exit confirmed by server.'};
+  }catch(e){if(live(generation))ready=false;return fail(String(e));}
+  finally{if(live(generation))busy=false;}
+}
+
+/** Discover the pilot interaction independently of asynchronous authorization readiness.
+ *  A prompt is not a permission: the server still validates every entry/exit.
+ */
+export function nearbyPilotAction(): {kind:'enter'|'exit';distance:number;reach:number}|null {
+  if(!serverVehiclePilotEnabled() || activeLocationId()!==DISTRICT) return null;
+  const p=placementById(KEY);
+  if(!p?.world || p.type!=='w201_1982') return null;
+  const occ=vehicleOccupancy.get().occupied;
+  if(occ) return occ.instanceId===KEY?{kind:'exit',distance:0,reach:0}:null;
+  const pos=localPlayerMotion.position;
+  if(Math.hypot(pos.x-p.world.x,pos.z-p.world.z)>4) return null;
+  const door=accessPointsWorld(KEY).find(d=>d.seat==='driver');
+  if(!door) return {kind:'enter',distance:Infinity,reach:0};
+  return {kind:'enter',distance:Math.hypot(pos.x-door.world.x,pos.z-door.world.z),reach:door.reach};
+}
+const pause=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
+export async function requestPilotInteraction(kind:'enter'|'exit'):Promise<Feedback>{
+  if(!refreshSession()) return fail('Sign in to use the server vehicle.');
+  if(actionPending) return fail('Vehicle request already in progress.');
+  if(activeLocationId()!==DISTRICT) return fail('This pilot is restricted to Abuja Estate.');
+  if(!sceneReady()) return fail('Estate is still loading. Wait for the world to finish, then press E.');
+  const generation=epoch;
+  actionPending=true;
+  try{
+    // Hold off periodic walking/driving sends while an explicit boarding/exit request waits.
+    const deadline=performance.now()+3000;
+    while(busy && live(generation) && performance.now()<deadline) await pause(25);
+    if(!live(generation)) return fail('Session changed. Sign in again.');
+    if(busy) return fail('Server synchronization is slow. Press E again.');
+    if(!ready || (kind==='enter' && !pilotIdentity(KEY))){
+      busy=true;
+      try{await recover(generation);}finally{if(live(generation)) busy=false;}
+    }
+    if(!live(generation)) return fail('Session changed.');
+    const placementDeadline=performance.now()+1500;
+    while(vehicleOccupancy.get().pendingPlacement && live(generation) && performance.now()<placementDeadline) await pause(25);
+    if(!live(generation)) return fail('Session changed.');
+    if(vehicleOccupancy.get().pendingPlacement) return fail('Player position recovery pending. Press E again.');
+    if(kind==='exit') return await pilotExit(KEY);
+    if(reservation) return fail('A driver reservation was recovered. Use E to exit when stopped.');
+    if(!pilotCanEnter(KEY)) return fail(error || (!pilotIdentity(KEY) ? 'No matching Mercedes UUID in your server vehicle world.' : 'Player recovery is incomplete. Press E again.'));
+    const near=nearbyPilotAction();
+    if(!near || near.kind!=='enter') return fail('Move beside the Mercedes driver door.');
+    if(near.distance>near.reach) return fail('Move closer to the driver door ('+near.distance.toFixed(1)+' m away; reach '+near.reach.toFixed(2)+' m).');
+    const {x,z}=localPlayerMotion.position;
+    return await pilotEnter(KEY,x,z);
+  }catch(e){if(live(generation)){ready=false;error=String(e);}return fail('Vehicle synchronization failed: '+String(e));}
+  finally{if(live(generation)) actionPending=false;}
+}

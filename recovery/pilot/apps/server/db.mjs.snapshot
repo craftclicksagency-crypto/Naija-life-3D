@@ -1,0 +1,156 @@
+import { Pool } from 'pg';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const migrationsDir = join(here, 'migrations');
+
+export function createDatabase(connectionString = process.env.DATABASE_URL) {
+  if (!connectionString) return null;
+
+  const pool = new Pool({
+    connectionString,
+    max: Number(process.env.DB_POOL_MAX ?? 10),
+    connectionTimeoutMillis: Number(process.env.DB_CONNECTION_TIMEOUT_MS ?? 5000),
+    idleTimeoutMillis: Number(process.env.DB_IDLE_TIMEOUT_MS ?? 30_000),
+    statement_timeout: Number(process.env.DB_STATEMENT_TIMEOUT_MS ?? 10_000),
+    application_name: 'naija-life-server',
+  });
+
+  return {
+    pool,
+    async migrate() {
+      const files = (await readdir(migrationsDir)).filter((name) => name.endsWith('.sql')).sort();
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
+        const applied = new Set((await client.query('SELECT version FROM schema_migrations')).rows.map((row) => row.version));
+        for (const file of files) {
+          const version = file.replace(/\.sql$/, '');
+          if (applied.has(version)) continue;
+          await client.query(await readFile(join(migrationsDir, file), 'utf8'));
+          await client.query('INSERT INTO schema_migrations(version) VALUES($1)', [version]);
+        }
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+    async loadState() {
+      const result = await pool.query('SELECT state FROM game_state WHERE id = 1');
+      return result.rows[0]?.state ?? null;
+    },
+    async saveState(state) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT id FROM game_state WHERE id = 1 FOR UPDATE');
+        await client.query(`
+          INSERT INTO game_state(id, state, updated_at)
+          VALUES(1, $1::jsonb, now())
+          ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()
+        `, [JSON.stringify(state)]);
+        for (const account of Object.values(state.accounts ?? {})) {
+          await client.query(`
+            INSERT INTO accounts(
+              id, email, display_name, password_hash, wallet,
+              email_verified_at, deleted_at, updated_at,
+              username, full_name, age, location, state
+            )
+            VALUES(
+              $1, $2, $3, $4, $5,
+              to_timestamp($6 / 1000.0),
+              to_timestamp($7 / 1000.0), now(),
+              $8, $9, $10, $11, $12
+            )
+            ON CONFLICT (id) DO UPDATE SET
+              email = EXCLUDED.email,
+              display_name = EXCLUDED.display_name,
+              password_hash = EXCLUDED.password_hash,
+              wallet = EXCLUDED.wallet,
+              email_verified_at = EXCLUDED.email_verified_at,
+              deleted_at = EXCLUDED.deleted_at,
+              username = EXCLUDED.username,
+              full_name = EXCLUDED.full_name,
+              age = EXCLUDED.age,
+              location = EXCLUDED.location,
+              state = EXCLUDED.state,
+              updated_at = now()
+          `, [
+            account.id,
+            account.email,
+            account.displayName,
+            account.password,
+            account.wallet,
+            account.emailVerifiedAt ?? null,
+            account.deletedAt ?? null,
+            account.username ?? null,
+            account.fullName ?? null,
+            account.age ?? null,
+            account.location ?? null,
+            account.state ?? null
+          ]);
+          for (const transaction of account.transactions ?? []) {
+            await client.query(`
+              INSERT INTO wallet_transactions(id, account_id, amount, transaction_type, description, attempt_id, created_at)
+              VALUES($1, $2, $3, $4, $5, $6, to_timestamp($7 / 1000.0))
+              ON CONFLICT (account_id, id) DO NOTHING
+            `, [transaction.id, account.id, transaction.amount, transaction.type, transaction.description, transaction.attemptId ?? null, transaction.timestamp]);
+          }
+          if (account.employment) {
+            await client.query(`INSERT INTO player_employment(account_id, career_id, title, salary, hired_at, next_salary_at, updated_at) VALUES($1, $2, $3, $4, to_timestamp($5 / 1000.0), to_timestamp($6 / 1000.0), now()) ON CONFLICT (account_id) DO UPDATE SET career_id = EXCLUDED.career_id, title = EXCLUDED.title, salary = EXCLUDED.salary, hired_at = EXCLUDED.hired_at, next_salary_at = EXCLUDED.next_salary_at, updated_at = now()`, [account.id, account.employment.careerId, account.employment.title, account.employment.salary, account.employment.hiredAt, account.employment.nextSalaryAt]);
+          }
+          for (const ownership of account.ownership ?? []) {
+            await client.query(`INSERT INTO player_ownership(ownership_id, account_id, item_id, ownership_kind, item_name, purchased_at) VALUES($1, $2, $3, $4, $5, to_timestamp($6 / 1000.0)) ON CONFLICT (ownership_id) DO NOTHING`, [ownership.ownershipId, account.id, ownership.itemId, ownership.kind, ownership.name, ownership.purchasedAt]);
+          }
+        }
+        for (const attempt of Object.values(state.jobs ?? {})) {
+          if (String(attempt.attemptId ?? '').startsWith('mission_')) await client.query(`INSERT INTO mission_attempts(attempt_id, account_id, mission_id, state, objective_index, payload, created_at, updated_at) VALUES($1, $2, $3, $4, $5, $6::jsonb, to_timestamp($7 / 1000.0), now()) ON CONFLICT (attempt_id) DO UPDATE SET state = EXCLUDED.state, objective_index = EXCLUDED.objective_index, payload = EXCLUDED.payload, updated_at = now()`, [attempt.attemptId, attempt.accountId, attempt.jobId, attempt.state, attempt.objectiveIndex ?? 0, JSON.stringify(attempt), attempt.acceptedAt ?? Date.now()]);
+        }
+        for (const event of state.securityEvents ?? []) {
+          await client.query(`INSERT INTO security_events(id, account_id, event_type, ip_address, metadata, created_at) VALUES($1, $2, $3, $4, $5::jsonb, to_timestamp($6 / 1000.0)) ON CONFLICT (id) DO NOTHING`, [event.id, event.accountId, event.type, event.ip, JSON.stringify(event.metadata ?? {}), event.timestamp]);
+        }
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+    async reconcile() {
+      const result = await pool.query(`
+        SELECT a.id, a.wallet, COALESCE(SUM(w.amount), 0)::bigint AS ledger_balance
+        FROM accounts a LEFT JOIN wallet_transactions w ON w.account_id = a.id
+        GROUP BY a.id, a.wallet
+        ORDER BY a.id
+      `);
+      return result.rows.map((row) => ({ accountId: row.id, wallet: Number(row.wallet), ledgerBalance: Number(row.ledger_balance), balanced: Number(row.wallet) === Number(row.ledger_balance) }));
+    },
+    async recordMetric(name, value) {
+      await pool.query('INSERT INTO operational_metrics(metric_name, metric_value) VALUES($1, $2)', [name, value]);
+    },
+    async consumeRateLimit(key, limit, windowMs) {
+      const result = await pool.query(`
+        INSERT INTO rate_limit_buckets(bucket_key, window_started_at, request_count, updated_at)
+        VALUES($1, now(), 1, now())
+        ON CONFLICT (bucket_key) DO UPDATE SET
+          window_started_at = CASE WHEN rate_limit_buckets.window_started_at <= now() - ($3 * interval '1 millisecond') THEN now() ELSE rate_limit_buckets.window_started_at END,
+          request_count = CASE WHEN rate_limit_buckets.window_started_at <= now() - ($3 * interval '1 millisecond') THEN 1 ELSE rate_limit_buckets.request_count + 1 END,
+          updated_at = now()
+        RETURNING request_count <= $2 AS allowed
+      `, [key, limit, windowMs]);
+      return Boolean(result.rows[0]?.allowed);
+    },
+    async close() { await pool.end(); },
+  };
+}
+
+export function databaseBackupPath() {
+  return resolve(process.env.DB_BACKUP_DIR ?? 'data/backups');
+}

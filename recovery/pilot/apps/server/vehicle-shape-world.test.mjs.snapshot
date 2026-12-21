@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {PhysicsWorld} from './generated/estate-physics.mjs';
+import {createEstateVehicleEnvironment} from './estate-vehicle-environment.mjs';
+import {simulateEstateDriving} from './estate-driving.mjs';
+const p={x:0,z:0,yaw:0};
+test('Real world detects parked car edge crossing, own car ignore, and building overlap',()=>{
+ const w=new PhysicsWorld();const body=[[-.9,-2.2],[.9,-2.2],[.9,2.2],[-.9,2.2]];
+ w.setDynamicPolygon('other',body.map(([x,z])=>[x+1.6,z]),-1,2,'Car');
+ assert.equal(w.isVehicleSpaceFree(p,4.4,1.8,1.3),false);
+ assert.ok(w.withoutDynamic('other',()=>w.isVehicleSpaceFree(p,4.4,1.8,1.3)));
+ w.removeDynamic('other');w.addBox('wall',[0,1,2.1],[.1,2,.1]);assert.equal(w.isVehicleSpaceFree(p,4.4,1.8,1.3),false);
+});
+test('Static fork isolates dynamic cars and keeps geometry',()=>{const w=new PhysicsWorld();w.addBox('wall',[0,1,0],[1,2,1]);const a=w.forkStatic(),b=w.forkStatic();a.setDynamicPolygon('car',[[8,8],[9,8],[9,9],[8,9]],-1,2);assert.deepEqual(b.dynamicIds(),[]);assert.equal(b.isVehicleSpaceFree(p,4.4,1.8,1.3),false);});
+test('Actual Estate pilot position permits first physics step',()=>{const v={instanceId:'test',districtId:'abuja-estate',typeId:'w201_1982',x:10.54,z:-12.08,yaw:.007,speed:0};const e=createEstateVehicleEnvironment([v]);const r=simulateEstateDriving(e,v,{throttle:1,steer:0},.1,()=>true);assert.ok(r.ok,JSON.stringify(r));assert.ok(r.state.speed>0);});
+test('Actual Estate car stops before a parked vehicle',()=>{const v={instanceId:'driver',districtId:'abuja-estate',typeId:'w201_1982',x:10.54,z:-12.08,yaw:.007,speed:4};const parked={...v,instanceId:'parked',z:-7.10,speed:0};const e=createEstateVehicleEnvironment([v,parked]);const r=simulateEstateDriving(e,v,{throttle:1,steer:0},.25,()=>true);assert.ok(r.ok,JSON.stringify(r));assert.ok(r.blocked&&r.collided);assert.ok(e.withoutVehicle(v.instanceId,()=>e.world.isVehicleSpaceFree(r.state,4.418,1.802,1.316)));assert.ok(r.state.z<parked.z-4.3);});

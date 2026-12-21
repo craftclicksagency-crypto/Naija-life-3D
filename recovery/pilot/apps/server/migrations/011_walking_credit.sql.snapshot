@@ -1,0 +1,12 @@
+ALTER TABLE player_world_positions
+    ADD COLUMN walking_credit double precision
+        NOT NULL DEFAULT 0,
+
+    ADD CONSTRAINT player_walking_credit_valid
+        CHECK (
+            walking_credit BETWEEN 0 AND 15.5
+            AND (
+                movement_mode='walking'
+                OR walking_credit=0
+            )
+        );

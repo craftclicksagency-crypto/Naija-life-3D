@@ -1,0 +1,12 @@
+// Supplement the main capsule sweep with corner/edge probes. The capsule alone cuts off the body corners.
+export function vehicleCornerClear(world,pose,spec,base,height){
+  const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw);
+  const xEdge=spec.width/2-.06,zEdge=spec.length/2-.06,r=.10;
+  if (![sin,cos,xEdge,zEdge,base,height].every(Number.isFinite)||xEdge<=0||zEdge<=0||height<=0)return false;
+  for(const side of [-1,1])for(const end of [-1,1])for(const inset of [0,.25,.5]){
+    const lx=side*xEdge,lz=end*Math.max(0,zEdge-inset);
+    const x=pose.x+cos*lx+sin*lz,z=pose.z-sin*lx+cos*lz;
+    if(!world.isInsideBounds(x,z,-r)||!world.isSpaceFree(x,base,z,r,height))return false;
+  }
+  return true;
+}

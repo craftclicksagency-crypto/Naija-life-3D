@@ -1,0 +1,262 @@
+import {
+  getFleetPhysicsSpec,
+  stepCar
+} from './generated/estate-physics.mjs';
+
+export function simulateEstateDriving(
+  environment,
+  vehicle,
+  input,
+  elapsedSeconds,
+  drivable
+) {
+  if (
+    !environment?.world ||
+    !vehicle ||
+    typeof vehicle.instanceId !== 'string' ||
+    !vehicle.instanceId ||
+    vehicle.districtId !== 'abuja-estate' ||
+    ![
+      vehicle.x,
+      vehicle.z,
+      vehicle.yaw,
+      vehicle.speed
+    ].every(Number.isFinite)
+  ) {
+    return {ok:false,error:'invalid_vehicle_state'};
+  }
+
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    Array.isArray(input) ||
+    Object.keys(input).some(
+      k=>!['throttle','steer'].includes(k)
+    ) ||
+    !Number.isFinite(input.throttle) ||
+    !Number.isFinite(input.steer) ||
+    Math.abs(input.throttle)>1 ||
+    Math.abs(input.steer)>1
+  ) {
+    return {ok:false,error:'invalid_driving_input'};
+  }
+
+  if (
+    !Number.isFinite(elapsedSeconds) ||
+    elapsedSeconds<=0 ||
+    elapsedSeconds>0.25
+  ) {
+    return {ok:false,error:'invalid_simulation_time'};
+  }
+
+  if (typeof drivable !== 'function') {
+    return {ok:false,error:'road_geometry_required'};
+  }
+
+  const fleet = getFleetPhysicsSpec(vehicle.typeId);
+
+  if (!fleet) {
+    return {ok:false,error:'unknown_vehicle_type'};
+  }
+
+  const spec = {
+    length:fleet.collision.length,
+    width:fleet.collision.width,
+    wheelBase:fleet.wheelBase,
+    ...fleet.driving
+  };
+
+  if (
+    vehicle.speed>spec.maxSpeed ||
+    vehicle.speed<-spec.maxReverse
+  ) {
+    return {ok:false,error:'invalid_vehicle_speed'};
+  }
+
+  const steer = vehicle.steer ?? 0;
+  const pedal = vehicle.pedal ?? 0;
+
+  if (
+    !Number.isFinite(steer) ||
+    Math.abs(steer)>spec.maxSteer ||
+    !Number.isFinite(pedal) ||
+    Math.abs(pedal)>1
+  ) {
+    return {ok:false,error:'invalid_control_state'};
+  }
+
+  const world = environment.world;
+
+  const state = {
+    x:vehicle.x,
+    z:vehicle.z,
+    yaw:vehicle.yaw,
+    speed:vehicle.speed,
+    steer,
+    pedal,
+    contact:vehicle.contact===true
+  };
+
+  // This is the authoritative collision-free anchor. It is updated only after
+  // the complete swept footprint check accepts a sub-step, so a rejected input
+  // can never leave a partially advanced or penetrating pose behind.
+  let lastSafe={...state};
+
+  // A blocked vehicle is persisted at zero speed. If the next authoritative
+  // input changes direction, cross the retained pedal through neutral before
+  // simulating so the old direction cannot consume another blocked sub-step.
+  // Moving vehicles still use stepCar's normal braking/reversal behaviour.
+  if (
+    Math.abs(state.speed)<=0.01 &&
+    state.pedal*input.throttle<0
+  ) {
+    state.pedal=0;
+  }
+
+  const flags = {
+    collided:false,
+    blocked:false,
+    slid:false
+  };
+
+  function bodyClear(pose) {
+    return world.isVehicleSpaceFree(pose,spec.length,spec.width,fleet.collision.height);
+  }
+
+  return environment.withoutVehicle(
+    vehicle.instanceId,
+    ()=>{
+      if (!bodyClear(state)) {
+        return {
+          ok:false,
+          error:'invalid_starting_clearance'
+        };
+      }
+
+      const env = {
+        drivable:(x,z)=>
+          world.isInsideBounds(x,z) &&
+          drivable(x,z)===true,
+
+        // Do not push the body using mismatched circles; the rectangular swept
+        // test below owns collision response. Keep road handling in stepCar.
+        resolve:()=>false
+      };
+
+      const steps = Math.ceil(
+        elapsedSeconds*60
+      );
+
+      const dt = elapsedSeconds/steps;
+
+      for (let i=0;i<steps;i++) {
+        const previous = {...lastSafe};
+
+        const result = stepCar(
+          state,input,dt,spec,env
+        );
+
+        if (
+          ![
+            state.x,
+            state.z,
+            state.yaw,
+            state.speed
+          ].every(Number.isFinite)
+        ) {
+          return {
+            ok:false,
+            error:'invalid_simulation_result'
+          };
+        }
+
+        const travel = Math.hypot(
+          state.x-previous.x,
+          state.z-previous.z
+        );
+
+        const rotation = state.yaw-previous.yaw;
+
+        const samples = Math.max(
+          1,
+          Math.ceil(
+            (travel+
+              Math.abs(rotation)*Math.hypot(spec.length,spec.width)/2
+            )/0.05
+          )
+        );
+
+        let clear = samples<=100;
+
+        for (let j=1;clear && j<=samples;j++) {
+          const t = j/samples;
+
+          clear = bodyClear({
+            x:previous.x+
+              (state.x-previous.x)*t,
+            z:previous.z+
+              (state.z-previous.z)*t,
+            yaw:previous.yaw+rotation*t
+          });
+        }
+
+        // stepCar can reject a road transition internally, while the outer
+        // sweep can reject a full-footprint collision after stepCar returns.
+        // Both cases must restore the same last safe pose and stop this
+        // request's remaining substeps; otherwise a repeated blocked input can
+        // continue integrating from an unvalidated intermediate state.
+        if (!clear || result.blocked) {
+          const recoveredSteer=state.steer;
+          const recoveredPedal=state.pedal;
+
+          Object.assign(state,previous);
+
+          state.steer=recoveredSteer;
+          // A direct forward-to-reverse request needs a neutral crossing. Do
+          // that only when the requested direction opposes the retained pedal;
+          // same-direction blocked input keeps its eased pedal state.
+          state.pedal=
+            recoveredPedal*input.throttle<0
+              ? 0
+              : recoveredPedal;
+          // Do not carry impact velocity into a pose that was rejected by the
+          // full-footprint sweep. A zero-speed safe pose lets the next reverse
+          // input accelerate away normally while preserving its pedal/steer
+          // continuity and contact marker.
+          state.speed=0;
+          state.contact=!clear || result.collided
+            ? true
+            : previous.contact;
+
+          flags.collided ||= !clear || result.collided;
+          flags.blocked=true;
+
+          break;
+        }
+
+        flags.collided ||= result.collided;
+        flags.blocked ||= result.blocked;
+        flags.slid ||= result.slid;
+        lastSafe={...state};
+      }
+
+      state.yaw = Math.atan2(
+        Math.sin(state.yaw),
+        Math.cos(state.yaw)
+      );
+
+      return {
+        ok:true,
+        instanceId:vehicle.instanceId,
+        districtId:vehicle.districtId,
+        state:{
+          ...state,
+          y:world.getGroundHeight(
+            state.x,state.z
+          )
+        },
+        ...flags
+      };
+    }
+  );
+}

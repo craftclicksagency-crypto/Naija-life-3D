@@ -1,0 +1,575 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {setTimeout as sleep} from 'node:timers/promises';
+
+import {createDatabase} from './db.mjs';
+import {ensureVehicleWorld} from './vehicle-world.mjs';
+import {accessPoints} from './vehicle-access.mjs';
+import {driveVehicle} from './vehicle-driving-authority.mjs';
+import {
+  pilotVehicleOccupancy
+} from './pilot-vehicle-occupancy.mjs';
+
+const db=createDatabase();
+const pool=db.pool;
+
+const accountId='pilot-loop-'+randomUUID();
+
+let accountCreated=false;
+let typeChanged=false;
+let instanceId;
+let passed=0;
+
+function check(name,condition){
+  assert.ok(condition,name);
+  passed++;
+  console.log('PASS: '+name);
+}
+
+const account={
+  id:accountId,
+  age:25,
+  checkpoint:{
+    appearance:{
+      assetId:'street_guy'
+    }
+  }
+};
+
+async function vehicleState(){
+  const result=await pool.query(`
+    SELECT *
+    FROM vehicle_instances
+    WHERE instance_id=$1
+      AND world_account_id=$2
+  `,[instanceId,accountId]);
+
+  assert.equal(result.rowCount,1);
+
+  return result.rows[0];
+}
+
+async function persistedPlayer(){
+  const result=await pool.query(`
+    SELECT *
+    FROM player_world_positions
+    WHERE account_id=$1
+  `,[accountId]);
+
+  assert.equal(result.rowCount,1);
+
+  return result.rows[0];
+}
+
+async function reservationCount(){
+  const result=await pool.query(`
+    SELECT count(*)::int AS count
+    FROM vehicle_occupancy
+    WHERE account_id=$1
+  `,[accountId]);
+
+  return result.rows[0].count;
+}
+
+try{
+  const identity=await pool.query(`
+    SELECT current_database() AS name,
+           current_user AS role
+  `);
+
+  check(
+    'Correct development database',
+    identity.rows[0].name==='naija_life_dev' &&
+    identity.rows[0].role==='naija_life_app'
+  );
+
+  const initial=await pool.query(`
+    SELECT
+      (SELECT count(*)::int
+       FROM vehicle_occupancy) AS occupied,
+      (SELECT count(*)::int
+       FROM vehicle_instances
+       WHERE authorization_enabled) AS authorized,
+      (SELECT count(*)::int
+       FROM vehicle_types
+       WHERE authorization_enabled) AS enabled_types
+  `);
+
+  assert.equal(initial.rows[0].occupied,0);
+  assert.equal(initial.rows[0].authorized,0);
+  assert.equal(initial.rows[0].enabled_types,0);
+
+  await pool.query(`
+    INSERT INTO accounts (
+      id,email,display_name,password_hash,
+      wallet,age,created_at,updated_at
+    )
+    VALUES (
+      $1,$2,'Pilot Loop Test','disabled',
+      25000,25,now(),now()
+    )
+  `,[accountId,accountId+'@example.invalid']);
+
+  accountCreated=true;
+
+  const vehicles=await ensureVehicleWorld(
+    pool,accountId
+  );
+
+  const car=vehicles.find(
+    v=>v.template_instance_id==='street-estate-1'
+  );
+
+  assert.ok(car);
+
+  instanceId=car.instance_id;
+
+  check(
+    'Private pilot world initialized',
+    vehicles.length===8 &&
+    instanceId!=='street-estate-1'
+  );
+
+  const door=accessPoints({
+    typeId:car.type_id,
+    x:car.x,
+    z:car.z,
+    yaw:car.yaw
+  }).find(d=>d.seat==='driver');
+
+  assert.ok(door);
+
+  const player={
+    districtId:'abuja-estate',
+    x:door.x,
+    z:door.z
+  };
+
+  const enter=(
+    position=player
+  )=>pilotVehicleOccupancy(pool,{
+    account,
+    player:position,
+    action:'enter',
+    instanceId
+  });
+
+  check(
+    'Disabled pilot rejects entry',
+    (await enter()).error===
+      'vehicle_not_authorized'
+  );
+
+  const enabled=await pool.query(`
+    UPDATE vehicle_types
+    SET authorization_enabled=true
+    WHERE type_id='w201_1982'
+      AND authorization_enabled=false
+    RETURNING type_id
+  `);
+
+  assert.equal(enabled.rowCount,1);
+  typeChanged=true;
+
+  await pool.query(`
+    UPDATE vehicle_instances
+    SET authorization_enabled=true,
+        collision_verified=true
+    WHERE instance_id=$1
+      AND world_account_id=$2
+  `,[instanceId,accountId]);
+
+  check(
+    'Distant player cannot enter',
+    !(await enter({
+      ...player,x:player.x+10
+    })).ok &&
+    await reservationCount()===0
+  );
+
+  const entered=await enter();
+
+  console.log('\n=== VEHICLE ENTRY ===');
+  console.log(entered);
+
+  check(
+    'Actual vehicle entry committed',
+    entered.ok &&
+    entered.driver &&
+    entered.seatId==='driver'
+  );
+
+  check(
+    'Driver reservation persisted',
+    await reservationCount()===1
+  );
+
+  check(
+    'Vehicle marked in-use',
+    (await vehicleState()).status==='in-use'
+  );
+
+  check(
+    'Duplicate entry rejected',
+    (await enter()).error===
+      'already_in_vehicle'
+  );
+
+  const reservationId=entered.reservationId;
+
+  const seatedPlayer=await persistedPlayer();
+
+  check(
+    'Player driving position persisted on entry',
+    seatedPlayer.movement_mode==='driving' &&
+    seatedPlayer.vehicle_instance_id===instanceId &&
+    seatedPlayer.reservation_id===reservationId &&
+    seatedPlayer.x===entered.vehiclePosition.x &&
+    seatedPlayer.z===entered.vehiclePosition.z
+  );
+
+  let sequence=0;
+
+  const exit=(
+    id=reservationId
+  )=>pilotVehicleOccupancy(pool,{
+    account,
+    action:'exit',
+    instanceId,
+    reservationId:id
+  });
+
+  async function drive(throttle,steer=0){
+    await sleep(150);
+
+    const result=await driveVehicle(pool,{
+      accountId,
+      instanceId,
+      reservationId,
+      input:{
+        sequence:sequence+1,
+        throttle,
+        steer
+      }
+    });
+
+    assert.ok(
+      result.ok,
+      JSON.stringify(result)
+    );
+
+    sequence=result.sequence;
+
+    return result;
+  }
+
+  const starting=await vehicleState();
+
+  let driven;
+
+  for(let i=0;i<4;i++){
+    driven=await drive(1);
+  }
+
+  console.log('\n=== VEHICLE DRIVING ===');
+  console.log(driven.state);
+
+  check(
+    'Vehicle accelerates and moves',
+    driven.state.speed>0.5 &&
+    driven.state.z>starting.z
+  );
+
+  check(
+    'Driving updates persisted in database',
+    (await vehicleState()).z===driven.state.z
+  );
+
+  check(
+    'Moving vehicle exit rejected',
+    (await exit()).error==='vehicle_moving'
+  );
+
+  check(
+    'Moving exit rejection preserves reservation',
+    await reservationCount()===1
+  );
+
+  // Apply braking until safe exit speed.
+  for(
+    let i=0;
+    i<40 && Math.abs(driven.state.speed)>0.5;
+    i++
+  ){
+    driven=await drive(
+      driven.state.speed>0?-1:1
+    );
+  }
+
+  check(
+    'Vehicle decelerates to safe exit speed',
+    Math.abs(driven.state.speed)<=0.5
+  );
+
+  check(
+    'Incorrect exit reservation rejected',
+    (await exit(randomUUID())).error===
+      'invalid_reservation'
+  );
+
+  // Test obstruction using a second vehicle
+  // from this synthetic account's private world.
+
+  const movingPlayer=await persistedPlayer();
+
+  check(
+    'Player position follows committed vehicle',
+    movingPlayer.movement_mode==='driving' &&
+    movingPlayer.x===driven.state.x &&
+    movingPlayer.z===driven.state.z &&
+    movingPlayer.reservation_id===reservationId
+  );
+
+  const blocker=vehicles.find(
+    v=>v.template_instance_id==='street-estate-2'
+  );
+
+  assert.ok(blocker);
+
+  const parked=await vehicleState();
+
+  await pool.query(`
+    UPDATE vehicle_instances
+    SET x=$1,z=$2,yaw=$3
+    WHERE instance_id=$4
+      AND world_account_id=$5
+  `,[
+    parked.x,
+    parked.z,
+    parked.yaw,
+    blocker.instance_id,
+    accountId
+  ]);
+
+  check(
+    'Obstructed exit rejected transactionally',
+    (await exit()).error==='no_safe_exit'
+  );
+
+  check(
+    'Obstructed exit preserves seat reservation',
+    await reservationCount()===1
+  );
+
+  await pool.query(`
+    UPDATE vehicle_instances
+    SET x=$1,z=$2,yaw=$3
+    WHERE instance_id=$4
+      AND world_account_id=$5
+  `,[
+    blocker.x,
+    blocker.z,
+    blocker.yaw,
+    blocker.instance_id,
+    accountId
+  ]);
+
+  const exited=await exit();
+
+  assert.ok(exited.ok,JSON.stringify(exited));
+
+  const walkingPlayer=await persistedPlayer();
+
+  check(
+    'Safe exit position persisted atomically',
+    walkingPlayer.movement_mode==='walking' &&
+    walkingPlayer.x===exited.position.x &&
+    walkingPlayer.z===exited.position.z
+  );
+
+  check(
+    'Walking state clears vehicle identity',
+    walkingPlayer.vehicle_instance_id===null &&
+    walkingPlayer.reservation_id===null
+  );
+
+  const independent=await pool.connect();
+
+  try {
+    const recovered=await independent.query(`
+      SELECT x,z,movement_mode
+      FROM player_world_positions
+      WHERE account_id=$1
+    `,[accountId]);
+
+    check(
+      'Committed player position recoverable',
+      recovered.rowCount===1 &&
+      recovered.rows[0].x===exited.position.x &&
+      recovered.rows[0].z===exited.position.z &&
+      recovered.rows[0].movement_mode==='walking'
+    );
+
+  } finally {
+    independent.release();
+  }
+
+  console.log('\n=== SAFE VEHICLE EXIT ===');
+  console.log(exited);
+
+  check(
+    'Actual safe exit committed',
+    exited.ok &&
+    Object.values(exited.position)
+      .every(Number.isFinite)
+  );
+
+  check(
+    'Seat reservation released',
+    await reservationCount()===0
+  );
+
+  const final=await vehicleState();
+
+  check(
+    'Vehicle parked at its final position',
+    final.status==='parked' &&
+    final.x===parked.x &&
+    final.z===parked.z &&
+    final.speed===0
+  );
+
+  check(
+    'Driving controls reset after exit',
+    final.steering_angle===0 &&
+    final.pedal_position===0 &&
+    final.collision_contact===false
+  );
+
+  check(
+    'Repeated exit rejected',
+    (await exit()).error==='invalid_reservation'
+  );
+
+  check(
+    'Old driving reservation cannot move car',
+    !(await driveVehicle(pool,{
+      accountId,
+      instanceId,
+      reservationId,
+      input:{
+        sequence:sequence+1,
+        throttle:1,
+        steer:0
+      }
+    })).ok
+  );
+
+  const events=await pool.query(`
+    SELECT event_type,metadata
+    FROM vehicle_events
+    WHERE account_id=$1
+      AND instance_id=$2
+    ORDER BY created_at
+  `,[accountId,instanceId]);
+
+  check(
+    'Exactly one entry and one exit event persisted',
+    events.rowCount===2 &&
+    events.rows[0].event_type==='vehicle_enter' &&
+    events.rows[1].event_type==='vehicle_exit'
+  );
+
+  assert.deepEqual(
+    events.rows[1].metadata.position,
+    exited.position
+  );
+
+  check(
+    'Safe exit coordinates preserved in event log',
+    true
+  );
+
+  console.log('\n=== COMPLETE GAMEPLAY LOOP ===');
+
+  console.table({
+    acceptedDrivingInputs:sequence,
+    distanceTravelled:Math.hypot(
+      final.x-starting.x,
+      final.z-starting.z
+    ),
+    finalSpeed:final.speed,
+    finalStatus:final.status,
+    reservations:await reservationCount()
+  });
+
+}finally{
+  try{
+    if(accountCreated){
+      await pool.query(
+        'DELETE FROM vehicle_occupancy WHERE account_id=$1',
+        [accountId]
+      );
+
+      await pool.query(
+        'DELETE FROM vehicle_events WHERE account_id=$1',
+        [accountId]
+      );
+
+      await pool.query(
+        'DELETE FROM vehicle_instances WHERE world_account_id=$1',
+        [accountId]
+      );
+
+      await pool.query(
+        'DELETE FROM accounts WHERE id=$1',
+        [accountId]
+      );
+    }
+  }finally{
+    try{
+      if(typeChanged){
+        await pool.query(`
+          UPDATE vehicle_types
+          SET authorization_enabled=false
+          WHERE type_id='w201_1982'
+        `);
+      }
+
+      const cleanup=await pool.query(`
+        SELECT
+          (SELECT count(*)::int
+           FROM accounts
+           WHERE id=$1) AS test_accounts,
+          (SELECT count(*)::int
+           FROM vehicle_occupancy) AS occupied,
+          (SELECT count(*)::int
+           FROM vehicle_instances
+           WHERE authorization_enabled) AS authorized,
+          (SELECT count(*)::int
+           FROM vehicle_types
+           WHERE authorization_enabled) AS enabled_types
+      `,[accountId]);
+
+      console.log('\n=== CLEANUP ===');
+      console.table(cleanup.rows);
+
+      check(
+        'Test account and reservations removed',
+        cleanup.rows[0].test_accounts===0 &&
+        cleanup.rows[0].occupied===0
+      );
+
+      check(
+        'Vehicle authorization fully restored',
+        cleanup.rows[0].authorized===0 &&
+        cleanup.rows[0].enabled_types===0
+      );
+
+    }finally{
+      await pool.end();
+    }
+  }
+}
+
+console.log('\nCHECKS PASSED: '+passed);

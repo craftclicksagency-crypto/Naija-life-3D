@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SALOON, stepCar, type CarState } from '../../apps/client/src/gameplay/carPhysics.ts';
+import { fleetSpec } from '../../apps/client/src/world/vehicles/fleetSpecs.ts';
+import { readFileSync } from 'node:fs';
+
+const manifest = JSON.parse(readFileSync(new URL('../../apps/client/src/world/vehicles/fleetManifest.json', import.meta.url), 'utf8'));
+const fleet = fleetSpec(manifest.w201_1982)!;
+const spec = { ...fleet.driving, wheelBase: fleet.wheelBase, ...fleet.collision };
+const open = { drivable: () => true, resolve: () => false };
+const car = (speed: number): CarState => ({ x: 0, z: 0, yaw: 0, steer: 0, speed });
+
+test('damage counts separate impacts, not sustained contact, and saturates', () => {
+  const c = car(12);
+  const wall = { ...open, resolve(p: { z: number }) { p.z -= 0.01; return true; } };
+  const tick = (env: typeof wall | typeof open) => stepCar(c, { throttle: 0, steer: 0 }, 1/60, SALOON, env);
+  tick(wall);
+  const first = c.damage ?? 0;
+  assert.ok(first > 0 && first < 100);
+  c.speed = 12;
+  tick(wall);
+  assert.equal(c.damage, first);
+  for (let i = 0; i < 20; i++) {
+    tick(open);
+    c.speed = 12;
+    tick(wall);
+  }
+  assert.equal(c.damage, 100);
+});
+
+test('parking and tangential contact do not add impact damage', () => {
+  for (const speed of [2, 12]) {
+    const c = car(speed);
+    stepCar(c, { throttle: 0, steer: 0 }, 1/60, SALOON, {
+      ...open, resolve(p) { if (speed === 2) p.z -= .01; else p.x += .01; return true; }
+    });
+    assert.equal(c.damage ?? 0, 0);
+  }
+});
+
+test('W201 sub-deadzone noise cannot suppress coasting in either direction', () => {
+  for (const sign of [-1, 1]) {
+    const c = car(sign);
+    for (let i = 0; i < 30; i++) stepCar(c, { throttle: -sign * .001, steer: 0 }, 1/60, spec, open);
+    assert.equal(c.speed, 0);
+  }
+});

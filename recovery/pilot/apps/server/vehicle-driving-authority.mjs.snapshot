@@ -1,0 +1,367 @@
+import {
+  writePlayerWorldPosition
+} from './player-world-position.mjs';
+import {
+  createEstateVehicleEnvironment
+} from './estate-vehicle-environment.mjs';
+
+import {
+  simulateEstateDriving
+} from './estate-driving.mjs';
+
+import {
+  evaluateVehicleInput
+} from './vehicle-input-clock.mjs';
+
+import {
+  isEstateDrivable
+} from './generated/estate-physics.mjs';
+
+import {
+  findEstateSafeExit
+} from './estate-safe-exit.mjs';
+
+const failure = error=>({ok:false,error});
+
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toVehicle(row) {
+  return {
+    instanceId:row.instance_id,
+    typeId:row.type_id,
+    districtId:row.district_id,
+    x:row.x,
+    z:row.z,
+    yaw:row.yaw,
+    speed:row.speed,
+    steer:row.steering_angle,
+    pedal:row.pedal_position,
+    contact:row.collision_contact
+  };
+}
+
+export async function driveVehicle(
+  pool,
+  {
+    accountId,
+    instanceId,
+    reservationId,
+    input,
+    requirePersistedPosition=false,
+    sessionCurrent=()=>true
+  }={}
+) {
+  if (
+    typeof accountId!=='string' ||
+    !accountId ||
+    accountId.length>128 ||
+    typeof instanceId!=='string' ||
+    !instanceId ||
+    instanceId.length>128 ||
+    typeof reservationId!=='string' ||
+    !uuidPattern.test(reservationId)
+  ) {
+    return failure('invalid_driving_request');
+  }
+
+  if (
+    !input ||
+    typeof input!=='object' ||
+    Array.isArray(input) ||
+    Object.keys(input).some(
+      k=>!['sequence','throttle','steer'].includes(k)
+    ) ||
+    !Number.isSafeInteger(input.sequence) ||
+    input.sequence<1 ||
+    !Number.isFinite(input.throttle) ||
+    !Number.isFinite(input.steer) ||
+    Math.abs(input.throttle)>1 ||
+    Math.abs(input.steer)>1
+  ) {
+    return failure('invalid_driving_input');
+  }
+
+  const client=await pool.connect();
+
+  let committed=false;
+
+  try {
+    await client.query('BEGIN');
+
+    const account=await client.query(`
+      SELECT id,age,deleted_at
+      FROM accounts
+      WHERE id=$1
+      FOR UPDATE
+    `,[accountId]);
+
+    const player=account.rows[0];
+
+    if (!sessionCurrent()) return failure('unauthenticated');
+    if (!player || player.deleted_at) {
+      return failure('account_unavailable');
+    }
+
+    if (
+      !Number.isInteger(player.age) ||
+      player.age<18 ||
+      player.age>120
+    ) {
+      return failure('driver_not_eligible');
+    }
+
+    const selected=await client.query(`
+      SELECT v.*,
+             t.authorization_enabled
+               AS type_authorized
+      FROM vehicle_instances v
+      JOIN vehicle_types t
+        ON t.type_id=v.type_id
+      WHERE v.instance_id=$1
+        AND v.world_account_id=$2
+      FOR UPDATE OF v
+      FOR SHARE OF t
+    `,[instanceId,accountId]);
+
+    const row=selected.rows[0];
+
+    if (!row) {
+      return failure('vehicle_not_found');
+    }
+
+    // Restricted pilot rollout.
+    if (
+      row.type_id!=='w201_1982' ||
+      row.template_instance_id!=='street-estate-1' ||
+      row.vehicle_kind!=='street' ||
+      row.district_id!=='abuja-estate'
+    ) {
+      return failure('vehicle_not_supported');
+    }
+
+    if (
+      !row.authorization_enabled ||
+      !row.type_authorized ||
+      !row.collision_verified
+    ) {
+      return failure('vehicle_not_authorized');
+    }
+
+    if (row.status!=='in-use') {
+      return failure('vehicle_not_in_use');
+    }
+
+    const reserved=await client.query(`
+      SELECT o.reservation_id,
+             o.instance_id,
+             o.account_id,
+             o.seat_id,
+             o.is_driver,
+             o.last_input_sequence,
+             o.last_input_at,
+             p.movement_mode AS position_mode,
+             p.vehicle_instance_id AS position_instance_id,
+             p.reservation_id AS position_reservation_id,
+             p.district_id AS position_district_id,
+             p.x AS position_x,
+             p.z AS position_z
+      FROM vehicle_occupancy AS o
+      LEFT JOIN player_world_positions AS p
+        ON p.account_id=o.account_id
+      WHERE o.account_id=$1
+        AND o.instance_id=$2
+        AND o.reservation_id=$3
+      FOR UPDATE OF o
+    `,[accountId,instanceId,reservationId]);
+
+    const occupancy=reserved.rows[0];
+
+    if (
+      !occupancy ||
+      !occupancy.is_driver ||
+      occupancy.seat_id!=='driver'
+    ) {
+      return failure('driver_reservation_required');
+    }
+
+    if(requirePersistedPosition){
+      const saved=reserved.rows[0];
+      if(!saved || saved.position_mode!=='driving' ||
+         saved.position_instance_id!==instanceId ||
+         saved.position_reservation_id!==reservationId ||
+         saved.position_district_id!==row.district_id ||
+         saved.position_x!==row.x || saved.position_z!==row.z){
+        return failure('position_recovery_required');
+      }
+    }
+    const serverClock=await client.query(`
+      SELECT floor(
+        extract(epoch FROM clock_timestamp())*1000
+      )::bigint AS now_ms
+    `);
+
+    const now=Number(serverClock.rows[0].now_ms);
+
+    const clock={
+      reservationId,
+      lastSequence:Number(
+        occupancy.last_input_sequence
+      ),
+      lastAcceptedAt:
+        new Date(occupancy.last_input_at).getTime()
+    };
+
+    const timing=evaluateVehicleInput(
+      clock,reservationId,input,now
+    );
+
+    if (!timing.ok) {
+      return {
+        ...timing,
+        lastAcceptedSequence:clock.lastSequence
+      };
+    }
+
+    // Load only vehicles belonging to this player's world.
+    const surrounding=await client.query(`
+      SELECT *
+      FROM vehicle_instances
+      WHERE world_account_id=$1
+        AND district_id='abuja-estate'
+        AND status IN ('parked','in-use')
+      ORDER BY instance_id
+    `,[accountId]);
+
+    const environment=
+      createEstateVehicleEnvironment(
+        surrounding.rows.map(toVehicle)
+      );
+
+    const vehicle=toVehicle(row);
+
+    const result=simulateEstateDriving(
+      environment,
+      vehicle,
+      timing.controls,
+      timing.elapsedSeconds,
+      isEstateDrivable
+    );
+
+    if (!result.ok) {
+      return result;
+    }
+
+    const state=result.state;
+
+    // When coming to rest, preserve the possibility
+    // of exiting or recovering the occupied vehicle.
+    const nextVehicle={
+      ...vehicle,
+      ...state
+    };
+
+    environment.addVehicle(nextVehicle);
+
+    const exitAvailable=
+      Math.abs(state.speed)<=0.5
+        ? findEstateSafeExit(
+            environment,nextVehicle,'driver'
+          ).ok
+        : null;
+
+    const updated=await client.query(`
+      UPDATE vehicle_instances
+      SET x=$1,
+          z=$2,
+          yaw=$3,
+          speed=$4,
+          steering_angle=$5,
+          pedal_position=$6,
+          collision_contact=$7,
+          revision=revision+1,
+          updated_at=clock_timestamp()
+      WHERE instance_id=$8
+        AND world_account_id=$9
+      RETURNING revision
+    `,[
+      state.x,
+      state.z,
+      state.yaw,
+      state.speed,
+      state.steer,
+      state.pedal,
+      state.contact,
+      instanceId,
+      accountId
+    ]);
+
+    if (updated.rowCount!==1) {
+      throw new Error(
+        'Vehicle persistence failed.'
+      );
+    }
+
+    const clockUpdate=await client.query(`
+      UPDATE vehicle_occupancy
+      SET last_input_sequence=$1,
+          last_input_at=
+            to_timestamp($2::double precision/1000.0),
+          last_seen_at=clock_timestamp()
+      WHERE reservation_id=$3
+        AND account_id=$4
+        AND instance_id=$5
+      RETURNING reservation_id
+    `,[
+      timing.nextClock.lastSequence,
+      timing.nextClock.lastAcceptedAt,
+      reservationId,
+      accountId,
+      instanceId
+    ]);
+
+    if (clockUpdate.rowCount!==1) {
+      throw new Error(
+        'Driving clock persistence failed.'
+      );
+    }
+
+    await writePlayerWorldPosition(client,{
+      accountId,
+      districtId:vehicle.districtId,
+      position:state,
+      mode:'driving',
+      instanceId,
+      reservationId
+    });
+
+    if (!sessionCurrent()) return {ok:false,error:'unauthenticated'};
+    await client.query('COMMIT');
+
+    committed=true;
+
+    return {
+      ok:true,
+      instanceId,
+      reservationId,
+      districtId:vehicle.districtId,
+      sequence:input.sequence,
+      revision:String(updated.rows[0].revision),
+      simulatedSeconds:timing.elapsedSeconds,
+      state,
+      collided:result.collided,
+      blocked:result.blocked,
+      slid:result.slid,
+      exitAvailable
+    };
+
+  } finally {
+    try {
+      if (!committed) {
+        await client.query('ROLLBACK');
+      }
+    } finally {
+      client.release();
+    }
+  }
+}

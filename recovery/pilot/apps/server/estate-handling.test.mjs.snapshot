@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {simulateEstateDriving} from './estate-driving.mjs';
+
+const start = (speed=0, pedal=0) => ({
+  instanceId:'handling', typeId:'w201_1982', districtId:'abuja-estate',
+  x:0, z:0, yaw:0, speed, pedal
+});
+
+function drive(v, throttle, seconds, hz=60, wall=Infinity) {
+  const env = {
+    world:{isVehicleSpaceFree:p=>p.z<=wall, isInsideBounds:()=>true, getGroundHeight:()=>0},
+    withoutVehicle:(_,fn)=>fn()
+  };
+  for(let i=0; i<Math.ceil(seconds*hz); i++) {
+    const r=simulateEstateDriving(env,v,{throttle,steer:0},Math.min(1/hz,seconds-i/hz),()=>true);
+    assert.equal(r.ok,true,r.error);
+    v={...v,...r.state};
+    assert.ok(v.speed>=-6 && v.speed<=24 && v.z<=wall);
+  }
+  return v;
+}
+
+test('progressive launch with useful first-second pull',()=>{
+  const first=drive(start(),1,1/60);
+  assert.ok(first.speed>0 && first.speed<0.1);
+  assert.ok(drive(start(),1,1).speed>9);
+});
+test('braking cuts forward torque immediately',()=>{
+  const v=drive(start(10,1),-1,.5);
+  assert.ok(v.speed>0 && v.speed<2 && v.z<3);
+});
+test('held brake enters reverse',()=>assert.ok(drive(start(10,1),-1,.7).speed<-.5));
+test('reverse launch',()=>assert.ok(drive(start(),-1,.5).speed<-3));
+test('reverse to forward',()=>assert.ok(drive(start(-5,-1),1,.4).speed>.8));
+test('blocked launch can back away on next tick',()=>{
+  const v=drive(start(),1,.25,60,0);
+  assert.ok(v.contact && v.speed===0);
+  assert.ok(drive(v,-1,1/60,60,0).z<0);
+});
+test('both speed caps',()=>{
+  assert.equal(drive(start(),1,6).speed,24);
+  assert.equal(drive(start(),-1,3).speed,-6);
+});
+test('release stops without creeping in either direction',()=>{
+  for(const sign of [-1,1]){
+    const v=drive(start(5*sign,sign),0,1.5);
+    assert.equal(v.speed,0);
+    assert.equal(drive(v,0,.5).z,v.z);
+  }
+});
+test('mixed inputs agree across time steps',()=>{
+  const run=hz=>drive(drive(drive(start(),1,1,hz),-1,1,hz),1,.5,hz);
+  const ref=run(60);
+  for(const hz of [4,10,15,20,30,50,90,120]){
+    const v=run(hz);
+    assert.ok(Math.abs(v.speed-ref.speed)<.25 && Math.abs(v.z-ref.z)<.2, String(hz));
+  }
+});

@@ -1,0 +1,41 @@
+-- Naija Life 3D
+-- Persistent authoritative driving state.
+
+ALTER TABLE vehicle_instances
+    ADD COLUMN steering_angle double precision
+        NOT NULL DEFAULT 0,
+
+    ADD COLUMN pedal_position double precision
+        NOT NULL DEFAULT 0,
+
+    ADD COLUMN collision_contact boolean
+        NOT NULL DEFAULT false,
+
+    ADD CONSTRAINT vehicle_steering_range
+        CHECK (
+            steering_angle BETWEEN -1 AND 1
+        ),
+
+    ADD CONSTRAINT vehicle_pedal_range
+        CHECK (
+            pedal_position BETWEEN -1 AND 1
+        );
+
+ALTER TABLE vehicle_occupancy
+    ADD COLUMN last_input_sequence bigint
+        NOT NULL DEFAULT 0,
+
+    ADD COLUMN last_input_at timestamptz
+        NOT NULL DEFAULT clock_timestamp(),
+
+    ADD CONSTRAINT vehicle_input_sequence_range
+        CHECK (
+            last_input_sequence
+            BETWEEN 0 AND 9007199254740991
+        ),
+
+    ADD CONSTRAINT vehicle_input_time_valid
+        CHECK (
+            isfinite(last_input_at)
+            AND last_input_at >= entered_at
+        );

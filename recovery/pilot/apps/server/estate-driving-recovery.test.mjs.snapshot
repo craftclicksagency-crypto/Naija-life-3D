@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {simulateEstateDriving} from './estate-driving.mjs';
+
+function obstacleAheadEnvironment(){
+  return {
+    world:{
+      // The vehicle may occupy the starting pose and every reverse pose. Any
+      // forward displacement enters the test obstacle.
+      isVehicleSpaceFree(pose){return pose.z<=0.01;},
+      isInsideBounds(){return true;},
+      getGroundHeight(){return 0;}
+    },
+    withoutVehicle(_instanceId,fn){return fn();}
+  };
+}
+
+function vehicle(){
+  return {
+    instanceId:'recovery-test',
+    typeId:'w201_1982',
+    districtId:'abuja-estate',
+    x:0,
+    z:0,
+    yaw:0,
+    speed:0,
+    steer:0,
+    pedal:0,
+    contact:false
+  };
+}
+
+test('blocked forward input restores the last safe pose without resetting controls',()=>{
+  const v=vehicle();
+  const result=simulateEstateDriving(
+    obstacleAheadEnvironment(),
+    v,
+    {throttle:1,steer:.25},
+    .25,
+    ()=>true
+  );
+
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal(result.blocked,true);
+  assert.equal(result.collided,true);
+  assert.ok(Math.abs(result.state.x)<1e-4);
+  assert.ok(result.state.z<=0.01);
+  assert.equal(result.state.speed,0);
+  assert.ok(result.state.pedal>0,'accelerator easing should survive recovery');
+  assert.notEqual(result.state.steer,0,'steering state should survive recovery');
+  assert.equal(result.state.contact,true);
+});
+
+test('reverse input leaves a blocked obstacle when the reverse sweep is clear',()=>{
+  const environment=obstacleAheadEnvironment();
+  const first=simulateEstateDriving(
+    environment,
+    vehicle(),
+    {throttle:1,steer:0},
+    .25,
+    ()=>true
+  );
+
+  assert.equal(first.ok,true,JSON.stringify(first));
+  assert.ok(first.state.z<=0.01);
+
+  const second=simulateEstateDriving(
+    environment,
+    {...vehicle(),...first.state},
+    {throttle:-1,steer:0},
+    .25,
+    ()=>true
+  );
+
+  assert.equal(second.ok,true,JSON.stringify(second));
+  assert.ok(second.state.z<0,'vehicle should move away from the obstacle');
+  assert.ok(second.state.speed<0,'vehicle should enter reverse');
+  assert.equal(second.state.z<=0.01,true);
+});
+
+test('repeated blocked forward inputs never penetrate the obstacle',()=>{
+  const environment=obstacleAheadEnvironment();
+  let current=vehicle();
+
+  for(let i=0;i<8;i++){
+    const result=simulateEstateDriving(
+      environment,
+      current,
+      {throttle:1,steer:0},
+      .25,
+      ()=>true
+    );
+    assert.equal(result.ok,true,JSON.stringify(result));
+    assert.ok(result.state.z<=0.01);
+    assert.equal(result.state.speed,0);
+    current={...current,...result.state};
+  }
+});
+
+test('a collision from forward speed restores the safe anchor and keeps controls',()=>{
+  const result=simulateEstateDriving(
+    obstacleAheadEnvironment(),
+    {...vehicle(),speed:4},
+    {throttle:1,steer:-.35},
+    .25,
+    ()=>true
+  );
+
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal(result.blocked,true);
+  assert.equal(result.collided,true);
+  assert.equal(result.state.x,0);
+  assert.equal(result.state.z,0);
+  assert.equal(result.state.speed,0);
+  assert.ok(result.state.pedal>0);
+  assert.ok(Math.abs(result.state.steer)>0);
+});

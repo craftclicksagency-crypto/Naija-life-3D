@@ -1,0 +1,35 @@
+import { HOME_GATE, STARTER_HOME } from '../buildings/starterHome';
+import { leftKerbBounds, leftRoadEdge, PLAYABLE, SECTION, worldToStreet } from '../streetlife/layout';
+import { estateToAbuja, onLinkRoad } from './abujaLink';
+
+/**
+ * Where a car may be in Abuja Estate (world coordinates): the street's carriageway, from the left road
+ * edge to the right kerb along the playable length, and the Estate Link's carriageway behind the street
+ * (fictional link to Wuse II). Player access also includes the apron and the open home approach below.
+ */
+const _st = { s: 0, u: 0 };
+
+/** Strictly the asphalt carriageway in Abuja Estate and the Estate Link road (used by AI traffic). */
+export function estateCarriageway(x: number, z: number): boolean {
+  worldToStreet(x, z, _st);
+  const { s, u } = _st;
+  if (s >= PLAYABLE.sMin - 4 && s <= PLAYABLE.sMax - 1 && u >= leftRoadEdge(s) + 0.2 && u <= SECTION.road[1] - 0.1) return true;
+  if (s < PLAYABLE.sMin + 2) { const [X, Z] = estateToAbuja(x, z); return onLinkRoad(X, Z); }
+  return false;
+}
+
+/** Where a player-driven or delivered car may drive in Abuja Estate (carriageway + roadside parking apron). */
+export function estateDrivable(x: number, z: number): boolean {
+  if (estateCarriageway(x, z)) return true;
+  worldToStreet(x, z, _st);
+  const { s, u } = _st;
+  if (s < PLAYABLE.sMin || s > PLAYABLE.sMax) return false;
+  // RoadCorridor renders the apron along the entire frontage. The edge band,
+  // gutter and covered channel are low surfaces, not the raised left pavement.
+  if (u >= leftKerbBounds(s).channel && u <= SECTION.apron[1]) return true;
+  // Only the open bay crosses the left pavement. Keep the actual gate posts
+  // and front wall solid; the shallow forecourt is not a through road.
+  const front = STARTER_HOME.anchor.u + STARTER_HOME.width / 2;
+  if (s >= HOME_GATE.s0 + 0.33 && s <= HOME_GATE.s1 - 0.33 && u >= front && u <= leftRoadEdge(s)) return true;
+  return false;
+}

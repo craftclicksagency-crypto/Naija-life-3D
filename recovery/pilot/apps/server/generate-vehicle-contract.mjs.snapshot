@@ -1,0 +1,133 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+
+import {
+  fleetSpec
+} from '../client/src/world/vehicles/fleetSpecs.ts';
+
+const root = new URL(
+  '../client/src/world/vehicles/',
+  import.meta.url
+);
+
+const load = name => JSON.parse(
+  readFileSync(new URL(name, root), 'utf8')
+);
+
+const manifest = {
+  ...load('fleetManifest.json'),
+  ...load('cityFleet.json')
+};
+
+const vehicles = {};
+const skipped = [];
+
+for (const [id, entry] of Object.entries(manifest)) {
+  const spec = fleetSpec(entry);
+
+  if (!spec) {
+    skipped.push({ id, reason: 'Missing game configuration' });
+    continue;
+  }
+
+  if (
+    spec.typeId !== id ||
+    !Number.isFinite(spec.driving.maxSpeed) ||
+    spec.driving.maxSpeed <= 0 ||
+    !Number.isFinite(spec.driving.maxReverse) ||
+    spec.driving.maxReverse <= 0
+  ) {
+    throw new Error(`Invalid vehicle specification: ${id}`);
+  }
+
+  const seats = spec.seats.map(seat => ({
+    id: seat.id,
+    local: seat.local
+  }));
+
+  const seatIds = new Set(seats.map(seat => seat.id));
+
+  if (
+    seatIds.size !== seats.length ||
+    !seatIds.has('driver')
+  ) {
+    throw new Error(`Invalid seat configuration: ${id}`);
+  }
+
+  const validPoint = p =>
+    Array.isArray(p) &&
+    p.length === 3 &&
+    p.every(Number.isFinite);
+
+  for (const seat of seats) {
+    if (!validPoint(seat.local)) {
+      throw new Error(`Invalid seat coordinates: ${id}`);
+    }
+  }
+
+  const access = spec.access.map(door => {
+    if (
+      !seatIds.has(door.seat) ||
+      !validPoint(door.local) ||
+      !Number.isFinite(door.reach) ||
+      door.reach <= 0
+    ) {
+      throw new Error(`Invalid access configuration: ${id}`);
+    }
+
+    return {
+      id: door.id,
+      seat: door.seat,
+      local: door.local,
+      reach: door.reach
+    };
+  });
+
+  vehicles[id] = {
+    typeId: id,
+    name: spec.name,
+    vehicleClass: spec.vehicleClass,
+    dimensions: spec.size,
+    maxSpeed: spec.driving.maxSpeed,
+    maxReverse: spec.driving.maxReverse,
+    acceleration: spec.driving.accel,
+    braking: spec.driving.brake,
+    configuredCapacity: spec.capacity,
+    implementedSeats: seats.length,
+    seats,
+    access,
+    roles: spec.roles,
+    licence: spec.licence,
+    authorizationEnabled: false
+  };
+}
+
+const contract = {
+  version: 1,
+  vehicles,
+  skipped
+};
+
+if (Object.keys(vehicles).length === 0) {
+  throw new Error('No configured vehicles discovered.');
+}
+
+writeFileSync(
+  new URL('./vehicle-contract.json', import.meta.url),
+  JSON.stringify(contract, null, 2) + '\n',
+  { flag: 'wx' }
+);
+
+console.table(
+  Object.values(vehicles).map(v => ({
+    id: v.typeId,
+    class: v.vehicleClass,
+    speedMps: v.maxSpeed,
+    seats: v.implementedSeats,
+    capacity: v.configuredCapacity
+  }))
+);
+
+console.log('Configured vehicles:', Object.keys(vehicles).length);
+console.log('Skipped vehicles:', skipped);
+console.log('Driving authorization: disabled');
+console.log('VEHICLE CONTRACT GENERATED');

@@ -1,0 +1,97 @@
+import {
+  initializeEstatePhysics,
+  getFleetPhysicsSpec,
+  physicsWorld,
+  PhysicsWorld
+} from './generated/estate-physics.mjs';
+
+initializeEstatePhysics();
+
+export function createEstateVehicleEnvironment(vehicles = []) {
+  if (!Array.isArray(vehicles)) {
+    throw new Error('Invalid vehicle collection.');
+  }
+
+  // The bundle's authored geometry is immutable after initialization. Each request
+  // gets independent dynamic colliders and scratch state, not 200 rebuilt shapes.
+  const world = physicsWorld.forkStatic();
+  if (world.gridCount !== physicsWorld.gridCount || physicsWorld.dynamicIds().length) {
+    throw new Error('Static geometry mismatch.');
+  }
+  world.owner = 'abuja-estate';
+
+  function addVehicle(vehicle) {
+    if (
+      !vehicle ||
+      typeof vehicle.instanceId !== 'string' ||
+      !vehicle.instanceId ||
+      vehicle.districtId !== 'abuja-estate' ||
+      ![vehicle.x,vehicle.z,vehicle.yaw]
+        .every(Number.isFinite)
+    ) {
+      throw new Error('Invalid vehicle pose.');
+    }
+
+    const spec = getFleetPhysicsSpec(vehicle.typeId);
+
+    if (!spec) {
+      throw new Error('Unknown vehicle type.');
+    }
+
+    const {length,width,height} = spec.collision;
+
+    const halfL = length/2;
+    const halfW = width/2;
+
+    const sin = Math.sin(vehicle.yaw);
+    const cos = Math.cos(vehicle.yaw);
+
+    const corners = [
+      [-halfW,-halfL],
+      [halfW,-halfL],
+      [halfW,halfL],
+      [-halfW,halfL]
+    ].map(([x,z])=>[
+      vehicle.x+x*cos+z*sin,
+      vehicle.z-x*sin+z*cos
+    ]);
+
+    const y = world.getGroundHeight(
+      vehicle.x,vehicle.z
+    );
+
+    if (!Number.isFinite(y)) {
+      throw new Error('Invalid vehicle ground.');
+    }
+
+    world.setDynamicPolygon(
+      'vehicle_'+vehicle.instanceId,
+      corners,
+      y-1,
+      y+height,
+      'Vehicle'
+    );
+  }
+
+  for (const vehicle of vehicles) {
+    addVehicle(vehicle);
+  }
+
+  return {
+    world,
+    addVehicle,
+
+    removeVehicle(instanceId) {
+      world.removeDynamic(
+        'vehicle_'+instanceId
+      );
+    },
+
+    withoutVehicle(instanceId,fn) {
+      return world.withoutDynamic(
+        'vehicle_'+instanceId,
+        fn
+      );
+    }
+  };
+}

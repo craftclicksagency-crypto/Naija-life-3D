@@ -1,0 +1,135 @@
+-- Enforce private-world occupancy and actual vehicle seats.
+
+CREATE OR REPLACE FUNCTION enforce_vehicle_world_occupancy()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    world_owner text;
+    vehicle_spec jsonb;
+BEGIN
+    SELECT v.world_account_id, t.specifications
+    INTO world_owner, vehicle_spec
+    FROM vehicle_instances v
+    JOIN vehicle_types t ON t.type_id = v.type_id
+    WHERE v.instance_id = NEW.instance_id
+    FOR SHARE OF v, t;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Unknown vehicle instance'
+            USING ERRCODE = '23503';
+    END IF;
+
+    IF world_owner IS NULL THEN
+        RAISE EXCEPTION 'Master templates cannot be occupied'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF world_owner <> NEW.account_id THEN
+        RAISE EXCEPTION 'Cross-world occupancy forbidden'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(
+            COALESCE(vehicle_spec->'seats','[]'::jsonb)
+        ) AS seat
+        WHERE seat->>'id' = NEW.seat_id
+    ) THEN
+        RAISE EXCEPTION 'Seat not defined for vehicle type'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- Prevent vehicle identity changes after creation.
+
+CREATE FUNCTION protect_vehicle_identity()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.instance_id IS DISTINCT FROM OLD.instance_id
+       OR NEW.type_id IS DISTINCT FROM OLD.type_id
+       OR NEW.world_account_id
+          IS DISTINCT FROM OLD.world_account_id
+       OR NEW.template_instance_id
+          IS DISTINCT FROM OLD.template_instance_id THEN
+
+        RAISE EXCEPTION 'Vehicle identity is immutable'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER vehicle_identity_guard
+BEFORE UPDATE ON vehicle_instances
+FOR EACH ROW
+EXECUTE FUNCTION protect_vehicle_identity();
+
+-- Require ownership records to represent vehicles.
+
+ALTER TABLE player_ownership
+    ADD CONSTRAINT player_ownership_kind_identity_unique
+    UNIQUE (ownership_id, account_id, ownership_kind);
+
+ALTER TABLE vehicle_instances
+    ADD COLUMN required_ownership_kind text
+    GENERATED ALWAYS AS (
+        CASE WHEN ownership_id IS NOT NULL
+             THEN 'vehicle'::text
+             ELSE NULL::text
+        END
+    ) STORED;
+
+ALTER TABLE vehicle_instances
+    ADD CONSTRAINT vehicle_ownership_kind_match
+    FOREIGN KEY (
+        ownership_id,
+        owner_account_id,
+        required_ownership_kind
+    )
+    REFERENCES player_ownership(
+        ownership_id,
+        account_id,
+        ownership_kind
+    );
+
+-- Prevent private vehicles referencing another
+-- player's instance as their master template.
+
+CREATE FUNCTION enforce_vehicle_template_source()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.template_instance_id IS NOT NULL THEN
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM vehicle_instances v
+            WHERE v.instance_id = NEW.template_instance_id
+              AND v.world_account_id IS NULL
+              AND v.template_instance_id IS NULL
+              AND v.vehicle_kind = 'street'
+              AND v.type_id = NEW.type_id
+        ) THEN
+            RAISE EXCEPTION 'Invalid master vehicle template'
+                USING ERRCODE = '23514';
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER vehicle_template_source_guard
+BEFORE INSERT ON vehicle_instances
+FOR EACH ROW
+EXECUTE FUNCTION enforce_vehicle_template_source();

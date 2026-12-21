@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {vehicleRectangle,polygonHits,capsuleHits,sweptPoseClear} from '../client/src/engine/physics/vehicleShape.ts';
+const p={x:0,z:0,yaw:0},rect=vehicleRectangle(p,4.4,1.8,0);
+test('Parked rectangles remain separated',()=>assert.equal(polygonHits(rect,vehicleRectangle({x:2,z:0,yaw:0},4.4,1.8,0)),false));
+test('Side impact intersects full footprint',()=>assert.ok(polygonHits(rect,vehicleRectangle({x:1.6,z:0,yaw:0},4.4,1.8,0))));
+test('Crossing edges collide without contained corners',()=>assert.ok(polygonHits(rect,vehicleRectangle({x:0,z:0,yaw:Math.PI/2},4.4,1.8,0))));
+test('Contained obstacle cannot be missed',()=>assert.ok(polygonHits(rect,vehicleRectangle(p,.1,.1,0))));
+test('Circle and narrow wall hit body edge',()=>{assert.ok(capsuleHits(rect,[.95,0],[.95,0],.1));assert.ok(capsuleHits(rect,[-2,.3],[2,.3],.01));assert.equal(capsuleHits(rect,[4,0],[4,0],.1),false);});
+test('Sweep catches a thin obstacle between two clear poses',()=>assert.equal(sweptPoseClear(p,{x:4,z:0,yaw:0},4.4,1.8,q=>Math.abs(q.x-2)>.08),false));
+test('Sweep permits clear continuous movement',()=>assert.ok(sweptPoseClear(p,{x:1,z:0,yaw:.2},4.4,1.8,()=>true)));
+test('Sweep rejects an enormous unexplained jump',()=>assert.equal(sweptPoseClear(p,{x:100,z:0,yaw:0},4.4,1.8,()=>true),false));

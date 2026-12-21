@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  createMovementBudget as create,
+  availableMovement as available,
+  consumeMovement as consume,
+  resetMovementMode
+} from './movement-budget.mjs';
+
+test('Initial movement tolerance', () => {
+  assert.equal(create(1000).remaining, 1.5);
+});
+
+test('Walking movement replenishment', () => {
+  assert.equal(
+    available(create(1000), 2000).remaining,
+    8.5
+  );
+});
+
+test('Authorized vehicle replenishment', () => {
+  assert.equal(
+    available(create(1000), 2000, true).remaining,
+    31.5
+  );
+});
+
+test('Valid walking movement accepted', () => {
+  assert.equal(
+    consume(create(1000), 2000, 7).ok,
+    true
+  );
+});
+
+test('Excessive walking movement rejected', () => {
+  assert.equal(
+    consume(create(1000), 2000, 20).ok,
+    false
+  );
+});
+
+test('Authorized vehicle movement accepted', () => {
+  assert.equal(
+    consume(create(1000), 2000, 28, true).ok,
+    true
+  );
+});
+
+test('Excessive vehicle movement rejected', () => {
+  assert.equal(
+    consume(create(1000), 2000, 50, true).ok,
+    false
+  );
+});
+
+test('No movement credit from repeated requests', () => {
+  let budget = create(1000);
+
+  const first = consume(budget, 1000, 1.5);
+  assert.equal(first.ok, true);
+
+  budget = first.budget;
+
+  for (let i = 0; i < 100; i++) {
+    const result = consume(budget, 1000, 0.1);
+    assert.equal(result.ok, false);
+    budget = result.budget;
+  }
+
+  assert.equal(budget.remaining, 0);
+});
+
+test('High-frequency requests respect total speed', () => {
+  let budget = create(0);
+  let moved = 0;
+
+  for (let i = 1; i <= 100; i++) {
+    const result = consume(budget, i * 10, 0.08);
+    budget = result.budget;
+
+    if (result.ok) moved += 0.08;
+  }
+
+  assert.ok(moved <= 8.5 + 1e-9);
+});
+
+test('Walking idle accumulation capped', () => {
+  assert.equal(
+    available(create(0), 60000).remaining,
+    15.5
+  );
+});
+
+test('Vehicle idle accumulation capped', () => {
+  assert.equal(
+    available(create(0), 60000, true).remaining,
+    61.5
+  );
+});
+
+test('Backward timestamp rejected', () => {
+  assert.equal(
+    consume(create(1000), 999, 0).ok,
+    false
+  );
+});
+
+test('Negative movement rejected', () => {
+  assert.equal(
+    consume(create(1000), 2000, -1).ok,
+    false
+  );
+});
+
+test('Infinite movement rejected', () => {
+  assert.equal(
+    consume(create(1000), 2000, Infinity).ok,
+    false
+  );
+});
+
+test('NaN movement rejected', () => {
+  assert.equal(
+    consume(create(1000), 2000, NaN).ok,
+    false
+  );
+});
+
+test('Vehicle credit cleared on exit', () => {
+  const budget = available(create(0), 2000, true);
+
+  const reset = resetMovementMode(budget, 2000);
+
+  assert.equal(reset.remaining, 0);
+
+  assert.equal(
+    available(reset, 3000, false).remaining,
+    7
+  );
+});
+
+test('Movement credit cleared on vehicle entry', () => {
+  const budget = available(create(0), 2000, false);
+  const reset = resetMovementMode(budget, 2000);
+
+  assert.equal(reset.remaining, 0);
+
+  assert.equal(
+    available(reset, 3000, true).remaining,
+    30
+  );
+});
+
+test('Invalid initial timestamp rejected', () => {
+  assert.throws(() => create(NaN));
+});

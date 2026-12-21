@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {samplePilotPose} from './pilotPoseInterpolation.ts';
+const p=(x,z=0,yaw=0)=>({x,z,yaw});
+test('Confirmed poses interpolate continuously without overshoot',()=>{
+ const key={},a=p(0),b=p(2);assert.deepEqual(samplePilotPose(key,a,b,0),a);
+ assert.equal(samplePilotPose(key,a,b,55).x,1);assert.deepEqual(samplePilotPose(key,a,b,110),b);
+ assert.deepEqual(samplePilotPose(key,a,b,1000),b);
+});
+test('New snapshots start at the current visible pose',()=>{
+ const key={},a=p(0),b=p(2),c=p(4);samplePilotPose(key,a,b,0);
+ const current=samplePilotPose(key,a,b,90);assert.deepEqual(samplePilotPose(key,current,c,90),current);
+ assert.deepEqual(samplePilotPose(key,current,c,180),c);
+});
+test('Yaw crosses wraparound along the short arc',()=>{
+ const key={},a=p(0,0,Math.PI-.1),b=p(1,0,-Math.PI+.1);samplePilotPose(key,a,b,0);
+ assert.ok(Math.abs(samplePilotPose(key,a,b,55).yaw-Math.PI)<1e-8);
+});
+test('Large authoritative recovery does not animate through the world',()=>{
+ const key={},a=p(0),b=p(100);assert.deepEqual(samplePilotPose(key,a,b,0),b);
+});
+test('Invalid snapshots rejected',()=>assert.throws(()=>samplePilotPose({},p(0),p(NaN),0)));

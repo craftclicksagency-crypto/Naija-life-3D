@@ -1,0 +1,150 @@
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { mkdir } from 'node:fs/promises';
+
+const require = createRequire(
+  new URL('../client/package.json',import.meta.url)
+);
+
+const esbuild = require('esbuild');
+
+const root = fileURLToPath(
+  new URL('../../',import.meta.url)
+);
+
+const directory = fileURLToPath(
+  new URL('./generated/',import.meta.url)
+);
+
+await mkdir(directory,{recursive:true});
+
+await esbuild.build({
+  stdin:{
+    contents:`
+      import * as THREE from 'three';
+      import { createHash } from 'node:crypto';
+
+      import {
+        PhysicsWorld,
+        physicsWorld
+      } from './apps/client/src/engine/physics/collision.ts';
+
+      import {
+        buildStreet
+      } from './apps/client/src/world/streetlife/StreetContent.tsx';
+
+      import {
+        registerStreetPhysics
+      } from './apps/client/src/world/streetlife/physics.ts';
+
+      import {
+        stepCar
+      } from './apps/client/src/gameplay/carPhysics.ts';
+
+      import {
+        fleetSpecOf
+      } from './apps/client/src/world/vehicles/fleet.ts';
+
+      export function getFleetPhysicsSpec(typeId) {
+        const spec = fleetSpecOf(typeId);
+
+        if (!spec) return null;
+
+        return structuredClone(spec);
+      }
+
+      import {
+        estateDrivable
+      } from './apps/client/src/world/link/estateDriving.ts';
+
+      export function isEstateDrivable(x,z) {
+        if (!initialized) {
+          throw new Error('Physics not initialized.');
+        }
+
+        if (!Number.isFinite(x) ||
+            !Number.isFinite(z)) {
+          return false;
+        }
+
+        return physicsWorld.isInsideBounds(x,z) &&
+          estateDrivable(x,z) === true;
+      }
+
+      let initialized = false;
+      let manifest = null;
+
+      export function initializeEstatePhysics() {
+        if (initialized) return manifest;
+
+        const built = buildStreet('low');
+
+        try {
+          const colliders = built.colliders;
+
+          registerStreetPhysics(colliders);
+
+          manifest = Object.freeze({
+            districtId:'abuja-estate',
+            boxes:colliders.boxes.length,
+            cylinders:colliders.cylinders.length,
+            rooms:colliders.rooms?.length ?? 0,
+            geometryHash:createHash('sha256')
+              .update(JSON.stringify(colliders))
+              .digest('hex')
+          });
+
+          initialized = true;
+
+          return manifest;
+
+        } finally {
+          built.geometries.forEach(g => g.dispose());
+        }
+      }
+
+      export function probeEstate(x,z) {
+        if (!initialized) {
+          throw new Error('Physics not initialized.');
+        }
+
+        if (!Number.isFinite(x) ||
+            !Number.isFinite(z)) {
+          throw new Error('Invalid coordinates.');
+        }
+
+        const y = physicsWorld.getGroundHeight(x,z);
+
+        return {
+          x,y,z,
+          inside:physicsWorld.isInsideBounds(x,z,-0.35),
+          free:Number.isFinite(y) &&
+            physicsWorld.isSpaceFree(
+              x,y,z,0.4,1.8
+            )
+        };
+      }
+
+      export {
+        THREE,
+        PhysicsWorld,
+        physicsWorld,
+        stepCar
+      };
+    `,
+    resolveDir:root,
+    loader:'ts'
+  },
+  bundle:true,
+  platform:'node',
+  format:'esm',
+  outfile:directory+'estate-physics.mjs',
+  define:{
+    'import.meta.env.DEV':'false',
+    'import.meta.env.PROD':'true',
+    'import.meta.env.MODE':'"production"'
+  },
+  logLevel:'warning'
+});
+
+console.log('Estate physics bundle generated.');

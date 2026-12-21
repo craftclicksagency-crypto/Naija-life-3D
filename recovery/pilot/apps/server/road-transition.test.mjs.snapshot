@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  T, dE, dK, abujaToEstate
+} from '../client/src/world/link/abujaLink.ts';
+
+import { defaultSpawn } from './world-geometry.mjs';
+import { validateRoadTransition as validate } from './road-transition.mjs';
+
+const p = abujaToEstate(
+  T[0] + dE[0] * 5,
+  T[1] + dE[1] * 5
+);
+
+const estate = {
+  districtId: 'abuja-estate',
+  x: p[0],
+  z: p[1]
+};
+
+const wuse = {
+  districtId: 'wuse-2',
+  x: T[0] - dK[0] * 5,
+  z: T[1] - dK[1] * 5
+};
+
+const cases = [
+  ['Estate to Wuse II', estate, wuse, 15, true],
+  ['Wuse II to Estate', wuse, estate, 15, true],
+  ['Crossing from starter spawn', defaultSpawn(), wuse, 1000, false],
+  ['Insufficient movement budget', estate, wuse, 1, false],
+  ['Unknown district', estate, {...wuse, districtId: 'unknown'}, 15, false],
+  ['Same district crossing', estate, estate, 15, false],
+  ['Out-of-bounds destination', estate, {...wuse, x: 99999}, 1000, false],
+  ['Direct city teleport', estate, {...wuse, x: -1802.25, z: -1020.27}, 1000, false],
+  ['Infinite movement allowance', estate, wuse, Infinity, false],
+  ['Negative movement allowance', estate, wuse, -1, false],
+  ['Invalid coordinates', estate, {...wuse, x: NaN}, 15, false],
+  ['Missing origin', null, wuse, 15, false]
+];
+
+for (const [name, origin, destination, budget, expected] of cases) {
+  test(name, () => {
+    assert.equal(
+      validate(origin, destination, budget).ok,
+      expected
+    );
+  });
+}

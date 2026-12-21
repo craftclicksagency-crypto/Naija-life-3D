@@ -1,0 +1,255 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createDatabase } from './db.mjs';
+import { ensureVehicleWorld } from './vehicle-world.mjs';
+import { exitVehicle } from './vehicle-authority.mjs';
+
+test('Transactional vehicle exit', async t => {
+  const db = createDatabase();
+  assert.ok(db);
+
+  const pool = db.pool;
+  const prefix = `test_${randomUUID()}`;
+  const a = `${prefix}_a`;
+  const b = `${prefix}_b`;
+  const reservationId = randomUUID();
+
+  let verified = false;
+  let car;
+
+  const exit = overrides => exitVehicle(pool,{
+    account:{id:a},
+    instanceId:car.instance_id,
+    reservationId,
+    ...overrides
+  });
+
+  try {
+    const target = await pool.query(`
+      SELECT current_database() AS name,
+             current_user AS role
+    `);
+
+    assert.equal(target.rows[0].name,'naija_life_dev');
+    assert.equal(target.rows[0].role,'naija_life_app');
+
+    verified = true;
+
+    for (const id of [a,b]) {
+      await pool.query(`
+        INSERT INTO accounts (
+          id,email,display_name,password_hash,
+          wallet,age
+        )
+        VALUES (
+          $1,$2,'Exit test','disabled',0,25
+        )
+      `,[id,`${id}@example.invalid`]);
+    }
+
+    const world = await ensureVehicleWorld(pool,a);
+
+    car = world.find(
+      v => v.template_instance_id === 'street-estate-1'
+    );
+
+    assert.ok(car);
+
+    // Isolated reservation fixture.
+    // Driving authorization remains disabled.
+
+    await pool.query(`
+      INSERT INTO vehicle_occupancy (
+        reservation_id,instance_id,
+        account_id,seat_id,is_driver
+      )
+      VALUES ($1,$2,$3,'driver',true)
+    `,[reservationId,car.instance_id,a]);
+
+    await pool.query(`
+      UPDATE vehicle_instances
+      SET status='in-use',revision=1
+      WHERE instance_id=$1
+    `,[car.instance_id]);
+
+    await t.test('Malformed reservation rejected',async () => {
+      const r = await exit({reservationId:'invalid'});
+
+      assert.equal(r.error,'invalid_vehicle_request');
+    });
+
+    await t.test('Unknown account rejected',async () => {
+      const r = await exit({
+        account:{id:`${prefix}_unknown`}
+      });
+
+      assert.equal(r.error,'invalid_account');
+    });
+
+    await t.test('Cross-world exit rejected',async () => {
+      const r = await exit({account:{id:b}});
+
+      assert.equal(r.error,'vehicle_not_found');
+    });
+
+    await t.test('Wrong reservation rejected',async () => {
+      const r = await exit({
+        reservationId:randomUUID()
+      });
+
+      assert.equal(r.error,'reservation_not_found');
+    });
+
+    await t.test('Moving vehicle exit rejected',async () => {
+      await pool.query(`
+        UPDATE vehicle_instances
+        SET speed=10
+        WHERE instance_id=$1
+      `,[car.instance_id]);
+
+      const r = await exit();
+
+      assert.equal(r.error,'vehicle_moving');
+    });
+
+    await t.test('Rejected exit preserves reservation',async () => {
+      const r = await pool.query(`
+        SELECT reservation_id
+        FROM vehicle_occupancy
+        WHERE account_id=$1
+      `,[a]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(r.rows[0].reservation_id,reservationId);
+    });
+
+    await t.test('Stationary vehicle can be exited',async () => {
+      await pool.query(`
+        UPDATE vehicle_instances
+        SET speed=0
+        WHERE instance_id=$1
+      `,[car.instance_id]);
+
+      const r = await exit();
+
+      assert.equal(r.ok,true);
+      assert.equal(r.instanceId,car.instance_id);
+      assert.equal(r.reservationId,reservationId);
+      assert.equal(r.districtId,'abuja-estate');
+      assert.equal(r.vehiclePosition.x,car.x);
+      assert.equal(r.vehiclePosition.z,car.z);
+    });
+
+    await t.test('Released reservation removed',async () => {
+      const r = await pool.query(`
+        SELECT reservation_id
+        FROM vehicle_occupancy
+        WHERE account_id=$1
+      `,[a]);
+
+      assert.equal(r.rowCount,0);
+    });
+
+    await t.test('Vehicle parked with updated revision',async () => {
+      const r = await pool.query(`
+        SELECT status,speed,revision
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[car.instance_id]);
+
+      assert.equal(r.rows[0].status,'parked');
+      assert.equal(r.rows[0].speed,0);
+      assert.equal(Number(r.rows[0].revision),2);
+    });
+
+    await t.test('Repeated exit cannot release twice',async () => {
+      const r = await exit();
+
+      assert.equal(r.error,'reservation_not_found');
+    });
+
+    await t.test('Exactly one exit event recorded',async () => {
+      const r = await pool.query(`
+        SELECT metadata
+        FROM vehicle_events
+        WHERE account_id=$1
+          AND event_type='vehicle_exit'
+      `,[a]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(
+        r.rows[0].metadata.reservationId,
+        reservationId
+      );
+    });
+
+    await t.test('Concurrent exit succeeds only once',async () => {
+      await pool.query(`
+        INSERT INTO vehicle_occupancy (
+          reservation_id,instance_id,
+          account_id,seat_id,is_driver
+        )
+        VALUES ($1,$2,$3,'driver',true)
+      `,[reservationId,car.instance_id,a]);
+
+      await pool.query(`
+        UPDATE vehicle_instances
+        SET status='in-use'
+        WHERE instance_id=$1
+      `,[car.instance_id]);
+
+      const results = await Promise.all(
+        Array.from({length:8},() => exit())
+      );
+
+      assert.equal(results.filter(r => r.ok).length,1);
+      assert.equal(results.filter(r => !r.ok).length,7);
+
+      assert.ok(
+        results.filter(r => !r.ok).every(
+          r => r.error === 'reservation_not_found'
+        )
+      );
+    });
+
+    await t.test('Vehicle authorization remains disabled',async () => {
+      const r = await pool.query(`
+        SELECT authorization_enabled
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[car.instance_id]);
+
+      assert.equal(r.rows[0].authorization_enabled,false);
+    });
+
+  } finally {
+    try {
+      if (verified) {
+        await pool.query(`
+          DELETE FROM vehicle_events
+          WHERE account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM vehicle_occupancy
+          WHERE account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM vehicle_instances
+          WHERE world_account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM accounts
+          WHERE id IN ($1,$2)
+        `,[a,b]);
+
+        console.log('Temporary exit test records removed.');
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});

@@ -1,0 +1,274 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  createOccupancyManager as create
+} from './vehicle-occupancy.mjs';
+
+const request = {
+  accountId:'player-a',
+  instanceId:'street-estate-1',
+  typeId:'w201_1982',
+  seatId:'driver',
+  districtId:'abuja-estate',
+  timestamp:1000
+};
+
+test('Driver seat reserved', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  assert.equal(r.ok,true);
+  assert.equal(r.occupancy.driver,true);
+  assert.ok(m.verify());
+});
+
+test('Duplicate driver seat rejected', () => {
+  const m = create();
+  m.reserve(request);
+
+  assert.equal(
+    m.reserve({...request,accountId:'player-b'}).error,
+    'seat_occupied'
+  );
+});
+
+test('Same player cannot occupy another vehicle', () => {
+  const m = create();
+  m.reserve(request);
+
+  assert.equal(
+    m.reserve({...request,instanceId:'other-car'}).error,
+    'already_in_vehicle'
+  );
+});
+
+test('Same player cannot occupy multiple seats', () => {
+  const m = create();
+  m.reserve(request);
+
+  assert.equal(
+    m.reserve({...request,seatId:'front_passenger'}).ok,
+    false
+  );
+});
+
+test('Passenger seat reservation accepted', () => {
+  const m = create();
+  m.reserve(request);
+
+  const r = m.reserve({
+    ...request,
+    accountId:'player-b',
+    seatId:'front_passenger'
+  });
+
+  assert.equal(r.ok,true);
+  assert.equal(r.occupancy.driver,false);
+  assert.ok(m.verify());
+});
+
+test('Invalid seat rejected', () => {
+  assert.equal(
+    create().reserve({...request,seatId:'seat-99'}).ok,
+    false
+  );
+});
+
+test('Unknown vehicle type rejected', () => {
+  assert.equal(
+    create().reserve({...request,typeId:'fake'}).ok,
+    false
+  );
+});
+
+test('Unknown district rejected', () => {
+  assert.equal(
+    create().reserve({...request,districtId:'fake'}).ok,
+    false
+  );
+});
+
+test('Invalid timestamp rejected', () => {
+  assert.equal(
+    create().reserve({...request,timestamp:NaN}).ok,
+    false
+  );
+});
+
+test('Invalid account rejected', () => {
+  assert.equal(
+    create().reserve({...request,accountId:''}).ok,
+    false
+  );
+});
+
+test('Reservation data protected from mutation', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  r.occupancy.seatId = 'fake';
+
+  assert.equal(m.get('player-a').seatId,'driver');
+});
+
+test('Snapshot protected from mutation', () => {
+  const m = create();
+  m.reserve(request);
+
+  m.snapshot()[0].accountId = 'fake';
+
+  assert.equal(m.get('player-a').accountId,'player-a');
+});
+
+test('Legitimate release accepted', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  assert.equal(m.release(r.occupancy).ok,true);
+  assert.equal(m.get('player-a'),null);
+  assert.deepEqual(m.occupants(request.instanceId),{});
+  assert.ok(m.verify());
+});
+
+test('Another player cannot release occupied seat', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  assert.equal(
+    m.release({...r.occupancy,accountId:'player-b'}).ok,
+    false
+  );
+
+  assert.ok(m.get('player-a'));
+});
+
+test('Wrong vehicle release rejected', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  assert.equal(
+    m.release({...r.occupancy,instanceId:'wrong'}).ok,
+    false
+  );
+});
+
+test('Incorrect reservation ID rejected', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  assert.equal(
+    m.release({...r.occupancy,reservationId:'wrong'}).ok,
+    false
+  );
+});
+
+test('Released seat can be reserved again', () => {
+  const m = create();
+  const r = m.reserve(request);
+
+  m.release(r.occupancy);
+
+  assert.equal(
+    m.reserve({...request,accountId:'player-b'}).ok,
+    true
+  );
+});
+
+test('Old reservation cannot release new occupancy', () => {
+  const m = create();
+  const old = m.reserve(request);
+
+  m.release(old.occupancy);
+  m.reserve(request);
+
+  assert.equal(m.release(old.occupancy).ok,false);
+  assert.ok(m.get('player-a'));
+});
+
+test('Vehicle type conflict rejected', () => {
+  const m = create();
+  m.reserve(request);
+
+  assert.equal(
+    m.reserve({
+      ...request,
+      accountId:'player-b',
+      typeId:'m3_e36',
+      seatId:'front_passenger'
+    }).error,
+    'vehicle_state_conflict'
+  );
+});
+
+test('Vehicle district conflict rejected', () => {
+  const m = create();
+  m.reserve(request);
+
+  assert.equal(
+    m.reserve({
+      ...request,
+      accountId:'player-b',
+      districtId:'wuse-2',
+      seatId:'front_passenger'
+    }).error,
+    'vehicle_state_conflict'
+  );
+});
+
+test('100 competing requests reserve only one seat', async () => {
+  const m = create();
+
+  const results = await Promise.all(
+    Array.from({length:100},(_,i) =>
+      Promise.resolve().then(() =>
+        m.reserve({
+          ...request,
+          accountId:`player-${i}`
+        })
+      )
+    )
+  );
+
+  assert.equal(
+    results.filter(r => r.ok).length,
+    1
+  );
+
+  assert.equal(m.snapshot().length,1);
+  assert.ok(m.verify());
+});
+
+test('Repeated reserve and release preserves consistency', () => {
+  const m = create();
+
+  for (let i=0;i<100;i++) {
+    const r = m.reserve({
+      ...request,
+      timestamp:1000+i
+    });
+
+    assert.ok(r.ok);
+    assert.ok(m.verify());
+    assert.ok(m.release(r.occupancy).ok);
+    assert.ok(m.verify());
+  }
+
+  assert.equal(m.snapshot().length,0);
+});
+
+test('Separate vehicle seats remain independent', () => {
+  const m = create();
+
+  assert.ok(m.reserve(request).ok);
+
+  assert.ok(m.reserve({
+    ...request,
+    accountId:'player-b',
+    instanceId:'street-estate-2',
+    typeId:'m3_e36'
+  }).ok);
+
+  assert.equal(m.snapshot().length,2);
+  assert.ok(m.verify());
+});

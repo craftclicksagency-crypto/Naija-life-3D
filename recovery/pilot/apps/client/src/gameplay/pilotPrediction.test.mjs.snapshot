@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {predictPilotFrame,HORIZON} from './pilotPrediction.ts';
+import {driveReplyStatus,DRIVE_INTERVAL_MS} from './vehicleAuthorityProtocol.ts';
+import {createVehicleInputClock,evaluateVehicleInput} from '../../../server/vehicle-input-clock.mjs';
+import {getFleetPhysicsSpec} from '../../../server/generated/estate-physics.mjs';
+import {simulateEstateDriving} from '../../../server/estate-driving.mjs';
+
+const f=getFleetPhysicsSpec('w201_1982');
+const spec={...f.driving,...f.collision,wheelBase:f.wheelBase};
+const start=()=>({x:0,z:0,yaw:0,speed:0,steer:0,pedal:0,contact:false});
+const open={drivable:()=>true,resolve:()=>false};
+const server={world:{isVehicleSpaceFree:()=>true,isInsideBounds:()=>true,getGroundHeight:()=>0},withoutVehicle:(_,fn)=>fn()};
+const straight={throttle:1,steer:0};
+const initial={reservationId:'r',sequence:0,sentAt:0,simulatedSeconds:0};
+
+// A single HTTP slot, server clock evaluated on arrival, remaining half RTT
+// before the snapshot is available to the next render frame.
+export function simulate(latencies,hz=60,predict=predictPilotFrame,interval=DRIVE_INTERVAL_MS,rapid=false){
+  let ack=start(), visible=start(), authoritative=start(), pending, meta=initial;
+  let clock=createVehicleInputClock('r',0), last=0, sequence=0;
+  const key={}, dt=1/hz;
+  let resets=0,large=0,prevMotion=start(),maxError=0,first=0,corrections=0,stops=0,previous,peak=0;
+  for(let i=1;i<=hz*5;i++){
+    const now=i*1000/hz;
+    const input=rapid?{throttle:Math.floor(now/300)%2?-1:1,steer:Math.floor(now/150)%2?-1:1}:straight;
+    const before=ack;
+    if(!pending && now-last>=interval){
+      last=now;
+      const latency=latencies[sequence%latencies.length];
+      pending={sentAt:now,arrival:Math.round(now+latency/2),due:now+latency,input:{...input,sequence:sequence+1}};
+    }
+    if(pending && pending.arrival<=now && !pending.processed){
+      const timing=evaluateVehicleInput(clock,'r',pending.input,pending.arrival);
+      pending.processed=true;
+      if(timing.ok){
+        clock=timing.nextClock;
+        const r=simulateEstateDriving(server,{...authoritative,instanceId:'car',districtId:'abuja-estate',typeId:'w201_1982'},timing.controls,timing.elapsedSeconds,()=>true);
+        assert.ok(r.ok);
+        authoritative=r.state;
+        pending.seconds=timing.elapsedSeconds;
+      }else assert.equal(timing.error,'input_rate_limited');
+    }
+    if(pending && pending.due<=now && pending.processed && pending.sentAt<now){
+      if(pending.seconds){
+        ack=authoritative;
+        meta={reservationId:'r',sequence:++sequence,sentAt:pending.sentAt,simulatedSeconds:pending.seconds};
+      }
+      pending=undefined;
+    }
+    // A completed request frees the slot before the next render samples input.
+    if(!pending && now-last>=interval){
+      last=now;
+      const latency=latencies[sequence%latencies.length];
+      pending={sentAt:now,arrival:Math.round(now+latency/2),due:now+latency,input:{...input,sequence:sequence+1}};
+    }
+    const frame=predict(key,visible,ack,input,dt,spec,open,()=>true,meta,now);
+    if(before!==ack){
+      resets++;
+      const error=frame.correction ?? Math.hypot(prevMotion.x-ack.x,prevMotion.z-ack.z);
+      if(error>.05) large++;
+    }
+    prevMotion=frame.motion;
+    const d=Math.hypot(frame.pose.x-visible.x,frame.pose.z-visible.z);
+    if(!first && Math.hypot(frame.pose.x,frame.pose.z)>=.001)first=now;
+    if(previous!==undefined && Math.abs(d-previous)>.03)corrections++;
+    if(now>500 && d<.00001)stops++;
+    previous=d;
+    visible=frame.pose;
+    maxError=Math.max(maxError,Math.hypot(visible.x-authoritative.x,visible.z-authoritative.z));
+    peak=Math.max(peak,frame.horizon??0);
+    assert.ok(Number.isFinite(visible.x+visible.z+visible.yaw));
+    assert.ok((frame.historySize??0)<=32 && peak<=HORIZON+1e-9);
+  }
+  return {first,maxError,corrections,stops,peak,sequence,resets,large};
+}
+for(const latency of [[0],[43],[100],[250],[43,61,252,45,100],[600,43,43]]){
+  test('bounded prediction under RTT '+latency,()=>{
+    const r=simulate(latency);
+    assert.ok(r.first<=34 && r.maxError<7 && r.sequence>5,JSON.stringify(r));
+  });
+}
+test('rapid steering, brake and reverse across frame rates',()=>{
+  for(const hz of [15,30,60,90,120]){
+    const r=simulate([43,100,61],hz,predictPilotFrame,DRIVE_INTERVAL_MS,true);
+    assert.ok(r.maxError<2,JSON.stringify(r));
+  }
+});
+test('immediate motion, offline limit, no stale rewind and safe resumption',()=>{
+  const key={},a=start();
+  let v=a;
+  const tick=(ack,meta)=>predictPilotFrame(key,v,ack,straight,1/60,spec,open,()=>true,meta,500);
+  const one=tick(a,initial);
+  assert.equal(one.pose.z,one.motion.z);
+  assert.ok(one.pose.z>0);
+  v=one.pose;
+  for(let i=0;i<120;i++)v=tick(a,initial).pose;
+  assert.equal(tick(a,initial).motion.speed,0);
+  assert.ok(v.z<.5);
+  const newer={...initial,sequence:2,simulatedSeconds:.125};
+  const resumed=tick({...a,z:.1},newer);
+  assert.ok(resumed.motion.speed>0);
+  const stale=tick({...a,z:90},initial);
+  assert.ok(stale.motion.z<1 && !stale.reconciled);
+});
+test('blocked confirmation discards speculative motion, permits reverse, never crosses a wall',()=>{
+  const a=start(),key={};
+  const sweep=(from,to)=>to.z<=.08;
+  let v=a;
+  for(let i=0;i<20;i++) {
+    v=predictPilotFrame(key,v,a,straight,1/60,spec,open,sweep,initial).pose;
+    assert.ok(v.z<=.08);
+  }
+  const meta={...initial,sequence:1,blockedThrottle:1,simulatedSeconds:.1};
+  const stop=predictPilotFrame(key,v,{...a,contact:true},straight,.05,spec,open,sweep,meta);
+  assert.ok(stop.blocked && stop.motion.speed===0 && stop.historySize===0);
+  const away=predictPilotFrame(key,stop.pose,a,{throttle:-1,steer:0},.05,spec,open,sweep,meta);
+  assert.ok(away.motion.speed<0);
+  const denied=predictPilotFrame({},a,{...a,z:8},straight,.05,spec,open,sweep);
+  assert.ok(denied.blocked && denied.pose.z===0);
+});
+test('reject stale, mismatched, nonfinite and over-budget confirmations',()=>{
+  const sent={instanceId:'car',reservationId:'r',sequence:3};
+  const reply={...sent,sequence:4,districtId:'abuja-estate',state:{...start(),y:0},collided:false,blocked:false,simulatedSeconds:.1};
+  assert.equal(driveReplyStatus(sent,reply,spec),'accepted');
+  assert.equal(driveReplyStatus(sent,{...reply,sequence:3},spec),'stale');
+  for(const patch of [{sequence:5},{reservationId:'old'},{simulatedSeconds:.126},{state:{...reply.state,x:NaN}},{state:{...reply.state,speed:25}}])
+    assert.equal(driveReplyStatus(sent,{...reply,...patch},spec),'invalid');
+});
+
+test('unconsumed tail replays once and duplicate sequence cannot reset the horizon',()=>{
+  const a=start(),key={};
+  let visible=a;
+  for(let i=0;i<6;i++) visible=predictPilotFrame(key,visible,a,straight,1/60,spec,open,()=>true,initial).pose;
+  const meta={...initial,sequence:1,simulatedSeconds:.05,sentAt:0};
+  const r=predictPilotFrame(key,visible,a,straight,1/60,spec,open,()=>true,meta,120);
+  assert.ok(r.reconciled && Math.abs(r.horizon-4/60)<1e-8);
+  const duplicate=predictPilotFrame(key,r.pose,{...a,z:20},straight,1/60,spec,open,()=>true,meta,137);
+  assert.ok(!duplicate.reconciled && Math.abs(duplicate.horizon-5/60)<1e-8 && duplicate.pose.z<1);
+});
+test('render path cannot shortcut across a solid even if the new server pose is clear',()=>{
+  const a=start(),other={...a,z:4},key={};
+  let visible=a;
+  for(let i=0;i<60;i++){
+    const r=predictPilotFrame(key,visible,other,{throttle:0,steer:0},1/60,spec,open,
+      (from,to)=>!(from.z<1 && to.z>=1));
+    assert.ok(r.pose.z<1);
+    visible=r.pose;
+  }
+});

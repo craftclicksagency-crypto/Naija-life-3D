@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs';
+
+const starters = Object.freeze(JSON.parse(
+  readFileSync(
+    new URL('./character-contract.json', import.meta.url),
+    'utf8'
+  )
+));
+
+const childHeights = Object.freeze({
+  boy9: 1.34,
+  boy10: 1.4,
+  boy13: 1.59,
+  girl7: 1.23,
+  girl9: 1.35,
+  girl12: 1.53
+});
+
+const isRecord = value =>
+  value !== null &&
+  typeof value === 'object' &&
+  !Array.isArray(value);
+
+const invalid = message => ({
+  ok: false,
+  error: 'invalid_appearance',
+  message
+});
+
+export function validateCharacterAppearance(input, accountAge) {
+  if (!isRecord(input)) {
+    return invalid('Appearance must be an object.');
+  }
+
+  const allowed = new Set([
+    'gender',
+    'skinTone',
+    'clothingColorTop',
+    'clothingColorBottom',
+    'height',
+    'assetId',
+    'starterOutfitId',
+    'likeness'
+  ]);
+
+  if (Object.keys(input).some(key => !allowed.has(key))) {
+    return invalid('Unsupported appearance field.');
+  }
+
+  if (!['male', 'female'].includes(input.gender)) {
+    return invalid('Invalid body type.');
+  }
+
+  if (
+    typeof input.starterOutfitId !== 'string' ||
+    !Object.hasOwn(starters, input.starterOutfitId)
+  ) {
+    return invalid('Unknown starter outfit.');
+  }
+
+  const expectedAsset = starters[input.starterOutfitId];
+
+  if (input.assetId !== expectedAsset) {
+    return invalid('Character and starter outfit do not match.');
+  }
+
+  const expectedGender = input.starterOutfitId.startsWith('f_')
+    ? 'female'
+    : 'male';
+
+  if (input.gender !== expectedGender) {
+    return invalid('Character body type does not match.');
+  }
+
+  const child = Object.hasOwn(childHeights, expectedAsset);
+
+  const restricted =
+    !Number.isInteger(accountAge) || accountAge < 18;
+
+  if (restricted && !child) {
+    return invalid('This character is not age eligible.');
+  }
+
+  const expectedHeight = child
+    ? childHeights[expectedAsset]
+    : input.gender === 'female' ? 1.7 : 1.8;
+
+  if (
+    !Number.isFinite(input.height) ||
+    Math.abs(input.height - expectedHeight) > 0.01
+  ) {
+    return invalid('Invalid character height.');
+  }
+
+  const colors = [
+    'skinTone',
+    'clothingColorTop',
+    'clothingColorBottom'
+  ];
+
+  for (const field of colors) {
+    if (
+      typeof input[field] !== 'string' ||
+      !/^#[0-9a-f]{6}$/i.test(input[field])
+    ) {
+      return invalid(`Invalid ${field}.`);
+    }
+  }
+
+  const likeness = input.likeness ?? {
+    mode: 'preset',
+    status: 'none'
+  };
+
+  // Preset-only foundation. Generated likeness support
+  // requires its own validated privacy and data contract.
+
+  if (
+    !isRecord(likeness) ||
+    likeness.mode !== 'preset' ||
+    likeness.status !== 'none' ||
+    Object.keys(likeness).some(
+      key => !['mode', 'status'].includes(key)
+    )
+  ) {
+    return invalid('Unsupported likeness configuration.');
+  }
+
+  return {
+    ok: true,
+    appearance: {
+      gender: input.gender,
+      skinTone: input.skinTone.toLowerCase(),
+      clothingColorTop: input.clothingColorTop.toLowerCase(),
+      clothingColorBottom: input.clothingColorBottom.toLowerCase(),
+      height: expectedHeight,
+      assetId: expectedAsset,
+      starterOutfitId: input.starterOutfitId,
+      likeness: {
+        mode: 'preset',
+        status: 'none'
+      }
+    }
+  };
+}

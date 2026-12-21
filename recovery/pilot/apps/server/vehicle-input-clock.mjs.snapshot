@@ -1,0 +1,132 @@
+export const MIN_INPUT_INTERVAL_MS = 50;
+export const MAX_SIMULATION_MS = 125;
+export const MAX_SEQUENCE = Number.MAX_SAFE_INTEGER;
+
+export function createVehicleInputClock(
+  reservationId,
+  now
+) {
+  if (
+    typeof reservationId !== 'string' ||
+    !reservationId ||
+    !Number.isSafeInteger(now) ||
+    now<0
+  ) {
+    throw new Error('Invalid driving clock.');
+  }
+
+  return {
+    reservationId,
+    lastSequence:0,
+    lastAcceptedAt:now
+  };
+}
+
+export function evaluateVehicleInput(
+  clock,
+  reservationId,
+  input,
+  now
+) {
+  if (
+    !clock ||
+    clock.reservationId!==reservationId ||
+    typeof reservationId!=='string' ||
+    !reservationId
+  ) {
+    return {
+      ok:false,
+      error:'invalid_driving_session'
+    };
+  }
+
+  if (
+    !Number.isSafeInteger(clock.lastSequence) ||
+    clock.lastSequence<0 ||
+    !Number.isSafeInteger(clock.lastAcceptedAt) ||
+    clock.lastAcceptedAt<0
+  ) {
+    return {
+      ok:false,
+      error:'invalid_clock_state'
+    };
+  }
+
+  if (
+    !input ||
+    typeof input!=='object' ||
+    Array.isArray(input) ||
+    Object.keys(input).some(
+      k=>!['sequence','throttle','steer'].includes(k)
+    ) ||
+    !Number.isSafeInteger(input.sequence) ||
+    input.sequence<1 ||
+    input.sequence>MAX_SEQUENCE ||
+    !Number.isFinite(input.throttle) ||
+    !Number.isFinite(input.steer) ||
+    Math.abs(input.throttle)>1 ||
+    Math.abs(input.steer)>1
+  ) {
+    return {
+      ok:false,
+      error:'invalid_driving_input'
+    };
+  }
+
+  if (
+    input.sequence<=clock.lastSequence
+  ) {
+    return {
+      ok:false,
+      error:'replayed_input'
+    };
+  }
+
+  if (
+    input.sequence!==clock.lastSequence+1
+  ) {
+    return {
+      ok:false,
+      error:'unexpected_sequence',
+      expectedSequence:clock.lastSequence+1
+    };
+  }
+
+  if (
+    !Number.isSafeInteger(now) ||
+    now<clock.lastAcceptedAt
+  ) {
+    return {
+      ok:false,
+      error:'invalid_server_time'
+    };
+  }
+
+  const elapsed=now-clock.lastAcceptedAt;
+
+  if (elapsed<MIN_INPUT_INTERVAL_MS) {
+    return {
+      ok:false,
+      error:'input_rate_limited',
+      retryAfterMs:MIN_INPUT_INTERVAL_MS-elapsed
+    };
+  }
+
+  return {
+    ok:true,
+
+    elapsedSeconds:
+      Math.min(elapsed,MAX_SIMULATION_MS)/1000,
+
+    controls:{
+      throttle:input.throttle,
+      steer:input.steer
+    },
+
+    nextClock:{
+      reservationId,
+      lastSequence:input.sequence,
+      lastAcceptedAt:now
+    }
+  };
+}

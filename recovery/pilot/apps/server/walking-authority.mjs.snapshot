@@ -1,0 +1,320 @@
+import {
+  defaultSpawn,
+  isInsidePlayableArea
+} from './world-geometry.mjs';
+
+import {
+  readPlayerWorldPosition,
+  writePlayerWorldPosition
+} from './player-world-position.mjs';
+
+const WALK_SPEED=7;
+const MAX_CREDIT=15.5;
+
+const fail=(error,message=error)=>({
+  ok:false,error,message
+});
+
+function publicPosition(row){
+  return {
+    x:row.x,
+    z:row.z,
+    yaw:row.yaw,
+    districtId:row.district_id
+  };
+}
+
+export async function synchronizePlayerPosition(
+  pool,
+  account,
+  input=null,
+  sessionCurrent=()=>true
+){
+  if(typeof account?.id!=='string' || !account.id){
+    return fail('account_unavailable');
+  }
+
+  if(input!==null){
+    if(
+      typeof input!=='object' ||
+      Array.isArray(input) ||
+      Object.keys(input).some(
+        k=>!['x','z','yaw','districtId','vehicleId']
+          .includes(k)
+      ) ||
+      !Number.isFinite(input.x) ||
+      !Number.isFinite(input.z) ||
+      (
+        input.yaw!==undefined &&
+        !Number.isFinite(input.yaw)
+      ) ||
+      (
+        input.districtId!==undefined &&
+        typeof input.districtId!=='string'
+      )
+    ){
+      return fail('invalid_position');
+    }
+
+    if(input.vehicleId!=null){
+      return fail('vehicle_authority_pending');
+    }
+  }
+
+  const client=await pool.connect();
+
+  let committed=false;
+
+  try{
+    await client.query('BEGIN');
+
+    const identity=await client.query(`
+      SELECT id,deleted_at
+      FROM accounts
+      WHERE id=$1
+      FOR UPDATE
+    `,[account.id]);
+
+    if(
+      !identity.rows[0] ||
+      identity.rows[0].deleted_at ||
+      !sessionCurrent()
+    ){
+      return fail('account_unavailable');
+    }
+
+    const occupied=await client.query(`
+      SELECT o.reservation_id,
+             o.instance_id,
+             o.seat_id,
+             o.is_driver,
+             o.last_input_sequence,
+             v.x,v.z,v.yaw,v.speed,
+             v.steering_angle,v.pedal_position,
+             v.collision_contact,
+             v.type_id,v.district_id,
+             v.template_instance_id,v.revision
+      FROM vehicle_occupancy o
+      JOIN vehicle_instances v
+        ON v.instance_id=o.instance_id
+      WHERE o.account_id=$1
+        AND v.world_account_id=$1
+    `,[account.id]);
+
+    const reservation=occupied.rows[0];
+
+    let row=await readPlayerWorldPosition(
+      client,account.id
+    );
+
+    if(reservation){
+      if(
+        !row ||
+        row.movement_mode!=='driving' ||
+        row.vehicle_instance_id!==
+          reservation.instance_id ||
+        row.reservation_id!==
+          reservation.reservation_id ||
+        row.x!==reservation.x ||
+        row.z!==reservation.z ||
+        row.district_id!==reservation.district_id
+      ){
+        return fail('position_recovery_required');
+      }
+
+      if(input!==null){
+        return {
+          ...fail('walking_blocked_by_occupancy'),
+          acceptedPosition:publicPosition(row)
+        };
+      }
+
+      if(!sessionCurrent()) return fail('account_unavailable');
+      return {
+        ok:true,
+        mode:'driving',
+        acceptedPosition:publicPosition(row),
+        revision:String(row.revision),
+
+        vehicle:{
+          instanceId:reservation.instance_id,
+          reservationId:reservation.reservation_id,
+          seatId:reservation.seat_id,
+          driver:reservation.is_driver,
+          typeId:reservation.type_id,
+          templateId:
+            reservation.template_instance_id,
+          sequence:Number(
+            reservation.last_input_sequence
+          ),
+          revision:String(reservation.revision),
+          x:reservation.x,
+          z:reservation.z,
+          yaw:reservation.yaw,
+          speed:reservation.speed,
+          steer:reservation.steering_angle,
+          pedal:reservation.pedal_position,
+          contact:reservation.collision_contact
+        }
+      };
+    }
+
+    if(row?.movement_mode==='driving'){
+      return fail('position_recovery_required');
+    }
+
+    if(!row){
+      const spawn=defaultSpawn();
+
+      const initial={
+        x:account.position?.x ?? spawn.x,
+        z:account.position?.z ?? spawn.z,
+        yaw:0
+      };
+
+      const districtId=
+        account.positionDistrict ??
+        spawn.districtId ??
+        'abuja-estate';
+
+      if(!isInsidePlayableArea(
+        districtId,initial.x,initial.z
+      )){
+        return fail('invalid_stored_position');
+      }
+
+      row=await writePlayerWorldPosition(
+        client,{
+          accountId:account.id,
+          districtId,
+          position:initial,
+          mode:'walking'
+        }
+      );
+
+      const initialized=await client.query(`
+        UPDATE player_world_positions
+        SET walking_credit=1.5
+        WHERE account_id=$1
+        RETURNING *
+      `,[account.id]);
+
+      row=initialized.rows[0];
+    }
+
+    if(!isInsidePlayableArea(
+      row.district_id,row.x,row.z
+    )){
+      return fail('invalid_stored_position');
+    }
+
+    if(input!==null){
+      const districtId=
+        input.districtId ?? row.district_id;
+
+      const reject=error=>({
+        ...fail(error),
+        acceptedPosition:publicPosition(row)
+      });
+
+      if(districtId!==row.district_id){
+        return reject('transition_geometry_pending');
+      }
+
+      if(!isInsidePlayableArea(
+        districtId,input.x,input.z
+      )){
+        return reject('outside_playable_area');
+      }
+
+      const clock=await client.query(`
+        SELECT extract(
+          epoch FROM (
+            clock_timestamp()-updated_at
+          )
+        )::double precision AS elapsed
+        FROM player_world_positions
+        WHERE account_id=$1
+      `,[account.id]);
+
+      const elapsed=clock.rows[0].elapsed;
+
+      if(!Number.isFinite(elapsed) || elapsed<0){
+        return reject('invalid_server_time');
+      }
+
+      const credit=Math.min(
+        MAX_CREDIT,
+        row.walking_credit+
+          Math.min(2,elapsed)*WALK_SPEED
+      );
+
+      const distance=Math.hypot(
+        input.x-row.x,
+        input.z-row.z
+      );
+
+      if(distance>credit){
+        return reject('movement_budget_exceeded');
+      }
+
+      const yaw=input.yaw ??
+        (
+          distance>0.001
+            ? Math.atan2(
+                input.x-row.x,
+                input.z-row.z
+              )
+            : row.yaw
+        );
+
+      row=await writePlayerWorldPosition(
+        client,{
+          accountId:account.id,
+          districtId,
+          mode:'walking',
+          position:{
+            x:input.x,
+            z:input.z,
+            yaw
+          }
+        }
+      );
+
+      await client.query(`
+        UPDATE player_world_positions
+        SET walking_credit=$2
+        WHERE account_id=$1
+      `,[
+        account.id,
+        Math.max(0,credit-distance)
+      ]);
+    }
+
+    if(!sessionCurrent()){
+      return fail('account_unavailable');
+    }
+
+    await client.query('COMMIT');
+
+    committed=true;
+
+    return {
+      ok:true,
+      mode:'walking',
+      acceptedPosition:publicPosition(row),
+      revision:String(row.revision),
+      vehicle:null,
+      suspicious:false
+    };
+
+  }finally{
+    try{
+      if(!committed){
+        await client.query('ROLLBACK');
+      }
+    }finally{
+      client.release();
+    }
+  }
+}

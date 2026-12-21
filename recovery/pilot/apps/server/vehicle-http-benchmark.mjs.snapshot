@@ -1,0 +1,106 @@
+/*
+ * Disposable authenticated driving-route benchmark.
+ * Required environment: PGPASSFILE and DATABASE_URL.
+ * Optional: BENCHMARK_SCHEMA, BENCHMARK_REPETITIONS, BENCHMARK_REQUESTS.
+ * The script creates and drops only its own schema and temporary JSON state.
+ */
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { execFile as execFileCallback } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { createDatabase } from './db.mjs';
+import { ensureVehicleWorld } from './vehicle-world.mjs';
+import { writePlayerWorldPosition } from './player-world-position.mjs';
+
+const baseUrl = new URL(process.env.DATABASE_URL ?? '');
+if (!process.env.PGPASSFILE || !baseUrl.hostname) {
+  throw new Error('PGPASSFILE and DATABASE_URL are required; no credential is read from this script.');
+}
+
+const schema = process.env.BENCHMARK_SCHEMA ?? `driving_bench_${randomUUID().replaceAll('-', '')}`;
+const accountId = `bench_${randomUUID()}`;
+const token = randomBytes(32).toString('base64url');
+const hash = value => createHash('sha256').update(value).digest('hex');
+const repetitions = Number(process.env.BENCHMARK_REPETITIONS ?? 3);
+const requests = Number(process.env.BENCHMARK_REQUESTS ?? 24);
+const port = 47000 + Math.floor(Math.random() * 1000);
+const connection = new URL(baseUrl);
+connection.searchParams.set('options', `-csearch_path=${schema}`);
+
+const account = {
+  id: accountId, email: `${accountId}@example.invalid`, username: `bench${randomUUID().replaceAll('-', '').slice(0, 8)}`,
+  fullName: 'Disposable Driving Benchmark', displayName: 'Disposable Driving Benchmark',
+  age: 25, location: 'abuja-estate', state: 'abuja-estate', password: 'disabled',
+  emailVerifiedAt: Date.now(), deletedAt: null, wallet: 25000, inventory: {},
+  position: { x: 10.54, z: -12.08 }, positionDistrict: 'abuja-estate',
+  vehicleOccupancy: null, employment: null, ownership: [], progression: { careerXp: 0, reputation: 0, lastMissionAt: 0 },
+  profile: {}, wardrobe: { owned: [], selected: null }, restaurantOrder: null,
+  home: { homeId: 'bench_home', ownerId: accountId, address: 'Disposable', lightsOn: false, storage: {}, storageCapacity: 0, guests: {} },
+  transactions: []
+};
+
+const state = { accounts: { [accountId]: account }, sessions: { [hash(token)]: { accountId, createdAt: Date.now() } }, idempotency: {}, jobs: {}, events: [], authTokens: {}, securityEvents: [], economyAlerts: [] };
+const percentile = (values, fraction) => values.toSorted((a, b) => a - b)[Math.max(0, Math.ceil(values.length * fraction) - 1)];
+const resultRows = [];
+const execFile = promisify(execFileCallback);
+let db;
+let child;
+let tempDir;
+
+try {
+  db = createDatabase(connection.toString());
+  await db.pool.query(`CREATE SCHEMA ${schema}`);
+  await db.migrate();
+  await execFile(process.execPath, ['seed-vehicles.mjs'], { cwd: new URL('.', import.meta.url), env: { ...process.env, DATABASE_URL: connection.toString() } });
+  await db.saveState(state);
+
+  child = spawn(process.execPath, ['server.mjs'], {
+    cwd: new URL('.', import.meta.url), stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, DATABASE_URL: connection.toString(), NAIJA_ENABLE_PILOT_VEHICLES: '1', NAIJA_PILOT_ACCOUNT_ID: accountId, PORT: String(port), NAIJA_BIND_HOST: '127.0.0.1' }
+  });
+  let address;
+  child.stdout.on('data', chunk => { const match = String(chunk).match(/http:\/\/localhost:(\d+)/); if (match) address = `http://127.0.0.1:${match[1]}`; });
+  for (let i = 0; i < 100 && !address; i++) await sleep(50);
+  if (!address) throw new Error('Server did not report a listening address.');
+
+  const serverDb = createDatabase(connection.toString());
+  const vehicle = (await ensureVehicleWorld(serverDb.pool, accountId)).find(row => row.template_instance_id === 'street-estate-1');
+  if (!vehicle) throw new Error('Disposable vehicle was not created.');
+  const reservationId = randomUUID();
+  await serverDb.pool.query("UPDATE vehicle_types SET authorization_enabled=true WHERE type_id='w201_1982'");
+  await serverDb.pool.query("UPDATE vehicle_instances SET authorization_enabled=true, collision_verified=true, status='in-use' WHERE instance_id=$1", [vehicle.instance_id]);
+  await serverDb.pool.query("INSERT INTO vehicle_occupancy(reservation_id,instance_id,account_id,seat_id,is_driver) VALUES($1,$2,$3,'driver',true)", [reservationId, vehicle.instance_id, accountId]);
+  await writePlayerWorldPosition(serverDb.pool, { accountId, districtId: vehicle.district_id, position: vehicle, mode: 'driving', instanceId: vehicle.instance_id, reservationId });
+  await serverDb.close();
+
+  for (let repetition = 0; repetition < repetitions; repetition++) {
+    await sleep(250);
+    const latencies = [];
+    let accepted = 0;
+    let unexpected = 0;
+    const start = performance.now();
+    for (let request = 1; request <= requests; request++) {
+      const sequence = repetition * requests + request;
+      const sent = performance.now();
+      const response = await fetch(`${address}/v1/vehicles/drive`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ instanceId: vehicle.instance_id, reservationId, sequence, throttle: 0.35, steer: 0 }) });
+      const result = await response.json();
+      latencies.push(performance.now() - sent);
+      if (result.ok) accepted++;
+      else if (result.error !== 'input_rate_limited') unexpected++;
+      await sleep(65);
+    }
+    resultRows.push({ repetition, accepted, unexpected, p50: percentile(latencies, .5), p95: percentile(latencies, .95), p99: percentile(latencies, .99), acceptedPerSecond: accepted * 1000 / (performance.now() - start) });
+  }
+  console.log(JSON.stringify({ schema, accountId, repetitions, requests, results: resultRows }));
+} finally {
+  if (child) child.kill();
+  if (db) {
+    await db.pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {});
+    await db.close();
+  }
+  if (tempDir) await rm(tempDir, { recursive: true, force: true });
+}

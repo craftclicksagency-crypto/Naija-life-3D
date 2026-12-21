@@ -1,0 +1,18 @@
+type Pose = {x:number;z:number;yaw:number};
+type Segment = {target:Pose;from:Pose;to:Pose;start:number;duration:number};
+const segments = new WeakMap<object,Segment>();
+const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
+export function samplePilotPose(key:object,current:Pose,target:Pose,now:number):Pose {
+  if (![current.x,current.z,current.yaw,target.x,target.z,target.yaw,now].every(Number.isFinite)) throw Error('Invalid pilot render pose');
+  let s=segments.get(key);
+  if (!s || s.target!==target) {
+    const duration=s?clamp(now-s.start,85,180):110;
+    // A large correction is a recovery, not a physical movement to invent on the client.
+    const reset=Math.hypot(target.x-current.x,target.z-current.z)>6;
+    s={target,from:reset?{...target}:{...current},to:{...target},start:now,duration};
+    segments.set(key,s);
+  }
+  const t=clamp((now-s.start)/s.duration,0,1);
+  const turn=Math.atan2(Math.sin(s.to.yaw-s.from.yaw),Math.cos(s.to.yaw-s.from.yaw));
+  return {x:s.from.x+(s.to.x-s.from.x)*t,z:s.from.z+(s.to.z-s.from.z)*t,yaw:s.from.yaw+turn*t};
+}

@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  vehicleType,
+  vehicleInstance
+} from './vehicle-access.mjs';
+
+import {
+  evaluateVehiclePolicy as policy,
+  validateVehiclePermission
+} from './vehicle-permissions.mjs';
+
+const street = vehicleInstance('street-estate-1');
+
+const adult = {
+  id: 'adult-1',
+  age: 25,
+  checkpoint: {
+    appearance: {assetId:'musician_star'}
+  }
+};
+
+const child = {
+  ...adult,
+  age: 12,
+  checkpoint: {
+    appearance: {assetId:'boy9'}
+  }
+};
+
+const owned = {
+  ...street,
+  kind:'owned',
+  ownerAccountId:adult.id
+};
+
+const stranger = {...adult,id:'stranger'};
+const taxi = {...street,kind:'taxi'};
+const mission = {...street,kind:'mission'};
+const police = {...street,kind:'police',typeId:'police_one'};
+const bus = {...street,kind:'bus',typeId:'bus_city'};
+
+const cases = [
+  ['Adult driver',adult,street,'driver',{},true],
+  ['Child driver',child,street,'driver',{},false],
+  ['Unknown age',{...adult,age:null},street,'driver',{},false],
+  ['Child avatar',{...adult,checkpoint:child.checkpoint},street,'driver',{},false],
+  ['Fake avatar',{...adult,checkpoint:{appearance:{assetId:'fake'}}},street,'driver',{},false],
+  ['Missing avatar',{...adult,checkpoint:null},street,'driver',{},false],
+  ['Owner driver',adult,owned,'driver',{},true],
+  ['Stranger driver',stranger,owned,'driver',{},false],
+  ['Owner passenger',adult,owned,'front_passenger',{},true],
+  ['Invited passenger',stranger,owned,'front_passenger',{ownerInvitation:true},true],
+  ['Uninvited passenger',stranger,owned,'front_passenger',{},false],
+  ['Street passenger without permission',adult,street,'front_passenger',{},false],
+  ['Street passenger authorized',adult,street,'front_passenger',{passengerAuthorized:true},true],
+  ['Child passenger authorized',child,street,'front_passenger',{passengerAuthorized:true},true],
+  ['Authorized officer',adult,police,'driver',{policeAuthorized:true},true],
+  ['Unauthorized officer',adult,police,'driver',{},false],
+  ['Police category bypass',adult,{...police,kind:'street'},'driver',{},false],
+  ['Taxi player driver',adult,taxi,'driver',{validJourney:true},false],
+  ['Booked taxi',adult,taxi,'front_passenger',{validJourney:true},true],
+  ['Unbooked taxi',adult,taxi,'front_passenger',{},false],
+  ['Bus player driver',adult,bus,'driver',{validJourney:true},false],
+  ['Booked bus',adult,bus,'front_passenger',{validJourney:true},true],
+  ['Invalid bus seat',adult,bus,'seat_24',{validJourney:true},false],
+  ['Authorized mission',adult,mission,'driver',{missionAuthorized:true},true],
+  ['Unauthorized mission',adult,mission,'driver',{},false],
+  ['Malformed grant',adult,mission,'driver',{missionAuthorized:'true'},false]
+];
+
+for (const [name,a,v,seat,grants,expected] of cases) {
+  test(name, () => {
+    assert.equal(
+      policy(a,v,vehicleType(v.typeId),seat,grants).ok,
+      expected
+    );
+  });
+}
+
+test('Passenger has no driver authority', () => {
+  const result = policy(
+    adult,taxi,vehicleType(taxi.typeId),
+    'front_passenger',{validJourney:true}
+  );
+  assert.equal(result.ok,true);
+  assert.equal(result.driver,false);
+});
+
+test('Mismatched vehicle type rejected', () => {
+  assert.equal(
+    policy(adult,street,vehicleType('bus_city'),'driver').ok,
+    false
+  );
+});
+
+test('Live vehicle authority remains disabled', () => {
+  assert.equal(
+    validateVehiclePermission(adult,street,'driver').error,
+    'vehicle_authority_pending'
+  );
+});
+
+test('Null grants rejected', () => {
+  assert.equal(
+    policy(adult,street,vehicleType(street.typeId),'driver',null).ok,
+    false
+  );
+});

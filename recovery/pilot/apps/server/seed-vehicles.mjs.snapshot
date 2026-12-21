@@ -1,0 +1,159 @@
+import { readFileSync } from 'node:fs';
+import { createDatabase } from './db.mjs';
+
+const database = createDatabase();
+
+if (!database) {
+  throw new Error('DATABASE_URL is required.');
+}
+
+const contract = JSON.parse(
+  readFileSync(
+    new URL('./vehicle-contract.json',import.meta.url),
+    'utf8'
+  )
+);
+
+const registry = JSON.parse(
+  readFileSync(
+    new URL('./vehicle-instances.json',import.meta.url),
+    'utf8'
+  )
+);
+
+try {
+  const target = await database.pool.query(
+    'SELECT current_database() AS name, current_user AS role'
+  );
+
+  if (
+    target.rows[0].name !== 'naija_life_dev' ||
+    target.rows[0].role !== 'naija_life_app'
+  ) {
+    throw new Error('Unexpected database or role.');
+  }
+
+  const client = await database.pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    for (const vehicle of Object.values(contract.vehicles)) {
+      await client.query(`
+        INSERT INTO vehicle_types (
+          type_id,
+          name,
+          vehicle_class,
+          max_speed,
+          max_reverse,
+          capacity,
+          specifications,
+          authorization_enabled
+        )
+        VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,false)
+        ON CONFLICT (type_id) DO NOTHING
+      `,[
+        vehicle.typeId,
+        vehicle.name,
+        vehicle.vehicleClass,
+        vehicle.maxSpeed,
+        vehicle.maxReverse,
+        vehicle.configuredCapacity,
+        JSON.stringify(vehicle)
+      ]);
+    }
+
+    for (const vehicle of Object.values(registry.instances)) {
+      if (!vehicle.insideKnownGeometry) {
+        throw new Error(
+          `Vehicle outside geometry: ${vehicle.instanceId}`
+        );
+      }
+
+      await client.query(`
+        INSERT INTO vehicle_instances (
+          instance_id,
+          type_id,
+          vehicle_kind,
+          district_id,
+          x,z,yaw,
+          speed,
+          status,
+          collision_verified,
+          authorization_enabled
+        )
+        VALUES (
+          $1,$2,$3,$4,$5,$6,$7,
+          0,'parked',false,false
+        )
+        ON CONFLICT (instance_id) DO NOTHING
+      `,[
+        vehicle.instanceId,
+        vehicle.typeId,
+        vehicle.kind,
+        vehicle.districtId,
+        vehicle.x,
+        vehicle.z,
+        vehicle.yaw
+      ]);
+    }
+
+    const types = await client.query(`
+      SELECT type_id, vehicle_class, max_speed,
+             capacity, authorization_enabled
+      FROM vehicle_types
+      ORDER BY type_id
+    `);
+
+    const instances = await client.query(`
+      SELECT instance_id, type_id, district_id,
+             x,z,status,authorization_enabled
+      FROM vehicle_instances
+      ORDER BY instance_id
+    `);
+
+    const expectedTypes = Object.keys(contract.vehicles);
+    const expectedInstances = Object.keys(registry.instances);
+
+    if (
+      types.rowCount !== expectedTypes.length ||
+      !expectedTypes.every(id =>
+        types.rows.some(row => row.type_id === id)
+      ) ||
+      instances.rowCount !== expectedInstances.length ||
+      !expectedInstances.every(id =>
+        instances.rows.some(row => row.instance_id === id)
+      )
+    ) {
+      throw new Error('Database registry mismatch.');
+    }
+
+    if (
+      types.rows.some(v => v.authorization_enabled) ||
+      instances.rows.some(v => v.authorization_enabled)
+    ) {
+      throw new Error('Unexpected active vehicle authorization.');
+    }
+
+    await client.query('COMMIT');
+
+    console.log('\n=== PERSISTENT VEHICLE TYPES ===');
+    console.table(types.rows);
+
+    console.log('\n=== PERSISTENT STREET VEHICLES ===');
+    console.table(instances.rows);
+
+    console.log('Vehicle types:',types.rowCount);
+    console.log('Vehicle instances:',instances.rowCount);
+    console.log('Driving authorization: disabled');
+    console.log('DATABASE VEHICLE SEED COMMITTED');
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+} finally {
+  await database.close();
+}

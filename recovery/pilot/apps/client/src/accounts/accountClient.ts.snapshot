@@ -1,0 +1,154 @@
+import { Capacitor } from '@capacitor/core';
+import { authoritativeGameClient } from '../gameplay/authoritativeGameClient';
+import type { SaveV1 } from '../gameplay/saveStorage';
+
+export interface AccountDetails {
+  fullName: string;
+  location: string;
+  state: string;
+}
+
+export interface GameAccount extends AccountDetails {
+  id: string;
+  username: string;
+  age: number;
+}
+
+export interface AccountSession {
+  token: string;
+  account: GameAccount;
+  save: SaveV1 | null;
+}
+
+interface Credentials {
+  username: string;
+  password: string;
+}
+
+type Registration = Credentials & AccountDetails & { age: number; email: string };
+
+
+class AccountRequestError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
+function apiBase() {
+  const configured = (import.meta.env.VITE_GAME_API_URL || import.meta.env.VITE_ACCOUNT_API_URL)?.trim();
+  if (!configured && Capacitor.isNativePlatform()) {
+    throw new Error('The account service address is missing from this app build.');
+  }
+  const url = new URL(configured || location.origin);
+  if (url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+    throw new Error('Open the game over HTTPS to sign in.');
+  }
+  return url.origin;
+}
+
+async function request<T>(path: string, method: string, token?: string, data?: unknown, keepAlive = false): Promise<T> {
+  const target = apiBase() + '/v1/accounts/' + path;
+  const headers = new Headers({ accept: 'application/json' });
+  if (token) headers.set('authorization', 'Bearer ' + token);
+  if (data !== undefined) headers.set('content-type', 'application/json');
+  const body = data === undefined ? undefined : JSON.stringify(data);
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(target, {
+      method, headers, body, signal: controller.signal, keepalive: keepAlive && !!body && body.length < 16000,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) throw new AccountRequestError(payload?.message ?? 'The account service is unavailable.', response.status);
+    if (!payload) throw new Error('The account service did not return a response.');
+    return payload as T;
+  } catch (error) {
+    if (error instanceof TypeError || controller.signal.aborted) {
+      throw new Error('Could not reach the account service. Please try again.');
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function setToken(token: string | null) {
+  authoritativeGameClient.setToken(token);
+}
+
+async function signInOrUp(path: 'signin' | 'signup', credentials: Credentials | Registration): Promise<AccountSession> {
+  const registration = credentials as Registration;
+
+  const data = path === 'signup'
+    ? { ...registration, displayName: registration.username }
+    : { identifier: credentials.username, password: credentials.password };
+
+  const session = await request<{ token: string }>(
+    path === 'signup' ? 'register' : 'login',
+    'POST',
+    undefined,
+    data
+  );
+
+  try {
+    const profile = await request<{ account: GameAccount }>(
+      'me', 'GET', session.token
+    );
+
+    setToken(session.token);
+
+    return {
+      token: session.token,
+      account: normalizeAccount(profile.account),
+      save: null
+    };
+  } catch (error) {
+    try {
+      await request('logout', 'POST', session.token);
+    } finally {
+      setToken(null);
+    }
+    throw error;
+  }
+}
+
+function normalizeAccount(account: GameAccount): GameAccount {
+  return {
+    ...account,
+    username: account.username ?? account.id,
+    fullName: account.fullName ?? '',
+    location: account.location ?? '',
+    state: account.state ?? '',
+    age: Number.isInteger(account.age) ? account.age : 0
+  };
+}
+
+export const accounts = {
+  signIn: (credentials: Credentials) => signInOrUp('signin', credentials),
+  signUp: (registration: Registration) => signInOrUp('signup', registration),
+  async restore(): Promise<AccountSession | null> {
+    const token = authoritativeGameClient.getToken();
+    if (!token) return null;
+    try {
+      const profile = await request<{ account: GameAccount }>('me', 'GET', token);
+      setToken(token);
+      return { token, account: normalizeAccount(profile.account), save: null };
+    } catch (error) {
+      if (error instanceof AccountRequestError && error.status === 401) {
+        setToken(null);
+        return null;
+      }
+      throw error;
+    }
+  },
+  async update(token: string, details: AccountDetails) {
+    const result = await request<{ account: GameAccount }>('me', 'PATCH', token, details);
+    return normalizeAccount(result.account);
+  },
+  save: (token: string, save: SaveV1) => request<{ ok: true }>('save', 'PUT', token, save, true),
+  async signOut(token: string) {
+    setToken(null);
+    try { await request('logout', 'POST', token); }
+    catch (error) {
+      if (!(error instanceof AccountRequestError && error.status === 401)) throw error;
+    }
+  },
+};

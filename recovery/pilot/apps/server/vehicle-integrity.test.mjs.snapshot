@@ -1,0 +1,224 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createDatabase } from './db.mjs';
+
+test('Vehicle integrity security regression', async t => {
+  const db = createDatabase();
+  assert.ok(db);
+
+  const id = `test_${randomUUID()}`;
+  const a = `${id}_a`;
+  const b = `${id}_b`;
+  const car = `${id}_car`;
+  const ownership = `${id}_property`;
+
+  let client;
+  let started = false;
+
+  try {
+    const target = await db.pool.query(`
+      SELECT current_database() AS name,
+             current_user AS role
+    `);
+
+    assert.equal(target.rows[0].name,'naija_life_dev');
+    assert.equal(target.rows[0].role,'naija_life_app');
+
+    client = await db.pool.connect();
+    await client.query('BEGIN');
+    started = true;
+
+    const reject = async (sql,params,code) => {
+      await client.query('SAVEPOINT security_test');
+
+      try {
+        await assert.rejects(
+          client.query(sql,params),
+          {code}
+        );
+      } finally {
+        await client.query(
+          'ROLLBACK TO SAVEPOINT security_test'
+        );
+        await client.query(
+          'RELEASE SAVEPOINT security_test'
+        );
+      }
+    };
+
+    for (const account of [a,b]) {
+      await client.query(`
+        INSERT INTO accounts (
+          id,email,display_name,password_hash,wallet
+        )
+        VALUES ($1,$2,'Security test','disabled',0)
+      `,[account,`${account}@example.invalid`]);
+    }
+
+    const clone = `
+      INSERT INTO vehicle_instances (
+        instance_id,type_id,vehicle_kind,
+        district_id,x,z,yaw,
+        world_account_id,template_instance_id
+      )
+      SELECT $1,type_id,vehicle_kind,
+             district_id,x,z,yaw,$2,instance_id
+      FROM vehicle_instances
+      WHERE instance_id=$3
+    `;
+
+    const created = await client.query(
+      clone,[car,a,'street-estate-1']
+    );
+
+    assert.equal(created.rowCount,1);
+
+    const reserve = `
+      INSERT INTO vehicle_occupancy (
+        reservation_id,instance_id,
+        account_id,seat_id,is_driver
+      )
+      VALUES ($1,$2,$3,$4,$5)
+    `;
+
+    await t.test('Master template occupancy blocked',async () => {
+      await reject(reserve,[
+        randomUUID(),'street-estate-1',
+        a,'driver',true
+      ],'23514');
+    });
+
+    await t.test('Nonexistent seat blocked',async () => {
+      await reject(reserve,[
+        randomUUID(),car,a,'fake_seat',false
+      ],'23514');
+    });
+
+    await t.test('Cross-world reservation blocked',async () => {
+      await reject(reserve,[
+        randomUUID(),car,b,'driver',true
+      ],'23514');
+    });
+
+    await t.test('Actual driver seat accepted',async () => {
+      await client.query(reserve,[
+        randomUUID(),car,a,'driver',true
+      ]);
+    });
+
+    await t.test('Vehicle world cannot be changed',async () => {
+      await reject(`
+        UPDATE vehicle_instances
+        SET world_account_id=$2
+        WHERE instance_id=$1
+      `,[car,b],'23514');
+    });
+
+    await t.test('Vehicle type cannot be changed',async () => {
+      await reject(`
+        UPDATE vehicle_instances
+        SET type_id='bike_city'
+        WHERE instance_id=$1
+      `,[car],'23514');
+    });
+
+    await t.test('Vehicle identifier cannot be changed',async () => {
+      await reject(`
+        UPDATE vehicle_instances
+        SET instance_id=$2
+        WHERE instance_id=$1
+      `,[car,`${id}_changed`],'23514');
+    });
+
+    await t.test('Template reference cannot be removed',async () => {
+      await reject(`
+        UPDATE vehicle_instances
+        SET template_instance_id=NULL
+        WHERE instance_id=$1
+      `,[car],'23514');
+    });
+
+    await t.test('Private car cannot become another template',async () => {
+      await reject(
+        clone,[`${id}_copy`,b,car],'23514'
+      );
+    });
+
+    await t.test('Vehicle type must match master template',async () => {
+      await reject(`
+        INSERT INTO vehicle_instances (
+          instance_id,type_id,vehicle_kind,
+          district_id,x,z,yaw,
+          world_account_id,template_instance_id
+        )
+        VALUES (
+          $1,'bike_city','street',
+          'abuja-estate',10,-12,0,
+          $2,'street-estate-1'
+        )
+      `,[`${id}_wrong_type`,b],'23514');
+    });
+
+    await t.test('Non-vehicle ownership cannot authorize car',async () => {
+      await client.query(`
+        INSERT INTO player_ownership (
+          ownership_id,account_id,item_id,
+          ownership_kind,item_name,purchased_at
+        )
+        VALUES (
+          $1,$2,'test_property',
+          'property','Test property',now()
+        )
+      `,[ownership,a]);
+
+      await reject(`
+        INSERT INTO vehicle_instances (
+          instance_id,type_id,vehicle_kind,
+          district_id,x,z,yaw,
+          owner_account_id,ownership_id,
+          world_account_id
+        )
+        VALUES (
+          $1,'w201_1982','owned',
+          'abuja-estate',10,-12,0,
+          $2,$3,$2
+        )
+      `,[`${id}_owned`,a,ownership],'23503');
+    });
+
+    await t.test('Normal position updates remain possible',async () => {
+      await client.query(`
+        UPDATE vehicle_instances
+        SET x=12,revision=revision+1
+        WHERE instance_id=$1
+      `,[car]);
+
+      const r = await client.query(`
+        SELECT x,revision,authorization_enabled
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[car]);
+
+      assert.equal(r.rows[0].x,12);
+      assert.equal(Number(r.rows[0].revision),1);
+      assert.equal(r.rows[0].authorization_enabled,false);
+    });
+
+  } finally {
+    try {
+      if (client) {
+        try {
+          if (started) {
+            await client.query('ROLLBACK');
+            console.log('Temporary test records rolled back.');
+          }
+        } finally {
+          client.release();
+        }
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});

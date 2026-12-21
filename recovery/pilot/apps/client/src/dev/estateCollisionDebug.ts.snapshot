@@ -1,0 +1,112 @@
+// Loaded only by Vite development builds with ?estateCollision.
+import { physicsWorld as world } from '../engine/physics/collision';
+import { vehicleRectangle, type Pose, type Point } from '../engine/physics/vehicleShape';
+import { estateDrivable } from '../world/link/estateDriving';
+
+const canvas = document.createElement('canvas');
+canvas.width = 400;
+canvas.height = 452;
+canvas.style.cssText = 'position:fixed;right:8px;top:8px;width:min(400px,46vw);z-index:99999;pointer-events:none';
+const ctx = canvas.getContext('2d')!;
+let hide: number, last = -Infinity;
+let rejected: {id:string; pose:Pose} | undefined;
+let pending: typeof rejected;
+let denied: Point | undefined;
+let contact: {id:string; point:Point; until:number} | undefined;
+
+function local(x:number,z:number):Point {
+  const p={x,z};
+  world.frame!.toLocal(x,z,p);
+  return [p.x,p.z];
+}
+export function begin(){ rejected=undefined; denied=undefined; }
+export function hit(id:string,pose:Pose){ rejected ??= {id,pose:{...pose}}; pending=rejected; }
+export function road(x:number,z:number,ok:boolean){
+  if(!ok) denied ??= local(x,z);
+  return ok;
+}
+function rect(x:number,z:number,X:number,Z:number):Point[]{
+  return [[x,z],[X,z],[X,Z],[x,Z]];
+}
+function outline(points:Point[],color:string,width=.12){
+  ctx.beginPath();
+  for(const [x,z] of points) ctx.lineTo(x,z);
+  ctx.closePath();
+  ctx.lineWidth=width;
+  ctx.strokeStyle=color;
+  ctx.stroke();
+}
+function circle(x:number,z:number,r:number):Point[]{
+  return Array.from({length:32},(_,i)=>[x+r*Math.cos(i*Math.PI/16),z+r*Math.sin(i*Math.PI/16)]);
+}
+// Nearest boundary point to the rejected footprint centre (contact estimate).
+function nearest([x,z]:Point,pts:Point[]):Point{
+  let best=Infinity, point:Point=[x,z];
+  pts.forEach(([a,b],i)=>{
+    const [c,d]=pts[(i+1)%pts.length], dx=c-a,dz=d-b;
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+    const u=a+t*dx,v=b+t*dz,dist=Math.hypot(x-u,z-v);
+    if(dist<best){best=dist;point=[u,v];}
+  });
+  return point;
+}
+export function draw(p:Pose,spec:{length:number;width:number},roadBlocked:boolean,serverBlocked:boolean,collided:boolean){
+  const now=performance.now();
+  if(roadBlocked && denied) contact={id:'road restriction',point:denied,until:now+1200};
+  if(now-last<100) return;
+  last=now;
+  if(!canvas.isConnected) document.body.append(canvas);
+  clearTimeout(hide);
+  hide=window.setTimeout(()=>canvas.remove(),500);
+  const [x,z]=local(p.x,p.z), frame=world.frame!;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#0b1523'; ctx.fillRect(0,0,400,452);
+  ctx.setTransform(10,0,0,10,200-10*x,200-10*z);
+  // Sample the real curved road mask as contiguous polygon strips.
+  ctx.fillStyle='#235749';
+  const q={x:0,z:0};
+  for(let j=-20;j<20;j+=.5){
+    let start:number|undefined;
+    for(let i=-20;i<=20;i+=.5){
+      frame.toWorld(x+i,z+j,q);
+      if(i<20 && world.isInsideBounds(q.x,q.z) && estateDrivable(q.x,q.z)) start ??= i;
+      else if(start!==undefined){ctx.fillRect(x+start-.25,z+j-.25,i-start,.5);start=undefined;}
+    }
+  }
+  const b=world.worldBounds;
+  const border=rect(b.minX,b.minZ,b.maxX,b.maxZ);
+  for(const pts of [border,...world.boundsExtensions]) outline(pts,'#ffe681');
+  const blocked=pending; pending=undefined;
+  const centre=blocked && local(blocked.pose.x,blocked.pose.z);
+  function obstacle(id:string,pts:Point[],dynamic=false,width=.12){
+    const selected=blocked?.id===id;
+    outline(pts,selected?'#ff364f':dynamic?'#eb94ff':'#ffab74',width);
+    if(selected && centre) contact={id,point:nearest(centre,pts),until:now+1200};
+  }
+  // Read only; do not register a second collision world or mutate query scratch.
+  for(const c of world['colliders']) obstacle(c.id,c.type==='box'
+    ? rect(c.min.x,c.min.z,c.max.x,c.max.z) : circle(c.center.x,c.center.y,c.radius));
+  for(const c of world['gridColliders']){
+    if(!c) continue;
+    if(c.kind==='segment') obstacle(c.id,[c.a,c.b],false,2*c.halfWidth);
+    else obstacle(c.id,c.kind==='polygon'?c.pts:circle(c.x,c.z,c.radius));
+  }
+  for(const c of world['dynamics'].values()) obstacle(c.id,c.pts,true);
+  const body=(pose:Pose)=>vehicleRectangle(pose,spec.length,spec.width).map(([u,v])=>local(u,v));
+  outline(body(p),'#67edff',.2);
+  if(blocked && centre){
+    outline(body(blocked.pose),'#ff364f');
+    if(blocked.id==='world-boundary'){
+      const corner=vehicleRectangle(blocked.pose,spec.length,spec.width).find(([u,v])=>!world.isInsideBounds(u,v));
+      contact={id:blocked.id,point:corner?local(...corner):centre,until:now+1200};
+    }
+  }
+  const active=contact && now<contact.until ? contact : undefined;
+  if(active) outline(circle(...active.point,.35),'#ff364f',.25);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#0b1523';ctx.fillRect(0,400,400,52);
+  ctx.fillStyle='white';ctx.font='12px monospace';
+  ctx.fillText('Cyan car / orange solid / violet dynamic',8,413);
+  ctx.fillText('Green drive / yellow bounds / red contact ~',8,429);
+  ctx.fillText((serverBlocked?(collided?'Server: physical':'Server: road'):'Server: clear')+' | '+(active?.id??'no local hit'),8,445,384);
+}

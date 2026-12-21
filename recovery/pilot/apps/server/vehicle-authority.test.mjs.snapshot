@@ -1,0 +1,315 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase } from './db.mjs';
+import { ensureVehicleWorld } from './vehicle-world.mjs';
+import { enterVehicle } from './vehicle-authority.mjs';
+import { accessPoints } from './vehicle-access.mjs';
+
+test('Transactional vehicle entry', async t => {
+  const db = createDatabase();
+  assert.ok(db);
+
+  const pool = db.pool;
+  const prefix = `test_${randomUUID()}`;
+  const a = `${prefix}_a`;
+  const b = `${prefix}_b`;
+
+  let verified = false;
+  let typeChanged = false;
+  let car;
+  let player;
+
+  const account = {
+    id:a,
+    age:25,
+    checkpoint:{
+      appearance:{assetId:'street_guy'}
+    }
+  };
+
+  const enter = overrides => enterVehicle(pool,{
+    account,
+    player,
+    instanceId:car.instance_id,
+    seatId:'driver',
+    ...overrides
+  });
+
+  try {
+    const target = await pool.query(`
+      SELECT current_database() AS name,
+             current_user AS role
+    `);
+
+    assert.equal(target.rows[0].name,'naija_life_dev');
+    assert.equal(target.rows[0].role,'naija_life_app');
+
+    verified = true;
+
+    for (const id of [a,b]) {
+      await pool.query(`
+        INSERT INTO accounts (
+          id,email,display_name,password_hash,
+          wallet,age
+        )
+        VALUES (
+          $1,$2,'Authority test','disabled',0,25
+        )
+      `,[id,`${id}@example.invalid`]);
+    }
+
+    const world = await ensureVehicleWorld(pool,a);
+    const otherWorld = await ensureVehicleWorld(pool,b);
+
+    car = world.find(
+      v => v.template_instance_id === 'street-estate-1'
+    );
+
+    assert.ok(car);
+
+    const door = accessPoints({
+      typeId:car.type_id,
+      x:car.x,
+      z:car.z,
+      yaw:car.yaw
+    }).find(d => d.seat === 'driver');
+
+    assert.ok(door);
+
+    player = {
+      x:door.x,
+      z:door.z,
+      districtId:car.district_id
+    };
+
+    await t.test('Malformed request rejected',async () => {
+      const r = await enter({instanceId:''});
+      assert.equal(r.error,'invalid_vehicle_request');
+    });
+
+    await t.test('Unknown account rejected',async () => {
+      const r = await enter({
+        account:{...account,id:`${prefix}_unknown`}
+      });
+
+      assert.equal(r.error,'invalid_account');
+    });
+
+    await t.test('Master template entry rejected',async () => {
+      const r = await enter({
+        instanceId:'street-estate-1'
+      });
+
+      assert.equal(r.error,'vehicle_not_found');
+    });
+
+    await t.test('Cross-world entry rejected',async () => {
+      const r = await enter({
+        instanceId:otherWorld[0].instance_id
+      });
+
+      assert.equal(r.error,'vehicle_not_found');
+    });
+
+    await t.test('Unverified vehicle rejected',async () => {
+      const r = await enter();
+
+      assert.equal(r.error,'vehicle_authority_pending');
+    });
+
+    // Temporarily enable one isolated test vehicle.
+    // No master template or existing player car is enabled.
+
+    const enabled = await pool.query(`
+      UPDATE vehicle_types
+      SET authorization_enabled=true
+      WHERE type_id=$1
+        AND authorization_enabled=false
+      RETURNING type_id
+    `,[car.type_id]);
+
+    assert.equal(enabled.rowCount,1);
+
+    typeChanged = true;
+
+    await pool.query(`
+      UPDATE vehicle_instances
+      SET authorization_enabled=true,
+          collision_verified=true
+      WHERE instance_id=$1
+        AND world_account_id=$2
+    `,[car.instance_id,a]);
+
+    await t.test('Invalid seat rejected',async () => {
+      const r = await enter({seatId:'fake_seat'});
+
+      assert.equal(r.error,'invalid_seat');
+    });
+
+    await t.test('Underage account cannot drive',async () => {
+      await pool.query(`
+        UPDATE accounts SET age=15 WHERE id=$1
+      `,[a]);
+
+      try {
+        const r = await enter();
+
+        assert.equal(r.error,'driver_age_restricted');
+      } finally {
+        await pool.query(`
+          UPDATE accounts SET age=25 WHERE id=$1
+        `,[a]);
+      }
+    });
+
+    await t.test('Child character cannot drive',async () => {
+      const r = await enter({
+        account:{
+          ...account,
+          checkpoint:{
+            appearance:{assetId:'boy13'}
+          }
+        }
+      });
+
+      assert.equal(r.error,'driver_age_restricted');
+    });
+
+    await t.test('Wrong district rejected',async () => {
+      const r = await enter({
+        player:{...player,districtId:'wuse-2'}
+      });
+
+      assert.equal(r.error,'wrong_district');
+    });
+
+    await t.test('Distant player rejected',async () => {
+      const r = await enter({
+        player:{
+          ...player,
+          x:player.x,
+          z:player.z+8
+        }
+      });
+
+      assert.equal(r.ok,false);
+      assert.ok([
+        'vehicle_too_far',
+        'outside_playable_area'
+      ].includes(r.error));
+    });
+
+    await t.test('Unauthorized street passenger rejected',async () => {
+      const r = await enter({
+        seatId:'front_passenger'
+      });
+
+      assert.equal(r.error,'passenger_permission_required');
+    });
+
+    await t.test('Rejected entry leaves no reservation',async () => {
+      const r = await pool.query(`
+        SELECT count(*)::int AS count
+        FROM vehicle_occupancy
+        WHERE account_id=$1
+      `,[a]);
+
+      assert.equal(r.rows[0].count,0);
+    });
+
+    await t.test('Concurrent entry creates one reservation',async () => {
+      const results = await Promise.all(
+        Array.from({length:8},() => enter())
+      );
+
+      const accepted = results.filter(r => r.ok);
+      const denied = results.filter(r => !r.ok);
+
+      assert.equal(accepted.length,1);
+      assert.equal(denied.length,7);
+
+      assert.ok(denied.every(
+        r => r.error === 'already_in_vehicle'
+      ));
+
+      assert.equal(accepted[0].driver,true);
+      assert.equal(accepted[0].seatId,'driver');
+      assert.ok(accepted[0].reservationId);
+    });
+
+    await t.test('Reservation persisted in PostgreSQL',async () => {
+      const r = await pool.query(`
+        SELECT account_id,instance_id,seat_id,is_driver
+        FROM vehicle_occupancy
+        WHERE account_id=$1
+      `,[a]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(r.rows[0].instance_id,car.instance_id);
+      assert.equal(r.rows[0].seat_id,'driver');
+      assert.equal(r.rows[0].is_driver,true);
+    });
+
+    await t.test('Vehicle status and revision committed',async () => {
+      const r = await pool.query(`
+        SELECT status,revision
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[car.instance_id]);
+
+      assert.equal(r.rows[0].status,'in-use');
+      assert.equal(Number(r.rows[0].revision),1);
+    });
+
+    await t.test('Exactly one entry event recorded',async () => {
+      const r = await pool.query(`
+        SELECT count(*)::int AS count
+        FROM vehicle_events
+        WHERE account_id=$1
+          AND event_type='vehicle_enter'
+      `,[a]);
+
+      assert.equal(r.rows[0].count,1);
+    });
+
+  } finally {
+    try {
+      if (verified) {
+        if (typeChanged && car) {
+          await pool.query(`
+            UPDATE vehicle_types
+            SET authorization_enabled=false
+            WHERE type_id=$1
+          `,[car.type_id]);
+        }
+
+        await pool.query(`
+          DELETE FROM vehicle_events
+          WHERE account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM vehicle_occupancy
+          WHERE account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM vehicle_instances
+          WHERE world_account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM accounts
+          WHERE id IN ($1,$2)
+        `,[a,b]);
+
+        console.log('Temporary records removed.');
+        console.log('Test authorization restored.');
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});

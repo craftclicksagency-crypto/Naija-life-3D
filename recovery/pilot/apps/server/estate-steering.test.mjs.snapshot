@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getFleetPhysicsSpec, stepCar } from './generated/estate-physics.mjs';
+import { simulateEstateDriving } from './estate-driving.mjs';
+import { InputManager } from '../client/src/engine/input/InputManager.ts';
+
+const f = getFleetPhysicsSpec('w201_1982');
+const spec = { ...f.driving, ...f.collision, wheelBase: f.wheelBase };
+const open = { drivable: () => true, resolve: () => false };
+const start = () => ({ x:0, z:0, yaw:0, speed:0, steer:0 });
+function run(c, speed, steer, seconds, hz=60) {
+  for (let i=0; i<Math.round(seconds*hz); i++) {
+    c.speed = speed; // constant entry speed isolates steering from acceleration
+    stepCar(c, { throttle:0, steer }, 1/hz, spec, open);
+  }
+  return c;
+}
+test('left and right mirror, reverse changes yaw sign, stationary wheels cannot pivot', () => {
+  const a=run(start(),3,1,1), b=run(start(),3,-1,1), r=run(start(),-3,1,1);
+  assert.ok(a.yaw<0 && a.yaw===-b.yaw && a.x===-b.x);
+  assert.equal(r.yaw,b.yaw);
+  const parked=run(start(),0,1,1);
+  assert.ok(parked.steer>0 && !parked.yaw && !parked.x && !parked.z);
+});
+test('parking lock responds progressively and recenters quickly', () => {
+  const c=run(start(),2,1,1/60);
+  assert.ok(c.steer>0 && c.steer<.2);
+  run(c,2,1,10/60);
+  const lock=run(start(),2,1,2).steer;
+  assert.ok(c.steer>.9*lock && c.steer<lock);
+  const radius=spec.wheelBase/Math.tan(lock);
+  assert.ok(radius>3 && radius<3.6);
+  run(c,2,0,.15);
+  assert.ok(c.steer>0 && c.steer<.06);
+});
+test('progressive lock reduction limits full-speed yaw', () => {
+  let last=Infinity;
+  for (const speed of [2,6,10,16,24]) {
+    const c=run(start(),speed,1,2);
+    assert.ok(c.steer<last);
+    last=c.steer;
+    if(speed===24) assert.ok(speed*Math.tan(c.steer)/spec.wheelBase<.85);
+  }
+});
+function drive(c, throttle, steer, seconds, hz=60) {
+  for(let i=0;i<Math.round(seconds*hz);i++)
+    stepCar(c,{throttle,steer},1/hz,spec,open);
+  return c;
+}
+test('three-point manoeuvre rotates through successive forward, reverse and forward arcs',()=>{
+  const c=start();
+  for(const sign of [1,-1,1]){
+    const before=c.yaw;
+    drive(c,sign*.32,sign,1.4);
+    assert.ok(sign*c.speed>0);
+    // Keep the wheel turned through braking, then change lock at rest.
+    for(let i=0;i<30 && sign*c.speed>0;i++) drive(c,-sign,sign,1/60);
+    assert.equal(c.speed,0);
+    assert.ok(c.yaw<before-.75);
+  }
+  assert.ok(Math.abs(c.yaw+Math.PI)<.3);
+});
+test('reverse parking arc straightens and stops on release',()=>{
+  const c=drive(start(),-.4,1,1);
+  drive(c,0,0,1.25);
+  assert.ok(c.x<-.3 && c.z< -1 && c.yaw>0 && c.speed===0 && Math.abs(c.steer)<.001);
+});
+test('authoritative swept corner stops before a solid wall',()=>{
+  const edge=p=>p.z+Math.abs(Math.cos(p.yaw))*spec.length/2+Math.abs(Math.sin(p.yaw))*spec.width/2;
+  const limit=spec.length/2+.6;
+  const env={world:{isVehicleSpaceFree:p=>edge(p)<=limit,isInsideBounds:()=>true,getGroundHeight:()=>0},withoutVehicle:(_,fn)=>fn()};
+  const r=simulateEstateDriving(env,{...start(),speed:5,instanceId:'turn',districtId:'abuja-estate',typeId:'w201_1982'},{throttle:1,steer:1},.25,()=>true);
+  assert.ok(r.ok && r.blocked && r.collided && r.state.speed===0 && r.state.yaw<0 && edge(r.state)<=limit);
+});
+test('mixed steering inputs agree across time steps',()=>{
+  const path=hz=>drive(drive(drive(start(),.6,1,1,hz),.3,-1,1,hz),0,0,1,hz);
+  const ref=path(60);
+  for(const hz of [4,10,15,20,30,50,90,120]){
+    const c=path(hz);
+    assert.ok(Math.abs(c.yaw-ref.yaw)<.05 && Math.hypot(c.x-ref.x,c.z-ref.z)<.35, String(hz));
+  }
+});
+test('keyboard and touch agree at full travel; touch drift is ignored',()=>{
+  const input=new InputManager();
+  for(const [key,sign] of [['a',-1],['d',1]]){
+    input.handleKeyDown({key,target:null});
+    assert.equal(input.sampleInput(true).moveX,sign);
+    input.handleKeyUp({key,target:null});
+    input.isTouchActive=true;
+    input.joystickVector.x=sign;
+    assert.ok(Math.abs(input.sampleInput(true).moveX-sign)<1e-12);
+    input.joystickVector.x=.06*sign;
+    assert.ok(input.sampleInput(true).moveX===0);
+    input.isTouchActive=false;
+  }
+});

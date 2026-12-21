@@ -1,0 +1,222 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  createVehicleBudget as create,
+  consumeVehicleMovement as consume
+} from './vehicle-movement.mjs';
+
+const driver = {
+  reservationId:'reservation-1',
+  accountId:'player-a',
+  instanceId:'vehicle-1',
+  typeId:'w201_1982',
+  seatId:'driver',
+  driver:true
+};
+
+const cases = [
+  ['Standard saloon', 'w201_1982',24],
+  ['BMW performance car','m3_e36',28],
+  ['Toyota GR Corolla','gr_corolla_2023',28],
+  ['Toyota Century','century_1997',25],
+  ['Firebird','firebird_1970',26],
+  ['Sports Porsche','sport_porsche',31],
+  ['City motorcycle','bike_city',25],
+  ['City bus','bus_city',16]
+];
+
+for (const [name,typeId,speed] of cases) {
+  test(`${name} configured limit accepted`, () => {
+    const occ = {...driver,typeId};
+    const b = create(occ,1000);
+    const r = consume(b,occ,2000,speed);
+
+    assert.equal(r.ok,true);
+    assert.equal(r.maxSpeed,speed);
+    assert.equal(r.budget.remaining,0);
+  });
+
+  test(`${name} excessive speed rejected`, () => {
+    const occ = {...driver,typeId};
+
+    assert.equal(
+      consume(
+        create(occ,1000),
+        occ,2000,speed+1
+      ).ok,
+      false
+    );
+  });
+}
+
+test('Passenger cannot create driving budget', () => {
+  assert.equal(
+    create({
+      ...driver,
+      driver:false,
+      seatId:'front_passenger'
+    },1000),
+    null
+  );
+});
+
+test('Passenger cannot use driver budget', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      {...driver,driver:false},
+      2000,10
+    ).ok,
+    false
+  );
+});
+
+test('Different account cannot reuse budget', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      {...driver,accountId:'player-b'},
+      2000,10
+    ).ok,
+    false
+  );
+});
+
+test('Different vehicle cannot reuse budget', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      {...driver,instanceId:'vehicle-2'},
+      2000,10
+    ).ok,
+    false
+  );
+});
+
+test('Vehicle type cannot change during movement', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      {...driver,typeId:'sport_porsche'},
+      2000,10
+    ).ok,
+    false
+  );
+});
+
+test('Old reservation cannot authorize movement', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      {...driver,reservationId:'new'},
+      2000,10
+    ).ok,
+    false
+  );
+});
+
+test('Vehicle entry grants no free movement', () => {
+  const b = create(driver,1000);
+
+  assert.equal(b.remaining,0);
+  assert.equal(
+    consume(b,driver,1000,0.1).ok,
+    false
+  );
+});
+
+test('100 repeated requests cannot create credit', () => {
+  let b = create(driver,1000);
+
+  for (let i=0;i<100;i++) {
+    const r = consume(b,driver,1000,0.1);
+    assert.equal(r.ok,false);
+    b = r.budget;
+  }
+
+  assert.equal(b.remaining,0);
+});
+
+test('High frequency driving respects total budget', () => {
+  let b = create(driver,0);
+  let moved = 0;
+
+  for (let i=1;i<=100;i++) {
+    const r = consume(
+      b,driver,i*10,0.25
+    );
+
+    b = r.budget;
+
+    if (r.ok) moved += 0.25;
+  }
+
+  assert.ok(moved <= 24+1e-9);
+});
+
+test('Long idle period cannot grant unlimited movement', () => {
+  const r = consume(
+    create(driver,0),
+    driver,60000,100
+  );
+
+  assert.equal(r.ok,false);
+  assert.ok(r.budget.remaining <= 49.5);
+});
+
+test('Backward clock rejected', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      driver,999,0
+    ).ok,
+    false
+  );
+});
+
+test('Negative distance rejected', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      driver,2000,-1
+    ).ok,
+    false
+  );
+});
+
+test('Infinite distance rejected', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      driver,2000,Infinity
+    ).ok,
+    false
+  );
+});
+
+test('NaN distance rejected', () => {
+  assert.equal(
+    consume(
+      create(driver,1000),
+      driver,2000,NaN
+    ).ok,
+    false
+  );
+});
+
+test('Unknown vehicle type rejected', () => {
+  assert.equal(
+    create({...driver,typeId:'unknown'},1000),
+    null
+  );
+});
+
+test('Budget input remains unchanged', () => {
+  const b = create(driver,1000);
+  const before = structuredClone(b);
+
+  consume(b,driver,2000,10);
+
+  assert.deepEqual(b,before);
+});

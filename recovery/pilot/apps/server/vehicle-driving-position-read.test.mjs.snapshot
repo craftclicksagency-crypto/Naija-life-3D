@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { createDatabase } from './db.mjs';
+import { ensureVehicleWorld } from './vehicle-world.mjs';
+import { writePlayerWorldPosition } from './player-world-position.mjs';
+import { driveVehicle } from './vehicle-driving-authority.mjs';
+
+const db = createDatabase();
+assert.ok(db, 'DATABASE_URL is required');
+const pool = db.pool;
+
+test('driving read preserves missing, stale, mismatched and unauthorized position rejection', async () => {
+  const accountId = `position-read-${randomUUID()}`;
+  const reservationId = randomUUID();
+  let instanceId;
+  let typeEnabled = false;
+  try {
+    await pool.query(`INSERT INTO accounts(id,email,display_name,password_hash,wallet,age,username)
+      VALUES($1,$2,'Position read test','disabled',25000,25,$3)`, [accountId, `${accountId}@example.invalid`, `read${randomUUID().replaceAll('-', '').slice(0, 8)}`]);
+    const vehicle = (await ensureVehicleWorld(pool, accountId)).find(row => row.template_instance_id === 'street-estate-1');
+    assert.ok(vehicle);
+    instanceId = vehicle.instance_id;
+    await pool.query("UPDATE vehicle_types SET authorization_enabled=true WHERE type_id='w201_1982'");
+    typeEnabled = true;
+    await pool.query("UPDATE vehicle_instances SET authorization_enabled=true,collision_verified=true,status='in-use' WHERE instance_id=$1", [instanceId]);
+    await pool.query("INSERT INTO vehicle_occupancy(reservation_id,instance_id,account_id,seat_id,is_driver) VALUES($1,$2,$3,'driver',true)", [reservationId, instanceId, accountId]);
+    const request = sequence => ({ accountId, instanceId, reservationId, input: { sequence, throttle: 0, steer: 0 }, requirePersistedPosition: true });
+
+    assert.equal((await driveVehicle(pool, request(1))).error, 'position_recovery_required');
+    await writePlayerWorldPosition(pool, { accountId, districtId: vehicle.district_id, position: vehicle, mode: 'driving', instanceId, reservationId });
+    await sleep(160);
+    assert.equal((await driveVehicle(pool, request(1))).ok, true);
+
+    await pool.query("UPDATE player_world_positions SET movement_mode='walking',vehicle_instance_id=NULL,reservation_id=NULL WHERE account_id=$1", [accountId]);
+    await sleep(160);
+    assert.equal((await driveVehicle(pool, request(2))).error, 'position_recovery_required');
+    await pool.query("UPDATE player_world_positions SET movement_mode='driving',vehicle_instance_id=$2,reservation_id=$3 WHERE account_id=$1", [accountId, instanceId, randomUUID()]);
+    await sleep(160);
+    assert.equal((await driveVehicle(pool, request(2))).error, 'position_recovery_required');
+    await pool.query("UPDATE player_world_positions SET reservation_id=$2,x=x+1 WHERE account_id=$1", [accountId, reservationId]);
+    await sleep(160);
+    assert.equal((await driveVehicle(pool, request(2))).error, 'position_recovery_required');
+    assert.equal((await driveVehicle(pool, { ...request(2), accountId: `foreign-${accountId}` })).error, 'account_unavailable');
+  } finally {
+    await pool.query('DELETE FROM player_world_positions WHERE account_id=$1', [accountId]);
+    await pool.query('DELETE FROM vehicle_occupancy WHERE account_id=$1', [accountId]);
+    await pool.query('DELETE FROM vehicle_instances WHERE world_account_id=$1', [accountId]);
+    await pool.query('DELETE FROM accounts WHERE id=$1', [accountId]);
+    if (typeEnabled) await pool.query("UPDATE vehicle_types SET authorization_enabled=false WHERE type_id='w201_1982'");
+  }
+});
+
+test.after(async () => db.close());

@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  vehicleInstance,
+  vehicleType,
+  accessPoints
+} from './vehicle-access.mjs';
+
+import {
+  validateVehiclePermission as permission,
+  validateVehicleEntry as entry
+} from './vehicle-permissions.mjs';
+
+const vehicle = vehicleInstance('street-estate-1');
+
+const adult = {
+  id: 'test-adult',
+  age: 25,
+  checkpoint: {
+    appearance: { assetId: 'musician_star' }
+  },
+  vehicleOccupancy: null
+};
+
+const door = accessPoints(vehicle)
+  .find(d => d.seat === 'driver');
+
+const player = {
+  districtId: vehicle.districtId,
+  x: door.x,
+  z: door.z
+};
+
+test('Unverified vehicles remain disabled', () => {
+  assert.equal(
+    permission(adult, vehicle, 'driver').error,
+    'vehicle_authority_pending'
+  );
+});
+
+test('Instance flag alone cannot enable driving', () => {
+  assert.equal(
+    permission(adult, {
+      ...vehicle,
+      authorizationEnabled: true,
+      collisionVerified: true
+    }, 'driver').error,
+    'vehicle_authority_pending'
+  );
+});
+
+test('Collision verification cannot bypass type restriction', () => {
+  assert.equal(
+    permission(adult, {
+      ...vehicle,
+      collisionVerified: true
+    }, 'driver').ok,
+    false
+  );
+});
+
+test('Unknown account rejected', () => {
+  assert.equal(
+    permission(null, vehicle, 'driver').error,
+    'invalid_account'
+  );
+});
+
+test('Missing account ID rejected', () => {
+  assert.equal(
+    permission({age:25}, vehicle, 'driver').ok,
+    false
+  );
+});
+
+test('Unknown vehicle type rejected', () => {
+  assert.equal(
+    permission(adult, {
+      ...vehicle,
+      typeId: 'fake-car'
+    }, 'driver').error,
+    'unknown_vehicle_type'
+  );
+});
+
+test('Invalid vehicle category rejected', () => {
+  assert.equal(
+    permission(adult, {
+      ...vehicle,
+      kind: 'unknown'
+    }, 'driver').error,
+    'invalid_vehicle'
+  );
+});
+
+test('Legacy vehicle cannot enter authority registry', () => {
+  assert.equal(vehicleInstance('p11'), null);
+});
+
+test('Prototype vehicle type rejected', () => {
+  assert.equal(vehicleType('__proto__'), null);
+});
+
+test('Client-style grants cannot enable disabled vehicle', () => {
+  assert.equal(
+    permission(adult, vehicle, 'driver', {
+      policeAuthorized: true,
+      ownerInvitation: true,
+      validJourney: true,
+      missionAuthorized: true
+    }).ok,
+    false
+  );
+});
+
+test('Entry at actual door remains restricted', () => {
+  assert.equal(
+    entry({
+      account: adult,
+      player,
+      vehicle,
+      seatId: 'driver'
+    }).error,
+    'vehicle_authority_pending'
+  );
+});
+
+test('Permission checks do not mutate vehicle', () => {
+  const before = structuredClone(vehicle);
+  permission(adult, vehicle, 'driver');
+  assert.deepEqual(vehicle, before);
+});
+
+test('Permission checks do not mutate account', () => {
+  const before = structuredClone(adult);
+  permission(adult, vehicle, 'driver');
+  assert.deepEqual(adult, before);
+});

@@ -1,0 +1,117 @@
+export const WALK_SPEED = 7;
+export const VEHICLE_SPEED = 30;
+export const INITIAL_TOLERANCE = 1.5;
+export const MAX_ACCUMULATION_SECONDS = 2;
+
+export function createMovementBudget(timestamp) {
+  if (!Number.isFinite(timestamp) || timestamp < 0) {
+    throw new Error('Invalid server timestamp.');
+  }
+
+  return {
+    timestamp,
+    remaining: INITIAL_TOLERANCE
+  };
+}
+
+export function availableMovement(
+  previous,
+  timestamp,
+  vehicleAuthorized = false
+) {
+  if (
+    !previous ||
+    !Number.isFinite(previous.timestamp) ||
+    !Number.isFinite(previous.remaining) ||
+    previous.remaining < 0 ||
+    !Number.isFinite(timestamp) ||
+    timestamp < previous.timestamp
+  ) {
+    return null;
+  }
+
+  const speed = vehicleAuthorized === true
+    ? VEHICLE_SPEED
+    : WALK_SPEED;
+
+  const elapsed = Math.min(
+    (timestamp - previous.timestamp) / 1000,
+    MAX_ACCUMULATION_SECONDS
+  );
+
+  const capacity =
+    speed * MAX_ACCUMULATION_SECONDS +
+    INITIAL_TOLERANCE;
+
+  return {
+    timestamp,
+    remaining: Math.min(
+      capacity,
+      previous.remaining + elapsed * speed
+    )
+  };
+}
+
+export function consumeMovement(
+  previous,
+  timestamp,
+  distance,
+  vehicleAuthorized = false
+) {
+  if (!Number.isFinite(distance) || distance < 0) {
+    return {
+      ok: false,
+      error: 'invalid_distance',
+      budget: previous
+    };
+  }
+
+  const available = availableMovement(
+    previous,
+    timestamp,
+    vehicleAuthorized
+  );
+
+  if (!available) {
+    return {
+      ok: false,
+      error: 'invalid_movement_budget',
+      budget: previous
+    };
+  }
+
+  if (distance > available.remaining + 1e-9) {
+    return {
+      ok: false,
+      error: 'movement_budget_exceeded',
+      budget: available
+    };
+  }
+
+  return {
+    ok: true,
+    budget: {
+      timestamp,
+      remaining: Math.max(
+        0,
+        available.remaining - distance
+      )
+    }
+  };
+}
+
+// Prevent banking movement credit across transport modes.
+export function resetMovementMode(previous, timestamp) {
+  if (
+    !previous ||
+    !Number.isFinite(timestamp) ||
+    timestamp < previous.timestamp
+  ) {
+    return null;
+  }
+
+  return {
+    timestamp,
+    remaining: 0
+  };
+}

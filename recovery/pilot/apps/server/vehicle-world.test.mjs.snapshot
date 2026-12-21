@@ -1,0 +1,223 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createDatabase } from './db.mjs';
+import { ensureVehicleWorld } from './vehicle-world.mjs';
+
+test('Automatic private vehicle worlds', async t => {
+  const db = createDatabase();
+  assert.ok(db);
+
+  const pool = db.pool;
+  const prefix = `test_${randomUUID()}`;
+  const a = `${prefix}_a`;
+  const b = `${prefix}_b`;
+  let verified = false;
+  let worldA;
+  let worldB;
+
+  try {
+    const target = await pool.query(`
+      SELECT current_database() AS name,
+             current_user AS role
+    `);
+
+    assert.equal(target.rows[0].name,'naija_life_dev');
+    assert.equal(target.rows[0].role,'naija_life_app');
+
+    verified = true;
+
+    for (const account of [a,b]) {
+      await pool.query(`
+        INSERT INTO accounts (
+          id,email,display_name,password_hash,wallet
+        )
+        VALUES (
+          $1,$2,'World test','disabled-test-account',0
+        )
+      `,[account,`${account}@example.invalid`]);
+    }
+
+    await t.test('Invalid account rejected',async () => {
+      await assert.rejects(
+        ensureVehicleWorld(pool,''),
+        /Valid account ID required/
+      );
+    });
+
+    await t.test('Unknown account rejected',async () => {
+      await assert.rejects(
+        ensureVehicleWorld(pool,`${prefix}_unknown`),
+        /Active account not found/
+      );
+    });
+
+    await t.test('Player A receives eight vehicles',async () => {
+      worldA = await ensureVehicleWorld(pool,a);
+
+      assert.equal(worldA.length,8);
+      assert.equal(
+        new Set(worldA.map(v => v.instance_id)).size,8
+      );
+    });
+
+    await t.test('Player B receives eight vehicles',async () => {
+      worldB = await ensureVehicleWorld(pool,b);
+
+      assert.equal(worldB.length,8);
+    });
+
+    await t.test('Player vehicle identities are independent',async () => {
+      const idsA = new Set(
+        worldA.map(v => v.instance_id)
+      );
+
+      assert.ok(
+        worldB.every(v => !idsA.has(v.instance_id))
+      );
+    });
+
+    await t.test('Both districts are initialized',async () => {
+      for (const world of [worldA,worldB]) {
+        assert.equal(
+          world.filter(
+            v => v.district_id === 'abuja-estate'
+          ).length,4
+        );
+
+        assert.equal(
+          world.filter(
+            v => v.district_id === 'wuse-2'
+          ).length,4
+        );
+      }
+    });
+
+    await t.test('Repeated initialization preserves identities',async () => {
+      const again = await ensureVehicleWorld(pool,a);
+
+      assert.deepEqual(
+        again.map(v => v.instance_id).sort(),
+        worldA.map(v => v.instance_id).sort()
+      );
+    });
+
+    await t.test('Concurrent initialization prevents duplicates',async () => {
+      const results = await Promise.all(
+        Array.from(
+          {length:8},
+          () => ensureVehicleWorld(pool,a)
+        )
+      );
+
+      const expected = worldA.map(
+        v => v.instance_id
+      ).sort();
+
+      for (const world of results) {
+        assert.deepEqual(
+          world.map(v => v.instance_id).sort(),
+          expected
+        );
+      }
+
+      const count = await pool.query(`
+        SELECT count(*)::int AS count
+        FROM vehicle_instances
+        WHERE world_account_id=$1
+      `,[a]);
+
+      assert.equal(count.rows[0].count,8);
+    });
+
+    await t.test('Existing positions survive initialization',async () => {
+      const car = worldA.find(
+        v => v.template_instance_id === 'street-estate-1'
+      );
+
+      assert.ok(car);
+
+      await pool.query(`
+        UPDATE vehicle_instances
+        SET x=15,revision=revision+1
+        WHERE instance_id=$1
+          AND world_account_id=$2
+      `,[car.instance_id,a]);
+
+      const again = await ensureVehicleWorld(pool,a);
+
+      const moved = again.find(
+        v => v.instance_id === car.instance_id
+      );
+
+      assert.equal(moved.x,15);
+      assert.equal(Number(moved.revision),1);
+    });
+
+    await t.test('Other player positions remain unchanged',async () => {
+      const again = await ensureVehicleWorld(pool,b);
+
+      assert.deepEqual(again,worldB);
+    });
+
+    await t.test('Master templates remain unchanged',async () => {
+      const r = await pool.query(`
+        SELECT x
+        FROM vehicle_instances
+        WHERE instance_id='street-estate-1'
+          AND world_account_id IS NULL
+      `);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(r.rows[0].x,10.54);
+    });
+
+    await t.test('New vehicles remain unauthorized',async () => {
+      const r = await pool.query(`
+        SELECT authorization_enabled,
+               collision_verified
+        FROM vehicle_instances
+        WHERE world_account_id IN ($1,$2)
+      `,[a,b]);
+
+      assert.equal(r.rowCount,16);
+
+      assert.ok(r.rows.every(
+        v => !v.authorization_enabled &&
+             !v.collision_verified
+      ));
+    });
+
+    await t.test('Deleted account cannot initialize world',async () => {
+      await pool.query(`
+        UPDATE accounts
+        SET deleted_at=now()
+        WHERE id=$1
+      `,[b]);
+
+      await assert.rejects(
+        ensureVehicleWorld(pool,b),
+        /Active account not found/
+      );
+    });
+
+  } finally {
+    try {
+      if (verified) {
+        await pool.query(`
+          DELETE FROM vehicle_instances
+          WHERE world_account_id IN ($1,$2)
+        `,[a,b]);
+
+        await pool.query(`
+          DELETE FROM accounts
+          WHERE id IN ($1,$2)
+        `,[a,b]);
+
+        console.log('Temporary world records removed.');
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});

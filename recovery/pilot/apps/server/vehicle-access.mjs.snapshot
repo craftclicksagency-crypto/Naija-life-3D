@@ -1,0 +1,137 @@
+import { readFileSync } from 'node:fs';
+import { isInsidePlayableArea } from './world-geometry.mjs';
+
+const contract = JSON.parse(
+  readFileSync(
+    new URL('./vehicle-contract.json', import.meta.url),
+    'utf8'
+  )
+);
+
+const registry = JSON.parse(
+  readFileSync(
+    new URL('./vehicle-instances.json', import.meta.url),
+    'utf8'
+  )
+);
+
+export function vehicleType(typeId) {
+  if (
+    typeof typeId !== 'string' ||
+    !Object.hasOwn(contract.vehicles, typeId)
+  ) return null;
+
+  return structuredClone(contract.vehicles[typeId]);
+}
+
+export function vehicleInstance(instanceId) {
+  if (
+    typeof instanceId !== 'string' ||
+    !Object.hasOwn(registry.instances, instanceId)
+  ) return null;
+
+  return structuredClone(registry.instances[instanceId]);
+}
+
+// Matches Three.js rotation around the Y axis.
+export function localToWorld(vehicle, local) {
+  if (
+    !vehicle ||
+    ![vehicle.x, vehicle.z, vehicle.yaw].every(Number.isFinite) ||
+    !Array.isArray(local) ||
+    local.length !== 3 ||
+    !local.every(Number.isFinite)
+  ) return null;
+
+  const [x, , z] = local;
+  const c = Math.cos(vehicle.yaw);
+  const s = Math.sin(vehicle.yaw);
+
+  return {
+    x: vehicle.x + x * c + z * s,
+    z: vehicle.z - x * s + z * c
+  };
+}
+
+export function accessPoints(vehicle) {
+  const type = vehicleType(vehicle?.typeId);
+
+  if (!type) return [];
+
+  return type.access.flatMap(door => {
+    const position = localToWorld(vehicle, door.local);
+
+    return position ? [{
+      id: door.id,
+      seat: door.seat,
+      reach: door.reach,
+      ...position
+    }] : [];
+  });
+}
+
+export function validateDoorProximity(
+  player,
+  vehicle,
+  seatId
+) {
+  if (!player || !vehicle) {
+    return { ok: false, error: 'invalid_position' };
+  }
+
+  if (player.districtId !== vehicle.districtId) {
+    return { ok: false, error: 'wrong_district' };
+  }
+
+  if (
+    !isInsidePlayableArea(
+      player.districtId,
+      player.x,
+      player.z
+    ) ||
+    !isInsidePlayableArea(
+      vehicle.districtId,
+      vehicle.x,
+      vehicle.z
+    )
+  ) {
+    return { ok: false, error: 'outside_playable_area' };
+  }
+
+  const type = vehicleType(vehicle.typeId);
+
+  if (!type) {
+    return { ok: false, error: 'unknown_vehicle_type' };
+  }
+
+  if (!type.seats.some(seat => seat.id === seatId)) {
+    return { ok: false, error: 'invalid_seat' };
+  }
+
+  const doors = accessPoints(vehicle)
+    .filter(door => door.seat === seatId);
+
+  for (const door of doors) {
+    if (!isInsidePlayableArea(
+      vehicle.districtId,
+      door.x,
+      door.z
+    )) continue;
+
+    const distance = Math.hypot(
+      player.x - door.x,
+      player.z - door.z
+    );
+
+    if (distance <= door.reach) {
+      return {
+        ok: true,
+        doorId: door.id,
+        seatId,
+        distance
+      };
+    }
+  }
+
+  return { ok: false, error: 'vehicle_too_far' };
+}

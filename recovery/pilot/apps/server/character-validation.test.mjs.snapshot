@@ -1,0 +1,170 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { validateCharacterAppearance } from './character-validation.mjs';
+
+const models = JSON.parse(
+  readFileSync(
+    new URL('./character-contract.json', import.meta.url),
+    'utf8'
+  )
+);
+
+const children = {
+  boy9: 1.34,
+  boy10: 1.4,
+  boy13: 1.59,
+  girl7: 1.23,
+  girl9: 1.35,
+  girl12: 1.53
+};
+
+function appearance(starterId = 'm_starter_casual') {
+  const assetId = models[starterId];
+  const gender = starterId.startsWith('f_')
+    ? 'female'
+    : 'male';
+
+  return {
+    gender,
+    skinTone: '#795548',
+    clothingColorTop: '#FFFFFF',
+    clothingColorBottom: '#222222',
+    height: children[assetId] ??
+      (gender === 'female' ? 1.7 : 1.8),
+    assetId,
+    starterOutfitId: starterId,
+    likeness: {
+      mode: 'preset',
+      status: 'none'
+    }
+  };
+}
+
+for (const starterId of Object.keys(models)) {
+  test(`Registered character: ${starterId}`, () => {
+    const result = validateCharacterAppearance(
+      appearance(starterId),
+      25
+    );
+
+    assert.equal(result.ok, true);
+  });
+}
+
+for (const [starterId, assetId] of Object.entries(models)) {
+  test(`Underage eligibility: ${assetId}`, () => {
+    const result = validateCharacterAppearance(
+      appearance(starterId),
+      12
+    );
+
+    assert.equal(
+      result.ok,
+      Object.hasOwn(children, assetId)
+    );
+  });
+}
+
+const invalidCases = [
+  ['Unregistered model', {
+    assetId: 'unknown_character'
+  }],
+  ['NPC-only driver model', {
+    assetId: 'citizen_male'
+  }],
+  ['Unknown starter outfit', {
+    starterOutfitId: 'premium_unknown'
+  }],
+  ['Mismatched body type', {
+    gender: 'female'
+  }],
+  ['Invalid body type', {
+    gender: 'unknown'
+  }],
+  ['Excessive character height', {
+    height: 50
+  }],
+  ['Negative character height', {
+    height: -1
+  }],
+  ['Invalid skin color', {
+    skinTone: '<invalid>'
+  }],
+  ['Invalid clothing color', {
+    clothingColorTop: 'invalid'
+  }],
+  ['Wallet injection', {
+    wallet: 999999999
+  }],
+  ['Career XP injection', {
+    careerXp: 999999
+  }],
+  ['Ownership injection', {
+    owned: ['premium']
+  }],
+  ['Unsupported likeness', {
+    likeness: {
+      mode: 'photo',
+      status: 'generated'
+    }
+  }],
+  ['Nested financial injection', {
+    likeness: {
+      mode: 'preset',
+      status: 'none',
+      wallet: 999999999
+    }
+  }],
+  ['Prototype-like starter ID', {
+    starterOutfitId: '__proto__'
+  }]
+];
+
+for (const [name, overrides] of invalidCases) {
+  test(name, () => {
+    const result = validateCharacterAppearance(
+      { ...appearance(), ...overrides },
+      25
+    );
+
+    assert.equal(result.ok, false);
+  });
+}
+
+test('Unknown account age restricts adult models', () => {
+  assert.equal(
+    validateCharacterAppearance(
+      appearance(),
+      undefined
+    ).ok,
+    false
+  );
+});
+
+test('Null appearance rejected', () => {
+  assert.equal(
+    validateCharacterAppearance(null, 25).ok,
+    false
+  );
+});
+
+test('Array appearance rejected', () => {
+  assert.equal(
+    validateCharacterAppearance([], 25).ok,
+    false
+  );
+});
+
+test('Appearance colors normalized', () => {
+  const result = validateCharacterAppearance(
+    appearance(),
+    25
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(
+    result.appearance.clothingColorTop,
+    '#ffffff'
+  );
+});

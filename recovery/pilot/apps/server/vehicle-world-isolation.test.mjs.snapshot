@@ -1,0 +1,262 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createDatabase } from './db.mjs';
+
+test('Private vehicle world isolation', async t => {
+  const db = createDatabase();
+
+  assert.ok(db);
+
+  const pool = db.pool;
+  const prefix = `test_${randomUUID()}`;
+  const a = `${prefix}_a`;
+  const b = `${prefix}_b`;
+  const carA = `${prefix}_car_a`;
+  const carB = `${prefix}_car_b`;
+  const ownership = `${prefix}_ownership`;
+
+  let client;
+  let transactionStarted = false;
+
+  try {
+    const target = await pool.query(`
+      SELECT current_database() AS name,
+             current_user AS role
+    `);
+
+    assert.equal(target.rows[0].name,'naija_life_dev');
+    assert.equal(target.rows[0].role,'naija_life_app');
+
+    client = await pool.connect();
+
+    await client.query('BEGIN');
+
+    transactionStarted = true;
+
+    const reject = async (sql,params,code) => {
+      await client.query('SAVEPOINT rejection_test');
+
+      try {
+        await assert.rejects(
+          client.query(sql,params),
+          {code}
+        );
+      } finally {
+        await client.query(
+          'ROLLBACK TO SAVEPOINT rejection_test'
+        );
+
+        await client.query(
+          'RELEASE SAVEPOINT rejection_test'
+        );
+      }
+    };
+
+    await t.test('Migration 007 installed', async () => {
+      const r = await client.query(`
+        SELECT version FROM schema_migrations
+        WHERE version='007_vehicle_world_isolation'
+      `);
+
+      assert.equal(r.rowCount,1);
+    });
+
+    for (const id of [a,b]) {
+      await client.query(`
+        INSERT INTO accounts (
+          id,email,display_name,password_hash,wallet
+        )
+        VALUES (
+          $1,$2,'Isolation test',
+          'disabled-test-account',0
+        )
+      `,[id,`${id}@example.invalid`]);
+    }
+
+    const cloneSql = `
+      INSERT INTO vehicle_instances (
+        instance_id,type_id,vehicle_kind,
+        district_id,x,z,yaw,
+        world_account_id,template_instance_id
+      )
+      SELECT $1,type_id,vehicle_kind,
+             district_id,x,z,yaw,
+             $2,instance_id
+      FROM vehicle_instances
+      WHERE instance_id='street-estate-1'
+        AND world_account_id IS NULL
+    `;
+
+    await t.test('Separate player worlds created', async () => {
+      const r1 = await client.query(cloneSql,[carA,a]);
+      const r2 = await client.query(cloneSql,[carB,b]);
+
+      assert.equal(r1.rowCount,1);
+      assert.equal(r2.rowCount,1);
+    });
+
+    await t.test('Duplicate world template rejected', async () => {
+      await reject(
+        cloneSql,
+        [`${prefix}_duplicate`,a],
+        '23505'
+      );
+    });
+
+    await t.test('Vehicle movement stays inside its world', async () => {
+      await client.query(`
+        UPDATE vehicle_instances
+        SET x=15,revision=revision+1
+        WHERE instance_id=$1
+      `,[carA]);
+
+      const r = await client.query(`
+        SELECT instance_id,x,revision
+        FROM vehicle_instances
+        WHERE instance_id IN ($1,$2,'street-estate-1')
+      `,[carA,carB]);
+
+      const rows = Object.fromEntries(
+        r.rows.map(v => [v.instance_id,v])
+      );
+
+      assert.equal(rows[carA].x,15);
+      assert.equal(rows[carB].x,10.54);
+      assert.equal(rows['street-estate-1'].x,10.54);
+    });
+
+    const reserveSql = `
+      INSERT INTO vehicle_occupancy (
+        reservation_id,instance_id,
+        account_id,seat_id,is_driver
+      )
+      VALUES ($1,$2,$3,'driver',true)
+    `;
+
+    await t.test('Cross-world occupancy rejected', async () => {
+      await reject(
+        reserveSql,
+        [randomUUID(),carB,a],
+        '23514'
+      );
+    });
+
+    await t.test('Players reserve their own independent cars', async () => {
+      await client.query(
+        reserveSql,[randomUUID(),carA,a]
+      );
+
+      await client.query(
+        reserveSql,[randomUUID(),carB,b]
+      );
+
+      const r = await client.query(`
+        SELECT count(*)::int AS count
+        FROM vehicle_occupancy
+        WHERE account_id IN ($1,$2)
+      `,[a,b]);
+
+      assert.equal(r.rows[0].count,2);
+    });
+
+    await t.test('Master template activation rejected', async () => {
+      await reject(`
+        UPDATE vehicle_instances
+        SET collision_verified=true,
+            authorization_enabled=true
+        WHERE instance_id='street-estate-1'
+      `,[],'23514');
+    });
+
+    await client.query(`
+      INSERT INTO player_ownership (
+        ownership_id,account_id,item_id,
+        ownership_kind,item_name,purchased_at
+      )
+      VALUES (
+        $1,$2,'vehicle_salon_01',
+        'vehicle','Used saloon',now()
+      )
+    `,[ownership,a]);
+
+    const ownedSql = `
+      INSERT INTO vehicle_instances (
+        instance_id,type_id,vehicle_kind,
+        district_id,x,z,yaw,
+        owner_account_id,ownership_id,
+        world_account_id
+      )
+      VALUES (
+        $1,'w201_1982','owned',
+        'abuja-estate',10,-12,0,
+        $2,$3,$4
+      )
+    `;
+
+    await t.test('False ownership claim rejected', async () => {
+      await reject(
+        ownedSql,
+        [`${prefix}_false`,b,ownership,b],
+        '23503'
+      );
+    });
+
+    await t.test('Owned vehicle in wrong world rejected', async () => {
+      await reject(
+        ownedSql,
+        [`${prefix}_wrong`,a,ownership,b],
+        '23514'
+      );
+    });
+
+    await t.test('Correct private ownership accepted', async () => {
+      const r = await client.query(
+        ownedSql,
+        [`${prefix}_owned`,a,ownership,a]
+      );
+
+      assert.equal(r.rowCount,1);
+    });
+
+    await t.test('Template cannot reference itself', async () => {
+      await reject(`
+        UPDATE vehicle_instances
+        SET template_instance_id=instance_id
+        WHERE instance_id=$1
+      `,[carA],'23514');
+    });
+
+    await t.test('Unauthorized vehicle remains disabled', async () => {
+      const r = await client.query(`
+        SELECT authorization_enabled
+        FROM vehicle_instances
+        WHERE instance_id IN ($1,$2)
+      `,[carA,carB]);
+
+      assert.equal(r.rowCount,2);
+      assert.ok(
+        r.rows.every(v => !v.authorization_enabled)
+      );
+    });
+
+  } finally {
+    try {
+      if (client) {
+        try {
+          if (transactionStarted) {
+            await client.query('ROLLBACK');
+
+            console.log(
+              'All temporary world records rolled back.'
+            );
+          }
+        } finally {
+          client.release();
+        }
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});

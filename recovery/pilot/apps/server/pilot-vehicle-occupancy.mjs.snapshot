@@ -1,0 +1,461 @@
+import {
+  readPlayerWorldPosition,
+  writePlayerWorldPosition
+} from './player-world-position.mjs';
+import {randomUUID} from 'node:crypto';
+
+import {
+  vehicleType,
+  accessPoints,
+  validateDoorProximity
+} from './vehicle-access.mjs';
+
+import {
+  evaluateVehiclePolicy
+} from './vehicle-permissions.mjs';
+
+import {
+  createEstateVehicleEnvironment
+} from './estate-vehicle-environment.mjs';
+
+import {
+  findEstateSafeExit
+} from './estate-safe-exit.mjs';
+
+const fail=error=>({ok:false,error});
+
+const uuidPattern=
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toVehicle(row){
+  return {
+    instanceId:row.instance_id,
+    typeId:row.type_id,
+    districtId:row.district_id,
+    kind:row.vehicle_kind,
+    ownerAccountId:row.owner_account_id,
+    x:row.x,
+    z:row.z,
+    yaw:row.yaw,
+    speed:row.speed,
+    status:row.status,
+    collisionVerified:row.collision_verified,
+    authorizationEnabled:row.authorization_enabled
+  };
+}
+
+async function loadEnvironment(client,accountId){
+  const result=await client.query(`
+    SELECT *
+    FROM vehicle_instances
+    WHERE world_account_id=$1
+      AND district_id='abuja-estate'
+      AND status IN ('parked','in-use')
+    ORDER BY instance_id
+  `,[accountId]);
+
+  return createEstateVehicleEnvironment(
+    result.rows.map(toVehicle)
+  );
+}
+
+export function validatePilotEntryGeometry(
+  environment,
+  player,
+  vehicle
+){
+  const proximity=validateDoorProximity(
+    player,vehicle,'driver'
+  );
+
+  if(!proximity.ok) return proximity;
+
+  const door=accessPoints(vehicle).find(
+    d=>d.id===proximity.doorId &&
+       d.seat==='driver'
+  );
+
+  if(!door) return fail('invalid_driver_door');
+
+  const world=environment.world;
+
+  const ground=world.getGroundHeight(
+    player.x,player.z
+  );
+
+  const base=world.getGroundHeight(
+    vehicle.x,vehicle.z
+  );
+
+  if(
+    !Number.isFinite(ground) ||
+    !Number.isFinite(base) ||
+    Math.abs(ground-base)>0.35
+  ){
+    return fail('invalid_entry_ground');
+  }
+
+  function clearPath(ax,az,bx,bz){
+    const distance=Math.hypot(bx-ax,bz-az);
+
+    const steps=Math.max(
+      1,Math.ceil(distance/0.1)
+    );
+
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      const x=ax+(bx-ax)*t;
+      const z=az+(bz-az)*t;
+      const y=world.getGroundHeight(x,z);
+
+      if(
+        !Number.isFinite(y) ||
+        Math.abs(y-base)>0.35 ||
+        !world.isInsideBounds(x,z,-0.35) ||
+        !world.isSpaceFree(x,y,z,0.35,1.8)
+      ){
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  // Approach the door with all vehicle
+  // colliders present.
+  if(!clearPath(
+    player.x,player.z,door.x,door.z
+  )){
+    return fail('entry_path_blocked');
+  }
+
+  // Boarding may intersect the selected car,
+  // but not another vehicle or static obstacle.
+  const boardingClear=environment.withoutVehicle(
+    vehicle.instanceId,
+    ()=>clearPath(
+      door.x,door.z,vehicle.x,vehicle.z
+    )
+  );
+
+  if(!boardingClear){
+    return fail('boarding_path_blocked');
+  }
+
+  return {
+    ok:true,
+    doorId:door.id
+  };
+}
+
+export async function pilotVehicleOccupancy(
+  pool,
+  {
+    account,
+    player,
+    action,
+    instanceId,
+    reservationId,
+    requirePersistedPosition=false,
+    sessionCurrent=()=>true
+  }={}
+){
+  if(
+    typeof account?.id!=='string' ||
+    !account.id ||
+    typeof instanceId!=='string' ||
+    !instanceId ||
+    instanceId.length>128 ||
+    !['enter','exit'].includes(action)
+  ){
+    return fail('invalid_occupancy_request');
+  }
+
+  if(
+    action==='exit' &&
+    (
+      typeof reservationId!=='string' ||
+      !uuidPattern.test(reservationId)
+    )
+  ){
+    return fail('invalid_reservation');
+  }
+
+  const accountId=account.id;
+  const client=await pool.connect();
+
+  let committed=false;
+
+  try{
+    await client.query('BEGIN');
+
+    const accounts=await client.query(`
+      SELECT id,age,deleted_at
+      FROM accounts
+      WHERE id=$1
+      FOR UPDATE
+    `,[accountId]);
+
+    const identity=accounts.rows[0];
+
+    if(!sessionCurrent()) return fail('unauthenticated');
+    if(!identity || identity.deleted_at){
+      return fail('account_unavailable');
+    }
+
+    const result=await client.query(`
+      SELECT v.*,
+             t.authorization_enabled
+               AS type_authorized
+      FROM vehicle_instances v
+      JOIN vehicle_types t
+        ON t.type_id=v.type_id
+      WHERE v.instance_id=$1
+        AND v.world_account_id=$2
+      FOR UPDATE OF v
+      FOR SHARE OF t
+    `,[instanceId,accountId]);
+
+    const row=result.rows[0];
+
+    if(!row){
+      return fail('vehicle_not_found');
+    }
+
+    if(
+      row.type_id!=='w201_1982' ||
+      row.template_instance_id!=='street-estate-1' ||
+      row.vehicle_kind!=='street' ||
+      row.district_id!=='abuja-estate'
+    ){
+      return fail('vehicle_not_supported');
+    }
+
+    const vehicle=toVehicle(row);
+
+    const reservations=await client.query(`
+      SELECT *
+      FROM vehicle_occupancy
+      WHERE account_id=$1
+      FOR UPDATE
+    `,[accountId]);
+
+    const occupied=reservations.rows[0];
+
+    if(
+      !Number.isFinite(vehicle.speed) ||
+      Math.abs(vehicle.speed)>0.5
+    ){
+      return fail('vehicle_moving');
+    }
+
+    let response;
+
+    if(action==='enter'){
+      if(occupied){
+        return fail('already_in_vehicle');
+      }
+
+      if(
+        !row.authorization_enabled ||
+        !row.type_authorized ||
+        !row.collision_verified
+      ){
+        return fail('vehicle_not_authorized');
+      }
+
+      if(row.status!=='parked'){
+        return fail('vehicle_unavailable');
+      }
+
+      const policy=evaluateVehiclePolicy(
+        {...account,age:identity.age},
+        vehicle,
+        vehicleType(vehicle.typeId),
+        'driver',
+        {}
+      );
+
+      if(!policy.ok) return policy;
+
+      if(requirePersistedPosition){
+        const saved=await readPlayerWorldPosition(client,accountId);
+        if(!saved || saved.movement_mode!=='walking'){
+          return fail('position_required');
+        }
+        player={x:saved.x,z:saved.z,districtId:saved.district_id};
+      }
+      if(!player) return fail('position_required');
+      const environment=await loadEnvironment(
+        client,accountId
+      );
+
+      const geometry=validatePilotEntryGeometry(
+        environment,player,vehicle
+      );
+
+      if(!geometry.ok) return geometry;
+
+      const id=randomUUID();
+
+      await client.query(`
+        INSERT INTO vehicle_occupancy (
+          reservation_id,instance_id,account_id,
+          seat_id,is_driver
+        )
+        VALUES ($1,$2,$3,'driver',true)
+      `,[id,instanceId,accountId]);
+
+      const updated=await client.query(`
+        UPDATE vehicle_instances
+        SET status='in-use',
+            speed=0,
+            steering_angle=0,
+            pedal_position=0,
+            collision_contact=false,
+            revision=revision+1,
+            updated_at=clock_timestamp()
+        WHERE instance_id=$1
+        RETURNING revision
+      `,[instanceId]);
+
+      response={
+        ok:true,
+        instanceId,
+        reservationId:id,
+        seatId:'driver',
+        driver:true,
+        districtId:vehicle.districtId,
+        sequence:0,
+        revision:String(updated.rows[0].revision),
+        doorId:geometry.doorId,
+        vehiclePosition:{
+          x:vehicle.x,
+          z:vehicle.z,
+          yaw:vehicle.yaw
+        }
+      };
+
+    }else{
+      if(
+        !occupied ||
+        occupied.instance_id!==instanceId ||
+        occupied.reservation_id!==reservationId ||
+        occupied.seat_id!=='driver' ||
+        !occupied.is_driver
+      ){
+        return fail('invalid_reservation');
+      }
+
+      const environment=await loadEnvironment(
+        client,accountId
+      );
+
+      // Preserve the occupied car's footprint
+      // even when its status was administratively
+      // changed to unavailable.
+      environment.addVehicle(vehicle);
+
+      const safeExit=findEstateSafeExit(
+        environment,vehicle,'driver'
+      );
+
+      if(!safeExit.ok) return safeExit;
+
+      const removed=await client.query(`
+        DELETE FROM vehicle_occupancy
+        WHERE reservation_id=$1
+          AND account_id=$2
+          AND instance_id=$3
+      `,[reservationId,accountId,instanceId]);
+
+      if(removed.rowCount!==1){
+        throw new Error('Seat release failed.');
+      }
+
+      const updated=await client.query(`
+        UPDATE vehicle_instances
+        SET status=CASE
+              WHEN status='in-use' THEN 'parked'
+              ELSE status
+            END,
+            speed=0,
+            steering_angle=0,
+            pedal_position=0,
+            collision_contact=false,
+            revision=revision+1,
+            updated_at=clock_timestamp()
+        WHERE instance_id=$1
+        RETURNING revision
+      `,[instanceId]);
+
+      response={
+        ok:true,
+        instanceId,
+        reservationId,
+        districtId:vehicle.districtId,
+        revision:String(updated.rows[0].revision),
+        exitId:safeExit.exitId,
+        position:safeExit.position
+      };
+    }
+
+    // Persist the accepted transition, including
+    // the server-calculated exit coordinates.
+    await client.query(`
+      INSERT INTO vehicle_events (
+        event_id,instance_id,account_id,
+        event_type,metadata
+      )
+      VALUES ($1,$2,$3,$4,$5::jsonb)
+    `,[
+      randomUUID(),
+      instanceId,
+      accountId,
+      action==='enter'
+        ? 'vehicle_enter'
+        : 'vehicle_exit',
+      JSON.stringify(response)
+    ]);
+
+    await writePlayerWorldPosition(client,{
+      accountId,
+      districtId:vehicle.districtId,
+      position:action==='enter'
+        ? response.vehiclePosition
+        : response.position,
+      mode:action==='enter'
+        ? 'driving'
+        : 'walking',
+      instanceId:action==='enter'
+        ? instanceId
+        : null,
+      reservationId:action==='enter'
+        ? response.reservationId
+        : null
+    });
+
+    if (!sessionCurrent()) return {ok:false,error:'unauthenticated'};
+    await client.query('COMMIT');
+
+    committed=true;
+
+    return response;
+
+  }catch(error){
+    if(error.code==='23505'){
+      return fail('occupancy_conflict');
+    }
+
+    throw error;
+
+  }finally{
+    try{
+      if(!committed){
+        await client.query('ROLLBACK');
+      }
+    }finally{
+      client.release();
+    }
+  }
+}

@@ -1,0 +1,31 @@
+// Development-only, pulled in by ?drivingTelemetry. No React subscriptions.
+const stats = {
+  frameMs:0, fps:0, sampleToPoseMs:0, sampleToNextFrameMs:0, responseMs:0,
+  correctionM:0, pending:0, history:0, horizonMs:0, reconciliations:0,
+  correctionsOver5cm:0, stale:0, blocked:0, frames:0, lastSecondReconciliations:0
+};
+Object.assign(window,{__drivingTelemetry:stats});
+let start=performance.now(), frames=0, acknowledgements=0;
+export function sent(){stats.pending=1;}
+export function received(ms:number){stats.pending=0;stats.responseMs=ms;}
+export function stale(){stats.stale++;}
+export function frame(sample:number,dt:number,r:{correction:number;historySize:number;horizon:number;reconciled:boolean;blocked:boolean}){
+  const now=performance.now();
+  stats.frames++;frames++;
+  stats.frameMs=dt*1000;
+  stats.sampleToPoseMs=now-sample;
+  stats.history=r.historySize;
+  stats.horizonMs=r.horizon*1000;
+  if(r.reconciled){
+    stats.reconciliations++;acknowledgements++;
+    stats.correctionM=r.correction;
+    if(r.correction>.05)stats.correctionsOver5cm++;
+  }
+  if(r.blocked)stats.blocked++;
+  if(now-start>=1000){
+    stats.fps=frames*1000/(now-start);
+    stats.lastSecondReconciliations=acknowledgements*1000/(now-start);
+    start=now;frames=0;acknowledgements=0;
+    requestAnimationFrame(()=>{stats.sampleToNextFrameMs=performance.now()-sample;});
+  }
+}

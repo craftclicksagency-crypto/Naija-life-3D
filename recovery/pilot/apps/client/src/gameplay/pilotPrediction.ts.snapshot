@@ -1,0 +1,115 @@
+import {stepCar,type CarState,type CarSpec,type CarEnv,type CarInput} from './carPhysics.ts';
+import type {Pose} from '../engine/physics/vehicleShape';
+
+// At most two server input windows; never submit predicted time or poses.
+export const HORIZON = .25;
+const MAX_HISTORY = 32;
+export type Confirmation = {
+  reservationId:string; sequence:number; simulatedSeconds:number;
+  sentAt:number; blockedThrottle?:number;
+};
+type Sample = CarInput & {dt:number};
+type Prediction = {
+  ack:CarState; state:CarState; elapsed:number; pace:number; history:Sample[];
+  confirmation?:Confirmation;
+};
+const cache = new WeakMap<object,Prediction>();
+const angle = (a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+type Sweep = (from:Pose,to:Pose)=>boolean;
+
+function advance(c:Prediction,input:CarInput,dt:number,spec:CarSpec,env:CarEnv,sweep:Sweep){
+  const steps=Math.ceil(dt*60);
+  for(let i=0;i<steps;i++){
+    const previous={...c.state};
+    const result=stepCar(c.state,input,dt/steps,spec,env);
+    const clear=sweep(previous,c.state);
+    if(!clear || result.blocked){
+      const {steer,pedal=0}=c.state;
+      c.state={...previous,speed:0,steer,pedal:pedal*input.throttle<0?0:pedal,
+        contact:!clear || result.collided || previous.contact};
+      return clear ? 'road' : 'solid';
+    }
+  }
+  return null;
+}
+
+// Keep only the tail not covered by server time. The HTTP server applies a
+// single sampled control retrospectively, not a queue of client frame deltas.
+function retainTail(history:Sample[],seconds:number){
+  let i=history.length;
+  while(i>0 && seconds>1e-9){
+    const item=history[--i];
+    item.dt=Math.min(item.dt,seconds);
+    seconds-=item.dt;
+  }
+  history.splice(0,i);
+}
+
+export function predictPilotFrame(key:object,visible:Pose,ack:CarState,input:CarInput,dt:number,
+  spec:CarSpec,env:CarEnv,sweep:Sweep,confirmation?:Confirmation,now=performance.now()){
+  let c=cache.get(key);
+  const delta=Math.max(0,Math.min(Number.isFinite(dt)?dt:0,.125));
+  let reconciled=false, correction=0;
+  if(!c || confirmation?.reservationId!==c.confirmation?.reservationId){
+    c={ack,state:{...ack},elapsed:0,pace:1,history:[],confirmation};
+    cache.set(key,c);
+  } else if(confirmation && c.confirmation ? confirmation.sequence>c.confirmation.sequence || (confirmation.sequence===c.confirmation.sequence && confirmation.simulatedSeconds===0 && ack!==c.ack) : ack!==c.ack){
+    const old=c.state;
+    const keep=confirmation && confirmation.simulatedSeconds>0 && confirmation.simulatedSeconds<.125 && confirmation.blockedThrottle===undefined
+      ? Math.max(0,Math.min(.125,c.elapsed-confirmation.simulatedSeconds,(now-confirmation.sentAt)/1000-delta))
+      : 0;
+    retainTail(c.history,keep);
+    // A capped acceptance cannot validate a full long RTT. Pace the next
+    // window using observed service time instead of accumulating a backlog.
+    c.pace=confirmation?.simulatedSeconds===.125 && confirmation.blockedThrottle===undefined
+      ? Math.min(1,125/Math.max(125,now-confirmation.sentAt)) : 1;
+    c.ack=ack;
+    c.confirmation=confirmation;
+    c.state={...ack};
+    c.elapsed=0;
+    for(const sample of c.history){
+      c.elapsed+=sample.dt;
+      if(advance(c,sample,sample.dt,spec,env,sweep)){c.history.length=0;break;}
+    }
+    correction=Math.hypot(old.x-c.state.x,old.z-c.state.z);
+    reconciled=true;
+  }
+  const before=c.state;
+  const x=before.x,z=before.z,yaw=before.yaw;
+  // After one server window, ease toward the hard limit rather than
+  // running at full speed and abruptly freezing on a delayed response.
+  // Never suppress the first pedal sample below its physical deadzone.
+  const budget=delta*(c.state.speed===0 && c.elapsed===0 ? 1 : c.pace);
+  const full=Math.min(budget,Math.max(0,.125-c.elapsed));
+  const remaining=Math.max(0,HORIZON-c.elapsed-full);
+  const step=remaining<.0001 ? 0 : full+remaining*(1-Math.exp(-(budget-full)/.125));
+  const rejected=c.confirmation?.blockedThrottle;
+  const hold=rejected!==undefined && rejected*input.throttle>0;
+  let reason:null|'road'|'solid'=null;
+  if(step>0){
+    c.elapsed+=step;
+    if(!hold){
+      reason=advance(c,input,step,spec,env,sweep);
+      if(c.history.length===MAX_HISTORY)c.history.shift();
+      c.history.push({dt:step,throttle:input.throttle,steer:input.steer});
+    }
+  }
+  // Apply this frame's motion immediately. Only damp the pre-existing error.
+  const dx=x-visible.x,dz=z-visible.z;
+  const distance=Math.hypot(dx,dz);
+  const gain=1-Math.exp(-12*delta);
+  const fraction=distance>0 ? Math.min(gain,delta*spec.maxSpeed/distance) : 0;
+  const candidate={
+    x:visible.x+(c.state.x-x)+dx*fraction,
+    z:visible.z+(c.state.z-z)+dz*fraction,
+    yaw:visible.yaw+angle(c.state.yaw-yaw)+angle(yaw-visible.yaw)*gain
+  };
+  // The render correction gets its own sweep: an unobstructed predicted
+  // arc does not imply that a chord from the previous render pose is clear.
+  const safe=sweep(visible,candidate);
+  const blocked=!safe || hold || reason!==null;
+  const stopped=!safe || hold || (step===0 && c.elapsed>=HORIZON-.0001);
+  return {pose:safe?candidate:{x:visible.x,z:visible.z,yaw:visible.yaw},
+    motion:{...c.state,speed:stopped?0:c.state.speed},blocked,roadBlocked:reason==='road',
+    correction,reconciled,horizon:c.elapsed,historySize:c.history.length};
+}

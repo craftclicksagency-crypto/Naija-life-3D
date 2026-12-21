@@ -1,0 +1,97 @@
+export async function writePlayerWorldPosition(
+  client,
+  {
+    accountId,
+    districtId,
+    position,
+    mode,
+    instanceId=null,
+    reservationId=null
+  }
+){
+  if(
+    typeof accountId!=='string' ||
+    !accountId ||
+    !['abuja-estate','wuse-2'].includes(districtId) ||
+    !position ||
+    ![
+      position.x,
+      position.z,
+      position.yaw
+    ].every(Number.isFinite) ||
+    !['walking','driving'].includes(mode)
+  ){
+    throw new Error('Invalid authoritative position.');
+  }
+
+  if(
+    mode==='driving' &&
+    (!instanceId || !reservationId)
+  ){
+    throw new Error('Missing driving identity.');
+  }
+
+  if(
+    mode==='walking' &&
+    (instanceId!==null || reservationId!==null)
+  ){
+    throw new Error('Invalid walking identity.');
+  }
+
+  const yaw=Math.atan2(
+    Math.sin(position.yaw),
+    Math.cos(position.yaw)
+  );
+
+  const result=await client.query(`
+    INSERT INTO player_world_positions (
+      account_id,district_id,x,z,yaw,
+      movement_mode,vehicle_instance_id,
+      reservation_id
+    )
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+
+    ON CONFLICT (account_id)
+    DO UPDATE SET
+      district_id=EXCLUDED.district_id,
+      x=EXCLUDED.x,
+      z=EXCLUDED.z,
+      yaw=EXCLUDED.yaw,
+      movement_mode=EXCLUDED.movement_mode,
+      vehicle_instance_id=
+        EXCLUDED.vehicle_instance_id,
+      reservation_id=EXCLUDED.reservation_id,
+      revision=player_world_positions.revision+1,
+      walking_credit=0,
+      updated_at=clock_timestamp()
+
+    RETURNING *
+  `,[
+    accountId,
+    districtId,
+    position.x,
+    position.z,
+    yaw,
+    mode,
+    instanceId,
+    reservationId
+  ]);
+
+  if(result.rowCount!==1){
+    throw new Error('Player position persistence failed.');
+  }
+
+  return result.rows[0];
+}
+
+export async function readPlayerWorldPosition(
+  client,accountId
+){
+  const result=await client.query(`
+    SELECT *
+    FROM player_world_positions
+    WHERE account_id=$1
+  `,[accountId]);
+
+  return result.rows[0] ?? null;
+}

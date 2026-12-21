@@ -1,0 +1,144 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  vehicleType,
+  vehicleInstance,
+  localToWorld,
+  accessPoints,
+  validateDoorProximity as validate
+} from './vehicle-access.mjs';
+
+const car = vehicleInstance('street-estate-1');
+const door = accessPoints(car).find(d => d.seat === 'driver');
+
+const player = {
+  districtId: car.districtId,
+  x: door.x,
+  z: door.z
+};
+
+test('Registered vehicle type resolved', () => {
+  assert.equal(vehicleType('w201_1982').maxSpeed, 24);
+});
+
+test('Registered street instance resolved', () => {
+  assert.equal(car.typeId, 'w201_1982');
+});
+
+test('Unknown vehicle rejected', () => {
+  assert.equal(vehicleInstance('fake-car'), null);
+});
+
+test('Legacy vehicle instance excluded', () => {
+  assert.equal(vehicleInstance('p11'), null);
+});
+
+test('Prototype-like type rejected', () => {
+  assert.equal(vehicleType('__proto__'), null);
+});
+
+test('Prototype-like instance rejected', () => {
+  assert.equal(vehicleInstance('constructor'), null);
+});
+
+test('Registry protected from caller mutation', () => {
+  const copy = vehicleInstance('street-estate-1');
+  copy.x = 99999;
+  assert.notEqual(
+    vehicleInstance('street-estate-1').x,
+    copy.x
+  );
+});
+
+test('Zero rotation coordinate transformation', () => {
+  assert.deepEqual(
+    localToWorld({x:10,z:20,yaw:0}, [2,0,3]),
+    {x:12,z:23}
+  );
+});
+
+test('90 degree coordinate transformation', () => {
+  const p = localToWorld(
+    {x:10,z:20,yaw:Math.PI/2},
+    [2,0,3]
+  );
+
+  assert.ok(Math.abs(p.x - 13) < 1e-9);
+  assert.ok(Math.abs(p.z - 18) < 1e-9);
+});
+
+test('Invalid rotation rejected', () => {
+  assert.equal(
+    localToWorld({...car,yaw:NaN}, [1,0,1]),
+    null
+  );
+});
+
+test('Driver door proximity accepted', () => {
+  assert.equal(validate(player, car, 'driver').ok, true);
+});
+
+test('Distant player rejected', () => {
+  assert.equal(
+    validate({...player,z:player.z-20}, car, 'driver').ok,
+    false
+  );
+});
+
+test('Wrong district rejected', () => {
+  assert.equal(
+    validate({...player,districtId:'wuse-2'}, car, 'driver').ok,
+    false
+  );
+});
+
+test('Invalid seat rejected', () => {
+  assert.equal(validate(player, car, 'seat_99').ok, false);
+});
+
+test('Non-finite player coordinate rejected', () => {
+  assert.equal(
+    validate({...player,x:Infinity}, car, 'driver').ok,
+    false
+  );
+});
+
+test('Passenger door proximity accepted', () => {
+  const d = accessPoints(car).find(
+    p => p.seat === 'front_passenger'
+  );
+
+  assert.equal(
+    validate(
+      {...player,x:d.x,z:d.z},
+      car,
+      'front_passenger'
+    ).ok,
+    true
+  );
+});
+
+test('Motorcycle has no passenger seat', () => {
+  assert.equal(vehicleType('bike_city').seats.length, 1);
+});
+
+test('Bus cannot authorize unimplemented seats', () => {
+  assert.equal(vehicleType('bus_city').seats.length, 4);
+});
+
+test('All eight street instances have driver access', () => {
+  for (const district of ['estate','wuse']) {
+    for (let i=1;i<=4;i++) {
+      const v = vehicleInstance(`street-${district}-${i}`);
+
+      assert.ok(v);
+      assert.ok(accessPoints(v).some(d => d.seat === 'driver'));
+    }
+  }
+});
+
+test('Driving authorization remains disabled', () => {
+  assert.equal(car.authorizationEnabled, false);
+  assert.equal(vehicleType(car.typeId).authorizationEnabled, false);
+});

@@ -1,0 +1,157 @@
+import {
+  getFleetPhysicsSpec,
+  THREE
+} from './generated/estate-physics.mjs';
+
+export function findEstateSafeExit(
+  environment,
+  vehicle,
+  seatId = 'driver'
+) {
+  if (
+    !environment?.world ||
+    !vehicle ||
+    vehicle.districtId !== 'abuja-estate' ||
+    ![vehicle.x,vehicle.z,vehicle.yaw,vehicle.speed]
+      .every(Number.isFinite)
+  ) {
+    return {ok:false,error:'invalid_vehicle_state'};
+  }
+
+  if (Math.abs(vehicle.speed)>0.5) {
+    return {ok:false,error:'vehicle_moving'};
+  }
+
+  const spec = getFleetPhysicsSpec(vehicle.typeId);
+
+  if (!spec) {
+    return {ok:false,error:'unknown_vehicle_type'};
+  }
+
+  if (!spec.seats.some(s=>s.id===seatId)) {
+    return {ok:false,error:'invalid_seat'};
+  }
+
+  const world = environment.world;
+
+  const base = world.getGroundHeight(
+    vehicle.x,vehicle.z
+  );
+
+  if (!Number.isFinite(base)) {
+    return {ok:false,error:'invalid_ground'};
+  }
+
+  const passenger =
+    seatId==='front_passenger' ||
+    seatId==='rear_right';
+
+  const exits = passenger
+    ? [
+        ...spec.exits.filter(
+          e=>e.id.startsWith('passenger')
+        ),
+        ...spec.exits.filter(
+          e=>!e.id.startsWith('passenger')
+        )
+      ]
+    : spec.exits;
+
+  const sin = Math.sin(vehicle.yaw);
+  const cos = Math.cos(vehicle.yaw);
+
+  const from = new THREE.Vector3(
+    vehicle.x,base+1,vehicle.z
+  );
+
+  for (const exit of exits) {
+    const [lx,lz] = exit.local;
+
+    const x = vehicle.x+lx*cos+lz*sin;
+    const z = vehicle.z-lx*sin+lz*cos;
+
+    if (!world.isInsideBounds(x,z,-0.4)) {
+      continue;
+    }
+
+    const y = world.getGroundHeight(x,z);
+
+    if (
+      !Number.isFinite(y) ||
+      Math.abs(y-base)>0.35
+    ) {
+      continue;
+    }
+
+    // Keep all vehicle colliders active when checking
+    // the final standing position, including our car.
+    if (!world.isSpaceFree(x,y,z,0.4,1.8)) {
+      continue;
+    }
+
+    const direction = new THREE.Vector3(
+      x-from.x,
+      y+1-from.y,
+      z-from.z
+    );
+
+    const distance = direction.length();
+
+    if (distance<=0) continue;
+
+    direction.normalize();
+
+    if (
+      world.raycast(from,direction,distance)
+      < distance-0.05
+    ) {
+      continue;
+    }
+
+    // Check the exit path against surrounding
+    // obstacles, excluding only the occupied car.
+    const pathClear = environment.withoutVehicle(
+      vehicle.instanceId,
+      ()=>{
+        const samples = Math.ceil(distance/0.1);
+
+        for (let i=0;i<=samples;i++) {
+          const t = i/samples;
+          const px = vehicle.x+(x-vehicle.x)*t;
+          const pz = vehicle.z+(z-vehicle.z)*t;
+          const py = world.getGroundHeight(px,pz);
+
+          if (
+            !Number.isFinite(py) ||
+            Math.abs(py-base)>0.35 ||
+            !world.isInsideBounds(px,pz,-0.35) ||
+            !world.isSpaceFree(
+              px,py,pz,0.35,1.8
+            )
+          ) {
+            return false;
+          }
+        }
+
+        return true;
+      }
+    );
+
+    if (!pathClear) continue;
+
+    return {
+      ok:true,
+      exitId:exit.id,
+      districtId:vehicle.districtId,
+      position:{
+        x,y,z,
+        yaw:Math.atan2(
+          x-vehicle.x,
+          z-vehicle.z
+        )
+      }
+    };
+  }
+
+  return {ok:false,error:'no_safe_exit'};
+}

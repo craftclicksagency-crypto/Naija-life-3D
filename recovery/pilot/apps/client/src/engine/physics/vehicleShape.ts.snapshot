@@ -1,0 +1,38 @@
+// Shared, deterministic planar vehicle geometry. Contact counts as blocked.
+export type Point = [number,number];
+export type Pose = {x:number;z:number;yaw:number};
+const EPS=1e-8;
+export function vehicleRectangle(p:Pose,length:number,width:number,pad=0.025):Point[]{
+ const a=width/2+pad,b=length/2+pad,s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+ return [[-a,-b],[a,-b],[a,b],[-a,b]].map(([x,z])=>[p.x+c*x+s*z,p.z-s*x+c*z]);
+}
+function cross(a:Point,b:Point,c:Point){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function on(a:Point,b:Point,p:Point){return Math.abs(cross(a,b,p))<=EPS && p[0]>=Math.min(a[0],b[0])-EPS && p[0]<=Math.max(a[0],b[0])+EPS && p[1]>=Math.min(a[1],b[1])-EPS && p[1]<=Math.max(a[1],b[1])+EPS;}
+function edgesHit(a:Point,b:Point,c:Point,d:Point){
+ const x=cross(a,b,c),y=cross(a,b,d),z=cross(c,d,a),w=cross(c,d,b);
+ return (x*y<0&&z*w<0)||on(a,b,c)||on(a,b,d)||on(c,d,a)||on(c,d,b);
+}
+function inside(p:Point,poly:Point[]){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+ const a=poly[j],b=poly[i]; if(on(a,b,p))return true;
+ if((a[1]>p[1])!==(b[1]>p[1]) && p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;
+ }return hit;}
+function dist2(p:Point,a:Point,b:Point){const x=b[0]-a[0],z=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z||1)));return (p[0]-a[0]-t*x)**2+(p[1]-a[1]-t*z)**2;}
+export function polygonHits(a:Point[],b:Point[]){
+ if(inside(a[0],b)||inside(b[0],a))return true;
+ for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(edgesHit(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length]))return true;
+ return false;
+}
+export function capsuleHits(poly:Point[],a:Point,b:Point,r:number){
+ if(inside(a,poly)||inside(b,poly))return true;
+ const r2=r*r+EPS;
+ for(let i=0;i<poly.length;i++){const c=poly[i],d=poly[(i+1)%poly.length];if(edgesHit(a,b,c,d)||Math.min(dist2(a,c,d),dist2(b,c,d),dist2(c,a,b),dist2(d,a,b))<=r2)return true;}
+ return false;
+}
+export function sweptPoseClear(from:Pose,to:Pose,length:number,width:number,clear:(pose:Pose)=>boolean){
+ if(![from.x,from.z,from.yaw,to.x,to.z,to.yaw,length,width].every(Number.isFinite)||length<=0||width<=0)return false;
+ const angle=Math.atan2(Math.sin(to.yaw-from.yaw),Math.cos(to.yaw-from.yaw));
+ const n=Math.max(1,Math.ceil((Math.hypot(to.x-from.x,to.z-from.z)+Math.abs(angle)*Math.hypot(length,width)/2)/.05));
+ if(n>200||!clear(from))return false;
+ for(let i=1;i<=n;i++){const t=i/n;if(!clear({x:from.x+(to.x-from.x)*t,z:from.z+(to.z-from.z)*t,yaw:from.yaw+angle*t}))return false;}
+ return true;
+}

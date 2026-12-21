@@ -1,0 +1,382 @@
+import { randomUUID } from 'node:crypto';
+
+import {
+  vehicleType,
+  validateDoorProximity
+} from './vehicle-access.mjs';
+
+import {
+  evaluateVehiclePolicy
+} from './vehicle-permissions.mjs';
+
+const reject = error => ({ok:false,error});
+
+export async function enterVehicle(pool,{
+  account,
+  player,
+  instanceId,
+  seatId
+}) {
+  if (
+    !account ||
+    typeof account.id !== 'string' ||
+    !account.id ||
+    typeof instanceId !== 'string' ||
+    !instanceId ||
+    instanceId.length > 128 ||
+    typeof seatId !== 'string' ||
+    !seatId ||
+    seatId.length > 64
+  ) {
+    return reject('invalid_vehicle_request');
+  }
+
+  const client = await pool.connect();
+
+  let committed = false;
+
+  try {
+    await client.query('BEGIN');
+
+    const identity = await client.query(`
+      SELECT id,age,deleted_at
+      FROM accounts
+      WHERE id=$1
+      FOR UPDATE
+    `,[account.id]);
+
+    if (
+      identity.rowCount !== 1 ||
+      identity.rows[0].deleted_at !== null ||
+      account.deletedAt
+    ) {
+      return reject('invalid_account');
+    }
+
+    const existing = await client.query(`
+      SELECT reservation_id
+      FROM vehicle_occupancy
+      WHERE account_id=$1
+    `,[account.id]);
+
+    if (existing.rowCount || account.vehicleOccupancy) {
+      return reject('already_in_vehicle');
+    }
+
+    const result = await client.query(`
+      SELECT v.*,
+             t.authorization_enabled
+               AS type_authorized
+      FROM vehicle_instances v
+      JOIN vehicle_types t
+        ON t.type_id=v.type_id
+      WHERE v.instance_id=$1
+        AND v.world_account_id=$2
+      FOR UPDATE OF v
+      FOR SHARE OF t
+    `,[instanceId,account.id]);
+
+    if (result.rowCount !== 1) {
+      return reject('vehicle_not_found');
+    }
+
+    const row = result.rows[0];
+    const type = vehicleType(row.type_id);
+
+    if (!type) {
+      return reject('unknown_vehicle_type');
+    }
+
+    if (
+      row.type_authorized !== true ||
+      row.authorization_enabled !== true ||
+      row.collision_verified !== true
+    ) {
+      return reject('vehicle_authority_pending');
+    }
+
+    const vehicle = {
+      instanceId:row.instance_id,
+      typeId:row.type_id,
+      kind:row.vehicle_kind,
+      ownerAccountId:row.owner_account_id,
+      districtId:row.district_id,
+      x:row.x,
+      z:row.z,
+      yaw:row.yaw,
+      speed:row.speed,
+      status:row.status
+    };
+
+    const trustedAccount = {
+      ...account,
+      age:identity.rows[0].age
+    };
+
+    // No client-supplied permissions are accepted.
+    const policy = evaluateVehiclePolicy(
+      trustedAccount,
+      vehicle,
+      type,
+      seatId,
+      {}
+    );
+
+    if (!policy.ok) return policy;
+
+    if (
+      !Number.isFinite(vehicle.speed) ||
+      Math.abs(vehicle.speed) > 0.5
+    ) {
+      return reject('vehicle_moving');
+    }
+
+    if (
+      !['parked','in-use'].includes(vehicle.status)
+    ) {
+      return reject('vehicle_unavailable');
+    }
+
+    const proximity = validateDoorProximity(
+      player,
+      vehicle,
+      seatId
+    );
+
+    if (!proximity.ok) return proximity;
+
+    const occupied = await client.query(`
+      SELECT reservation_id
+      FROM vehicle_occupancy
+      WHERE instance_id=$1
+        AND seat_id=$2
+    `,[instanceId,seatId]);
+
+    if (occupied.rowCount) {
+      return reject('seat_occupied');
+    }
+
+    const reservationId = randomUUID();
+
+    await client.query(`
+      INSERT INTO vehicle_occupancy (
+        reservation_id,
+        instance_id,
+        account_id,
+        seat_id,
+        is_driver
+      )
+      VALUES ($1,$2,$3,$4,$5)
+    `,[
+      reservationId,
+      instanceId,
+      account.id,
+      seatId,
+      policy.driver
+    ]);
+
+    await client.query(`
+      UPDATE vehicle_instances
+      SET status='in-use',
+          revision=revision+1,
+          updated_at=now()
+      WHERE instance_id=$1
+    `,[instanceId]);
+
+    await client.query(`
+      INSERT INTO vehicle_events (
+        event_id,
+        instance_id,
+        account_id,
+        event_type,
+        metadata
+      )
+      VALUES (
+        $1,$2,$3,'vehicle_enter',$4::jsonb
+      )
+    `,[
+      randomUUID(),
+      instanceId,
+      account.id,
+      JSON.stringify({
+        reservationId,
+        seatId,
+        doorId:proximity.doorId
+      })
+    ]);
+
+    await client.query('COMMIT');
+
+    committed = true;
+
+    return {
+      ok:true,
+      reservationId,
+      instanceId,
+      accountId:account.id,
+      typeId:vehicle.typeId,
+      districtId:vehicle.districtId,
+      seatId,
+      driver:policy.driver
+    };
+
+  } catch (error) {
+    if (error.code === '23505') {
+      return reject('occupancy_conflict');
+    }
+
+    throw error;
+
+  } finally {
+    try {
+      if (!committed) {
+        await client.query('ROLLBACK');
+      }
+    } finally {
+      client.release();
+    }
+  }
+}
+
+export async function exitVehicle(pool,{
+  account,
+  instanceId,
+  reservationId
+}) {
+  if (
+    !account ||
+    typeof account.id !== 'string' ||
+    !account.id ||
+    typeof instanceId !== 'string' ||
+    !instanceId ||
+    instanceId.length > 128 ||
+    typeof reservationId !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reservationId)
+  ) {
+    return reject('invalid_vehicle_request');
+  }
+
+  const client = await pool.connect();
+  let committed = false;
+
+  try {
+    await client.query('BEGIN');
+
+    const identity = await client.query(`
+      SELECT id,deleted_at
+      FROM accounts
+      WHERE id=$1
+      FOR UPDATE
+    `,[account.id]);
+
+    if (
+      identity.rowCount !== 1 ||
+      identity.rows[0].deleted_at !== null ||
+      account.deletedAt
+    ) {
+      return reject('invalid_account');
+    }
+
+    const vehicle = await client.query(`
+      SELECT instance_id,type_id,
+             district_id,x,z,yaw,speed,status
+      FROM vehicle_instances
+      WHERE instance_id=$1
+        AND world_account_id=$2
+      FOR UPDATE
+    `,[instanceId,account.id]);
+
+    if (vehicle.rowCount !== 1) {
+      return reject('vehicle_not_found');
+    }
+
+    const occupancy = await client.query(`
+      SELECT reservation_id,seat_id,is_driver
+      FROM vehicle_occupancy
+      WHERE account_id=$1
+        AND instance_id=$2
+        AND reservation_id=$3
+      FOR UPDATE
+    `,[account.id,instanceId,reservationId]);
+
+    if (occupancy.rowCount !== 1) {
+      return reject('reservation_not_found');
+    }
+
+    const row = vehicle.rows[0];
+
+    if (
+      !Number.isFinite(row.speed) ||
+      Math.abs(row.speed) > 0.5
+    ) {
+      return reject('vehicle_moving');
+    }
+
+    const removed = await client.query(`
+      DELETE FROM vehicle_occupancy
+      WHERE account_id=$1
+        AND instance_id=$2
+        AND reservation_id=$3
+    `,[account.id,instanceId,reservationId]);
+
+    if (removed.rowCount !== 1) {
+      return reject('reservation_conflict');
+    }
+
+    await client.query(`
+      UPDATE vehicle_instances
+      SET status=CASE
+            WHEN status='in-use' THEN 'parked'
+            ELSE status
+          END,
+          speed=0,
+          revision=revision+1,
+          updated_at=now()
+      WHERE instance_id=$1
+        AND world_account_id=$2
+    `,[instanceId,account.id]);
+
+    await client.query(`
+      INSERT INTO vehicle_events (
+        event_id,instance_id,account_id,
+        event_type,metadata
+      )
+      VALUES (
+        $1,$2,$3,'vehicle_exit',$4::jsonb
+      )
+    `,[
+      randomUUID(),
+      instanceId,
+      account.id,
+      JSON.stringify({
+        reservationId,
+        seatId:occupancy.rows[0].seat_id
+      })
+    ]);
+
+    await client.query('COMMIT');
+
+    committed = true;
+
+    return {
+      ok:true,
+      instanceId,
+      reservationId,
+      districtId:row.district_id,
+      vehiclePosition:{
+        x:row.x,
+        z:row.z,
+        yaw:row.yaw
+      }
+    };
+
+  } finally {
+    try {
+      if (!committed) {
+        await client.query('ROLLBACK');
+      }
+    } finally {
+      client.release();
+    }
+  }
+}

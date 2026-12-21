@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {vehicleCornerClear} from './vehicle-corner-clearance.mjs';
+const spec={width:1.8,length:4.4},pose={x:0,z:0,yaw:0};
+const world=(obstacle)=>({isInsideBounds:()=>true,isSpaceFree:(x,y,z,r)=>!obstacle||Math.hypot(x-obstacle.x,z-obstacle.z)>r+.02});
+test('Clear body corners accepted',()=>assert.ok(vehicleCornerClear(world(),pose,spec,0,1.3)));
+test('All four corners block a solid obstacle',()=>{for(const x of [-.9,.9])for(const z of [-2.2,2.2])assert.equal(vehicleCornerClear(world({x,z}),pose,spec,0,1.3),false);});
+test('Rotated body corners remain blocked',()=>assert.equal(vehicleCornerClear(world({x:2.2,z:-.9}),{...pose,yaw:Math.PI/2},spec,0,1.3),false));
+test('World boundary at any corner blocks the car',()=>assert.equal(vehicleCornerClear({...world(),isInsideBounds:x=>x<.8},pose,spec,0,1.3),false));

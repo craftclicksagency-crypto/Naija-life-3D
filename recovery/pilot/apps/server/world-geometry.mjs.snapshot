@@ -1,0 +1,189 @@
+import {
+  estateToAbuja,
+  abujaToEstate,
+  corridorPolygons,
+  gateCoord,
+  distanceToGate,
+  GATE_MARGIN,
+  STUB
+} from '../client/src/world/link/abujaLink.ts';
+
+import {
+  PLAYABLE,
+  spawnPoint,
+  worldToStreet
+} from '../client/src/world/streetlife/layout.ts';
+
+const WUSE_BOUNDS = Object.freeze({
+  minX: -1948.99,
+  maxX: -1348.99,
+  minZ: -1605.14,
+  maxZ: -1005.14
+});
+
+export const DISTRICTS = Object.freeze([
+  'abuja-estate',
+  'wuse-2'
+]);
+
+const corridors = {
+  'abuja-estate': corridorPolygons('estate'),
+  'wuse-2': corridorPolygons('wuse')
+};
+
+export function isValidDistrict(id) {
+  return DISTRICTS.includes(id);
+}
+
+export function toCommonFrame(districtId, x, z) {
+  if (
+    !isValidDistrict(districtId) ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(z)
+  ) {
+    return null;
+  }
+
+  return districtId === 'abuja-estate'
+    ? estateToAbuja(x, z)
+    : [x, z];
+}
+
+export function fromCommonFrame(districtId, x, z) {
+  if (
+    !isValidDistrict(districtId) ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(z)
+  ) {
+    return null;
+  }
+
+  return districtId === 'abuja-estate'
+    ? abujaToEstate(x, z)
+    : [x, z];
+}
+
+function insideConvexPolygon(x, z, polygon) {
+  let direction = 0;
+
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+
+    const cross =
+      (b[0] - a[0]) * (z - a[1]) -
+      (b[1] - a[1]) * (x - a[0]);
+
+    if (Math.abs(cross) < 1e-7) continue;
+
+    const sign = Math.sign(cross);
+
+    if (direction && direction !== sign) {
+      return false;
+    }
+
+    direction = sign;
+  }
+
+  return direction !== 0;
+}
+
+export function isInsideLink(districtId, x, z) {
+  const point = toCommonFrame(districtId, x, z);
+
+  if (!point) return false;
+
+  return corridors[districtId].some(
+    polygon => insideConvexPolygon(
+      point[0],
+      point[1],
+      polygon
+    )
+  );
+}
+
+export function isInsidePlayableArea(districtId, x, z) {
+  if (
+    !isValidDistrict(districtId) ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(z) ||
+    Math.abs(x) > 100000 ||
+    Math.abs(z) > 100000
+  ) {
+    return false;
+  }
+
+  if (isInsideLink(districtId, x, z)) {
+    return true;
+  }
+
+  if (districtId === 'abuja-estate') {
+    const point = worldToStreet(x, z);
+
+    return (
+      point.s >= PLAYABLE.sMin &&
+      point.s <= PLAYABLE.sMax &&
+      point.u >= PLAYABLE.uMin &&
+      point.u <= PLAYABLE.uMax
+    );
+  }
+
+  return (
+    x >= WUSE_BOUNDS.minX &&
+    x <= WUSE_BOUNDS.maxX &&
+    z >= WUSE_BOUNDS.minZ &&
+    z <= WUSE_BOUNDS.maxZ
+  );
+}
+
+export function defaultSpawn() {
+  const point = spawnPoint();
+
+  return {
+    districtId: 'abuja-estate',
+    x: point.x,
+    y: point.y,
+    z: point.z,
+    yaw: Math.PI
+  };
+}
+
+export function commonFrameDistance(a, b) {
+  const p = toCommonFrame(a.districtId, a.x, a.z);
+  const q = toCommonFrame(b.districtId, b.x, b.z);
+
+  if (!p || !q) return Infinity;
+
+  return Math.hypot(
+    p[0] - q[0],
+    p[1] - q[1]
+  );
+}
+
+export function gateInformation(districtId, x, z) {
+  const point = toCommonFrame(districtId, x, z);
+
+  if (
+    !point ||
+    !isInsideLink(districtId, x, z)
+  ) {
+    return null;
+  }
+
+  const coordinate = gateCoord(...point);
+
+  if (coordinate === null) return null;
+
+  return {
+    coordinate,
+    distance: distanceToGate(...point),
+    side:
+      coordinate > GATE_MARGIN
+        ? 'abuja-estate'
+        : coordinate < -GATE_MARGIN
+          ? 'wuse-2'
+          : 'gate',
+    withinTransitionRange:
+      distanceToGate(...point) <= STUB
+  };
+}

@@ -1,0 +1,213 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import ts from 'typescript';
+
+import {
+  streetPoint,
+  streetYaw
+} from '../client/src/world/streetlife/layout.ts';
+
+import {
+  isInsidePlayableArea
+} from './world-geometry.mjs';
+
+const sourceUrl = new URL(
+  '../client/src/world/vehicles/FleetVehicles.tsx',
+  import.meta.url
+);
+
+const source = readFileSync(sourceUrl, 'utf8');
+
+const contract = JSON.parse(
+  readFileSync(
+    new URL('./vehicle-contract.json', import.meta.url),
+    'utf8'
+  )
+);
+
+const tree = ts.createSourceFile(
+  'FleetVehicles.tsx',
+  source,
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.TSX
+);
+
+let seedArray = null;
+
+function visit(node) {
+  if (
+    ts.isVariableDeclaration(node) &&
+    node.name.getText(tree) === 'STREET_CAR_SEEDS'
+  ) {
+    seedArray = node.initializer;
+  }
+
+  ts.forEachChild(node, visit);
+}
+
+visit(tree);
+
+if (!seedArray || !ts.isArrayLiteralExpression(seedArray)) {
+  throw new Error('Street vehicle seed array not found.');
+}
+
+// Parse only known literal values.
+// Never execute arbitrary source expressions.
+function literal(node) {
+  if (ts.isStringLiteral(node)) return node.text;
+
+  if (ts.isNumericLiteral(node)) return Number(node.text);
+
+  if (
+    ts.isPrefixUnaryExpression(node) &&
+    node.operator === ts.SyntaxKind.MinusToken
+  ) {
+    const value = literal(node.operand);
+
+    if (typeof value !== 'number') {
+      throw new Error('Invalid negative value.');
+    }
+
+    return -value;
+  }
+
+  if (
+    ts.isPropertyAccessExpression(node) &&
+    node.getText(tree) === 'Math.PI'
+  ) {
+    return Math.PI;
+  }
+
+  throw new Error(
+    `Unsupported seed expression: ${node.getText(tree)}`
+  );
+}
+
+const instances = Object.create(null);
+const warnings = [];
+
+for (const node of seedArray.elements) {
+  let seed;
+
+  if (
+    ts.isCallExpression(node) &&
+    node.expression.getText(tree) === 'estateSpot'
+  ) {
+    const [
+      id, typeId, s, u, yawOffset = 0
+    ] = node.arguments.map(literal);
+
+    const point = streetPoint(s, u, 0);
+
+    seed = {
+      id,
+      typeId,
+      districtId: 'abuja-estate',
+      x: +point.x.toFixed(2),
+      z: +point.z.toFixed(2),
+      yaw: +(streetYaw(s) + yawOffset).toFixed(3)
+    };
+  } else if (ts.isObjectLiteralExpression(node)) {
+    seed = Object.create(null);
+
+    for (const property of node.properties) {
+      if (!ts.isPropertyAssignment(property)) {
+        throw new Error('Unsupported vehicle seed property.');
+      }
+
+      const key = property.name.getText(tree)
+        .replace(/^['"]|['"]$/g, '');
+
+      seed[key] = literal(property.initializer);
+    }
+  } else {
+    throw new Error(
+      `Unsupported seed: ${node.getText(tree)}`
+    );
+  }
+
+  if (
+    typeof seed.id !== 'string' ||
+    !/^[a-z0-9_-]+$/i.test(seed.id) ||
+    Object.hasOwn(instances, seed.id)
+  ) {
+    throw new Error(`Invalid or duplicate instance: ${seed.id}`);
+  }
+
+  if (!Object.hasOwn(contract.vehicles, seed.typeId)) {
+    throw new Error(`Unknown vehicle type: ${seed.typeId}`);
+  }
+
+  if (![seed.x, seed.z, seed.yaw].every(Number.isFinite)) {
+    throw new Error(`Invalid vehicle pose: ${seed.id}`);
+  }
+
+  const inside = isInsidePlayableArea(
+    seed.districtId,
+    seed.x,
+    seed.z
+  );
+
+  if (!inside) {
+    warnings.push({
+      id: seed.id,
+      reason: 'Outside current server geometry coverage'
+    });
+  }
+
+  instances[seed.id] = {
+    instanceId: seed.id,
+    typeId: seed.typeId,
+    districtId: seed.districtId,
+    x: seed.x,
+    z: seed.z,
+    yaw: seed.yaw,
+    kind: 'street',
+    ownerAccountId: null,
+    status: 'parked',
+    speed: 0,
+    occupants: {},
+    insideKnownGeometry: inside,
+    collisionVerified: false,
+    authorizationEnabled: false
+  };
+}
+
+const count = Object.keys(instances).length;
+
+if (!count) {
+  throw new Error('No street vehicles extracted.');
+}
+
+const registry = {
+  version: 1,
+  sourceSha256: createHash('sha256')
+    .update(source)
+    .digest('hex'),
+  instances,
+  warnings
+};
+
+writeFileSync(
+  new URL('./vehicle-instances.json', import.meta.url),
+  JSON.stringify(registry, null, 2) + '\n',
+  { flag: 'wx' }
+);
+
+console.table(
+  Object.values(instances).map(v => ({
+    id: v.instanceId,
+    type: v.typeId,
+    district: v.districtId,
+    x: v.x,
+    z: v.z,
+    yaw: v.yaw,
+    insideBounds: v.insideKnownGeometry
+  }))
+);
+
+console.log('Street vehicle instances:', count);
+console.log('Geometry warnings:', warnings);
+console.log('Vehicle authorization: disabled');
+console.log('SERVER VEHICLE INSTANCE REGISTRY GENERATED');

@@ -1,0 +1,52 @@
+CREATE TABLE player_world_positions (
+    account_id text PRIMARY KEY
+        REFERENCES accounts(id)
+        ON DELETE CASCADE,
+
+    district_id text NOT NULL
+        CHECK (
+            district_id IN (
+                'abuja-estate','wuse-2'
+            )
+        ),
+
+    x double precision NOT NULL
+        CHECK (x BETWEEN -100000 AND 100000),
+
+    z double precision NOT NULL
+        CHECK (z BETWEEN -100000 AND 100000),
+
+    yaw double precision NOT NULL
+        CHECK (yaw BETWEEN -6.284 AND 6.284),
+
+    movement_mode text NOT NULL
+        CHECK (
+            movement_mode IN ('walking','driving')
+        ),
+
+    vehicle_instance_id text
+        REFERENCES vehicle_instances(instance_id)
+        ON DELETE CASCADE,
+
+    reservation_id uuid,
+
+    revision bigint NOT NULL DEFAULT 1
+        CHECK (revision > 0),
+
+    updated_at timestamptz NOT NULL
+        DEFAULT clock_timestamp(),
+
+    CHECK (
+        (
+            movement_mode='walking'
+            AND vehicle_instance_id IS NULL
+            AND reservation_id IS NULL
+        )
+        OR
+        (
+            movement_mode='driving'
+            AND vehicle_instance_id IS NOT NULL
+            AND reservation_id IS NOT NULL
+        )
+    )
+);

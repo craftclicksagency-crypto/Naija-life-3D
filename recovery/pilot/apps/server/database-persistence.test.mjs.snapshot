@@ -1,0 +1,235 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createDatabase } from './db.mjs';
+
+test('Database persistence across reconnection', async t => {
+  const prefix = `test_${randomUUID()}`;
+  const accountId = `${prefix}_account`;
+  const vehicleId = `${prefix}_vehicle`;
+  const ownershipId = `${prefix}_ownership`;
+  const transactionId = `${prefix}_transaction`;
+  const reservationId = randomUUID();
+
+  let db = createDatabase();
+  let verified = false;
+
+  assert.ok(db);
+
+  try {
+    const target = await db.pool.query(`
+      SELECT current_database() AS name,
+             current_user AS role
+    `);
+
+    assert.equal(target.rows[0].name,'naija_life_dev');
+    assert.equal(target.rows[0].role,'naija_life_app');
+
+    verified = true;
+
+    const client = await db.pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      await client.query(`
+        INSERT INTO accounts (
+          id,email,display_name,password_hash,wallet
+        )
+        VALUES (
+          $1,$2,'Persistence test',
+          'disabled-test-account',25000
+        )
+      `,[accountId,`${accountId}@example.invalid`]);
+
+      await client.query(`
+        INSERT INTO wallet_transactions (
+          id,account_id,amount,
+          transaction_type,description,created_at
+        )
+        VALUES (
+          $1,$2,25000,'credit',
+          'Test allowance',now()
+        )
+      `,[transactionId,accountId]);
+
+      await client.query(`
+        INSERT INTO player_ownership (
+          ownership_id,account_id,item_id,
+          ownership_kind,item_name,purchased_at
+        )
+        VALUES (
+          $1,$2,'vehicle_salon_01',
+          'vehicle','Used saloon',now()
+        )
+      `,[ownershipId,accountId]);
+
+      await client.query(`
+        INSERT INTO vehicle_instances (
+          instance_id,type_id,owner_account_id,
+          ownership_id,world_account_id,vehicle_kind,
+          district_id,x,z,yaw,revision
+        )
+        VALUES (
+          $1,'w201_1982',$2,$3,$2,'owned',
+          'abuja-estate',10.54,-12.08,0.007,3
+        )
+      `,[vehicleId,accountId,ownershipId]);
+
+      await client.query(`
+        INSERT INTO vehicle_occupancy (
+          reservation_id,instance_id,
+          account_id,seat_id,is_driver
+        )
+        VALUES ($1,$2,$3,'driver',true)
+      `,[reservationId,vehicleId,accountId]);
+
+      await client.query('COMMIT');
+
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    console.log('Test transaction committed.');
+
+    await db.close();
+
+    console.log('Original database pool closed.');
+
+    db = createDatabase();
+
+    console.log('New database pool connected.');
+
+    await t.test('Account survives reconnection', async () => {
+      const r = await db.pool.query(`
+        SELECT wallet FROM accounts WHERE id=$1
+      `,[accountId]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(Number(r.rows[0].wallet),25000);
+    });
+
+    await t.test('Financial ledger survives reconnection', async () => {
+      const r = await db.pool.query(`
+        SELECT SUM(amount) AS balance
+        FROM wallet_transactions
+        WHERE account_id=$1
+      `,[accountId]);
+
+      assert.equal(Number(r.rows[0].balance),25000);
+    });
+
+    await t.test('Ownership record survives reconnection', async () => {
+      const r = await db.pool.query(`
+        SELECT account_id,item_id
+        FROM player_ownership
+        WHERE ownership_id=$1
+      `,[ownershipId]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(r.rows[0].account_id,accountId);
+      assert.equal(r.rows[0].item_id,'vehicle_salon_01');
+    });
+
+    await t.test('Vehicle position survives reconnection', async () => {
+      const r = await db.pool.query(`
+        SELECT x,z,yaw,revision,district_id
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[vehicleId]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(r.rows[0].x,10.54);
+      assert.equal(r.rows[0].z,-12.08);
+      assert.equal(r.rows[0].yaw,0.007);
+      assert.equal(Number(r.rows[0].revision),3);
+      assert.equal(r.rows[0].district_id,'abuja-estate');
+    });
+
+    await t.test('Vehicle ownership remains linked', async () => {
+      const r = await db.pool.query(`
+        SELECT owner_account_id,ownership_id
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[vehicleId]);
+
+      assert.equal(r.rows[0].owner_account_id,accountId);
+      assert.equal(r.rows[0].ownership_id,ownershipId);
+    });
+
+    await t.test('Reservation survives reconnection', async () => {
+      const r = await db.pool.query(`
+        SELECT *
+        FROM vehicle_occupancy
+        WHERE reservation_id=$1
+      `,[reservationId]);
+
+      assert.equal(r.rowCount,1);
+      assert.equal(r.rows[0].account_id,accountId);
+      assert.equal(r.rows[0].instance_id,vehicleId);
+      assert.equal(r.rows[0].seat_id,'driver');
+      assert.equal(r.rows[0].is_driver,true);
+    });
+
+    await t.test('Duplicate occupancy remains blocked', async () => {
+      await assert.rejects(
+        db.pool.query(`
+          INSERT INTO vehicle_occupancy (
+            reservation_id,instance_id,
+            account_id,seat_id,is_driver
+          )
+          VALUES ($1,$2,$3,'front_passenger',false)
+        `,[randomUUID(),vehicleId,accountId]),
+        {code:'23505',constraint:'vehicle_occupancy_account_id_key'}
+      );
+    });
+
+    await t.test('Vehicle remains unauthorized', async () => {
+      const r = await db.pool.query(`
+        SELECT authorization_enabled,
+               collision_verified
+        FROM vehicle_instances
+        WHERE instance_id=$1
+      `,[vehicleId]);
+
+      assert.equal(r.rows[0].authorization_enabled,false);
+      assert.equal(r.rows[0].collision_verified,false);
+    });
+
+  } finally {
+    try {
+      if (verified) {
+        await db.pool.query(`
+          DELETE FROM vehicle_occupancy
+          WHERE reservation_id=$1
+        `,[reservationId]);
+
+        await db.pool.query(`
+          DELETE FROM vehicle_instances
+          WHERE instance_id=$1
+        `,[vehicleId]);
+
+        await db.pool.query(`
+          DELETE FROM player_ownership
+          WHERE ownership_id=$1
+        `,[ownershipId]);
+
+        await db.pool.query(`
+          DELETE FROM wallet_transactions
+          WHERE account_id=$1
+        `,[accountId]);
+
+        await db.pool.query(`
+          DELETE FROM accounts WHERE id=$1
+        `,[accountId]);
+
+        console.log('Temporary persistence records removed.');
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});

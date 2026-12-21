@@ -1,0 +1,89 @@
+-- Account-specific vehicle world isolation.
+
+ALTER TABLE vehicle_instances
+    ADD COLUMN world_account_id text
+        REFERENCES accounts(id) ON DELETE RESTRICT,
+    ADD COLUMN template_instance_id text
+        REFERENCES vehicle_instances(instance_id)
+        ON DELETE RESTRICT;
+
+ALTER TABLE player_ownership
+    ADD CONSTRAINT player_ownership_identity_unique
+    UNIQUE (ownership_id, account_id);
+
+ALTER TABLE vehicle_instances
+    ADD CONSTRAINT vehicle_ownership_account_match
+    FOREIGN KEY (ownership_id, owner_account_id)
+    REFERENCES player_ownership(ownership_id, account_id);
+
+ALTER TABLE vehicle_instances
+    ADD CONSTRAINT vehicle_ownership_pair_required
+    CHECK (
+        (ownership_id IS NULL AND owner_account_id IS NULL)
+        OR
+        (ownership_id IS NOT NULL AND owner_account_id IS NOT NULL)
+    );
+
+ALTER TABLE vehicle_instances
+    ADD CONSTRAINT vehicle_world_owner_match
+    CHECK (
+        world_account_id IS NULL
+        OR owner_account_id IS NULL
+        OR world_account_id = owner_account_id
+    );
+
+ALTER TABLE vehicle_instances
+    ADD CONSTRAINT vehicle_template_requires_world
+    CHECK (
+        template_instance_id IS NULL
+        OR (
+            world_account_id IS NOT NULL
+            AND template_instance_id <> instance_id
+        )
+    );
+
+ALTER TABLE vehicle_instances
+    ADD CONSTRAINT vehicle_authorization_requires_world
+    CHECK (
+        NOT authorization_enabled
+        OR world_account_id IS NOT NULL
+    );
+
+CREATE UNIQUE INDEX vehicle_world_template_unique
+    ON vehicle_instances(
+        world_account_id,
+        template_instance_id
+    )
+    WHERE template_instance_id IS NOT NULL;
+
+CREATE INDEX vehicle_world_account_idx
+    ON vehicle_instances(world_account_id, district_id);
+
+CREATE FUNCTION enforce_vehicle_world_occupancy()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    world_owner text;
+BEGIN
+    SELECT world_account_id
+    INTO world_owner
+    FROM vehicle_instances
+    WHERE instance_id = NEW.instance_id
+    FOR SHARE;
+
+    IF world_owner IS NOT NULL
+       AND world_owner <> NEW.account_id THEN
+        RAISE EXCEPTION
+            'Account cannot occupy another private world'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER vehicle_occupancy_world_guard
+BEFORE INSERT OR UPDATE ON vehicle_occupancy
+FOR EACH ROW
+EXECUTE FUNCTION enforce_vehicle_world_occupancy();

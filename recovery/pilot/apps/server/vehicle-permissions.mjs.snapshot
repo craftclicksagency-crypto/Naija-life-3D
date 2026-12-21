@@ -1,0 +1,235 @@
+import {
+  vehicleType,
+  validateDoorProximity
+} from './vehicle-access.mjs';
+
+const POLICE_TYPES = new Set([
+  'police_one',
+  'police_two',
+  'patrol'
+]);
+
+const ADULT_MODELS = new Set([
+  'street_guy',
+  'red_rider',
+  'musician_star',
+  'business_mogul',
+  'politician_agbada',
+  'woman_muslim',
+  'woman_ankara',
+  'amara',
+  'zara',
+  'ankara_elegance'
+]);
+
+const KINDS = new Set([
+  'street',
+  'owned',
+  'police',
+  'taxi',
+  'bus',
+  'mission'
+]);
+
+const reject = error => ({ ok: false, error });
+
+export function validateVehiclePermission(
+  account,
+  vehicle,
+  seatId,
+  grants = {}
+) {
+  if (
+    !account ||
+    typeof account.id !== 'string' ||
+    !account.id
+  ) {
+    return reject('invalid_account');
+  }
+
+  if (!vehicle || !KINDS.has(vehicle.kind)) {
+    return reject('invalid_vehicle');
+  }
+
+  const type = vehicleType(vehicle.typeId);
+
+  if (!type) {
+    return reject('unknown_vehicle_type');
+  }
+
+  if (
+    type.authorizationEnabled !== true ||
+    vehicle.authorizationEnabled !== true ||
+    vehicle.collisionVerified !== true
+  ) {
+    return reject('vehicle_authority_pending');
+  }
+
+  return evaluateVehiclePolicy(
+    account, vehicle, type, seatId, grants
+  );
+}
+
+export function evaluateVehiclePolicy(
+  account, vehicle, type, seatId, grants = {}
+) {
+  if (
+    !account ||
+    typeof account.id !== 'string' ||
+    !account.id ||
+    !vehicle ||
+    !KINDS.has(vehicle.kind) ||
+    !type ||
+    type.typeId !== vehicle.typeId
+  ) {
+    return reject('invalid_policy_context');
+  }
+
+  if (!grants || typeof grants !== 'object' ||
+      Array.isArray(grants)) {
+    return reject('invalid_grants');
+  }
+
+  if (!type.seats.some(s => s.id === seatId)) {
+    return reject('invalid_seat');
+  }
+
+  const driver = seatId === 'driver';
+
+  if (driver) {
+    const assetId =
+      account.checkpoint?.appearance?.assetId;
+
+    if (
+      !Number.isInteger(account.age) ||
+      account.age < 18 ||
+      account.age > 120 ||
+      !assetId ||
+      !ADULT_MODELS.has(assetId)
+    ) {
+      return reject('driver_age_restricted');
+    }
+  }
+
+  if (POLICE_TYPES.has(vehicle.typeId) ||
+      vehicle.kind === 'police') {
+    if (grants.policeAuthorized !== true) {
+      return reject('police_permission_required');
+    }
+  }
+
+  switch (vehicle.kind) {
+    case 'owned':
+      if (driver && vehicle.ownerAccountId !== account.id) {
+        return reject('ownership_required');
+      }
+
+      if (
+        !driver &&
+        vehicle.ownerAccountId !== account.id &&
+        grants.ownerInvitation !== true
+      ) {
+        return reject('owner_invitation_required');
+      }
+      break;
+
+    case 'street':
+      if (
+        !driver &&
+        grants.passengerAuthorized !== true
+      ) {
+        return reject('passenger_permission_required');
+      }
+      break;
+
+    case 'taxi':
+    case 'bus':
+      if (driver) {
+        return reject('npc_driver_only');
+      }
+
+      if (grants.validJourney !== true) {
+        return reject('journey_booking_required');
+      }
+      break;
+
+    case 'mission':
+      if (grants.missionAuthorized !== true) {
+        return reject('mission_permission_required');
+      }
+      break;
+  }
+
+  return { ok: true, driver };
+}
+
+// All account, vehicle, position and grant data must come
+// from trusted server state, never directly from requests.
+export function validateVehicleEntry({
+  account,
+  player,
+  vehicle,
+  seatId,
+  grants = {}
+}) {
+  const permission = validateVehiclePermission(
+    account,
+    vehicle,
+    seatId,
+    grants
+  );
+
+  if (!permission.ok) return permission;
+
+  if (account.vehicleOccupancy) {
+    return reject('already_in_vehicle');
+  }
+
+  if (
+    !vehicle.occupants ||
+    typeof vehicle.occupants !== 'object' ||
+    Array.isArray(vehicle.occupants)
+  ) {
+    return reject('invalid_occupancy_state');
+  }
+
+  if (
+    Object.hasOwn(vehicle.occupants, seatId)
+  ) {
+    return reject('seat_occupied');
+  }
+
+  if (
+    Object.values(vehicle.occupants)
+      .includes(account.id)
+  ) {
+    return reject('duplicate_occupancy');
+  }
+
+  if (
+    !Number.isFinite(vehicle.speed) ||
+    Math.abs(vehicle.speed) > 0.5
+  ) {
+    return reject('vehicle_moving');
+  }
+
+  if (!['parked', 'in-use'].includes(vehicle.status)) {
+    return reject('vehicle_unavailable');
+  }
+
+  const proximity = validateDoorProximity(
+    player,
+    vehicle,
+    seatId
+  );
+
+  if (!proximity.ok) return proximity;
+
+  return {
+    ok: true,
+    instanceId: vehicle.instanceId,
+    seatId,
+    driver: permission.driver,
+    doorId: proximity.doorId
+  };
+}

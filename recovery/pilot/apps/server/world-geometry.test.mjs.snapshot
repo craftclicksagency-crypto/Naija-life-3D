@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  estateToAbuja,
+  abujaToEstate,
+  estateYawToAbuja,
+  abujaYawToEstate,
+  gateCoord,
+  corridorPolygons,
+  worldSegments,
+  distanceToGate,
+  onLink,
+  T,
+  D0,
+  G,
+  LW,
+  LE,
+  STUB,
+  HALF_WIDTH,
+  LINK_LENGTH,
+  GATE_MARGIN,
+  ESTATE_GATE_S,
+  ESTATE_LINK_U,
+  dE,
+  dK
+} from '../client/src/world/link/abujaLink.ts';
+
+import {
+  PLAYABLE,
+  spawnPoint,
+  streetPoint,
+  worldToStreet
+} from '../client/src/world/streetlife/layout.ts';
+
+const close = (a, b, tolerance = 0.00001) =>
+  assert.ok(
+    Math.abs(a - b) <= tolerance,
+    `${a} != ${b}`
+  );
+
+test('Estate coordinate round trips', () => {
+  for (const [x, z] of [
+    [0, 0],
+    [-7.6, -3.5],
+    [10, -100],
+    [ESTATE_LINK_U, -ESTATE_GATE_S]
+  ]) {
+    const [X, Z] = estateToAbuja(x, z);
+    const restored = abujaToEstate(X, Z);
+
+    close(restored[0], x);
+    close(restored[1], z);
+  }
+});
+
+test('Heading transformation round trips', () => {
+  for (const yaw of [-3, -1, 0, 1, 3]) {
+    close(
+      abujaYawToEstate(estateYawToAbuja(yaw)),
+      yaw
+    );
+  }
+});
+
+test('Estate gate maps to geographic gate', () => {
+  const gate = estateToAbuja(
+    ESTATE_LINK_U,
+    -ESTATE_GATE_S
+  );
+
+  close(gate[0], T[0]);
+  close(gate[1], T[1]);
+});
+
+test('Wuse road length', () => {
+  close(Math.hypot(
+    T[0] - D0[0],
+    T[1] - D0[1]
+  ), LW);
+});
+
+test('Estate road length', () => {
+  close(Math.hypot(
+    G[0] - T[0],
+    G[1] - T[1]
+  ), LE);
+});
+
+test('Total link length', () => {
+  close(LINK_LENGTH, 195);
+});
+
+test('Gate distance at gate center', () => {
+  close(distanceToGate(T[0], T[1]), 0);
+});
+
+test('Correct estate-side gate classification', () => {
+  const x = T[0] + dE[0] * 5;
+  const z = T[1] + dE[1] * 5;
+
+  assert.ok(gateCoord(x, z) > GATE_MARGIN);
+});
+
+test('Correct Wuse-side gate classification', () => {
+  const x = T[0] - dK[0] * 5;
+  const z = T[1] - dK[1] * 5;
+
+  assert.ok(gateCoord(x, z) < -GATE_MARGIN);
+});
+
+test('Far-off-road point rejected', () => {
+  assert.equal(
+    onLink(T[0] + 500, T[1] + 500),
+    null
+  );
+});
+
+test('Both worlds have corridor polygons', () => {
+  for (const world of ['estate', 'wuse']) {
+    const polygons = corridorPolygons(world);
+
+    assert.ok(polygons.length >= 3);
+
+    for (const polygon of polygons) {
+      assert.ok(polygon.length >= 3);
+
+      for (const point of polygon) {
+        assert.ok(point.every(Number.isFinite));
+      }
+    }
+  }
+});
+
+test('Both worlds retain transition stubs', () => {
+  for (const world of ['estate', 'wuse']) {
+    const stub = worldSegments(world)
+      .find(segment => segment.stub);
+
+    assert.ok(stub);
+    close(stub.to - stub.from, STUB);
+  }
+});
+
+test('Corridor width', () => {
+  close(HALF_WIDTH * 2, 23.7);
+});
+
+test('Default spawn inside Estate boundaries', () => {
+  const spawn = spawnPoint();
+  const point = worldToStreet(spawn.x, spawn.z);
+
+  assert.ok(point.s >= PLAYABLE.sMin);
+  assert.ok(point.s <= PLAYABLE.sMax);
+  assert.ok(point.u >= PLAYABLE.uMin);
+  assert.ok(point.u <= PLAYABLE.uMax);
+});
+
+test('Street coordinate round trips', () => {
+  for (const s of [-36, 0, 30, 60, 100, 146]) {
+    for (const u of [-15, 0, 15]) {
+      const position = streetPoint(s, u);
+      const restored = worldToStreet(
+        position.x,
+        position.z
+      );
+
+      close(restored.s, s, 0.15);
+      close(restored.u, u, 0.15);
+    }
+  }
+});
+
+console.log('Geographic gate:', T);
+console.log('Estate gate:', abujaToEstate(...T));
+console.log('Default player spawn:', spawnPoint());
+console.log('Estate boundaries:', PLAYABLE);

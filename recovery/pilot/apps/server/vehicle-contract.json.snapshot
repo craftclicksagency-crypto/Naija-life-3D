@@ -1,0 +1,1852 @@
+{
+  "version": 1,
+  "vehicles": {
+    "m3_e36": {
+      "typeId": "m3_e36",
+      "name": "BMW E36 M3",
+      "vehicleClass": "coupe",
+      "dimensions": {
+        "length": 4.426,
+        "width": 1.805,
+        "height": 1.295
+      },
+      "maxSpeed": 28,
+      "maxReverse": 6.5,
+      "acceleration": 10,
+      "braking": 16,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.327,
+            0.45,
+            -0.07499999999999996
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.327,
+            0.45,
+            -0.07499999999999996
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -0.975
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -0.975
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.4024999999999999,
+            0,
+            0.07500000000000004
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.4024999999999999,
+            0,
+            0.07500000000000004
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "CC-BY-4.0",
+        "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+        "source": "https://sketchfab.com/3d-models/bmw-e36-m3-762b90efd3dc413cb61c3e3c8097b8ac"
+      },
+      "authorizationEnabled": false
+    },
+    "w201_1982": {
+      "typeId": "w201_1982",
+      "name": "1982 Mercedes-Benz W201",
+      "vehicleClass": "saloon",
+      "dimensions": {
+        "length": 4.418,
+        "width": 1.802,
+        "height": 1.316
+      },
+      "maxSpeed": 24,
+      "maxReverse": 6,
+      "acceleration": 9.5,
+      "braking": 18,
+      "configuredCapacity": 5,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.333,
+            0.45,
+            -0.14700000000000002
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.333,
+            0.45,
+            -0.14700000000000002
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.0470000000000002
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.0470000000000002
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.401,
+            0,
+            0.002999999999999975
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.401,
+            0,
+            0.002999999999999975
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.401,
+            0,
+            -0.9470000000000002
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.401,
+            0,
+            -0.9470000000000002
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned",
+        "taxi"
+      ],
+      "licence": {
+        "id": "CC-BY-4.0",
+        "author": "Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)",
+        "source": "https://sketchfab.com/3d-models/1982-mercedes-w201-9b2ea34482654173a7f421aab8f1b287"
+      },
+      "authorizationEnabled": false
+    },
+    "century_1997": {
+      "typeId": "century_1997",
+      "name": "1997 Toyota Century",
+      "vehicleClass": "saloon",
+      "dimensions": {
+        "length": 5.27,
+        "width": 2.168,
+        "height": 1.436
+      },
+      "maxSpeed": 25,
+      "maxReverse": 6,
+      "acceleration": 8,
+      "braking": 14,
+      "configuredCapacity": 5,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.41,
+            0.45,
+            0.006000000000000005
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.41,
+            0.45,
+            0.006000000000000005
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -0.894
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -0.894
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.584,
+            0,
+            0.156
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.584,
+            0,
+            0.156
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.584,
+            0,
+            -0.794
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.584,
+            0,
+            -0.794
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "CC-BY-4.0",
+        "author": "Randomness (https://sketchfab.com/jvfrhrbf9435793)",
+        "source": "https://sketchfab.com/3d-models/1997-toyota-century-39c2d9dcf4af48eb81c47e2ba3fb8520"
+      },
+      "authorizationEnabled": false
+    },
+    "gr_corolla_2023": {
+      "typeId": "gr_corolla_2023",
+      "name": "2023 Toyota GR Corolla",
+      "vehicleClass": "hatchback",
+      "dimensions": {
+        "length": 4.409,
+        "width": 2.07,
+        "height": 1.495
+      },
+      "maxSpeed": 28,
+      "maxReverse": 6.5,
+      "acceleration": 10.5,
+      "braking": 16,
+      "configuredCapacity": 5,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.405,
+            0.45,
+            -0.15000000000000002
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.405,
+            0.45,
+            -0.15000000000000002
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.05
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.05
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.535,
+            0,
+            -2.7755575615628914e-17
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.535,
+            0,
+            -2.7755575615628914e-17
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.535,
+            0,
+            -0.9500000000000001
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.535,
+            0,
+            -0.9500000000000001
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "CC-BY-4.0",
+        "author": "XENVOR creations (https://sketchfab.com/srineshchethiya)",
+        "source": "https://sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e"
+      },
+      "authorizationEnabled": false
+    },
+    "supra_1987": {
+      "typeId": "supra_1987",
+      "name": "1987 Toyota Supra Turbo",
+      "vehicleClass": "coupe",
+      "dimensions": {
+        "length": 4.62,
+        "width": 1.806,
+        "height": 1.322
+      },
+      "maxSpeed": 28,
+      "maxReverse": 6.5,
+      "acceleration": 9.5,
+      "braking": 15.5,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.358,
+            0.45,
+            -0.417
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.358,
+            0.45,
+            -0.417
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.317
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.317
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.403,
+            0,
+            -0.267
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.403,
+            0,
+            -0.267
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "CC-BY-4.0",
+        "author": "tonielpro520 (https://sketchfab.com/tonielpro520)",
+        "source": "https://sketchfab.com/3d-models/1987-toyota-supra-turbo-f3cb2d62134144c6b8bec82514f97d08"
+      },
+      "authorizationEnabled": false
+    },
+    "firebird_1970": {
+      "typeId": "firebird_1970",
+      "name": "1970 Pontiac Firebird Trans Am",
+      "vehicleClass": "coupe",
+      "dimensions": {
+        "length": 4.868,
+        "width": 1.852,
+        "height": 1.282
+      },
+      "maxSpeed": 26,
+      "maxReverse": 6,
+      "acceleration": 8.8,
+      "braking": 14,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.402,
+            0.45,
+            -0.436
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.402,
+            0.45,
+            -0.436
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.336
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.336
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.4260000000000002,
+            0,
+            -0.28600000000000003
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.4260000000000002,
+            0,
+            -0.28600000000000003
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "CC-BY-4.0",
+        "author": "everhard (https://sketchfab.com/everhard)",
+        "source": "https://sketchfab.com/3d-models/1970-pontiac-firebird-trans-am-192ee303d279425b974ccfe4eb3edfff"
+      },
+      "authorizationEnabled": false
+    },
+    "bus_city": {
+      "typeId": "bus_city",
+      "name": "Abuja City Bus",
+      "vehicleClass": "minibus",
+      "dimensions": {
+        "length": 10.49925,
+        "width": 2.56258,
+        "height": 2.74616
+      },
+      "maxSpeed": 16,
+      "maxReverse": 3,
+      "acceleration": 4,
+      "braking": 10,
+      "configuredCapacity": 24,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.62,
+            1,
+            4.0947075
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.55,
+            1,
+            2.09985
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.55,
+            1,
+            -1
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.55,
+            1,
+            -1
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.78129,
+            0,
+            4.0947075
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.78129,
+            0,
+            4.0947075
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.78129,
+            0,
+            -0.58006
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.78129,
+            0,
+            -0.58006
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Public Bus.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "star_limo": {
+      "typeId": "star_limo",
+      "name": "Celebrity Executive SUV",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 4.99966,
+        "width": 2.19001,
+        "height": 2.01575
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.22002719999999998
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.22002719999999998
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1200272
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1200272
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.595005,
+            0,
+            -0.07002719999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.595005,
+            0,
+            -0.07002719999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.595005,
+            0,
+            -1.0200272
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.595005,
+            0,
+            -1.0200272
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Celebrity Car.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "sport_porsche": {
+      "typeId": "sport_porsche",
+      "name": "Porsche GT",
+      "vehicleClass": "coupe",
+      "dimensions": {
+        "length": 4.56994,
+        "width": 2.00998,
+        "height": 1.34526
+      },
+      "maxSpeed": 31,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 2,
+      "implementedSeats": 2,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.2544048
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.2544048
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.50499,
+            0,
+            -0.10440479999999999
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.50499,
+            0,
+            -0.10440479999999999
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/porsche_Car.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "car_two": {
+      "typeId": "car_two",
+      "name": "Capital SUV",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 4.92906,
+        "width": 2.15636,
+        "height": 2.11464
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.22567520000000002
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.22567520000000002
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1256752
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1256752
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.57818,
+            0,
+            -0.07567520000000003
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.57818,
+            0,
+            -0.07567520000000003
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.57818,
+            0,
+            -1.0256752
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.57818,
+            0,
+            -1.0256752
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Car 2.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "police_one": {
+      "typeId": "police_one",
+      "name": "Police Response",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 5.09902,
+        "width": 2.41526,
+        "height": 2.55491
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.21207839999999994
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.21207839999999994
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1120784
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1120784
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.70763,
+            0,
+            -0.06207839999999995
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.70763,
+            0,
+            -0.06207839999999995
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.70763,
+            0,
+            -1.0120783999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.70763,
+            0,
+            -1.0120783999999998
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Police Car.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "patrol": {
+      "typeId": "patrol",
+      "name": "Police Patrol",
+      "vehicleClass": "saloon",
+      "dimensions": {
+        "length": 4.94912,
+        "width": 2.16001,
+        "height": 1.47361
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.2240704
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.2240704
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1240704
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1240704
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.580005,
+            0,
+            -0.07407040000000001
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.580005,
+            0,
+            -0.07407040000000001
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.580005,
+            0,
+            -1.0240703999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.580005,
+            0,
+            -1.0240703999999998
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Police Patrol car.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "police_two": {
+      "typeId": "police_two",
+      "name": "Security Interceptor",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 5.02964,
+        "width": 2.23557,
+        "height": 2.09378
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.2176288
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.2176288
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1176288
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1176288
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.617785,
+            0,
+            -0.06762880000000002
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.617785,
+            0,
+            -0.06762880000000002
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.617785,
+            0,
+            -1.0176288
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.617785,
+            0,
+            -1.0176288
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/pulice car 2.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "bike_city": {
+      "typeId": "bike_city",
+      "name": "Midnight Rider",
+      "vehicleClass": "motorcycle",
+      "dimensions": {
+        "length": 2.15842,
+        "width": 0.8333,
+        "height": 1.25629
+      },
+      "maxSpeed": 25,
+      "maxReverse": 2,
+      "acceleration": 10,
+      "braking": 15,
+      "configuredCapacity": 1,
+      "implementedSeats": 1,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0,
+            0.7537739999999999,
+            -0.36
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            0.91665,
+            0,
+            -0.2973264
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Bike.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "bike_sport": {
+      "typeId": "bike_sport",
+      "name": "Circuit Sport Bike",
+      "vehicleClass": "motorcycle",
+      "dimensions": {
+        "length": 2.0989,
+        "width": 0.87734,
+        "height": 1.17707
+      },
+      "maxSpeed": 25,
+      "maxReverse": 2,
+      "acceleration": 10,
+      "braking": 15,
+      "configuredCapacity": 1,
+      "implementedSeats": 1,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0,
+            0.706242,
+            -0.36
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            0.93867,
+            0,
+            -0.302088
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Bike 2.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "city_jeep": {
+      "typeId": "city_jeep",
+      "name": "Jeep Overland",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 4.9321,
+        "width": 2.16771,
+        "height": 2.49625
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.22543199999999997
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.22543199999999997
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.125432
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.125432
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.583855,
+            0,
+            -0.07543199999999997
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.583855,
+            0,
+            -0.07543199999999997
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.583855,
+            0,
+            -1.025432
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.583855,
+            0,
+            -1.025432
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Jeep CAR.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "city_car": {
+      "typeId": "city_car",
+      "name": "City Hatch",
+      "vehicleClass": "hatchback",
+      "dimensions": {
+        "length": 4.32,
+        "width": 1.96184,
+        "height": 1.41195
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.2744
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.2744
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1743999999999999
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1743999999999999
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.48092,
+            0,
+            -0.12439999999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.48092,
+            0,
+            -0.12439999999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.48092,
+            0,
+            -1.0743999999999998
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.48092,
+            0,
+            -1.0743999999999998
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Car.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "puch": {
+      "typeId": "puch",
+      "name": "Puch RS",
+      "vehicleClass": "coupe",
+      "dimensions": {
+        "length": 4.57801,
+        "width": 2.07536,
+        "height": 1.32946
+      },
+      "maxSpeed": 31,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 2,
+      "implementedSeats": 2,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.2537592
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.2537592
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.53768,
+            0,
+            -0.10375920000000002
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.53768,
+            0,
+            -0.10375920000000002
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/puch 2.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "sport_gt": {
+      "typeId": "sport_gt",
+      "name": "Crimson GT",
+      "vehicleClass": "coupe",
+      "dimensions": {
+        "length": 4.54885,
+        "width": 2.14195,
+        "height": 1.17722
+      },
+      "maxSpeed": 31,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 2,
+      "implementedSeats": 2,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.256092
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.256092
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.570975,
+            0,
+            -0.10609199999999999
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.570975,
+            0,
+            -0.10609199999999999
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Sport Car.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "car_4k": {
+      "typeId": "car_4k",
+      "name": "Onyx Touring",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 4.85929,
+        "width": 2.19561,
+        "height": 1.65262
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.23125680000000004
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.23125680000000004
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1312568
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1312568
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.597805,
+            0,
+            -0.08125680000000005
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.597805,
+            0,
+            -0.08125680000000005
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.597805,
+            0,
+            -1.0312568
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.597805,
+            0,
+            -1.0312568
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Car 4k.glb"
+      },
+      "authorizationEnabled": false
+    },
+    "car_d": {
+      "typeId": "car_d",
+      "name": "Copper Touring",
+      "vehicleClass": "suv",
+      "dimensions": {
+        "length": 4.85694,
+        "width": 2.1937,
+        "height": 1.65179
+      },
+      "maxSpeed": 24,
+      "maxReverse": 5,
+      "acceleration": 8.5,
+      "braking": 15,
+      "configuredCapacity": 4,
+      "implementedSeats": 4,
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            0.45,
+            -0.2314448
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            0.45,
+            -0.2314448
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.45,
+            -1.1314448000000001
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.45,
+            -1.1314448000000001
+          ]
+        }
+      ],
+      "access": [
+        {
+          "id": "driver_door",
+          "seat": "driver",
+          "local": [
+            1.59685,
+            0,
+            -0.08144480000000001
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "passenger_door",
+          "seat": "front_passenger",
+          "local": [
+            -1.59685,
+            0,
+            -0.08144480000000001
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_left_door",
+          "seat": "rear_left",
+          "local": [
+            1.59685,
+            0,
+            -1.0314448
+          ],
+          "reach": 1.25
+        },
+        {
+          "id": "rear_right_door",
+          "seat": "rear_right",
+          "local": [
+            -1.59685,
+            0,
+            -1.0314448
+          ],
+          "reach": 1.25
+        }
+      ],
+      "roles": [
+        "owned"
+      ],
+      "licence": {
+        "id": "user-supplied",
+        "author": "User upload",
+        "source": "/models/vehicles/Car D.glb"
+      },
+      "authorizationEnabled": false
+    }
+  },
+  "skipped": []
+}

@@ -1,0 +1,110 @@
+import { vehicleType } from './vehicle-access.mjs';
+
+import {
+  MAX_ACCUMULATION_SECONDS,
+  INITIAL_TOLERANCE
+} from './movement-budget.mjs';
+
+const reject = (error,budget = null) => ({
+  ok:false,error,budget
+});
+
+export function createVehicleBudget(
+  occupancy,
+  timestamp
+) {
+  if (
+    !occupancy ||
+    occupancy.driver !== true ||
+    occupancy.seatId !== 'driver' ||
+    typeof occupancy.reservationId !== 'string' ||
+    !occupancy.reservationId ||
+    !vehicleType(occupancy.typeId) ||
+    !Number.isFinite(timestamp) ||
+    timestamp < 0
+  ) return null;
+
+  return {
+    reservationId:occupancy.reservationId,
+    instanceId:occupancy.instanceId,
+    accountId:occupancy.accountId,
+    typeId:occupancy.typeId,
+    timestamp,
+    remaining:0
+  };
+}
+
+export function consumeVehicleMovement(
+  budget,
+  occupancy,
+  timestamp,
+  distance
+) {
+  if (
+    !occupancy ||
+    occupancy.driver !== true ||
+    occupancy.seatId !== 'driver'
+  ) {
+    return reject('driver_authority_required',budget);
+  }
+
+  if (
+    !budget ||
+    budget.reservationId !== occupancy.reservationId ||
+    budget.instanceId !== occupancy.instanceId ||
+    budget.accountId !== occupancy.accountId ||
+    budget.typeId !== occupancy.typeId
+  ) {
+    return reject('occupancy_mismatch',budget);
+  }
+
+  const type = vehicleType(occupancy.typeId);
+
+  if (!type) {
+    return reject('unknown_vehicle_type',budget);
+  }
+
+  if (
+    !Number.isFinite(distance) ||
+    distance < 0 ||
+    !Number.isFinite(timestamp) ||
+    !Number.isFinite(budget.timestamp) ||
+    timestamp < budget.timestamp ||
+    !Number.isFinite(budget.remaining) ||
+    budget.remaining < 0
+  ) {
+    return reject('invalid_movement',budget);
+  }
+
+  const elapsed = Math.min(
+    (timestamp-budget.timestamp)/1000,
+    MAX_ACCUMULATION_SECONDS
+  );
+
+  const capacity =
+    type.maxSpeed * MAX_ACCUMULATION_SECONDS +
+    INITIAL_TOLERANCE;
+
+  const available = Math.min(
+    capacity,
+    budget.remaining + elapsed * type.maxSpeed
+  );
+
+  const next = {
+    ...budget,
+    timestamp,
+    remaining:available
+  };
+
+  if (distance > available + 1e-9) {
+    return reject('vehicle_speed_exceeded',next);
+  }
+
+  next.remaining = Math.max(0,available-distance);
+
+  return {
+    ok:true,
+    maxSpeed:type.maxSpeed,
+    budget:next
+  };
+}

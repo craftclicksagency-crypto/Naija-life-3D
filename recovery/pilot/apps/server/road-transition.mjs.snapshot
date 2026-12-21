@@ -1,0 +1,92 @@
+import {
+  isValidDistrict,
+  isInsidePlayableArea,
+  gateInformation,
+  commonFrameDistance
+} from './world-geometry.mjs';
+
+const MAX_TRANSITION_DISTANCE = 28;
+
+const reject = (error, message) => ({
+  ok: false,
+  error,
+  message
+});
+
+export function validateRoadTransition(
+  previous,
+  destination,
+  allowedDistance
+) {
+  if (
+    !previous ||
+    !destination ||
+    !isValidDistrict(previous.districtId) ||
+    !isValidDistrict(destination.districtId)
+  ) {
+    return reject('invalid_district', 'Invalid district.');
+  }
+
+  if (previous.districtId === destination.districtId) {
+    return reject('same_district', 'Destination must be another district.');
+  }
+
+  if (!Number.isFinite(allowedDistance) || allowedDistance < 0) {
+    return reject('invalid_movement_budget', 'Invalid movement allowance.');
+  }
+
+  for (const point of [previous, destination]) {
+    if (!isInsidePlayableArea(point.districtId, point.x, point.z)) {
+      return reject('outside_playable_area', 'Position is outside the playable world.');
+    }
+  }
+
+  const origin = gateInformation(
+    previous.districtId,
+    previous.x,
+    previous.z
+  );
+
+  const arrival = gateInformation(
+    destination.districtId,
+    destination.x,
+    destination.z
+  );
+
+  if (
+    !origin?.withinTransitionRange ||
+    !arrival?.withinTransitionRange
+  ) {
+    return reject('gate_proximity_required', 'Use the Estate Link crossing gate.');
+  }
+
+  if (
+    origin.side !== previous.districtId &&
+    origin.side !== 'gate'
+  ) {
+    return reject('invalid_origin_side', 'Incorrect crossing origin.');
+  }
+
+  if (arrival.side !== destination.districtId) {
+    return reject('invalid_arrival_side', 'Complete the road crossing first.');
+  }
+
+  const distance = commonFrameDistance(previous, destination);
+
+  if (
+    !Number.isFinite(distance) ||
+    distance > Math.min(allowedDistance, MAX_TRANSITION_DISTANCE)
+  ) {
+    return reject('transition_distance_exceeded', 'Crossing exceeds movement allowance.');
+  }
+
+  return {
+    ok: true,
+    distance,
+    acceptedPosition: {
+      districtId: destination.districtId,
+      x: destination.x,
+      z: destination.z
+    }
+  };
+}

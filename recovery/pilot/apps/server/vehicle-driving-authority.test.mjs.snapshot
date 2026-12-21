@@ -1,0 +1,419 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {setTimeout as sleep} from 'node:timers/promises';
+
+import {createDatabase} from './db.mjs';
+import {ensureVehicleWorld} from './vehicle-world.mjs';
+import {driveVehicle} from './vehicle-driving-authority.mjs';
+
+const db=createDatabase();
+const pool=db.pool;
+
+const accountId='driving-test-'+randomUUID();
+const reservationId=randomUUID();
+
+let instanceId=null;
+let accountCreated=false;
+let typeChanged=false;
+let passed=0;
+
+function check(name,condition){
+  assert.ok(condition,name);
+  passed++;
+  console.log('PASS: '+name);
+}
+
+async function snapshot(){
+  const result=await pool.query(`
+    SELECT v.x,v.z,v.yaw,v.speed,
+           v.steering_angle,v.pedal_position,
+           v.collision_contact,v.revision,
+           o.last_input_sequence,
+           o.last_input_at
+    FROM vehicle_instances v
+    JOIN vehicle_occupancy o
+      ON o.instance_id=v.instance_id
+    WHERE v.instance_id=$1
+      AND o.account_id=$2
+  `,[instanceId,accountId]);
+
+  assert.equal(result.rowCount,1);
+
+  return result.rows[0];
+}
+
+try {
+  const identity=await pool.query(`
+    SELECT current_database() AS name,
+           current_user AS role
+  `);
+
+  check(
+    'Correct development database',
+    identity.rows[0].name==='naija_life_dev' &&
+    identity.rows[0].role==='naija_life_app'
+  );
+
+  const initial=await pool.query(`
+    SELECT
+      (SELECT count(*)::int
+       FROM vehicle_occupancy) AS reservations,
+      (SELECT count(*)::int
+       FROM vehicle_instances
+       WHERE authorization_enabled) AS authorized
+  `);
+
+  assert.equal(initial.rows[0].reservations,0);
+  assert.equal(initial.rows[0].authorized,0);
+
+  await pool.query(`
+    INSERT INTO accounts (
+      id,email,display_name,password_hash,
+      wallet,age,created_at,updated_at
+    )
+    VALUES (
+      $1,$2,'Driving Test',
+      'disabled-test-password',25000,25,
+      now(),now()
+    )
+  `,[accountId,accountId+'@example.invalid']);
+
+  accountCreated=true;
+
+  await ensureVehicleWorld(pool,accountId);
+
+  const pilot=await pool.query(`
+    SELECT instance_id
+    FROM vehicle_instances
+    WHERE world_account_id=$1
+      AND template_instance_id='street-estate-1'
+  `,[accountId]);
+
+  assert.equal(pilot.rowCount,1);
+
+  instanceId=pilot.rows[0].instance_id;
+
+  check(
+    'Independent test vehicle world created',
+    instanceId!=='street-estate-1'
+  );
+
+  const request={
+    accountId,
+    instanceId,
+    reservationId,
+    input:{
+      sequence:1,
+      throttle:1,
+      steer:0
+    }
+  };
+
+  check(
+    'Disabled pilot cannot drive',
+    (await driveVehicle(pool,request)).error===
+      'vehicle_not_authorized'
+  );
+
+  const activation=await pool.query(`
+    UPDATE vehicle_types
+    SET authorization_enabled=true
+    WHERE type_id='w201_1982'
+      AND authorization_enabled=false
+    RETURNING type_id
+  `);
+
+  assert.equal(activation.rowCount,1);
+  typeChanged=true;
+
+  await pool.query(`
+    UPDATE vehicle_instances
+    SET authorization_enabled=true,
+        collision_verified=true,
+        status='in-use'
+    WHERE instance_id=$1
+      AND world_account_id=$2
+  `,[instanceId,accountId]);
+
+  check(
+    'Driving without reservation rejected',
+    (await driveVehicle(pool,request)).error===
+      'driver_reservation_required'
+  );
+
+  await pool.query(`
+    INSERT INTO vehicle_occupancy (
+      reservation_id,instance_id,
+      account_id,seat_id,is_driver
+    )
+    VALUES ($1,$2,$3,'driver',true)
+  `,[reservationId,instanceId,accountId]);
+
+  const before=await snapshot();
+
+  await sleep(160);
+
+  const first=await driveVehicle(pool,request);
+
+  console.log('\n=== FIRST DRIVING COMMIT ===');
+  console.log(first);
+
+  check(
+    'First driving transaction committed',
+    first.ok===true
+  );
+
+  const after=await snapshot();
+
+  check(
+    'Actual vehicle movement persisted',
+    after.z>before.z &&
+    after.speed>0
+  );
+
+  check(
+    'Database pose matches accepted server pose',
+    after.x===first.state.x &&
+    after.z===first.state.z &&
+    after.speed===first.state.speed
+  );
+
+  check(
+    'Input sequence persisted atomically',
+    Number(after.last_input_sequence)===1
+  );
+
+  check(
+    'Vehicle revision advanced exactly once',
+    BigInt(after.revision)===
+      BigInt(before.revision)+1n
+  );
+
+  check(
+    'Duplicate committed request rejected',
+    (await driveVehicle(pool,request)).error===
+      'replayed_input'
+  );
+
+  check(
+    'Duplicate request cannot change persisted state',
+    JSON.stringify(await snapshot())===
+      JSON.stringify(after)
+  );
+
+  check(
+    'Wrong reservation cannot drive',
+    (await driveVehicle(pool,{
+      ...request,
+      reservationId:randomUUID(),
+      input:{...request.input,sequence:2}
+    })).error==='driver_reservation_required'
+  );
+
+  await sleep(160);
+
+  const concurrentBefore=await snapshot();
+
+  const raceRequest={
+    ...request,
+    input:{sequence:2,throttle:1,steer:0}
+  };
+
+  const race=await Promise.all(
+    Array.from(
+      {length:8},
+      ()=>driveVehicle(pool,raceRequest)
+    )
+  );
+
+  console.table(race.map(r=>({
+    ok:r.ok,
+    error:r.error ?? '',
+    sequence:r.sequence ?? ''
+  })));
+
+  check(
+    'Exactly one concurrent request committed',
+    race.filter(r=>r.ok).length===1
+  );
+
+  check(
+    'Seven concurrent duplicates rejected',
+    race.filter(
+      r=>r.error==='replayed_input'
+    ).length===7
+  );
+
+  const concurrentAfter=await snapshot();
+
+  check(
+    'Concurrent requests advance revision once',
+    BigInt(concurrentAfter.revision)===
+      BigInt(concurrentBefore.revision)+1n
+  );
+
+  check(
+    'Concurrent sequence persisted correctly',
+    Number(
+      concurrentAfter.last_input_sequence
+    )===2
+  );
+
+  await sleep(160);
+
+  // Test-only failure injection:
+  // interrupt the transaction after the vehicle
+  // update but before the occupancy clock update.
+
+  const failingPool={
+    async connect(){
+      const client=await pool.connect();
+
+      return {
+        async query(sql,params){
+          if (
+            typeof sql==='string' &&
+            sql.includes('UPDATE vehicle_occupancy')
+          ) {
+            throw new Error(
+              'Injected transaction failure'
+            );
+          }
+
+          return client.query(sql,params);
+        },
+
+        release(){
+          client.release();
+        }
+      };
+    }
+  };
+
+  const thirdRequest={
+    ...request,
+    input:{
+      sequence:3,
+      throttle:1,
+      steer:0
+    }
+  };
+
+  await assert.rejects(
+    ()=>driveVehicle(failingPool,thirdRequest),
+    /Injected transaction failure/
+  );
+
+  check(
+    'Interrupted transaction correctly rejected',
+    true
+  );
+
+  check(
+    'Rollback restored vehicle and input state',
+    JSON.stringify(await snapshot())===
+      JSON.stringify(concurrentAfter)
+  );
+
+  const recovered=await driveVehicle(
+    pool,thirdRequest
+  );
+
+  check(
+    'Same sequence succeeds after rollback',
+    recovered.ok &&
+    recovered.sequence===3
+  );
+
+  const final=await snapshot();
+
+  check(
+    'Recovered transaction persisted correctly',
+    Number(final.last_input_sequence)===3 &&
+    BigInt(final.revision)===
+      BigInt(concurrentAfter.revision)+1n
+  );
+
+  const template=await pool.query(`
+    SELECT x,z,speed,authorization_enabled
+    FROM vehicle_instances
+    WHERE instance_id='street-estate-1'
+  `);
+
+  check(
+    'Master vehicle template remains unchanged',
+    template.rows[0].x===10.54 &&
+    template.rows[0].z===-12.08 &&
+    template.rows[0].speed===0 &&
+    !template.rows[0].authorization_enabled
+  );
+
+} finally {
+  try {
+    if(accountCreated){
+      await pool.query(`
+        DELETE FROM vehicle_occupancy
+        WHERE account_id=$1
+      `,[accountId]);
+
+      await pool.query(`
+        DELETE FROM vehicle_events
+        WHERE account_id=$1
+      `,[accountId]);
+
+      await pool.query(`
+        DELETE FROM vehicle_instances
+        WHERE world_account_id=$1
+      `,[accountId]);
+
+      await pool.query(`
+        DELETE FROM accounts WHERE id=$1
+      `,[accountId]);
+    }
+  } finally {
+    try {
+      if(typeChanged){
+        await pool.query(`
+          UPDATE vehicle_types
+          SET authorization_enabled=false
+          WHERE type_id='w201_1982'
+        `);
+      }
+
+      const cleanup=await pool.query(`
+        SELECT
+          (SELECT count(*)::int
+           FROM vehicle_instances
+           WHERE authorization_enabled) AS authorized,
+          (SELECT count(*)::int
+           FROM vehicle_occupancy) AS reservations,
+          (SELECT count(*)::int
+           FROM vehicle_instances
+           WHERE speed<>0) AS moving,
+          (SELECT count(*)::int
+           FROM accounts
+           WHERE id=$1) AS test_accounts
+      `,[accountId]);
+
+      console.log('\n=== CLEANUP VERIFICATION ===');
+      console.table(cleanup.rows);
+
+      check(
+        'Temporary test data removed',
+        cleanup.rows[0].test_accounts===0 &&
+        cleanup.rows[0].reservations===0
+      );
+
+      check(
+        'All existing vehicles remain disabled',
+        cleanup.rows[0].authorized===0 &&
+        cleanup.rows[0].moving===0
+      );
+
+    } finally {
+      await pool.end();
+    }
+  }
+}
+
+console.log('\nCHECKS PASSED: '+passed+'/23');
