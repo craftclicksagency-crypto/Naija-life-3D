@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { choices, decide, restoreDecision, type Choice } from '../../apps/client/src/gameplay/lastDelivery.ts';
+
+test('legacy saves begin undecided and corrupted branch IDs are rejected', () => {
+  assert.equal(restoreDecision(undefined), null);
+  assert.equal(restoreDecision({...decide('cover-fare'), checkpoint:'invoice.requested'}), null);
+  assert.equal(restoreDecision({choice:'constructor'}), null);
+});
+for (const id of Object.keys(choices) as Choice[]) {
+  test(id + ' round-trips its authored checkpoint', () => {
+    const result = decide(id);
+    assert.deepEqual(restoreDecision(JSON.parse(JSON.stringify(result))), result);
+  });
+}

@@ -1,0 +1,184 @@
+import { createServer } from 'node:http';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+const PORT = Number(process.env.PORT ?? 8787);
+const DATA_FILE = resolve(process.env.NAIJA_SERVER_DATA ?? 'data/server-state.json');
+const SHOP_ITEMS = { puff_puff: ['Puff-puff (5 pcs)', 300], meat_pie: ['Meat pie', 700], suya_wrap: ['Suya wrap', 1500], jollof_pack: ['Jollof rice pack', 2000], water: ['Bottled water', 200], zobo: ['Zobo drink', 400], chapman: ['Chapman', 900] };
+const RESTAURANT_ITEMS = { r_jollof_chicken: ['Jollof rice & chicken', 3500], r_pounded_yam_egusi: ['Pounded yam & egusi', 4000], r_fried_rice_turkey: ['Fried rice & turkey', 4500], r_goat_pepper_soup: ['Goat meat pepper soup', 3000], r_moi_moi: ['Moi moi', 800], r_dodo: ['Fried plantain (dodo)', 700], r_zobo: ['Zobo (large)', 500], r_water: ['Bottled water', 300] };
+const OUTFITS = { m_senator_suit: ['Senator Suit', 9500], m_agbada_set: ['Agbada Set', 18000], agbada_white_gold: ['Agbada White Gold', 25000], musician_star: ['Musician Star', 22000], business_mogul: ['Business Mogul', 24000], u_tracksuit_green_m: ['Green Tracksuit', 6500], f_iro_buba: ['Iro & Buba', 12000], f_kaftan_gown: ['Kaftan Gown', 9000], woman_muslim: ['Muslim Woman', 18000], u_tracksuit_green_f: ['Green Tracksuit', 6500] };
+const now = () => Date.now();
+const id = (prefix) => `${prefix}_${randomBytes(10).toString('hex')}`;
+const hash = (value) => createHash('sha256').update(value).digest('hex');
+
+const defaultState = () => ({ accounts: {}, sessions: {}, idempotency: {}, jobs: {}, events: [] });
+function load() {
+  try { return JSON.parse(readFileSync(DATA_FILE, 'utf8')); } catch { return defaultState(); }
+}
+let state = load();
+function save() {
+  mkdirSync(dirname(DATA_FILE), { recursive: true });
+  writeFileSync(DATA_FILE, JSON.stringify(state, null, 2));
+}
+
+function send(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type,idempotency-key', 'access-control-allow-methods': 'GET,POST,OPTIONS' });
+  res.end(JSON.stringify(body));
+}
+function fail(res, status, error, message) { send(res, status, { ok: false, error, message }); }
+async function body(req) {
+  let raw = ''; for await (const chunk of req) raw += chunk;
+  try { return raw ? JSON.parse(raw) : {}; } catch { return null; }
+}
+function account(req) {
+  const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+  const session = state.sessions[hash(token)];
+  return session && state.accounts[session.accountId];
+}
+function requireAccount(req, res) {
+  const a = account(req); if (!a) { fail(res, 401, 'unauthenticated', 'Sign in is required.'); return null; } return a;
+}
+function remember(req, key, value) {
+  const k = `${account(req).id}:${key}`; const previous = state.idempotency[k];
+  if (previous) return previous;
+  state.idempotency[k] = value; return null;
+}
+function accountView(a) {
+  return { id: a.id, email: a.email, displayName: a.displayName, wallet: a.wallet, inventory: a.inventory, profile: a.profile ?? {}, wardrobe: a.wardrobe, home: a.home, jobs: Object.values(state.jobs).filter((j) => j.accountId === a.id) };
+}
+function distance(a, b) { return Math.hypot((a?.x ?? 0) - b.x, (a?.z ?? 0) - b.z); }
+function near(a, point, radius = 2.5) { return distance(a.position, point) <= radius; }
+
+const server = createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') return send(res, 204, {});
+  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+  const parts = url.pathname.split('/').filter(Boolean);
+  try {
+    if (req.method === 'POST' && url.pathname === '/v1/accounts/register') {
+      const input = await body(req); if (!input?.email || !input?.password || !input?.displayName) return fail(res, 400, 'invalid_account', 'Email, password and display name are required.');
+      const email = String(input.email).trim().toLowerCase(); if (Object.values(state.accounts).some((a) => a.email === email)) return fail(res, 409, 'account_exists', 'That email is already registered.');
+      const accountId = id('acc'); const salt = randomBytes(16).toString('hex');
+      state.accounts[accountId] = { id: accountId, email, displayName: String(input.displayName).trim(), password: `${salt}:${scryptSync(String(input.password), salt, 32).toString('hex')}`, wallet: 25000, inventory: {}, position: { x: 0, z: 0 }, profile: { skinTone: null, clothColor: null, accessories: { fila: false, shades: false, chain: false }, pillar: 'celebrity', clout: 0, streetHeat: 0 }, wardrobe: { owned: ['m_starter_casual', 'm_starter_ankara', 'm_starter_kaftan'], selected: 'm_starter_casual' }, restaurantOrder: null, home: { homeId: 'starter_home_01', ownerId: accountId, address: 'No. 12, Wuse 2', lightsOn: false, storage: {}, storageCapacity: 60, guests: {} }, transactions: [{ id: id('tx'), amount: 25000, type: 'credit', description: 'Starter allowance', timestamp: now() }] };
+      save(); return loginResponse(res, state.accounts[accountId]);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/accounts/login') {
+      const input = await body(req); const email = String(input?.email ?? '').trim().toLowerCase(); const a = Object.values(state.accounts).find((x) => x.email === email);
+      if (!a) return fail(res, 401, 'invalid_credentials', 'Email or password is incorrect.');
+      const [salt, expected] = a.password.split(':'); const actual = scryptSync(String(input.password ?? ''), salt, 32).toString('hex');
+      if (!timingSafeEqual(Buffer.from(actual), Buffer.from(expected))) return fail(res, 401, 'invalid_credentials', 'Email or password is incorrect.');
+      return loginResponse(res, a);
+    }
+    const a = requireAccount(req, res); if (!a) return;
+    if (req.method === 'GET' && url.pathname === '/v1/session') return send(res, 200, { ok: true, account: accountView(a) });
+    if (req.method === 'GET' && url.pathname === '/v1/profile') return send(res, 200, { ok: true, profile: a.profile ?? {} });
+    if (req.method === 'POST' && url.pathname === '/v1/profile/appearance') {
+      const input = await body(req); const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous); a.profile ??= { skinTone: null, clothColor: null, accessories: { fila: false, shades: false, chain: false }, pillar: 'celebrity', clout: 0, streetHeat: 0 };
+      if (input?.skinTone !== undefined) a.profile.skinTone = input.skinTone === null ? null : String(input.skinTone); if (input?.clothColor !== undefined) a.profile.clothColor = input.clothColor === null ? null : String(input.clothColor);
+      const result = { ok: true, profile: a.profile }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/profile/accessory') {
+      const input = await body(req); const key = req.headers['idempotency-key']; const kind = String(input?.kind ?? ''); if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.'); if (!['fila', 'shades', 'chain'].includes(kind)) return fail(res, 400, 'invalid_accessory', 'That accessory is not available.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous); a.profile ??= { skinTone: null, clothColor: null, accessories: { fila: false, shades: false, chain: false }, pillar: 'celebrity', clout: 0, streetHeat: 0 }; a.profile.accessories[kind] = Boolean(input?.equipped); const result = { ok: true, profile: a.profile }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/profile/pillar') {
+      const input = await body(req); const key = req.headers['idempotency-key']; const pillar = String(input?.pillar ?? ''); if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.'); if (!['celebrity', 'politician', 'mogul', 'cartel', 'security'].includes(pillar)) return fail(res, 400, 'invalid_pillar', 'That pillar is not available.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous); a.profile ??= { skinTone: null, clothColor: null, accessories: { fila: false, shades: false, chain: false }, pillar: 'celebrity', clout: 0, streetHeat: 0 }; a.profile.pillar = pillar; const result = { ok: true, profile: a.profile }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/position') { const input = await body(req); if (!Number.isFinite(input?.x) || !Number.isFinite(input?.z)) return fail(res, 400, 'invalid_position', 'Position must be finite.'); a.position = { x: input.x, z: input.z }; save(); return send(res, 200, { ok: true }); }
+    if (req.method === 'GET' && url.pathname === '/v1/wallet') return send(res, 200, { ok: true, balance: a.wallet, transactions: a.transactions });
+    if (req.method === 'GET' && url.pathname === '/v1/inventory') return send(res, 200, { ok: true, inventory: a.inventory });
+    if (req.method === 'POST' && url.pathname === '/v1/shops/mama-chidi/checkout') {
+      const input = await body(req); const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous);
+      if (!near(a, { x: 0, z: 0 }, 3)) return fail(res, 403, 'too_far', 'Move closer to the shop counter.');
+      const lines = Array.isArray(input?.lines) ? input.lines : []; if (!lines.length) return fail(res, 400, 'empty_basket', 'Your basket is empty.');
+      let total = 0; const receiptLines = [];
+      for (const line of lines) { const item = SHOP_ITEMS[line?.itemId]; const quantity = Number(line?.quantity); if (!item || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) return fail(res, 400, item ? 'invalid_quantity' : 'unknown_item', 'That basket line is invalid.'); const lineTotal = item[1] * quantity; total += lineTotal; receiptLines.push({ itemId: line.itemId, itemName: item[0], quantity, unitPrice: item[1], lineTotal }); }
+      if (total > a.wallet) return fail(res, 409, 'insufficient_funds', 'Not enough funds.');
+      a.wallet -= total; for (const line of receiptLines) a.inventory[line.itemId] = (a.inventory[line.itemId] ?? 0) + line.quantity;
+      const transactionId = id('tx'); const receipt = { ok: true, receipt: { receiptId: id('receipt'), shopId: 'mama_chidi', lines: receiptLines, total, balanceAfter: a.wallet, timestamp: now(), transactionId } }; a.transactions.unshift({ id: transactionId, amount: -total, type: 'debit', description: 'Mama Chidi shop purchase', timestamp: now() }); state.idempotency[`${a.id}:${key}`] = receipt; save(); return send(res, 200, receipt);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/restaurants/iya-bisi/orders') {
+      const input = await body(req); const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous);
+      if (!near(a, { x: 0, z: 0 }, 4)) return fail(res, 403, 'too_far', 'Move closer to the restaurant counter.');
+      const lines = Array.isArray(input?.lines) ? input.lines : []; const fulfilment = input?.fulfilment; if (!lines.length || !['takeaway', 'dine_in'].includes(fulfilment)) return fail(res, 400, 'empty_basket', 'Choose at least one valid menu item.');
+      if (fulfilment === 'dine_in' && a.restaurantOrder?.status === 'served') return fail(res, 409, 'invalid_state', 'Finish your current dine-in meal first.');
+      let total = 0; const receiptLines = []; const remaining = {};
+      for (const line of lines) { const item = RESTAURANT_ITEMS[line?.itemId]; const quantity = Number(line?.quantity); if (!item || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) return fail(res, 400, 'invalid_quantity', 'That order line is invalid.'); total += item[1] * quantity; receiptLines.push({ itemId: line.itemId, itemName: item[0], quantity, unitPrice: item[1], lineTotal: item[1] * quantity }); remaining[line.itemId] = quantity; }
+      if (total > a.wallet) return fail(res, 409, 'insufficient_funds', 'Not enough funds.');
+      a.wallet -= total; const transactionId = id('tx'); const receipt = { receiptId: id('receipt'), shopId: 'iya_bisi_kitchen', lines: receiptLines, total, balanceAfter: a.wallet, timestamp: now(), transactionId, fulfilment, ...(fulfilment === 'dine_in' ? { tableId: 't1' } : {}) };
+      if (fulfilment === 'takeaway') for (const line of receiptLines) a.inventory[line.itemId] = (a.inventory[line.itemId] ?? 0) + line.quantity;
+      else a.restaurantOrder = { orderId: id('order'), receiptId: receipt.receiptId, tableId: 't1', remaining, status: 'served', createdAt: now() };
+      a.transactions.unshift({ id: transactionId, amount: -total, type: 'debit', description: 'Iya Bisi restaurant order', timestamp: now() }); const result = { ok: true, receipt, inventory: a.inventory, ...(a.restaurantOrder ? { dineIn: a.restaurantOrder } : {}) }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'GET' && url.pathname === '/v1/restaurants/iya-bisi/dine-in') return send(res, 200, { ok: true, dineIn: a.restaurantOrder?.status === 'served' ? a.restaurantOrder : null });
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'restaurants' && parts[2] === 'dine-in' && parts[4] === 'eat') {
+      const key = req.headers['idempotency-key']; const previous = key && state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous); const input = await body(req); const order = a.restaurantOrder; if (!order || order.orderId !== parts[3] || order.status !== 'served') return fail(res, 409, 'invalid_state', 'No active dine-in order.'); const itemId = String(input?.itemId ?? ''); const left = order.remaining[itemId] ?? 0; if (!left) return fail(res, 409, 'invalid_state', 'That portion is finished.'); order.remaining[itemId] = left - 1; if (!order.remaining[itemId]) delete order.remaining[itemId]; const finished = Object.keys(order.remaining).length === 0; if (finished) order.status = 'finished'; const result = { ok: true, itemId, left: left - 1, finished }; if (key) state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'restaurants' && parts[2] === 'dine-in' && parts[4] === 'pack') {
+      const key = req.headers['idempotency-key']; const previous = key && state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous); const order = a.restaurantOrder; if (!order || order.orderId !== parts[3] || order.status !== 'served') return fail(res, 409, 'invalid_state', 'No active dine-in order.'); for (const [itemId, quantity] of Object.entries(order.remaining)) a.inventory[itemId] = (a.inventory[itemId] ?? 0) + quantity; order.status = 'packed'; const result = { ok: true, packed: true, inventory: a.inventory }; if (key) state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/wardrobe/buy') {
+      const input = await body(req); const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.'); const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous); const outfit = OUTFITS[input?.outfitId]; if (!outfit) return fail(res, 404, 'unknown_item', 'That outfit is not available.'); if (a.wardrobe.owned.includes(input.outfitId)) return fail(res, 409, 'already_owned', 'You already own that outfit.'); if (a.wallet < outfit[1]) return fail(res, 409, 'insufficient_funds', 'Not enough funds.'); a.wallet -= outfit[1]; a.wardrobe.owned.push(input.outfitId); a.wardrobe.selected = input.outfitId; const result = { ok: true, outfitId: input.outfitId, price: outfit[1], balance: a.wallet, wardrobe: a.wardrobe }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/wardrobe/select') { const input = await body(req); if (!a.wardrobe.owned.includes(input?.outfitId)) return fail(res, 409, 'not_owned', 'Buy that outfit first.'); a.wardrobe.selected = input.outfitId; save(); return send(res, 200, { ok: true, wardrobe: a.wardrobe }); }
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'inventory' && parts[3] === 'consume') {
+      const itemId = parts[2]; const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous);
+      const left = a.inventory[itemId] ?? 0; if (!left) return fail(res, 409, 'invalid_state', 'That item is not in your inventory.');
+      const result = { ok: true, itemId, left: left - 1 }; a.inventory[itemId] = result.left; if (!result.left) delete a.inventory[itemId]; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/wallet/transfer') {
+      const input = await body(req); const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous);
+      const amount = Number(input?.amount); const target = Object.values(state.accounts).find((x) => x.id === input?.recipientId || x.email === String(input?.recipientEmail ?? '').toLowerCase() || x.displayName === input?.recipientName);
+      if (!target || target.id === a.id) return fail(res, 404, 'invalid_recipient', 'Recipient account was not found.');
+      if (!Number.isInteger(amount) || amount <= 0) return fail(res, 400, 'invalid_amount', 'Enter a whole amount above ₦0.');
+      if (amount > a.wallet) return fail(res, 409, 'insufficient_funds', 'Not enough funds.');
+      const transactionId = id('tx'); a.wallet -= amount; target.wallet += amount; const timestamp = now();
+      a.transactions.unshift({ id: transactionId, amount: -amount, type: 'debit', description: `Transfer to ${target.displayName}`, timestamp }); target.transactions.unshift({ id: transactionId, amount, type: 'credit', description: `Transfer from ${a.displayName}`, timestamp });
+      const result = { ok: true, transactionId, balance: a.wallet }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'GET' && url.pathname === '/v1/home') return send(res, 200, { ok: true, home: a.home });
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'home' && parts[2] === 'storage' && ['deposit', 'withdraw'].includes(parts[3])) {
+      const input = await body(req); const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous);
+      if (!near(a, { x: 0, z: 0 }, 3)) return fail(res, 403, 'too_far', 'Move closer to your home storage.');
+      const itemId = String(input?.itemId ?? ''); const quantity = Number(input?.quantity); if (!SHOP_ITEMS[itemId] || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return fail(res, 400, 'invalid_quantity', 'Storage quantity is invalid.');
+      const bag = a.inventory[itemId] ?? 0; const stored = a.home.storage[itemId] ?? 0; const used = Object.values(a.home.storage).reduce((sum, value) => sum + value, 0);
+      if (parts[3] === 'deposit') { if (quantity > bag) return fail(res, 409, 'not_enough_items', 'You do not have enough of that item.'); if (used + quantity > a.home.storageCapacity) return fail(res, 409, 'storage_full', 'Your home storage is full.'); a.inventory[itemId] = bag - quantity; if (!a.inventory[itemId]) delete a.inventory[itemId]; a.home.storage[itemId] = stored + quantity; }
+      else { if (quantity > stored) return fail(res, 409, 'not_enough_items', 'Your home does not contain enough of that item.'); a.home.storage[itemId] = stored - quantity; if (!a.home.storage[itemId]) delete a.home.storage[itemId]; a.inventory[itemId] = bag + quantity; }
+      const result = { ok: true, itemId, carried: a.inventory[itemId] ?? 0, stored: a.home.storage[itemId] ?? 0, inventory: a.inventory, storage: a.home.storage }; state.idempotency[`${a.id}:${key}`] = result; save(); return send(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/home/lights') { if (!near(a, { x: 0, z: 0 }, 3)) return fail(res, 403, 'too_far', 'Move closer to the light switch.'); const input = await body(req); a.home.lightsOn = Boolean(input?.on); save(); return send(res, 200, { ok: true, lightsOn: a.home.lightsOn }); }
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'home' && parts[2] === 'guests') {
+      const guestId = parts[3]; const input = await body(req); const guest = state.accounts[guestId]; if (!guest || guest.id === a.id) return fail(res, 404, 'invalid_guest', 'Guest account was not found.');
+      a.home.guests[guestId] = { canEnter: Boolean(input?.canEnter) }; save(); return send(res, 200, { ok: true, guestId, canEnter: a.home.guests[guestId].canEnter });
+    }
+    if (req.method === 'GET' && url.pathname === '/v1/jobs') return send(res, 200, { ok: true, jobs: Object.values(state.jobs).filter((j) => j.accountId === a.id) });
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'jobs' && parts[3] === 'accept') {
+      const jobId = parts[2]; const key = req.headers['idempotency-key']; if (!key) return fail(res, 400, 'missing_idempotency_key', 'Mutating requests require Idempotency-Key.');
+      const previous = state.idempotency[`${a.id}:${key}`]; if (previous) return send(res, 200, previous);
+      if (Object.values(state.jobs).some((j) => j.accountId === a.id && ['accepted', 'collected'].includes(j.state))) return fail(res, 409, 'job_already_active', 'Finish or cancel your current job first.');
+      const job = { attemptId: id('attempt'), accountId: a.id, jobId, state: 'accepted', acceptedAt: now() }; state.jobs[job.attemptId] = job; state.idempotency[`${a.id}:${key}`] = { ok: true, job }; save(); return send(res, 200, { ok: true, job });
+    }
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'jobs' && parts[2] === 'attempts') {
+      const job = state.jobs[parts[3]]; if (!job || job.accountId !== a.id) return fail(res, 404, 'not_found', 'Job attempt not found.');
+      const action = parts[4]; const input = await body(req); const points = { collect: { x: 0, z: 0 }, deliver: { x: 40, z: 16 } };
+      if (!['collect', 'deliver', 'cancel'].includes(action)) return fail(res, 404, 'not_found', 'Unknown job action.');
+      if (action !== 'cancel' && !near(a, points[action])) return fail(res, 403, 'too_far', 'Move closer to the objective.');
+      if (action === 'collect' && job.state === 'accepted') job.state = 'collected';
+      else if (action === 'deliver' && job.state === 'collected') { job.state = 'delivered'; job.deliveredAt = now(); a.wallet += 3500; a.transactions.unshift({ id: id('tx'), amount: 3500, type: 'credit', description: 'Parcel delivery wage', timestamp: now(), attemptId: job.attemptId }); }
+      else if (action === 'cancel' && ['accepted', 'collected'].includes(job.state)) job.state = 'cancelled';
+      else return fail(res, 409, 'invalid_state', 'That job action is not valid now.');
+      save(); return send(res, 200, { ok: true, job, balance: a.wallet });
+    }
+    return fail(res, 404, 'not_found', 'Endpoint not found.');
+  } catch (error) { console.error(error); return fail(res, 500, 'server_error', 'The server could not complete that request.'); }
+});
+
+function loginResponse(res, a) { const token = randomBytes(32).toString('base64url'); state.sessions[hash(token)] = { accountId: a.id, createdAt: now() }; save(); return send(res, 200, { ok: true, token, account: accountView(a) }); }
+server.listen(PORT, () => console.log(`NAIJA Life server listening on http://localhost:${PORT}`));

@@ -1,0 +1,6 @@
+/** Pre-existing v1 wallet entries already carry the stable mission/run ID as senderId. */
+export function missionReceipt<T extends { senderId: string; recipientId: string; status: string }>(
+  transactions: readonly T[], sourceId: string, recipientId: string,
+): T | undefined {
+  return transactions.find(tx => tx?.senderId === sourceId && tx.recipientId === recipientId && tx.status === 'completed');
+}

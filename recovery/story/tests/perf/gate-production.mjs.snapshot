@@ -1,0 +1,115 @@
+// Run from the repository root after building the client: node tests/perf/gate-production.mjs
+import sharp from 'sharp';
+import { streetPoint } from '../../apps/client/src/world/streetlife/layout.ts';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import { T, dK, LINK_Y } from '../../apps/client/src/world/link/abujaLink.ts';
+
+const root = fileURLToPath(new URL('../../apps/client/', import.meta.url));
+const server = await preview({root, configFile:false, preview:{host:'127.0.0.1', port:0}});
+const url = 'http://127.0.0.1:' + server.httpServer.address().port;
+const slot = 'naija-life-3d.save';
+let browser;
+async function menus(page) {
+  await page.goto(url);
+  const age = page.getByRole('checkbox').first();
+  if (!await age.isChecked()) await page.getByText('I confirm I am 18 or older').click();
+  await page.getByRole('button', {name:/Play$/}).click();
+  await page.getByRole('button', {name:/Continue to Enter World/}).click();
+}
+async function crossing(save, drive) {
+  const context = await browser.newContext({viewport:{width:960,height:540}});
+  const district = drive ? 'abuja-estate' : 'wuse-2';
+  const destination = drive ? 'wuse-2' : 'abuja-estate';
+  const car = 'street-estate-3';
+  const p = drive ? {x:0.295,y:0,z:139,yaw:0} :
+    {x:T[0]-4*dK[0], y:LINK_Y, z:T[1]-4*dK[1], yaw:Math.atan2(dK[0],dK[1])};
+  const fixture = {...save, location:district, player:p};
+  if (drive) fixture.parkedPoses = {...save.parkedPoses,[car]:{district,x:-1.19,y:0,z:139,yaw:0}};
+  try {
+    await context.addInitScript(({slot,fixture})=>localStorage.setItem(slot,JSON.stringify(fixture)),{slot,fixture});
+    const page = await context.newPage();
+    page.setDefaultTimeout(90000);
+    let releaseChunk;
+    let held = false;
+    const chunkGate = new Promise(resolve => { releaseChunk = resolve; });
+    if (drive) await page.route(/\/Wuse2World-[^/]+\.js$/, async route => {
+      held = true;
+      await chunkGate;
+      await route.continue().catch(() => {});
+    });
+    await menus(page);
+    await page.getByTestId('continue-saved').click();
+    // Wait for an ordinary autosave after restoration, before issuing input.
+    await page.waitForFunction(({slot,t})=>JSON.parse(localStorage.getItem(slot)).savedAt>t,{slot,t:save.savedAt});
+    if (drive) {
+      await page.getByTestId('interact-fleet_enter_'+car).click();
+      await page.getByTestId('driving-hud').waitFor();
+    }
+    await page.keyboard.down('w');
+    try {
+      if (drive) {
+        try {
+          await page.getByRole('status').filter({hasText:'Wuse II, Abuja'}).first().waitFor({timeout:30000});
+          assert.ok(held, 'destination code still pending at gate');
+          for (let i = 0; i < 3; i++) {
+            const patch = await page.screenshot({clip:{x:340,y:330,width:230,height:75}});
+            const stats = await sharp(patch).stats();
+            assert.ok(stats.channels.slice(0,3).some(c=>c.stdev>4), 'foreground sample is a flat colour');
+          }
+          console.log('Three nonuniform foreground samples during withheld Wuse load');
+        } finally { releaseChunk(); }
+      }
+      await page.waitForFunction(({slot,destination})=>JSON.parse(localStorage.getItem(slot)).location===destination,{slot,destination},{timeout:90000});
+      if (drive) {
+        await page.getByTestId('driving-hud').waitFor();
+        const arrived = await page.evaluate(slot=>JSON.parse(localStorage.getItem(slot)),slot);
+        assert.equal(arrived.parkedPoses[car].district,destination);
+        console.log('Restored Corolla, driving HUD, speed',await page.getByTestId('driving-speed').textContent());
+      }
+      console.log(district,'to',destination,'passed',drive?'driving':'on foot');
+    } finally {await page.keyboard.up('w');}
+  } finally {await context.close();}
+}
+async function storyCounter(save) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(90000);
+  try {
+    const pos = streetPoint(-28.05, -13.8);
+    const fixture = {...save, player:{x:pos.x,y:0.2,z:pos.z,yaw:0}, economy:{...save.economy}};
+    delete fixture.economy.lastDelivery;
+    await page.addInitScript(({fixture,slot})=>{
+      if (!localStorage.getItem(slot)) localStorage.setItem(slot,JSON.stringify(fixture));
+    },{fixture,slot});
+    for (let visit=0;visit<2;visit++) {
+      await menus(page);
+      await page.getByTestId('continue-saved').click();
+      await page.getByTestId('interact-shop_counter').click();
+      if (!visit) await page.getByRole('button',{name:/Cover the.*fare/}).click();
+      await page.getByText(/Feel that cold air/).waitFor();
+      const current = await page.evaluate(slot=>JSON.parse(localStorage.getItem(slot)).economy,slot);
+      assert.equal(current.balance,save.economy.balance-500);
+      assert.equal(current.lastDelivery.checkpoint,'fridge.delivered');
+      assert.equal(current.transactions.filter(t=>t.id==='story.mama-chidi.last-delivery.fare').length,1);
+    }
+    console.log('Counter decision survived reload and Continue; one fare charged');
+  } finally {await page.close();}
+}
+try {
+  browser=await chromium.launch({channel:'chrome'});
+  const page=await browser.newPage();
+  page.setDefaultTimeout(90000);
+  await menus(page);
+  await page.getByRole('button',{name:/Enter World/}).click();
+  await page.waitForFunction(slot=>localStorage.getItem(slot),slot,{timeout:90000});
+  const save=await page.evaluate(slot=>JSON.parse(localStorage.getItem(slot)),slot);
+  await page.close();
+  const errors=[];
+  try { await storyCounter(save); } catch (error) { console.error('story counter',String(error)); errors.push(error); }
+  for (const drive of [false,true]) {
+    try {await crossing(save,drive);} catch(error) {console.error(drive?'driving':'walking',String(error));errors.push(error);}
+  }
+  if(errors.length) throw new AggregateError(errors,'Production crossing failed');
+} finally {await browser?.close();await server.close();}

@@ -1,0 +1,36 @@
+# Industry movement standard
+
+This is the acceptance contract for the player controller. It is deliberately split between deterministic engine code and presentation code so gameplay remains stable across frame rates.
+
+## Implemented contract
+
+| Standard | Implementation | Acceptance gate |
+| --- | --- | --- |
+| Ground probe + surface normal | `PhysicsWorld.getGroundProbe` samples height and finite-difference normal | Normal is unit length and drives movement projection |
+| Maximum walkable slope | `PhysicsWorld.maxWalkableSlopeRadians` | Intent is blocked above the configured slope |
+| Controlled step up/down | Local-player substeps and `MAX_STEP_HEIGHT` | Vertical correction is bounded per substep |
+| Coyote time | `stepCharacterMotor` | Jump succeeds within 120 ms after leaving ground |
+| Jump input buffer | `stepCharacterMotor` | Jump input is retained for 140 ms and consumed once |
+| Acceleration/deceleration | Separate motor rates for start, stop and reverse | No frame-rate-dependent snapping |
+| Air control | `MotorConfig.airControl` | Air steering is less than grounded steering |
+| Stride/turn blending | Character state machine and speed-driven animation playback | Animation speed follows actual horizontal velocity |
+| Foot-plant correction | Character animation layer is the next presentation gate | Foot slide must be reviewed on walk, sprint and turn clips |
+| Intent vs actual velocity | `MotorState.intent*` vs `velocity*` | HUD/animation consume actual velocity |
+| Input cancel guarantees | Input reset, touch cancel and unmount cleanup | No stuck joystick, action, sprint or jump state |
+| Camera collision capsule | `PhysicsWorld.raycastCapsule` | Camera remains outside walls at shoulders and center |
+| Shoulder swapping | Third-person camera retries the opposite shoulder when blocked | Corners preserve player visibility |
+| Accessibility settings | Sensitivity, invert-Y and reduced-motion controls in Help panel | Settings apply without reload |
+| Frame-rate invariance | Motor integration test at 30/60/120 FPS | Two-second travel remains within 0.04 m |
+| Automated geometry coverage | Motor/physics tests cover slope, step, corner, ledge-compatible ground, and dynamic obstacle probes | Regression suite runs before release |
+
+## Remaining visual gate
+
+Foot locking requires the final production character rig to expose stable left/right ankle or foot bones. The runtime already exposes actual velocity and turn state; the next art-review pass should lock each planted foot in model space during the stance window, then blend out over 80–120 ms. This is intentionally a visual gate, not a reason to compromise collision correctness.
+
+## Release checklist
+
+1. Run `npm run test:geo`.
+2. Run the client type/build check.
+3. Run mobile movement tests, including action/touch cancellation.
+4. Review walk, sprint, reverse, slope, stair, ledge, corner, jump, camera obstruction and shoulder-swap clips at 30/60/120 FPS.
+5. Record any character-specific tuning in the asset locomotion config rather than changing the shared motor defaults.

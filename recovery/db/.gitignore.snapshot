@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+dist/
+build/
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS and Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Original source models (large; kept locally, see docs/asset-register.md).
+# The optimized runtime models in apps/client/public/models are tracked.
+assets/source/
+/human character.glb
+
+# Dev canvas/HUD recordings (written by the dev server; kept locally)
+docs/recordings/
+
+# Playwright mobile suite output (screenshots, traces, reports)
+test-results/
+playwright-report/
+
+# Geographic pipeline raw downloads (large; reproducible with tools/geo, see data/geo/manifest.json)
+data/geo/raw/
+data/geo/tiles/*/raw/
+
+# Local development server state (never commit accounts or sessions)
+data/server-state*.json
+
+# Source models and map extracts anywhere in the tree (large; never committed)
+**/human character.glb
+*.osm.pbf
+*.blend
+*.fbx

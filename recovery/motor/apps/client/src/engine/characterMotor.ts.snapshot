@@ -1,0 +1,121 @@
+/** Frame-rate independent third-person character motor. Intent and actual velocity are separate. */
+export interface MotorConfig {
+  walkSpeed: number;
+  sprintSpeed: number;
+  acceleration: number;
+  deceleration: number;
+  reverseAcceleration: number;
+  airControl: number;
+  coyoteTime: number;
+  jumpBufferTime: number;
+  jumpSpeed: number;
+  maxSlopeRadians: number;
+}
+
+export interface MotorGround {
+  grounded: boolean;
+  normal: { x: number; y: number; z: number };
+  slopeRadians: number;
+  walkable: boolean;
+}
+
+export interface MotorInput {
+  moveX: number;
+  moveZ: number;
+  isRunning: boolean;
+  jumpRequested?: boolean;
+  locked?: boolean;
+}
+
+export interface MotorState {
+  intentX: number;
+  intentZ: number;
+  velocityX: number;
+  velocityZ: number;
+  coyoteTimer: number;
+  jumpBufferTimer: number;
+  grounded: boolean;
+  jumped: boolean;
+  speed: number;
+}
+
+export const DEFAULT_MOTOR_CONFIG: MotorConfig = {
+  walkSpeed: 1.55,
+  sprintSpeed: 2.6,
+  acceleration: 11,
+  deceleration: 15,
+  reverseAcceleration: 18,
+  airControl: 0.35,
+  coyoteTime: 0.12,
+  jumpBufferTime: 0.14,
+  jumpSpeed: 6.2,
+  maxSlopeRadians: Math.PI * 0.32,
+};
+
+const moveToward = (current: number, target: number, maxDelta: number) => {
+  const d = target - current;
+  return Math.abs(d) <= maxDelta ? target : current + Math.sign(d) * maxDelta;
+};
+
+export function stepCharacterMotor(
+  state: MotorState,
+  input: MotorInput,
+  ground: MotorGround,
+  delta: number,
+  config: MotorConfig = DEFAULT_MOTOR_CONFIG,
+): MotorState {
+  const dt = Math.max(0, Math.min(delta, 0.1));
+  const next: MotorState = { ...state, jumped: false };
+  next.grounded = ground.grounded;
+  next.coyoteTimer = ground.grounded ? config.coyoteTime : Math.max(0, state.coyoteTimer - dt);
+  next.jumpBufferTimer = input.jumpRequested ? config.jumpBufferTime : Math.max(0, state.jumpBufferTimer - dt);
+
+  let ix = Math.max(-1, Math.min(1, input.moveX));
+  let iz = Math.max(-1, Math.min(1, input.moveZ));
+  const intentLength = Math.hypot(ix, iz);
+  if (intentLength > 1) { ix /= intentLength; iz /= intentLength; }
+  next.intentX = ix;
+  next.intentZ = iz;
+
+  if (next.jumpBufferTimer > 0 && next.coyoteTimer > 0 && !input.locked && ground.walkable) {
+    next.jumped = true;
+    next.jumpBufferTimer = 0;
+    next.coyoteTimer = 0;
+    next.grounded = false;
+  }
+  if (input.locked) {
+    next.velocityX = 0;
+    next.velocityZ = 0;
+    next.speed = 0;
+    return next;
+  }
+
+  if (ground.grounded && ground.walkable && intentLength > 0.001) {
+    const dot = ix * ground.normal.x + iz * ground.normal.z;
+    const ny = Math.max(0.1, ground.normal.y);
+    ix -= ground.normal.x * dot / ny;
+    iz -= ground.normal.z * dot / ny;
+    const projected = Math.hypot(ix, iz);
+    if (projected > 0.001) { ix /= projected; iz /= projected; }
+  } else if (ground.grounded && !ground.walkable) {
+    ix = 0;
+    iz = 0;
+  }
+
+  const speed = input.isRunning ? config.sprintSpeed : config.walkSpeed;
+  const targetX = ix * speed;
+  const targetZ = iz * speed;
+  const hasIntent = intentLength > 0.05;
+  const control = ground.grounded ? 1 : config.airControl;
+  const reversing = hasIntent && (next.velocityX * targetX + next.velocityZ * targetZ < 0);
+  const rate = (hasIntent ? (reversing ? config.reverseAcceleration : config.acceleration) : config.deceleration) * control;
+  next.velocityX = moveToward(next.velocityX, targetX, rate * dt);
+  next.velocityZ = moveToward(next.velocityZ, targetZ, rate * dt);
+  next.speed = Math.hypot(next.velocityX, next.velocityZ);
+  return next;
+}
+
+export const createMotorState = (): MotorState => ({
+  intentX: 0, intentZ: 0, velocityX: 0, velocityZ: 0,
+  coyoteTimer: 0, jumpBufferTimer: 0, grounded: true, jumped: false, speed: 0,
+});

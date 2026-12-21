@@ -1,5 +1,7 @@
 # Crusher recovery — 21 December 2026
 
+**Post-push receipt (local):** GitHub [cd73406f471559e5bb99fb84e47b4fdfd3fa3f94](https://github.com/craftclicksagency-crypto/Naija-life-3D/commit/cd73406f471559e5bb99fb84e47b4fdfd3fa3f94) fetched and verified. Local audit c73dd506338758394e5b2807161fb6501240464c and GitHub have identical tree ca965567c0aaac56cdbdad81d83172a81130a6d1 (213 additions; no runtime changes). Local HTTPS returned 403; the authorized GitHub connector published the same tree. Both protected-by-instruction tips below remained unchanged. Outgoing scan covered the single new commit; email hits were test.invalid fixtures.
+
 **Review only. No cutover.** [Checkpoint branch](https://github.com/craftclicksagency-crypto/Naija-life-3D/tree/checkpoint/crusher-dec21) targets a single additive commit atop integration/dec18, not a merge. Resolve its tip with git ls-remote origin refs/heads/checkpoint/crusher-dec21. The push receipt belongs outside the commit it identifies.
 
 ## Provenance

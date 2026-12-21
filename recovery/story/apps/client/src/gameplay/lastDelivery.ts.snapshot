@@ -1,0 +1,16 @@
+export const choices = {
+  'cover-fare': { label: 'Cover the ₦500 fare', cost: 500, checkpoint: 'fridge.delivered', reply: 'Mama Chidi opens the fridge. “Feel that cold air! The driver said to call him when you need a lift.”' },
+  'request-invoice': { label: 'Ask for the original invoice', cost: 0, checkpoint: 'invoice.requested', reply: 'Mama Chidi unfolds the delivery slip. “Look here. They charged transport twice.”' },
+  'decline': { label: 'Tell her you cannot help today', cost: 0, checkpoint: 'delivery.missed', reply: 'The driver has taken the fridge back. Mama Chidi is counting the shelf goods for tomorrow.' },
+} as const;
+export type Choice = keyof typeof choices;
+export function decide(choice: Choice) {
+  return { chapter: 'mama-chidi.last-delivery', node: 'counter.unpaid-fare', choice, checkpoint: choices[choice].checkpoint };
+}
+export function restoreDecision(raw: unknown): ReturnType<typeof decide> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const row = raw as Partial<ReturnType<typeof decide>>;
+  if (!row.choice || !Object.prototype.hasOwnProperty.call(choices, row.choice)) return null;
+  const result = decide(row.choice);
+  return row.chapter === result.chapter && row.node === result.node && row.checkpoint === result.checkpoint ? result : null;
+}

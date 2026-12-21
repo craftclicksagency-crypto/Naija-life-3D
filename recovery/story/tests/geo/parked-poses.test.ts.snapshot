@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { captureParkedPoses, readParkedPoses } from '../../apps/client/src/gameplay/parkedPoses.ts';
+import { missionReceipt } from '../../apps/client/src/gameplay/missionReceipt.ts';
+
+test('Continue migrates valid legacy cars and preserves other districts across two saves', () => {
+  const pose = { x: 2, y: 0, z: 3, yaw: 1 };
+  const first = readParkedPoses(null, { a: pose, broken: { x: null } }, 'wuse-2');
+  const estate = captureParkedPoses(first, 'abuja-estate', { b: pose });
+  const resumed = readParkedPoses(JSON.parse(JSON.stringify(estate)), {}, 'abuja-estate');
+  assert.deepEqual(Object.keys(resumed).sort(), ['a', 'b']);
+  assert.equal(resumed.a.district, 'wuse-2');
+  assert.equal(resumed.b.district, 'abuja-estate');
+  const carried = captureParkedPoses(resumed, 'abuja-estate', { a: { ...pose, x: 99 } });
+  assert.equal(carried.a.x, 99);
+  assert.equal(carried.a.district, 'abuja-estate');
+  assert.equal(first.a.x, 2);
+});
+
+test('restored wallet recognises a previous completed reward only for the same run and recipient', () => {
+  const tx = { senderId: 'mission_delivery_run1', recipientId: 'me', status: 'completed' };
+  const restored = JSON.parse(JSON.stringify([tx]));
+  assert.deepEqual(missionReceipt(restored, tx.senderId, 'me'), tx);
+  assert.equal(missionReceipt(restored, 'mission_delivery_run2', 'me'), undefined);
+  assert.equal(missionReceipt(restored, tx.senderId, 'other'), undefined);
+});

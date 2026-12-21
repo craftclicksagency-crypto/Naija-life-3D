@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createMotorState, DEFAULT_MOTOR_CONFIG, stepCharacterMotor } from '../../apps/client/src/engine/characterMotor.ts';
+import { PhysicsWorld } from '../../apps/client/src/engine/physics/collision.ts';
+
+const flat = { grounded: true, normal: { x: 0, y: 1, z: 0 }, slopeRadians: 0, walkable: true };
+
+test('motor caps diagonal intent, accelerates, and decelerates independently', () => {
+  let state = createMotorState();
+  state = stepCharacterMotor(state, { moveX: 1, moveZ: 1, isRunning: false }, flat, 1 / 60);
+  assert.ok(Math.hypot(state.intentX, state.intentZ) <= 1.00001);
+  assert.ok(state.speed > 0);
+  const moving = state.speed;
+  state = stepCharacterMotor(state, { moveX: 0, moveZ: 0, isRunning: false }, flat, 1 / 60);
+  assert.ok(state.speed < moving);
+});
+
+test('jump buffer and coyote time produce one deterministic jump', () => {
+  let state = createMotorState();
+  state.coyoteTimer = 0.08;
+  state = stepCharacterMotor(state, { moveX: 0, moveZ: 0, isRunning: false, jumpRequested: true }, { ...flat, grounded: false }, 1 / 60);
+  assert.equal(state.jumped, true);
+  state = stepCharacterMotor(state, { moveX: 0, moveZ: 0, isRunning: false, jumpRequested: true }, { ...flat, grounded: true }, 1 / 60);
+  assert.equal(state.jumped, false, 'a buffered input is consumed once');
+});
+
+test('steep slopes block intent while air control is reduced', () => {
+  let state = createMotorState();
+  state = stepCharacterMotor(state, { moveX: 1, moveZ: 0, isRunning: true }, { ...flat, slopeRadians: DEFAULT_MOTOR_CONFIG.maxSlopeRadians + 0.1, walkable: false }, 1 / 60);
+  assert.equal(state.speed, 0);
+  state = createMotorState();
+  state = stepCharacterMotor(state, { moveX: 1, moveZ: 0, isRunning: true }, { ...flat, grounded: false }, 1 / 60);
+  assert.ok(state.speed < DEFAULT_MOTOR_CONFIG.sprintSpeed);
+});
+
+test('integrated travel stays frame-rate invariant at 30, 60 and 120 FPS', () => {
+  const travel = (fps: number) => {
+    let state = createMotorState();
+    let distance = 0;
+    for (let i = 0; i < fps * 2; i += 1) {
+      state = stepCharacterMotor(state, { moveX: 0, moveZ: 1, isRunning: true }, flat, 1 / fps);
+      distance += state.velocityZ / fps;
+    }
+    return distance;
+  };
+  const d30 = travel(30), d60 = travel(60), d120 = travel(120);
+  assert.ok(Math.abs(d30 - d60) < 0.04, `${d30} vs ${d60}`);
+  assert.ok(Math.abs(d60 - d120) < 0.04, `${d60} vs ${d120}`);
+});
+
+test('ground probe exposes surface normals and walkability for slopes and steps', () => {
+  const world = new PhysicsWorld();
+  world.worldBounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
+  world.groundSampler = (x) => x * 0.25;
+  const probe = world.getGroundProbe(2, 0);
+  assert.ok(probe.normal.y > 0.95);
+  assert.equal(probe.walkable, true);
+  world.groundSampler = (x) => x * 2;
+  assert.equal(world.getGroundProbe(2, 0).walkable, false);
+});
+
+test('capsule camera probe detects a corner and dynamic moving obstacle', () => {
+  const world = new PhysicsWorld();
+  world.worldBounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
+  world.addSegment('corner', [2, -2], [2, 2], 0.2, 0, 3);
+  const dir = new THREE.Vector3(1, 0, 0);
+  assert.ok(world.raycastCapsule(new THREE.Vector3(0, 1.2, 0), dir, 5, 0.22) < 5);
+  world.setDynamicPolygon('traffic', [[1, -1], [2, -1], [2, 1], [1, 1]], 0, 2);
+  assert.equal(world.dynamicIds().includes('traffic'), true);
+});

@@ -1,0 +1,25 @@
+export type VehiclePose = { x: number; y: number; z: number; yaw: number };
+export type ParkedPoses = Record<string, VehiclePose & { district: string }>;
+
+function entries(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
+}
+
+/** Legacy v1 records only described the district where the save was taken. */
+export function readParkedPoses(all: unknown, legacy: unknown, district: string): ParkedPoses {
+  const result: ParkedPoses = Object.create(null);
+  function add(key: string, raw: unknown, area: unknown) {
+    if (typeof area !== 'string' || !area || !raw || typeof raw !== 'object') return;
+    const { x, y, z, yaw } = raw as VehiclePose;
+    if ([x, y, z, yaw].every(Number.isFinite)) result[key] = { x, y, z, yaw, district: area };
+  }
+  for (const [key, raw] of entries(legacy)) add(key, raw, district);
+  for (const [key, raw] of entries(all)) add(key, raw, raw?.district);
+  return result;
+}
+
+export function captureParkedPoses(previous: ParkedPoses, district: string, live: Record<string, VehiclePose>) {
+  const next = Object.assign(Object.create(null), previous) as ParkedPoses;
+  for (const [key, pose] of Object.entries(readParkedPoses(undefined, live, district))) next[key] = pose;
+  return next;
+}
