@@ -12,6 +12,7 @@ import {
 } from '../gameplay/demoEconomy';
 import { RESTAURANT_MENU } from '../world/buildings/restaurant';
 import { Sheet } from './ShopPanels';
+import { authoritativeGameClient, useAuthoritativeSession } from '../gameplay/authoritativeGameClient';
 
 const newOrderKey = () => `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 const parseQty = (v: string) => (v === '' ? 0 : Number(v));
@@ -28,8 +29,9 @@ export const SEATED_DINING_NOTE = 'Seated dining is pending: the current charact
  * Closing before paying cancels the order at no cost. Payment is idempotent per
  * order (orderKey), and the Pay button is guarded against double taps.
  */
-export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
+  const token = useAuthoritativeSession();
   const dineIn = activeDineIn(econ);
   const [fulfilment, setFulfilment] = useState<Fulfilment>('takeaway');
   const [qty, setQty] = useState<Record<string, string>>({});
@@ -62,15 +64,18 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
     });
   };
 
-  const pay = () => {
+  const pay = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
-    const r = economy.placeRestaurantOrder(playerX, playerZ, fulfilment, Object.fromEntries(lines.map((l) => [l.item.id, l.quantity])), orderKey);
+    const r = token
+      ? await authoritativeGameClient.restaurantOrder(fulfilment, lines.map((l) => ({ itemId: l.item.id, quantity: l.quantity })), orderKey)
+      : { ok: false as const, message: 'Sign in to pay at the restaurant.' };
     setSubmitting(false);
     setTimeout(() => (inFlight.current = false), 400);
     if (r.ok) {
-      setReceipt(r.value);
+      setReceipt(r.receipt);
+      economy.applyServerRestaurant(r.receipt, r.dineIn, r.inventory);
       setStep('done');
       setError(null);
     } else {
@@ -224,20 +229,22 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
 };
 
 /** Eat a dine-in order at its table, one portion per tap. */
-export const RestaurantTablePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const RestaurantTablePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
+  const token = useAuthoritativeSession();
   const order = activeDineIn(econ);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const busy = useRef(false);
 
-  const eat = (itemId: string) => {
+  const eat = async (itemId: string) => {
     if (busy.current) return; // double taps eat one portion only
     busy.current = true;
-    const r = economy.eatAtTable(playerX, playerZ, itemId);
+    const r = token && order
+      ? await authoritativeGameClient.eatRestaurant(order.orderId, itemId)
+      : { ok: false as const, message: 'Sign in to eat from server-owned meals.' };
     setTimeout(() => (busy.current = false), 350);
     if (!r.ok) setMsg({ ok: false, text: r.message });
-    else if (r.value.finished) setMsg({ ok: true, text: `You finished your ${r.value.itemName}. Meal finished. Thanks for eating at ${RESTAURANT_NAME}!` });
-    else setMsg({ ok: true, text: `You had a portion of ${r.value.itemName}. ${r.value.left} left of that.` });
+    else { economy.applyServerDineIn(r.itemId, r.left, r.finished); setMsg(r.finished ? { ok: true, text: `Meal finished. Thanks for eating at ${RESTAURANT_NAME}!` } : { ok: true, text: `You had a portion. ${r.left} left of that.` }); }
   };
 
   const rows = order ? Object.entries(order.remaining).filter(([, n]) => n > 0) : [];

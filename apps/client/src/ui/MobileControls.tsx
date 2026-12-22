@@ -163,6 +163,10 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
     inputManager.isActionPressed = false;
   };
 
+  const triggerJump = () => {
+    inputManager.jumpRequested = true;
+  };
+
   // Clear on window blur / unmount
   useEffect(() => {
     return () => {
@@ -363,6 +367,19 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ supportedActions
         >
           <span style={{ fontSize: '18px' }}>⚡</span>
           <span style={{ fontSize: '9px', marginTop: '2px' }}>{isRunning ? 'SPRINT' : 'WALK'}</span>
+        </button>
+
+        {/* Dedicated jump control: one-shot, grounded-only physics impulse. */}
+        <button
+          className="action-circle-btn"
+          {...tapProps(triggerJump)}
+          data-testid="jump-button"
+          aria-label="Jump"
+          title="Jump"
+          style={{ width: '56px', height: '56px' }}
+        >
+          <span style={{ fontSize: '18px' }}>⬆️</span>
+          <span style={{ fontSize: '9px', marginTop: '2px' }}>JUMP</span>
         </button>
 
         {/* Action Button (only when the character has an action to perform) */}

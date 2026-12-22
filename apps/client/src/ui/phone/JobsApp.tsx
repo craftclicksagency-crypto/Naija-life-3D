@@ -14,6 +14,7 @@ import {
 import { activeLocation } from '../../world/activeLocation';
 import { localPlayerMotion } from '../../engine/playerMotion';
 import { vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
+import { authoritativeGameClient, useAuthoritativeSession } from '../../gameplay/authoritativeGameClient';
 
 type JobsTab = 'missions' | 'crew' | 'create';
 type FactionFilter = 'all' | 'politician' | 'cartel' | 'mogul' | 'celeb_sec';
@@ -49,6 +50,7 @@ const MEMBER_ROLES: CrewMemberRole[] = [
  */
 export const JobsApp: React.FC = () => {
   const econ = useEconomy();
+  const token = useAuthoritativeSession();
   const mState = useMissions();
   const state = jobState(econ);
   const objective = jobObjective(econ);
@@ -72,17 +74,22 @@ export const JobsApp: React.FC = () => {
   const [customMember, setCustomMember] = useState(mState.crew.members[0]?.name ?? 'Solo');
   const [customReward, setCustomReward] = useState(15000);
 
-  const accept = () => {
-    const r = economy.acceptJob();
-    setMessage(r.ok ? { ok: true, text: "Job accepted. Head to Mama Chidi's shop to collect the parcel." } : { ok: false, text: r.message });
+  const accept = async () => {
+    if (token) {
+      const r = await authoritativeGameClient.acceptJob(DELIVERY_JOB.id);
+      if (r.ok) { economy.applyServerJob(r.job); setMessage({ ok: true, text: "Job accepted. Head to Mama Chidi's shop to collect the parcel." }); }
+      else setMessage({ ok: false, text: r.message });
+      return;
+    }
+    setMessage({ ok: false, text: 'Sign in to accept server jobs.' });
   };
-  const cancel = () => {
+  const cancel = async () => {
     const wasCollected = econ.job?.state === 'collected';
-    const r = economy.cancelJob();
+    const r = token && econ.job ? await authoritativeGameClient.jobAction(econ.job.attemptId, 'cancel') : { ok: false as const, message: 'Sign in to cancel server jobs.' };
     setConfirmCancel(false);
     setMessage(
       r.ok
-        ? { ok: true, text: wasCollected ? 'Job cancelled. The parcel was returned to Mama Chidi; no wage was paid.' : 'Job cancelled. Nothing was charged and no wage was earned.' }
+        ? (() => { economy.applyServerJob(r.job); return { ok: true, text: wasCollected ? 'Job cancelled. The parcel was returned to Mama Chidi; no wage was paid.' : 'Job cancelled. Nothing was charged and no wage was earned.' }; })()
         : { ok: false, text: r.message }
     );
   };
@@ -416,12 +423,14 @@ export const JobsApp: React.FC = () => {
             const spec = CAREER_PILLARS[m.category];
             const dest = MISSION_DESTINATIONS[m.targetPlaceId];
             const isActive = mState.activeMissionId === m.id;
+            const prerequisite = m.requiresMissionId ? mState.missions.find((candidate) => candidate.id === m.requiresMissionId) : null;
+            const locked = !!m.requiresMissionId && (prerequisite?.completedCount ?? 0) < 1;
             return (
               <div
                 key={m.id}
                 style={{
                   background: 'rgba(14, 21, 30, 0.85)',
-                  border: isActive ? '1px solid #fcd34d' : '1px solid rgba(255,255,255,0.08)',
+                  border: isActive ? '1px solid #fcd34d' : locked ? '1px solid rgba(148,163,184,0.2)' : '1px solid rgba(255,255,255,0.08)',
                   borderRadius: 12,
                   padding: 10,
                   display: 'flex',
@@ -434,6 +443,11 @@ export const JobsApp: React.FC = () => {
                     <div style={{ fontSize: '0.66rem', color: '#94a3b8' }}>
                       {spec.badge} {spec.label} · {dest.label} {m.isCustom ? '· ★ CUSTOM' : ''}
                     </div>
+                    {m.campaignOrder && (
+                      <div style={{ fontSize: '0.62rem', color: '#fcd34d', fontWeight: 800, marginBottom: 2 }}>
+                        ABUJA RISING · MISSION {m.campaignOrder}/5
+                      </div>
+                    )}
                     <div style={{ fontWeight: 800, fontSize: '0.82rem' }}>{m.title}</div>
                   </div>
                   <span style={{ color: '#00d67d', fontWeight: 800, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
@@ -445,7 +459,12 @@ export const JobsApp: React.FC = () => {
                   {m.heatDelta !== 0 ? ` · ${m.heatDelta > 0 ? `+${m.heatDelta}` : m.heatDelta} 🔥 Heat` : ''}
                   {m.completedCount > 0 ? ` · Done ${m.completedCount}×` : ''}
                 </div>
-                {!isActive && (
+                {locked && (
+                  <div style={{ fontSize: '0.68rem', color: '#94a3b8', background: 'rgba(148,163,184,0.08)', borderRadius: 7, padding: '6px 8px' }}>
+                    🔒 Complete the previous Abuja Rising operation to unlock this mission.
+                  </div>
+                )}
+                {!isActive && !locked && (
                   <button
                     type="button"
                     className="btn-primary"
@@ -453,6 +472,7 @@ export const JobsApp: React.FC = () => {
                     style={{ minHeight: 44, fontSize: '0.74rem', fontWeight: 700 }}
                     onClick={() => {
                       const r = missions.startMission(m.id);
+                      if (!r.ok) setOpNotice({ ok: false, text: r.message });
                       if (r.ok) setOpNotice({ ok: true, text: `Started "${m.title}" — follow nav to ${dest.label}!` });
                     }}
                   >

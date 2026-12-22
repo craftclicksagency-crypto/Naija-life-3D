@@ -53,7 +53,8 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
             <li><b>Shift (Hold):</b> Sprint</li>
             <li><b>Mouse Drag (Left):</b> Rotate camera view</li>
             <li><b>Mouse Scroll:</b> Zoom in / Zoom out</li>
-            {actionLabel && <li><b>E or Space:</b> {actionLabel}</li>}
+            {actionLabel && <li><b>E:</b> {actionLabel}</li>}
+            <li><b>Space:</b> Jump (when grounded)</li>
             <li><b>R:</b> Reset player to spawn point</li>
             <li><b>Esc or P:</b> Pause menu (settings, reset, Leave World)</li>
           </ul>
@@ -68,6 +69,7 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
             <li><b>Right Half Drag:</b> Orbit camera view (works while moving)</li>
             <li><b>⏸ (top right):</b> Pause menu</li>
             <li><b>Sprint Button:</b> Tap to lock/unlock sprinting</li>
+            <li><b>Jump Button:</b> Tap to jump (when grounded)</li>
             {actionLabel && <li><b>Action Button:</b> {actionLabel}</li>}
           </ul>
         </div>

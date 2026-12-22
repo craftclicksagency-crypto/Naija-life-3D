@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "npm --workspace=apps/client run dev",
+    "dev:server": "npm --workspace=apps/server run dev",
     "dev:lan": "npm --workspace=apps/client run dev:lan",
     "build": "npm --workspace=packages/shared run build && npm --workspace=apps/client run build",
     "release:check-licences": "node tools/release/check-licences.mjs",

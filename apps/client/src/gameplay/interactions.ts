@@ -8,6 +8,7 @@ import { ENTERABLE_VEHICLES, accessPointsWorld, vehicleOccupancy } from './vehic
 import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { placementById } from '../world/vehicles/vehiclePlacements';
 import { activeLocationId } from '../world/activeLocation';
+import { authoritativeGameClient } from './authoritativeGameClient';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -46,7 +47,7 @@ export interface Interactable {
   /** Higher first (E key), then nearer. */
   priority?: number;
   available?: (econ: EconomyState) => boolean;
-  run: (x: number, z: number) => InteractionOutcome;
+  run: (x: number, z: number) => InteractionOutcome | Promise<InteractionOutcome>;
   /** Location the interactable belongs to (default: Abuja Estate, in its street frame s/u). */
   location?: string;
   /** World x/z position (geographic worlds); read on each query, so it may move (a driven car). */
@@ -88,9 +89,23 @@ registerInteractable({
   radius: DELIVERY_JOB.interactRadius,
   priority: 10,
   available: (e) => e.job?.state === 'accepted',
-  run: (x, z) => {
-    const r = economy.collectParcel(x, z);
-    return { toast: { ok: r.ok, text: r.ok ? '📦 Parcel collected. Deliver it to the plaza courier desk.' : r.message } };
+  run: async (x, z) => {
+    const job = economy.get().job;
+    if (authoritativeGameClient.authenticated && job) {
+      const positionResult = await authoritativeGameClient.updatePosition(x, z);
+      if (!positionResult.ok) {
+        return {
+          toast: {
+            ok: false,
+            text: positionResult.message || 'Position synchronization failed.'
+          }
+        };
+      }
+      const r = await authoritativeGameClient.jobAction(job.attemptId, 'collect');
+      if (r.ok) economy.applyServerJob(r.job);
+      return { toast: { ok: r.ok, text: r.ok ? '📦 Parcel collected. Deliver it to the plaza courier desk.' : r.message } };
+    }
+    return { toast: { ok: false, text: 'Sign in to collect server jobs.' } };
   },
 });
 registerInteractable({
@@ -102,9 +117,23 @@ registerInteractable({
   radius: DELIVERY_JOB.interactRadius,
   priority: 10,
   available: (e) => e.job?.state === 'collected',
-  run: (x, z) => {
-    const r = economy.deliverParcel(x, z);
-    return { toast: { ok: r.ok, text: r.ok ? `✓ Delivered! ₦${r.value.amount.toLocaleString()} wage paid (receipt in Wallet).` : r.message } };
+  run: async (x, z) => {
+    const job = economy.get().job;
+    if (authoritativeGameClient.authenticated && job) {
+      const positionResult = await authoritativeGameClient.updatePosition(x, z);
+      if (!positionResult.ok) {
+        return {
+          toast: {
+            ok: false,
+            text: positionResult.message || 'Position synchronization failed.'
+          }
+        };
+      }
+      const r = await authoritativeGameClient.jobAction(job.attemptId, 'deliver');
+      if (r.ok) economy.applyServerJob(r.job);
+      return { toast: { ok: r.ok, text: r.ok ? `✓ Delivered! Wage paid (receipt in Wallet).` : r.message } };
+    }
+    return { toast: { ok: false, text: 'Sign in to deliver server jobs.' } };
   },
 });
 
@@ -173,8 +202,22 @@ registerInteractable({
   priority: 3,
   available: (e) => e.home.ownerId === SELF_ID,
   run: (x, z) => {
-    const r = economy.toggleLights(x, z);
-    return { toast: { ok: r.ok, text: r.ok ? (r.value ? '💡 Lights on.' : 'Lights off.') : r.message } };
+    if (authoritativeGameClient.authenticated) return (async () => {
+      const next = !economy.get().home.lightsOn;
+      const positionResult = await authoritativeGameClient.updatePosition(x, z);
+      if (!positionResult.ok) {
+        return {
+          toast: {
+            ok: false,
+            text: positionResult.message || 'Position synchronization failed.'
+          }
+        };
+      }
+      const r = await authoritativeGameClient.setHomeLights(next);
+      if (r.ok) economy.applyServerLights(r.lightsOn);
+      return { toast: { ok: r.ok, text: r.ok ? (r.lightsOn ? '💡 Lights on.' : 'Lights off.') : r.message } };
+    })();
+    return { toast: { ok: false, text: 'Sign in to control server-owned home lights.' } };
   },
 });
 registerInteractable({
@@ -215,7 +258,11 @@ for (const instanceId of VEHICLE_MODELS_ACTIVE ? ENTERABLE_VEHICLES : []) {
       radius: a.reach,
       priority: 7,
       available: () => !vehicleOccupancy.get().occupied,
-      run: (x, z) => {
+      run: async (x, z) => {
+        if (authoritativeGameClient.authenticated) {
+          const authorization = await authoritativeGameClient.authorizeVehicle('enter', instanceId, x, z);
+          if (!authorization.ok) return { toast: { ok: false, text: authorization.message } };
+        }
         const r = vehicleOccupancy.enter(instanceId, x, z);
         if (r.ok) return { toast: { ok: true, text: `${r.message} Driving isn't available yet.` } };
         return r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
@@ -231,7 +278,11 @@ for (const instanceId of VEHICLE_MODELS_ACTIVE ? ENTERABLE_VEHICLES : []) {
     radius: 5,
     priority: 20,
     available: () => vehicleOccupancy.get().occupied?.instanceId === instanceId,
-    run: () => {
+    run: async () => {
+      if (authoritativeGameClient.authenticated) {
+        const authorization = await authoritativeGameClient.authorizeVehicle('exit', instanceId);
+        if (!authorization.ok) return { toast: { ok: false, text: authorization.message } };
+      }
       const r = vehicleOccupancy.exit();
       if (r.ok) return r.message === 'You got out of the car.' ? {} : { toast: { ok: true, text: r.message } };
       return r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };

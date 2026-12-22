@@ -12,6 +12,7 @@ import { dynamicPlacementList, registerDynamicPlacement, type VehiclePlacement }
 import { carMotion, externalMotion, isDrivable, settleOnGround } from './vehicleDriving';
 import { vehicleOccupancy } from './vehicleOccupancy';
 import { signalsWorld } from './signalsWorld';
+import { ambientAgent, finishedLane } from './trafficLifecycle';
 import { activeCrossingPedestrians } from './streetNpcs';
 import { extendTrafficCar, makeTrafficCar, routeJunctions, stepTraffic, trafficPose, trimTrafficCar, type TrafficCar, type TrafficObstacle } from './trafficCore';
 
@@ -44,7 +45,7 @@ const ESTATE_MIN_TARGET = 1;
 const baseTargetFor = (loc = activeLocationId()) => (loc === 'abuja-estate' ? ESTATE_BASE_TARGET : BASE_TARGET);
 const minTargetFor = (loc = activeLocationId()) => (loc === 'abuja-estate' ? ESTATE_MIN_TARGET : MIN_TARGET);
 
-interface Live { car: TrafficCar; p: VehiclePlacement; type: string; pitch: number; noMore: boolean; off: () => void }
+interface Live { car: TrafficCar; p: VehiclePlacement; type: string; pitch: number; retries: number; cooldown: number; off: () => void }
 let live: Live[] = [];
 /** The carriageway (asphalt) of the loaded area and tiles: where a traffic car may pull out to pass something. */
 const carriageways = new Map<string, (x: number, z: number) => boolean>();
@@ -153,7 +154,7 @@ function create(lane: XZ[], junctions: ReturnType<typeof routeJunctions>, type: 
   const p: VehiclePlacement = { key: car.id, type, s: 0, u: 0, yaw: 0, kind: 'road', world: { x: pose.x, y: physicsWorld.getGroundHeight(pose.x, pose.z), z: pose.z, yaw: pose.yaw }, drivable: false, location: activeLocationId() };
   settleOnGround(p, spec, 0);
   const off = registerDynamicPlacement(p);
-  const l: Live = { car, p, type, pitch: 0, noMore: false, off };
+  const l: Live = { car, p, type, pitch: 0, retries: 0, cooldown: 0, off };
   live.push(l);
   return l;
 }
@@ -287,11 +288,16 @@ export const traffic = {
         if (l.car.honk) startHorn(l.p.key, w.x, w.y + 0.8, w.z, { ai: true, pattern: [0.22, 0.12, 0.32], pitch: 0.92 + (Number(l.p.key.split('_')[1]) % 5) * 0.04 });
         // more road before this route ends
         const left = l.car.cum[l.car.cum.length - 1] - l.car.s;
-        if (left < EXTEND_WHEN && !l.noMore) {
+        l.cooldown = Math.max(0,l.cooldown-h);
+        if (left < EXTEND_WHEN && l.retries < 4 && !l.cooldown) {
           const end = l.car.path[l.car.path.length - 1], prev = l.car.path[Math.max(0, l.car.path.length - 4)];
           // a route on from where this one ends (tried hard: a car that runs out of route stops in its lane)
           const more = laneFrom(end[0], end[1], Math.atan2(end[0] - prev[0], end[1] - prev[1]), 24, 80);
-          if (more) { extendTrafficCar(l.car, more.lane, more.junctions); trimTrafficCar(l.car); } else l.noMore = true;
+          if (more && Math.hypot(more.lane[0][0]-end[0],more.lane[0][1]-end[1]) < 0.5) {
+            extendTrafficCar(l.car, more.lane, more.junctions);
+            trimTrafficCar(l.car);
+            l.retries = 0;
+          } else l.cooldown = 2 ** l.retries++;
         }
       }
     }
@@ -302,10 +308,13 @@ export const traffic = {
       const keep: Live[] = [];
       for (const l of live) {
         const w = l.p.world!, d = Math.hypot(w.x - me.x, w.z - me.z);
-        const atEnd = l.car.cum[l.car.cum.length - 1] - l.car.s < 1 && l.car.v < 0.1;
-        const gone = d > HARD_DESPAWN
-          || (here === 'abuja-estate' && (atEnd || l.car.stoppedFor > 18))
-          || (!inView(w.x, w.z, DESPAWN) && (d > DESPAWN || atEnd || l.car.stoppedFor > 25));
+        const ambient = ambientAgent(l.p.key,l.p.kind,l.p.drivable,vehicleOccupancy.get().occupied?.instanceId);
+        const ended = finishedLane(l.car) && l.retries >= 4 && !frozen;
+        const hidden = !inView(w.x,w.z,DESPAWN);
+        // Do not evict a queue for waiting at a light, junction or pickup.
+        // An exhausted, empty ambient agent retires instead of parking in-lane.
+        const gone = ambient && (d > HARD_DESPAWN || (hidden && d > DESPAWN)
+          || (ended && (hidden || l.car.stoppedFor > 12)));
         if (gone) remove(l); else keep.push(l);
       }
       if (keep.length !== live.length) { live = keep; changed(); }

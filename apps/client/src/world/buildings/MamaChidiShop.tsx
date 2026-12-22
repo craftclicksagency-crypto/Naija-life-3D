@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { CanvasTextPanel } from '../components/CanvasTextPanel';
+import { GltfCharacter } from '../../character/GltfCharacter';
 import { envMaterials } from '../materials/EnvironmentMaterials';
 import { GeometryBatcher, localMatrix, meterBox } from '../streetlife/batcher';
 import { HEIGHTS, seededRandom } from '../streetlife/layout';
@@ -236,6 +237,29 @@ const ShopInterior: React.FC = () => {
       <StationLabel text="HOT FOOD" position={[2.55, 2.45, 0.8]} rotationY={-Math.PI / 2} />
       <StationLabel text="COLD DRINKS" position={[-0.7, 2.25, 3.3]} rotationY={Math.PI} />
       <StationLabel text="PAY HERE" position={[-0.1, 1.75, -2.45]} rotationY={-Math.PI / 2} />
+      {/* The shopkeeper is part of the shop interior, so she appears whenever the shop is loaded. */}
+      <GltfCharacter
+        position={{ x: 0.95, y: 0, z: -2.45 }}
+        rotationY={-Math.PI / 2}
+        velocity={{ x: 0, y: 0, z: 0 }}
+        animation="idle"
+        displayName="Mama Chidi"
+        isLocalPlayer={false}
+        gender="female"
+        assetId="citizen_female"
+        skinTone="#6f3f2b"
+        clothColor="#9b2c2c"
+      />
+      <CanvasTextPanel
+        position={[0.92, 2.15, -2.45]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={1.35}
+        height={0.3}
+        background="#008751"
+        radius={0.18}
+        pixelsPerMetre={300}
+        lines={[{ text: 'MAMA CHIDI', size: 0.58, weight: 800, color: '#ffffff', letterSpacing: 0.05 }]}
+      />
     </group>
   );
 };

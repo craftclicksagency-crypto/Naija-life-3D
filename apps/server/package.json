@@ -1,0 +1,17 @@
+{
+    "name": "@naija-life/server",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "node --watch server.mjs",
+        "start": "node server.mjs",
+        "db:migrate": "node migrate.mjs",
+        "db:backup": "node backup.mjs",
+        "db:recover": "node recover.mjs",
+        "db:concurrency": "node concurrency-test.mjs",
+        "db:backup:schedule": "node backup-scheduler.mjs"
+    },
+    "dependencies": {
+        "pg": "^8.23.1"
+    }
+}

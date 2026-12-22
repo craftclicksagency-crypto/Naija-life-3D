@@ -29,8 +29,9 @@ import { onLink } from '../../link/abujaLink';
  * the taxi) and the map. The player and any car keep their positions (one frame, NL-WUSE2-TM). Unloading
  * removes all of that and frees the GPU resources.
  */
-const LOAD_M = 150;
-const UNLOAD_M = 320;
+const BLENDER_EXPORT = import.meta.env.DEV && new URLSearchParams(window.location.search).has('blenderExport');
+const LOAD_M = BLENDER_EXPORT ? Infinity : 150;
+const UNLOAD_M = BLENDER_EXPORT ? Infinity : 320;
 const LAYERS = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: false };
 const prefixOf = (id: string) => `tile_${id}_`;
 

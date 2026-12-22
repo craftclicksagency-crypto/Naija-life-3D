@@ -1,15 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { WalletTransaction } from '@naija-life/shared';
-import { SELF_ID, TEST_TOP_UP, economy, useEconomy } from '../../gameplay/demoEconomy';
+import { authoritativeGameClient, useAuthoritativeSession } from '../../gameplay/authoritativeGameClient';
+import { SELF_ID } from '../../gameplay/demoEconomy';
 
-/** Demo wallet backed by the local economy store (fictional money, this device only). */
 export const WalletApp: React.FC = () => {
-  const { balance, transactions } = useEconomy();
+  const token = useAuthoritativeSession();
+  const [balance, setBalance] = useState(0);
+  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [recipient, setRecipient] = useState('Mama Chidi Provisions');
   const [amount, setAmount] = useState('1500');
   const [showConfirm, setShowConfirm] = useState(false);
   const [lastReceipt, setLastReceipt] = useState<WalletTransaction | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    authoritativeGameClient.wallet().then((result) => { if (result.ok) { setBalance(result.balance); setTransactions(result.transactions); } else setError(result.message); }).catch(() => setError('Wallet service is unavailable.'));
+  }, [token]);
 
   const contacts = ['Mama Chidi Provisions', 'Tunde_V', 'Amina_Bello', 'Emeka_Abuja'];
 
@@ -28,11 +35,15 @@ export const WalletApp: React.FC = () => {
     setShowConfirm(true);
   };
 
-  const handleConfirmTransfer = () => {
-    const result = economy.sendMoney(recipient, Number(amount));
+  const handleConfirmTransfer = async () => {
+    if (!token) { setError('Sign in to use the server wallet.'); return; }
+    const result = await authoritativeGameClient.transfer(recipient, Number(amount));
     setShowConfirm(false);
     if (result.ok) {
-      setLastReceipt(result.value);
+      const tx: WalletTransaction = { id: result.transactionId, senderId: 'self', senderName: 'You', recipientId: recipient, recipientName: recipient, amount: Number(amount), timestamp: Date.now(), description: `Transfer to ${recipient}`, status: 'completed' };
+      setLastReceipt(tx);
+      setBalance(result.balance);
+      setTransactions((current) => [tx, ...current]);
       setAmount('');
       setError(null);
     } else {
@@ -61,12 +72,7 @@ export const WalletApp: React.FC = () => {
         <div style={{ fontSize: '0.66rem', color: '#a0dbbe', marginTop: '4px' }}>
           In-game money with no real-world value · saved with your game on this device.
         </div>
-        {import.meta.env.DEV && (
-          <button type="button" data-testid="wallet-test-topup" onClick={() => { const r = economy.testTopUp(); if (r.ok) { setLastReceipt(r.value); setError(null); } else setError(r.message); }}
-            style={{ marginTop: '10px', minHeight: 40, width: '100%', borderRadius: '10px', border: '1px dashed #c2f0dc', background: 'rgba(0,0,0,0.18)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-            + Add ₦{TEST_TOP_UP.toLocaleString()} test money (development build only)
-          </button>
-        )}
+        {!token && <div style={{ marginTop: '10px', fontSize: '0.7rem', color: '#fbbf24' }}>Sign in to load your server wallet.</div>}
       </div>
 
       {/* Confirmation Modal */}

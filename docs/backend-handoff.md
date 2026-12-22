@@ -1,4 +1,191 @@
-# Backend Handoff — NAIJA Life (Milestone 1 to Milestone 2)
+# Crusher backend handoff - DB-05C.2-R2 (2026-12-18)
+
+**Supersedes R1's missing ambient producer note, not the online release gate.**
+[Evidence and blockers](DATABASE_COMPLETION_TRACKER.md). No migrations, HTTP
+changes or new client authority. Online charging stays disabled.
+
+The [worker](../apps/server/taxiWorker.mjs) now runs [private traffic](../apps/server/taxiTraffic.mjs)
+on moving ticks without any callback. Each ride owns up to four approved W201
+ambient cars. These are game actors, not accounts, street ownership rows or paid
+bus services. Spawn searches are bounded, away from the taxi, on directed through
+roads. The worker checks the route against mapped road surfaces and buildings,
+uses TrafficCore leader/yield/signal logic and oriented footprint checks at
+20 Hz, and probes traffic in [taxi physics](../apps/server/taxiMotion.mjs) at 60 Hz.
+A host-supplied trusted world replaces spawning, not existing checkpointed cars.
+Never pass HTTP data as that provider. Browser traffic is not authoritative.
+
+Only route geometry is cached across accounts (256 entries). Compact route
+endpoints, cursor, actor IDs, station, speed, holds and a network fingerprint
+travel with taxi_motion.progress. The existing revision CAS commits taxi and
+traffic together. The fleet survives boarding; cooldowns and nonmoving phases
+do not run an independent simulation. Do not reinterpret route IDs on a changed
+network: mismatch rejects movement; a stale ride uses existing lease recovery.
+Drain active rides before replacing geographic assets. No extra DB polling
+loop: idle sleep 1 s, active sleep 250 ms, 32 rides/batch, four writes in flight.
+
+An ordinary hard stop is detected at 8 simulated seconds. A continuously
+immobile service hold gets 60 seconds without a metre of progress before
+queue_timeout, not instant congestion. Three controlled retries, one directed
+replan opportunity and 2/4/8/16 s cooldowns bound recovery. Moving actors are
+not permanent graph closures; live collision checks still apply. A failed
+unpaid dispatch cancels; a failed paid test ride refunds once via existing
+settlement. Client departure, obstruction or arrival claims cannot settle it.
+
+Test the default producer with [live replay](../apps/server/taxiTraffic.test.mjs)
+and [batch clearance](../apps/server/taxiBatch.test.mjs); [recovery DB tests](../apps/server/taxiRecoveryDb.test.mjs)
+include a never-clearing junction. Only use the isolated loopback disposable
+database. Browser verification is separate from worker verification. Still
+needed: shared actor rendering, an approved live bus feed, explicit Market
+Square routing evidence, and online boarding/arrival/payment acceptance.
+
+# Crusher backend handoff — DB-05C.2-R1 (2026-12-18)
+
+**Supersedes C.2's A11 failure and base-road-only notes. Not a release approval.**
+No HTTP or schema change. Keep online charging disabled. See the [tracker](DATABASE_COMPLETION_TRACKER.md).
+
+- **Reproduction:** after A9 near Spar (-1699.621263, -1287.05657), dispatch to Iya Bisi.
+  A11 refunded after 133.087 s and 134.167 s. The first Wuse capture at route station
+  481/649 m and Estate take both retained the taxi. Before reseating, the reset avatar
+  at Estate-local (3.976, 144.678) triggered a second crossing to Wuse with no seat,
+  so travel correctly aborted a ride it could not carry. This was not a payment or road failure.
+- [LinkWatcher](../apps/client/src/world/link/LinkWatcher.tsx) now waits for the ready district,
+  matching placement and occupied passenger seat during a ride, and tests the taxi pose
+  against both the crossing margin and routing side. Walking and owner-car gates are unchanged.
+  Reproduce with: node node_modules/@playwright/test/cli.js test taxi-estate-return.spec.ts -c playwright.perf.config.ts --project=desktop
+  (isolated local dev server only). This is a focused UI test, not online payment evidence.
+- [Routing](../apps/server/taxiRouting.mjs) mirrors Wuse tile OSM deduplication and keeps
+  tile bounds separate. [Motion](../apps/server/taxiMotion.mjs) consumes the road layers,
+  footprints and mapped signals from the same sources. Restart workers to reload assets.
+  No CBD inclusion, geographic edits, invented junctions or direct point-to-point shortcuts.
+- [Worker](../apps/server/taxiWorker.mjs): snapshot reads private street poses; speed is
+  derived from same-world driver samples no more than three seconds apart. Prior samples
+  persist in motion progress under the revision guard. The optional server-only liveWorld(owner)
+  returns current TrafficCore actors in Abuja coordinates for dispatch, boarding and batch ticks.
+  Signal/yield, stopped serviceStop (bus_stop or pickup), and moving queues do not accumulate
+  jam time. Never deserialize these actors from HTTP. Seat/driver IDs stay reserved during
+  recovery; the moving pose is taxi_motion.car, not a client position report. Only a verified
+  final exit commits district-local player coordinates. Logout does not manufacture a refund.
+- **Open integration boundary:** the standalone process observes PostgreSQL vehicles and
+  mapped lights, but there is no independent server NPC/bus host in this checkout. Browser-only
+  ambient agents are not trusted observations. The in-process actor adapter was verified with
+  isolated TrafficCore fixtures, not a production fleet. Before online acceptance, bind a
+  trusted private-world producer and prove browser/worker parity, including occupied doors,
+  interruption, resume and settlement. No production payments or real-world load claims.
+
+# Crusher backend handoff — DB-05C.2 (2026-12-18)
+
+**C.2 supersedes the congestion notes below.** No change to HTTP, ownership,
+fares, online charging, road data or the 012 schema. Read the [tracker](DATABASE_COMPLETION_TRACKER.md).
+
+**Authority.** [Traffic](../apps/client/src/gameplay/traffic.ts) owns only
+generated, non-drivable road agents. At route end retry a connected continuation
+up to four times with backoff, then retire a stopped, empty ambient agent out
+of sight or after 12 s stopped if still visible. This last case can visibly pop.
+Do not recycle a player placement, take a service vehicle or clear a signal
+queue. [Local transport](../apps/client/src/gameplay/localTransport.ts) still
+delegates the visible demo ride to taxiDriver and uses local demo settlement.
+No client event can write the headless path, hold, retry or arrival.
+
+**Scheduler.** [Motion](../apps/server/taxiMotion.mjs) uses 60 Hz forward
+physics, the W201 footprint, server road layers, mapped signal contracts and
+private-world vehicle envelopes. A trusted obstruction sensor can return
+kind, speed (m/s), and stop (signal, junction, bus_stop, pickup). There is no
+live server bus/ambient feed yet. The base feature file has a bus stop but
+no mapped traffic lights; do not invent traffic lights or infer a scheduled
+stop from proximity alone. The worker reads persisted street cars; tests
+inject the moving queue and service holds. Browser collision parity is open.
+
+**Recovery.** Less than 0.5 m station gain while nearly stopped for eight
+seconds records reason, cause, station, speed, position and elapsed time.
+The [worker](../apps/server/taxiWorker.mjs) selects due blocked rows, waits
+2/4/8 seconds before the three controlled retries and 16 seconds after the
+last stall before cancelling/refunding. These are database-time cooldowns,
+not sleeps while holding locks. On retry two it can exclude blocked edges,
+plan forward from the actual heading and pre-drive the proposed lane with
+collision checks. No reversing, manual coordinate offsets or lane snapping.
+The original fare and destination remain fixed. The per-leg recovery object
+stores attempts, stalls, last blockage, cooldown, replans and detours; the
+replacement path commits with the motion revision. Finalization locks and
+rechecks the revision. Do not run recovery for a waiting passenger seat.
+
+**Diagnostics.** To the isolated C.1 invocation below add
+[taxiRecovery.test.mjs](../apps/server/taxiRecovery.test.mjs) and
+[taxiRecoveryDb.test.mjs](../apps/server/taxiRecoveryDb.test.mjs). The latter
+stages database time and uses a fresh Node process mid-retry. The detour
+probe is synchronous and bounded to 180 simulated seconds: benchmark
+simultaneous reroutes before deployment. Historical blocked rows can lack
+recovery metadata; default to the initial cooldown and bounded retries.
+At 60 seconds of classified holds without station gain, stop renewing the
+driver lease. The existing lease expiry then handles interruption without
+driving through a legitimate stop. Interrupted pickup and paid legs remain
+distinct. A conflicting parked vehicle rejects spawn rather than moving it.
+
+**Browser reproduction (demo, not a production settlement).** Use the desktop
+project of [the performance config](../playwright.perf.config.ts) and
+[Abuja journey](../tests/perf/abuja-journey.spec.ts). The unchanged spec timed
+out at the 15 s welcome action. Supplemental runs in temporary copies waited
+for the confirmation checkbox before using it. Continue currently takes the
+player straight into the world, so observe the map control and ready location
+rather than a second Enter World button. Mouse boarding hit the 20 s timeout;
+keyboard activation via Enter on the same taxi-board control enabled an
+isolated B1 run (start in Estate, grant demo test funds, use the original
+taxiTo('spar') and B1 check). In the full keyboard diagnostic the A11 ride
+refunded on Estate Link Road before the return crossing. The screenshot did
+not establish the blocker as a bus. Capture local AI status, actual obstacles,
+gate coordinates and location handoff together on the next live run. The
+independent B2–B7 diagnostic uses the car parked by A1–A9, not a fabricated
+car or a claim that the preceding taxi legs passed.
+
+## DB-05C.1 (2026-12-18)
+
+Scope: headless simulation only, branch development/world-improvements. See
+[tracker](DATABASE_COMPLETION_TRACKER.md) for evidence. No production rollout.
+
+**Audit.** [Local transport](../apps/client/src/gameplay/localTransport.ts) and
+[taxi driver](../apps/client/src/gameplay/taxiDriver.ts) still control demo dispatch,
+door interaction and visible NPCs. Online mode only requests estimates. DB-05B
+stored the player and settlement but took trusted driver events. The new
+[worker](../apps/server/taxiWorker.mjs) generates movement from the saved origin and
+server route, not avatar position packets. The saved player stays at pickup until
+validated completion; use the motion checkpoint for an in-transit passenger.
+
+**Dependencies.** Node with TS stripping, three, pg, migration 012, shared registry,
+client-side pure engine sources, fleet manifest, Wuse II streets, benchmark and
+road layers must ship together. Current graph covers the 88-road base data and
+Estate Link, not dynamically loaded expansion tiles. The W201 uses measured
+collision dimensions, steering, wheelbase and rear-right access in the existing
+fleet contract. No edits to frontend, rigs, geometry or parking.
+
+**Lifecycle.** A quote is not consent. After authenticated consent, the internal
+assignment operation reserves one driver and vehicle. Dispatched/approach follows
+a directed lane to pickup. Waiting requires the stopped vehicle and unobstructed
+door. Board checks account, saved player within 3 m, competing seats, original
+route fare and unique passenger reservation in the charge transaction. Paid/trip
+integrates 60 Hz steps in database-clock batches of 1–2 s. Arrival requires actual
+lane end within 3 m, speed below 0.05 m/s, same passenger, checked exit and DB-05B
+destination district and 40 m proximity. Completion saves exit and clears seat.
+Never forward browser events to advanceRide. No public dispatch or board route.
+Debits are restricted to isolated test schemas of naija_disposable.
+
+**Operation.** With an isolated migrated database, run node apps/server/taxiWorker.mjs
+from repo root. It polls every 250 ms, up to 32 due rides. It does not convert
+estimates into bookings. Multiple workers can compute a tick, but only one revision
+commits. Restart the same command against the same database to resume; pending pickup
+and arrival finalize transactionally. Lease renewal is throttled to 30 s. Beyond
+two minutes without renewal the worker or Continue cancels unpaid rides or refunds
+paid ones. Inspect taxi_motion.progress.blocked for cause, position and duration;
+less than 0.5 m progress over eight seconds triggers the stall path. No automatic
+passing, traffic rerouting, signal integration or live bus feed in this milestone.
+Static checks use road layers and benchmark building footprints, not full live
+scene collision. Verify all doors, road expansion and signal contracts before enabling.
+
+**Repeat verification.** Set NAIJA_TEST_DATABASE_URL to a disposable loopback
+naija_disposable database only. Run node --test --test-concurrency=1 --test-timeout=20000
+apps/server/transaction.test.mjs apps/server/taxiMotion.test.mjs apps/server/taxiBatch.test.mjs.
+Tests create and remove their own schemas. Never point the standalone concurrency
+script at a shared database; its migrations need their own disposable search path.
+
+## Original backend handoff — NAIJA Life (Milestone 1 to Milestone 2)
 
 **Author:** Developer 1 (Frontend Lead)  
 **Target Audience:** Developer 2 (Backend Lead)  

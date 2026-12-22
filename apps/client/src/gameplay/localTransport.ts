@@ -12,6 +12,7 @@ import { abujaYawToEstate, estateYawToAbuja } from '../world/link/abujaLink';
 import { placementById } from '../world/vehicles/vehiclePlacements';
 import { planAutoDrive, pullOver } from './autoDrivePlan';
 import { economy } from './demoEconomy';
+import { authoritativeGameClient } from './authoritativeGameClient';
 import { quoteTrip, taxi, type TaxiTripState, type TaxiWallet } from './taxiTrip';
 import { vehicleOwnership } from './vehicleOwnership';
 import { autoDrive, carSpecOf, isDrivable } from './vehicleDriving';
@@ -254,6 +255,18 @@ export const taxiService = {
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
   /** Request a taxi for a quoted journey (no charge yet). A visible taxi is sent when one can reach you (findDriver). */
   request(o: JourneyOptions) {
+    if (authoritativeGameClient.authenticated) {
+      const token = authoritativeGameClient.getToken();
+      const notify = (text:string) => {
+        if (token === authoritativeGameClient.getToken()) playerEvents.emit({type:'notice',text});
+      };
+      void authoritativeGameClient.taxiQuote(o.to).then(result => {
+        notify(result.ok
+          ? `Estimate: ₦${result.quote.fare} · ${result.quote.minutes} min. Online rides unavailable. No charge.`
+          : result.message);
+      }).catch(() => notify('Taxi quote unavailable. No charge.'));
+      return;
+    }
     if (session && !['arrived', 'cancelled', 'failed', 'refunded'].includes(session.trip.phase)) return;
     if (!o.taxi.ok) return;
     let trip = quoteTrip(`tx_taxi_${Date.now().toString(36)}_${++seq}`, o.taxi.route.length, taxiQuote(o.taxi.route.length), { label: o.dest.name, x: o.to.x, z: o.to.z, districtId: o.to.area });

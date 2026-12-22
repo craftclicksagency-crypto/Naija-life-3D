@@ -56,3 +56,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     )}
   </React.StrictMode>
 );
+
+if (import.meta.env.DEV) { void import('./dev/blenderWorldExport'); }

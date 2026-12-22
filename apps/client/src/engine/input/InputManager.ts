@@ -19,6 +19,7 @@ export class InputManager {
   // Modifiers
   public isRunToggled = false;
   public isActionPressed = false;
+  public jumpRequested = false;
   public requestedAction?: ActionIdentifier;
   public resetRequested = false;
 
@@ -82,9 +83,10 @@ export class InputManager {
       this.resetRequested = true;
     }
 
-    if (key === 'e' || key === ' ') {
+    if (key === 'e') {
       this.isActionPressed = true;
     }
+    if (key === ' ' && !e.repeat) this.jumpRequested = true;
   };
 
   private handleKeyUp = (e: KeyboardEvent) => {
@@ -93,7 +95,7 @@ export class InputManager {
     const key = e.key.toLowerCase();
     this.keys[key] = false;
 
-    if (key === 'e' || key === ' ') {
+    if (key === 'e') {
       this.isActionPressed = false;
     }
   };
@@ -116,6 +118,7 @@ export class InputManager {
     this.cameraMouseDelta = { x: 0, y: 0 };
     this.isMouseDown = false;
     this.isActionPressed = false;
+    this.jumpRequested = false;
     this.requestedAction = undefined;
   }
 
@@ -182,6 +185,8 @@ export class InputManager {
     // 4. One-shot action capture
     const action = this.requestedAction;
     this.requestedAction = undefined;
+    const jumpRequested = this.jumpRequested;
+    this.jumpRequested = false;
 
     this.sequence++;
 
@@ -190,6 +195,7 @@ export class InputManager {
       moveZ,
       isRunning,
       actionRequested: this.isActionPressed,
+      jumpRequested,
       requestedAction: action,
       sequence: this.sequence,
       timestamp: performance.now(),

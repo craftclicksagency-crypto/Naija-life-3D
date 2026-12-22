@@ -260,7 +260,7 @@ export const aiDrive = {
 export const drivingState = { speed: 0, collided: false, blocked: false, key: null as string | null, stuck: false };
 
 /** Speed and steering of a car, for its wheels and steering wheel (0 for a car at rest). */
-export const carMotion = (key: string) => { const s = sims.get(key); return s ? { speed: s.car.speed, steer: s.car.steer, maxSteer: s.spec.maxSteer } : externalMotion.get(key) ?? null; };
+export const carMotion = (key: string) => { const s = sims.get(key); return s ? { speed: s.car.speed, steer: s.car.steer, maxSteer: s.spec.maxSteer, damage: s.car.damage ?? 0 } : externalMotion.get(key) ?? null; };
 /** Motion of cars moved by something other than this module's physics (AI traffic: gameplay/traffic.ts). */
 export const externalMotion = new Map<string, { speed: number; steer: number; maxSteer: number }>();
 

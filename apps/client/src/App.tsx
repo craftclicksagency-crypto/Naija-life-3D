@@ -1,6 +1,7 @@
 import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { DEFAULT_DISTRICT, districtById } from '@naija-life/shared';
 import { activeLocation, useActiveLocation } from './world/activeLocation';
+import { vehicleDriving } from './gameplay/vehicleDriving';
 import { WORLD_LOADERS, Wuse2HudLazy, getLoadedWorld, isLoadableWorld } from './world/worldLoaders';
 import { readSave, writeSave, applySaveEconomy, savedVehiclePoses, type SaveV1 } from './gameplay/saveGame';
 import { ServicePanel } from './ui/ServicePanel';
@@ -56,7 +57,7 @@ import { RestaurantOrderPanel, RestaurantTablePanel } from './ui/RestaurantPanel
 import { BedroomPanel, StoragePanel } from './ui/HomePanels';
 import type { OpenPanel } from './gameplay/interactions';
 import { InteractionPrompt } from './ui/GameplayHUD';
-import { useEconomy } from './gameplay/demoEconomy';
+import { economy, useEconomy } from './gameplay/demoEconomy';
 import { testRoute } from './world/streetlife/testRoute';
 import { DevNavToolbar, AppActiveScreen } from './ui/DevNavToolbar';
 import { ReferencesModal } from './ui/ReferencesModal';
@@ -66,9 +67,11 @@ import { GraphicsEnhancer } from './engine/scene/GraphicsEnhancer';
 import { vehicleCarry } from './gameplay/vehicleCarry';
 import { TAXI_KEY } from './gameplay/taxiCar';
 import { vehicleOwnership } from './gameplay/vehicleOwnership';
-import { isStreetCarKey } from './world/vehicles/FleetVehicles';
+import { isStreetCarKey, restoreStreetFleet } from './world/vehicles/FleetVehicles';
+import { placementById } from './world/vehicles/vehiclePlacements';
 import { fleetSpecOf } from './world/vehicles/fleet';
 import { abujaNet } from './world/link/networkStore';
+import { authoritativeGameClient, useAuthoritativeSession } from './gameplay/authoritativeGameClient';
 
 /**
  * In-scene monitor to capture live FPS and performance metrics
@@ -139,6 +142,31 @@ export const App: React.FC = () => {
   const roadBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spawn = useMemo((): { x: number; y: number; z: number; yaw?: number } => restorePoint ?? spawnOf(location.id), [restorePoint, location.id]);
   const [saved, setSaved] = useState<SaveV1 | null>(() => readSave());
+  const sessionToken = useAuthoritativeSession();
+  const [onlineSave,setOnlineSave] = useState<{location:string; savedAt:number} | null>(null);
+  const restoring = useRef(false);
+  const priorSession = useRef(sessionToken);
+  useEffect(() => {
+    if (priorSession.current && priorSession.current !== sessionToken) {
+      economy.reset();
+      restoreStreetFleet();
+      vehicleOccupancy.reset();
+      inputManager.clearAllInputs();
+      setRestorePoint(null);
+      setActiveScreen('welcome');
+    }
+    priorSession.current = sessionToken;
+  }, [sessionToken]);
+  useEffect(() => {
+    let cancelled = false;
+    setOnlineSave(null);
+    if (sessionToken && activeScreen === 'world-entry') {
+      void authoritativeGameClient.checkpoint().then(result => {
+        if (!cancelled && result.ok) setOnlineSave(result.checkpoint);
+      }).catch(() => { if (!cancelled) console.warn('Checkpoint lookup failed'); });
+    }
+    return () => { cancelled = true; };
+  }, [sessionToken,activeScreen]);
   // Shop shelf / counter panel (blocks movement while open)
   const [shopPanel, setShopPanel] = useState<OpenPanel | null>(null);
   const isShopOpen = shopPanel !== null;
@@ -313,6 +341,30 @@ export const App: React.FC = () => {
   // sees the character approach, board, and sit in the rear seat. Drivers keep their camera mode
   // (starting in first-person cockpit view by default; toggleable anytime via V).
   const occupiedVehicle = useVehicleOccupancy();
+  useEffect(() => {
+    if (activeScreen !== 'world' || !sessionToken || location.phase !== 'ready') return;
+    return authoritativeGameClient.startPositionSync(
+      () => {
+        const pose = occupiedVehicle && isStreetCarKey(occupiedVehicle.instanceId)
+          ? placementById(occupiedVehicle.instanceId)?.world : null;
+        if (occupiedVehicle && isStreetCarKey(occupiedVehicle.instanceId)) return pose ?? null;
+        return {x:localPlayerMotion.position.x,z:localPlayerMotion.position.z,yaw:localPlayerMotion.rotationY};
+      },
+      1000,
+      () => ({ districtId: location.id, vehicleId: occupiedVehicle?.instanceId ?? null }),
+      (position) => {
+        if (position.districtId !== activeLocation.get().id ||
+            vehicleOccupancy.get().occupied?.instanceId !== occupiedVehicle?.instanceId) return;
+        if (occupiedVehicle && isStreetCarKey(occupiedVehicle.instanceId)) {
+          const pose = placementById(occupiedVehicle.instanceId)?.world;
+          if (pose) vehicleDriving.place(occupiedVehicle.instanceId,position.x,position.z,position.yaw ?? pose.yaw);
+          return;
+        }
+        localPlayerMotion.position.x = position.x;
+        localPlayerMotion.position.z = position.z;
+      },
+    );
+  }, [sessionToken, activeScreen, location.phase, location.id, occupiedVehicle?.instanceId]);
   const prevOccupiedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const key = occupiedVehicle ? `${occupiedVehicle.instanceId}:${occupiedVehicle.seat}` : null;
@@ -335,6 +387,8 @@ export const App: React.FC = () => {
 
   const saveNow = useCallback(() => {
     if (activeLocation.get().phase !== 'ready') return;
+    // Authenticated movement commits a checkpoint on each accepted sync.
+    if (sessionToken || authoritativeGameClient.authenticated) return;
     const m = localPlayerMotion;
     const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(m.position.x, m.position.z) : NaN;
     const savedY = vehicleOccupancy.get().occupied && Number.isFinite(gy) ? gy : m.position.y;
@@ -345,7 +399,7 @@ export const App: React.FC = () => {
       appearance: profile.appearance,
       roleTitle: profile.roleTitle,
     })) setSaved(readSave());
-  }, [profile.displayName, profile.appearance, profile.roleTitle]);
+  }, [sessionToken, profile.displayName, profile.appearance, profile.roleTitle]);
   // Autosave while playing (every 10 s, on pagehide / beforeunload / tab hidden).
   useEffect(() => {
     if (activeScreen !== 'world') return;
@@ -364,8 +418,26 @@ export const App: React.FC = () => {
   }, [activeScreen, saveNow]);
 
   /** Travel: save, unmount the current location, load the destination, then place the player. */
-  const travel = useCallback((to: string, point: { x: number; y: number; z: number; yaw?: number; snap?: boolean } | null = null, opts: { road?: boolean } = {}) => {
+  const travel = useCallback(async (to: string, point: { x: number; y: number; z: number; yaw?: number; snap?: boolean } | null = null, opts: { road?: boolean } = {}) => {
     if (!districtById(to)?.entry) return;
+    if (activeScreen === 'world' && authoritativeGameClient.authenticated && to !== location.id) {
+      const token = authoritativeGameClient.getToken();
+      if (!opts.road || !point) {
+        window.alert('Use Estate Link Road to travel between districts.');
+        return;
+      }
+      try {
+        const permit = await authoritativeGameClient.prepareDistrictTransition(to, location.id);
+        if (token !== authoritativeGameClient.getToken()) return;
+        if (!permit.ok) { window.alert(permit.message); return; }
+        const crossing = await authoritativeGameClient.updatePosition(point.x,point.z,to,vehicleOccupancy.get().occupied?.instanceId ?? null,point.yaw);
+        if (token !== authoritativeGameClient.getToken()) return;
+        if (!crossing.ok) { window.alert(crossing.message); return; }
+      } catch {
+        window.alert('Unable to confirm travel. Reconnect and continue from your checkpoint.');
+        return;
+      }
+    }
     roadTravelRef.current = !!opts.road;
     setRoadTravel(!!opts.road);
     if (opts.road) {
@@ -400,7 +472,7 @@ export const App: React.FC = () => {
     if (opts.road && taxiService.get()?.trip.phase === 'riding' && carried?.kind !== 'taxi') return; // a journey-screen ride handles its own arrival
     setTravelTo(to);
     activeLocation.set({ id: to, phase: 'loading' });
-  }, [activeScreen, saveNow]);
+  }, [activeScreen, location.id, saveNow]);
   /** The destination registered its physics: place the player there. */
   const handleWorldReady = useCallback(() => {
     // Resolve outdoor spawn / restored coordinates against the authoritative ground surface
@@ -454,7 +526,39 @@ export const App: React.FC = () => {
     }
   }, [location, handleWorldReady]);
   /** Continue a saved game: restore the economy, name, appearance, and roleTitle, go to the saved location and position. */
-  const handleContinue = useCallback(() => {
+  const handleContinue = useCallback(async () => {
+    if (sessionToken) {
+      if (restoring.current) return;
+      restoring.current = true;
+      try {
+        const result = await authoritativeGameClient.checkpoint();
+        if (sessionToken !== authoritativeGameClient.getToken()) return;
+        if (!result.ok) throw new Error(result.message);
+        const { checkpoint, account, transactions, dineIn } = result;
+        const resumed = await authoritativeGameClient.saveCheckpoint(checkpoint.revision,true);
+        if (sessionToken !== authoritativeGameClient.getToken()) return;
+        if (!resumed.ok) throw new Error(resumed.message);
+        const point = resumed.checkpoint.player;
+        const same = checkpoint.location === activeLocation.get().id;
+        const ground = same && physicsWorld.groundSampler ? physicsWorld.getGroundHeight(point.x,point.z) : NaN;
+        const refund = resumed.taxiRefund;
+        economy.restoreAccount(refund ? {...account,wallet:refund.balance} : account,
+          refund ? [refund.transaction,...transactions] : transactions,dineIn);
+        setProfile(p => ({...p,accountId:account.id,displayName:account.displayName,
+          appearance:{...p.appearance,skinTone:account.profile?.skinTone ?? p.appearance.skinTone,
+            clothingColorTop:account.profile?.clothColor ?? p.appearance.clothingColorTop}}));
+        savedVehiclePoses.set({});
+        vehicleOccupancy.reset();
+        restoreStreetFleet(resumed.checkpoint);
+        inputManager.clearAllInputs();
+        await travel(checkpoint.location,{...point,y:Number.isFinite(ground) ? ground : spawnOf(checkpoint.location).y,snap:true});
+        if (same) setResetCounter(c => c+1);
+        setActiveScreen('world');
+      } catch {
+        window.alert('Could not restore your online checkpoint. Check your connection and sign-in, then retry.');
+      } finally { restoring.current = false; }
+      return;
+    }
     const s = readSave();
     if (!s || !applySaveEconomy(s)) { setSaved(null); return; }
     setProfile((p) => ({
@@ -472,7 +576,7 @@ export const App: React.FC = () => {
       setResetCounter((c) => c + 1);
     }
     setActiveScreen('world');
-  }, [travel]);
+  }, [sessionToken,travel]);
 
   // Leave World cleanly disconnects to Welcome Screen (Main Menu)
   const handleLeaveWorld = useCallback(() => {
@@ -510,13 +614,14 @@ export const App: React.FC = () => {
   }, []);
 
   const handleEnterWorld = useCallback(() => {
+    if (sessionToken) { void handleContinue(); return; }
     // Every entry starts at the spawn, on foot, with a clean input state.
     vehicleOccupancy.reset();
     inputManager.clearAllInputs();
     setResetCounter((c) => c + 1);
     inputManager.resetRequested = true;
     setActiveScreen('world');
-  }, []);
+  }, [sessionToken,handleContinue]);
 
   // Esc / P: close the topmost panel, otherwise toggle the pause menu.
   useEffect(() => {
@@ -703,7 +808,7 @@ export const App: React.FC = () => {
             location={location.id}
             onSelectLocation={(id) => travel(id)}
             locationReady={location.phase === 'ready'}
-            saved={saved ? { location: saved.location, savedAt: saved.savedAt } : null}
+            saved={sessionToken ? onlineSave : saved ? { location: saved.location, savedAt: saved.savedAt } : null}
             onContinue={handleContinue}
             onEnterWorld={handleEnterWorld}
             onRetry={handleRetryAssets}
@@ -769,6 +874,7 @@ export const App: React.FC = () => {
                   handleResetPosition();
                 }}
                 onLeaveWorld={handleLeaveWorld}
+                onSignOut={() => { void authoritativeGameClient.logout(); handleLeaveWorld(); }}
                 locationLabel={districtById(location.id)?.displayName ?? 'Abuja Estate'}
                 estateTools={location.id === DEFAULT_DISTRICT}
                 devTools={

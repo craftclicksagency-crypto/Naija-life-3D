@@ -168,7 +168,10 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
         <rect x={b.min[0] * scale} y={b.min[1] * scale} width={(b.max[0] - b.min[0]) * scale} height={(b.max[1] - b.min[1]) * scale} fill="none" stroke="rgba(0,214,125,0.7)" strokeDasharray="4 3" strokeWidth={1.2} />
         {labelLayer}
         {route && (
-          <path d={route} fill="none" stroke="#3b82f6" strokeWidth={Math.max(2.5, 3.2 * scale)} strokeLinecap="round" strokeLinejoin="round" opacity={0.9} data-testid="route-line" />
+          <>
+            <path d={route} fill="none" stroke="rgba(4,18,28,0.88)" strokeWidth={Math.max(5.5, 6.8 * scale)} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
+            <path d={route} fill="none" stroke="#00d7ff" strokeWidth={Math.max(2.5, 3.5 * scale)} strokeLinecap="round" strokeLinejoin="round" opacity={0.98} data-testid="route-line" />
+          </>
         )}
         </g>
         {showExits && map.exits.map((e, i) => (

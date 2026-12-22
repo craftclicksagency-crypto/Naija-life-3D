@@ -49,6 +49,8 @@ export interface MovementInput {
   isRunning: boolean;
   /** Contextual action button pressed */
   actionRequested?: boolean;
+  /** One-shot jump request. Kept separate from contextual actions so Space is predictable. */
+  jumpRequested?: boolean;
   /** Explicit action gesture requested (e.g. 'wave', 'sit', 'stand') */
   requestedAction?: ActionIdentifier;
   /** Incremental client sequence number for input reconciliation */

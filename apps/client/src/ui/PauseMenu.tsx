@@ -9,6 +9,7 @@ interface PauseMenuProps {
   onOpenCitizenCard: () => void;
   onResetSpawn: () => void;
   onLeaveWorld: () => void;
+  onSignOut: () => void;
   /** Dev builds only. */
   devTools?: { devMode: boolean; onToggleDevMode: () => void; onOpenModeration: () => void } | null;
   /** Location system: current location name, travel, and whether the estate test route applies. */
@@ -25,6 +26,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
   onOpenCitizenCard,
   onResetSpawn,
   onLeaveWorld,
+  onSignOut,
   devTools,
   locationLabel = 'Abuja Estate',
   estateTools = true,
@@ -87,6 +89,9 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
             </button>
             <button type="button" className="btn-secondary pause-item" onClick={onOpenCitizenCard}>
               👤 Citizen card
+            </button>
+            <button type="button" className="btn-secondary pause-item" onClick={onSignOut}>
+              Sign out of account
             </button>
             {devTools && (
               <>

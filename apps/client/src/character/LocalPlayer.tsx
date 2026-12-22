@@ -17,6 +17,8 @@ import { CharacterMotion, localPlayerMotion } from '../engine/playerMotion';
 import { vehicleDriving } from '../gameplay/vehicleDriving';
 import { useCameraMode } from '../engine/camera/cameraMode';
 import { useEconomy } from '../gameplay/demoEconomy';
+import { useMissions } from '../gameplay/missions';
+import { fixedStepPlan } from '../engine/physics/timestep.ts';
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
@@ -76,6 +78,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
   // Character-specific locomotion and the actions it has real clips for
   const econ = useEconomy();
+  const missionState = useMissions();
   const activeOutfitId = econ.wardrobe.equippedOutfitId ?? econ.wardrobe.selected?.outfitId;
   const assetConfig = resolveCharacterAsset(assetId, gender, {
     outfitId: activeOutfitId,
@@ -123,6 +126,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   const ACCELERATION = 28.0;
   const DECELERATION = 22.0;
   const GRAVITY = 18.0;
+  const JUMP_SPEED = 6.2;
   const PLAYER_RADIUS = 0.35;
   const PLAYER_HEIGHT = 1.8;
 
@@ -136,7 +140,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   const step = (_: unknown, rawDelta: number) => {
     // Clamp long frames (tab restored from background, hitches) so movement never takes a
     // multi-second step that could tunnel through collision.
-    const delta = Math.min(rawDelta, 0.1);
+    const delta = fixedStepPlan(rawDelta).frame;
 
     // 1. Handle Reset Signal
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetSignalRef.current)) {
@@ -213,6 +217,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       input.moveZ = 0;
       input.actionRequested = false;
       input.requestedAction = undefined;
+      input.jumpRequested = false;
     }
 
     // 3. Proximity to interactable seating
@@ -245,6 +250,13 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
     // 5. Check if movement is currently allowed by state machine
     const isSeatedCurrently = stateMachineRef.current.getIsSeated();
+
+    // Jump is a discrete, grounded-only impulse. It is intentionally independent from
+    // contextual interaction so holding E never injects vertical velocity.
+    if (input.jumpRequested && isGroundedRef.current && !isSeatedCurrently && !requestedAction) {
+      velRef.current.y = JUMP_SPEED;
+      isGroundedRef.current = false;
+    }
 
     // Determine target horizontal direction relative to camera
     camera.getWorldDirection(camForward);
@@ -297,7 +309,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
     // 7. Update rotation to face movement direction if moving
     const horizontalSpeedSq = currentVel.x * currentVel.x + currentVel.z * currentVel.z;
-    const horizontalSpeed = Math.sqrt(horizontalSpeedSq);
+    let horizontalSpeed = Math.sqrt(horizontalSpeedSq);
     let angleDiff = 0;
 
     if (horizontalSpeedSq > 0.1 && !isSeatedCurrently) {
@@ -308,21 +320,65 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       rotationYRef.current += angleDiff * (1.0 - Math.exp(-18 * delta));
     }
 
-    // 8. Integrate movement when not seated
+    // 8. Integrate movement using bounded physics substeps.
     if (!isSeatedCurrently) {
-      pos.x += currentVel.x * delta;
-      pos.z += currentVel.z * delta;
-
-      // Ground detection and vertical physics (smooth small kerb/slope steps so running never snaps).
-      // Never snap or recover against the fallback y=0 when no world groundSampler is registered yet.
+      const frameStartX = pos.x;
+      const frameStartZ = pos.z;
       const hasGround = Boolean(physicsWorld.groundSampler);
-      if (hasGround) {
-        const groundElevation = physicsWorld.getGroundHeight(pos.x, pos.z);
+
+      const plan = fixedStepPlan(delta);
+      const steps = plan.steps;
+      const stepDelta = plan.step;
+      let collided = false;
+
+      for (let i = 0; i < steps; i++) {
+        const beforeX = pos.x;
+        const beforeZ = pos.z;
+
+        pos.x += currentVel.x * stepDelta;
+        pos.z += currentVel.z * stepDelta;
+
+        const hit = physicsWorld.resolveObstacleCollision(
+          pos,
+          PLAYER_RADIUS,
+          PLAYER_HEIGHT
+        );
+
+        collided = collided || hit.collided;
+
+        if (hit.collided && stepDelta > 0) {
+          currentVel.x = (pos.x - beforeX) / stepDelta;
+          currentVel.z = (pos.z - beforeZ) / stepDelta;
+        }
+
+        // Never use fallback ground during world ownership transitions.
+        if (!hasGround) {
+          isGroundedRef.current = false;
+          continue;
+        }
+
+        const groundElevation = physicsWorld.getGroundHeight(
+          pos.x,
+          pos.z
+        );
+
+        if (!Number.isFinite(groundElevation)) {
+          pos.y = Number.NaN;
+          break;
+        }
+
         const stepDiff = pos.y - groundElevation;
-        if (stepDiff > 0.35) {
-          currentVel.y -= GRAVITY * delta;
-          pos.y += currentVel.y * delta;
-          if (pos.y <= groundElevation) {
+
+        const airborne =
+          currentVel.y > 0 ||
+          (!isGroundedRef.current && stepDiff > 0.05) ||
+          stepDiff > 0.35;
+
+        if (airborne) {
+          currentVel.y -= GRAVITY * stepDelta;
+          pos.y += currentVel.y * stepDelta;
+
+          if (pos.y <= groundElevation && currentVel.y <= 0) {
             pos.y = groundElevation;
             currentVel.y = 0;
             isGroundedRef.current = true;
@@ -330,14 +386,44 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
             isGroundedRef.current = false;
           }
         } else {
-          pos.y = THREE.MathUtils.lerp(pos.y, groundElevation, 1 - Math.exp(-24 * delta));
+          // Smooth small changes in terrain elevation.
+          pos.y = THREE.MathUtils.lerp(
+            pos.y,
+            groundElevation,
+            1 - Math.exp(-24 * stepDelta)
+          );
+
           currentVel.y = 0;
           isGroundedRef.current = true;
         }
+
+        // Prevent upward movement through interior ceilings.
+        const ceiling = physicsWorld.ceilingAt(pos.x, pos.z);
+
+        if (
+          Number.isFinite(ceiling) &&
+          ceiling - PLAYER_HEIGHT >= groundElevation &&
+          pos.y + PLAYER_HEIGHT > ceiling
+        ) {
+          pos.y = ceiling - PLAYER_HEIGHT;
+
+          if (currentVel.y > 0) {
+            currentVel.y = 0;
+          }
+        }
       }
 
-      // Resolve obstacle collision with wall sliding
-      const { collided } = physicsWorld.resolveObstacleCollision(pos, PLAYER_RADIUS, PLAYER_HEIGHT);
+      // Animate according to actual movement.
+      horizontalSpeed = delta > 0
+        ? Math.hypot(
+            pos.x - frameStartX,
+            pos.z - frameStartZ
+          ) / delta
+        : 0;
+
+      if (!Number.isFinite(horizontalSpeed) || horizontalSpeed < 0.025) {
+        horizontalSpeed = 0;
+      }
 
       // Recovery: restore the last safe position if the state is ever invalid
       // (non-finite, fell below the walking surface, or escaped the safe bounds).
@@ -347,6 +433,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       const outside = !invalid && hasGround && !physicsWorld.isInsideBounds(pos.x, pos.z, 1.0);
       if (invalid || fell || outside) {
         pos.copy(lastSafeRef.current);
+        horizontalSpeed = 0;
         currentVel.set(0, 0, 0);
         playerEvents.emit({ type: 'recovered', reason: invalid ? 'invalid' : fell ? 'fell' : 'out-of-bounds' });
       } else if (isGroundedRef.current) {
@@ -422,6 +509,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       assetId={assetId}
       isSeated={animView.isSeated}
       fade={standingFade}
+      heldItem={missionState.activeProgress?.carriedItem ?? null}
     />
     </group>
   );

@@ -11,6 +11,7 @@ import {
   useEconomy,
 } from '../gameplay/demoEconomy';
 import { SHOP_STATIONS } from '../world/buildings/mamaChidi';
+import { authoritativeGameClient, useAuthoritativeSession } from '../gameplay/authoritativeGameClient';
 
 /** Shared sheet chrome (bottom sheet on phones, dialog on larger screens). */
 export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, subtitle, onClose, children, wide }) => {
@@ -137,8 +138,9 @@ export const ShelfPanel: React.FC<{ shelfId: string; onClose: () => void }> = ({
 };
 
 /** Counter: review the basket, confirm payment once, or empty it without paying. */
-export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
+  const token = useAuthoritativeSession();
   const lines = basketLines(econ);
   const total = basketTotal(econ);
   const [submitting, setSubmitting] = useState(false);
@@ -146,15 +148,18 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const pay = () => {
+  const pay = async () => {
     if (submitting) return;
     setSubmitting(true);
-    const r = economy.checkout(playerX, playerZ);
-    if (r.ok) {
-      setReceipt(r.value);
-      setError(null);
+    if (!token) {
+      setError('Sign in to pay from your server wallet.');
     } else {
-      setError(r.message);
+      const r = await authoritativeGameClient.checkout(lines.map((line) => ({ itemId: line.item.id, quantity: line.quantity })));
+      if (r.ok) {
+        setReceipt(r.receipt);
+        economy.clearBasket();
+        setError(null);
+      } else setError(r.message);
     }
     setConfirming(false);
     setSubmitting(false);

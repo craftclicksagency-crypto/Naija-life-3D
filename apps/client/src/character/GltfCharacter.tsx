@@ -58,7 +58,49 @@ export interface GltfCharacterProps extends Omit<CharacterViewProps, 'skinTone'>
   filaEquipped?: boolean;
   shadesEquipped?: boolean;
   chainEquipped?: boolean;
+  /** Mission custody item shown in the player's hand while it is being carried. */
+  heldItem?: { id: string; label: string } | null;
 }
+
+const findHandBone = (root: THREE.Object3D): THREE.Bone | null => {
+  let hand: THREE.Bone | null = null;
+  root.traverse((o) => {
+    if (hand || !(o as THREE.Bone).isBone) return;
+    const name = o.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (name.includes('righthand') || name === 'handr' || name.endsWith('handr')) hand = o as THREE.Bone;
+  });
+  return hand;
+};
+
+const HeldMissionItem: React.FC<{ root: THREE.Object3D; item: { id: string; label: string } | null | undefined }> = ({ root, item }) => {
+  const hand = useMemo(() => findHandBone(root), [root]);
+  const ref = useRef<THREE.Group>(null);
+  useEffect(() => {
+    const held = ref.current;
+    if (!held || !hand) return;
+    hand.add(held);
+    held.position.set(0.08, -0.03, 0.02);
+    held.rotation.set(0.15, 0.2, 0.1);
+    return () => { hand.remove(held); };
+  }, [hand, item]);
+  if (!item) return null;
+  return (
+    <group ref={ref} position={hand ? undefined : [0.38, 1.02, 0.16]}>
+      <mesh castShadow>
+        <boxGeometry args={[0.24, 0.18, 0.22]} />
+        <meshStandardMaterial color="#c89558" roughness={0.72} />
+      </mesh>
+      <mesh position={[0, 0.002, 0]}>
+        <boxGeometry args={[0.035, 0.185, 0.225]} />
+        <meshStandardMaterial color="#f6d365" roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 0.105, 0]}>
+        <boxGeometry args={[0.18, 0.018, 0.16]} />
+        <meshStandardMaterial color="#f3c76b" roughness={0.65} />
+      </mesh>
+    </group>
+  );
+};
 
 /** Places its children from a motion object every frame (no React state involved). */
 const MotionGroup: React.FC<{
@@ -837,6 +879,7 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       userData={{ characterAnimator: animator }}
     >
       <primitive object={rig.root} />
+      {props.heldItem && <HeldMissionItem root={rig.root} item={props.heldItem} />}
       {props.isLocalPlayer && usesAuthoredOutfitTextures && (
         <>
           {/* Soft front-3/4 fill so eyes, nose, lips, and hijab folds read cleanly in daylight and shade */}

@@ -1,3 +1,5 @@
+import { fixedStepPlan } from '../engine/physics/timestep.ts';
+
 /**
  * Arcade car model for drivable vehicles (pure, no three.js; tests/geo/car-physics.test.ts).
  * Kinematic bicycle steering, throttle / brake / reverse, rolling drag, a speed limit suited to
@@ -18,6 +20,8 @@
  */
 export interface CarState {
   x: number; z: number; yaw: number; speed: number; steer: number;
+  /** Accumulated collision damage, 0–100. Kept in the authoritative simulation state. */
+  damage?: number;
   /** Eased pedal position (−1 brake/reverse … 1 throttle); kept between frames. */
   pedal?: number;
   /** In contact with an obstacle last sub-step (hit losses apply once per contact). */
@@ -45,8 +49,9 @@ const SLIDE_TURN = 0.8; // rad/s: how fast a kerb turns a car sliding along it
 
 /** One frame of driving; `dt` is the real frame time. */
 export function stepCar(c: CarState, input: CarInput, dt: number, spec: CarSpec, env: CarEnv): StepResult {
-  const frame = Math.min(Math.max(dt, 0), MAX_FRAME);
-  const n = Math.max(1, Math.ceil(frame / SUB - 1e-9));
+  const plan = fixedStepPlan(dt, MAX_FRAME, SUB);
+  const frame = plan.frame;
+  const n = plan.steps;
   const out: StepResult = { collided: false, blocked: false, slid: false };
   for (let i = 0; i < n; i++) {
     const r = subStep(c, input, frame / n, spec, env);
@@ -95,7 +100,12 @@ function subStep(c: CarState, input: CarInput, h: number, spec: CarSpec, env: Ca
     const dir = Math.sign(c.speed || 1);
     // how directly the car drove into the obstacle: 1 head-on, 0 parallel to it
     const square = pl > 1e-6 ? Math.max(0, -(Math.sin(c.yaw) * dir * px + Math.cos(c.yaw) * dir * pz) / pl) : 1;
-    if (!c.contact) c.speed = square > 0.85 && Math.abs(c.speed) > 4 ? -c.speed * 0.15 : c.speed * (1 - 0.9 * square);
+    if (!c.contact) {
+      const impactSpeed = Math.abs(v);
+      c.damage = Math.min(100, (c.damage ?? 0) + Math.max(0, impactSpeed - 2) * (0.35 + square * 0.9));
+      c.speed = square > 0.85 && impactSpeed > 4 ? -c.speed * 0.15 : c.speed * (1 - 0.9 * square);
+    }
+    if ((c.damage ?? 0) >= 85) c.speed *= 0.7;
     c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 3 * h); // scraping friction while in contact
   }
   c.contact = collided;

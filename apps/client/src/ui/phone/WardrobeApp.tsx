@@ -13,6 +13,7 @@ import {
   visibleOutfit,
 } from '../../wardrobe/catalogue';
 import { OutfitCard } from '../../wardrobe/OutfitCard';
+import { authoritativeGameClient, useAuthoritativeSession } from '../../gameplay/authoritativeGameClient';
 
 type Tab = 'starter' | 'owned' | 'shop';
 
@@ -24,6 +25,7 @@ type Tab = 'starter' | 'owned' | 'shop';
  */
 export const WardrobeApp: React.FC = () => {
   const econ = useEconomy();
+  const token = useAuthoritativeSession();
   const { wardrobe } = econ;
   const [tab, setTab] = useState<Tab>('starter');
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -49,29 +51,43 @@ export const WardrobeApp: React.FC = () => {
     setMessage(null);
   };
 
-  const buy = () => {
+  const buy = async () => {
     if (!detail || inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
-    const r = economy.buyOutfit(detail.id);
+    const r = token ? await authoritativeGameClient.buyOutfit(detail.id) : { ok: false as const, message: 'Sign in to buy server-owned clothing.' };
     setSubmitting(false);
     // Released after this render so a queued second tap still sees the guard.
     setTimeout(() => {
       inFlight.current = false;
     }, 400);
     setConfirming(false);
-    setMessage(r.ok ? { ok: true, text: `Bought ${r.value.outfitName} for ₦${r.value.price.toLocaleString()} (+25 ⭐ Clout)! Receipt ${r.value.receiptId}.` } : { ok: false, text: r.message });
+    if (r.ok) { economy.applyServerWardrobe(r.wardrobe.owned, r.wardrobe.selected); setMessage({ ok: true, text: `Bought ${detail.name} for ₦${r.price.toLocaleString()}.` }); }
+    else setMessage({ ok: false, text: r.message });
   };
 
-  const select = (options: Record<string, boolean> = {}) => {
+  const select = async (options: Record<string, boolean> = {}) => {
     if (!detail) return;
-    const r = economy.selectOutfit(detail.id, options);
-    setMessage(r.ok ? { ok: true, text: `${detail.name} equipped on your 3D character.` } : { ok: false, text: r.message });
+    void options;
+    const r = token ? await authoritativeGameClient.selectOutfit(detail.id) : { ok: false as const, message: 'Sign in to equip server-owned clothing.' };
+    if (r.ok) { economy.applyServerWardrobe(r.wardrobe.owned, r.wardrobe.selected); setMessage({ ok: true, text: `${detail.name} equipped on your 3D character.` }); }
+    else setMessage({ ok: false, text: r.message });
   };
 
   const optionNames = selected && wardrobe.selected ? (selected.optionalPieces ?? []).filter((p) => wardrobe.selected!.options[p.id]).map((p) => p.name) : [];
   const tabLabel: Record<Tab, string> = { starter: 'Starter (free)', owned: `Owned (${bought.length})`, shop: 'Shop' };
   const priceTag = (o: OutfitDefinition) => (isComingSoon(o) && !testing ? `Coming soon · ₦${o.price.toLocaleString()}` : `₦${o.price.toLocaleString()}`);
+
+  const appearance = async (skinTone: string | null | undefined, clothColor: string | null | undefined) => {
+    if (!token) return;
+    const r = await authoritativeGameClient.setAppearance(skinTone, clothColor);
+    if (r.ok && r.profile) economy.applyServerProfile(r.profile);
+  };
+  const accessory = async (kind: 'fila' | 'shades' | 'chain', equipped: boolean) => {
+    if (!token) return;
+    const r = await authoritativeGameClient.setAccessory(kind, equipped);
+    if (r.ok && r.profile) economy.applyServerProfile(r.profile);
+  };
 
   return (
     <div className="wardrobe-app">
@@ -105,7 +121,7 @@ export const WardrobeApp: React.FC = () => {
             type="button"
             title="Original skin tone"
             aria-pressed={wardrobe.skinTone === null}
-            onClick={() => economy.setSkinTone(null)}
+            onClick={() => void appearance(null, wardrobe.clothColor)}
             style={{
               minWidth: 34,
               minHeight: 34,
@@ -128,7 +144,7 @@ export const WardrobeApp: React.FC = () => {
               title={sw.label}
               aria-label={`Skin tone: ${sw.label}`}
               aria-pressed={wardrobe.skinTone === sw.hex}
-              onClick={() => economy.setSkinTone(sw.hex)}
+              onClick={() => void appearance(sw.hex, wardrobe.clothColor)}
               style={{
                 width: 34,
                 height: 34,
@@ -149,7 +165,7 @@ export const WardrobeApp: React.FC = () => {
               title={sw.label}
               aria-label={`Cloth color: ${sw.label}`}
               aria-pressed={wardrobe.clothColor === sw.hex}
-              onClick={() => economy.setClothColor(sw.hex)}
+              onClick={() => void appearance(wardrobe.skinTone, sw.hex)}
               style={{
                 minWidth: 34,
                 height: 34,
@@ -175,7 +191,7 @@ export const WardrobeApp: React.FC = () => {
           type="button"
           className={wardrobe.filaEquipped ? 'btn-primary wardrobe-btn' : 'btn-secondary wardrobe-btn'}
           style={{ flex: '1 1 90px', minHeight: 44, fontSize: '0.78rem', padding: '6px 8px' }}
-          onClick={() => economy.toggleAccessory('fila')}
+          onClick={() => void accessory('fila', !wardrobe.filaEquipped)}
         >
           🎩 Fila Cap {wardrobe.filaEquipped ? '✓' : ''}
         </button>
@@ -183,7 +199,7 @@ export const WardrobeApp: React.FC = () => {
           type="button"
           className={wardrobe.shadesEquipped ? 'btn-primary wardrobe-btn' : 'btn-secondary wardrobe-btn'}
           style={{ flex: '1 1 90px', minHeight: 44, fontSize: '0.78rem', padding: '6px 8px' }}
-          onClick={() => economy.toggleAccessory('shades')}
+          onClick={() => void accessory('shades', !wardrobe.shadesEquipped)}
         >
           🕶️ Shades {wardrobe.shadesEquipped ? '✓' : ''}
         </button>
@@ -191,7 +207,7 @@ export const WardrobeApp: React.FC = () => {
           type="button"
           className={wardrobe.chainEquipped ? 'btn-primary wardrobe-btn' : 'btn-secondary wardrobe-btn'}
           style={{ flex: '1 1 90px', minHeight: 44, fontSize: '0.78rem', padding: '6px 8px' }}
-          onClick={() => economy.toggleAccessory('chain')}
+          onClick={() => void accessory('chain', !wardrobe.chainEquipped)}
         >
           ⛓️ Gold Chain {wardrobe.chainEquipped ? '✓' : ''}
         </button>

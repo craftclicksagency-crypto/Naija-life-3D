@@ -7,6 +7,7 @@ import { worldToStreet } from '../world/streetlife/layout';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 import { RESTAURANT } from '../world/buildings/restaurant';
+import { authoritativeGameClient } from '../gameplay/authoritativeGameClient';
 
 interface Props {
   playerX: number;
@@ -62,9 +63,22 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
   const inRestaurant = isInside(RESTAURANT, s, u, 0.1);
   const wasInRestaurant = useRef(inRestaurant);
   useEffect(() => {
-    if (wasInRestaurant.current && !inRestaurant && activeDineIn(economy.get())) {
-      const r = economy.packLeftovers();
-      if (r.ok && r.value > 0) show(true, `You left ${RESTAURANT.name}: ${r.value} uneaten portion${r.value === 1 ? ' was' : 's were'} packed into your Bag.`);
+    if (wasInRestaurant.current && !inRestaurant) {
+      const order = activeDineIn(economy.get());
+      if (order) void (async () => {
+        if (authoritativeGameClient.authenticated) {
+          const result = await authoritativeGameClient.packRestaurant(order.orderId);
+          if (result.ok) {
+            const packed = Object.values(order.remaining).reduce((sum, count) => sum + count, 0);
+            economy.applyServerPackedRestaurant(order.orderId);
+            economy.applyServerInventoryHome(result.inventory, economy.get().home.storage);
+            if (packed > 0) show(true, `You left ${RESTAURANT.name}: ${packed} uneaten portion${packed === 1 ? ' was' : 's were'} packed into your Bag.`);
+          }
+        } else {
+          const r = economy.packLeftovers();
+          if (r.ok && r.value > 0) show(true, `You left ${RESTAURANT.name}: ${r.value} uneaten portion${r.value === 1 ? ' was' : 's were'} packed into your Bag.`);
+        }
+      })();
     }
     wasInRestaurant.current = inRestaurant;
   }, [inRestaurant, show]);
@@ -73,18 +87,25 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
 
   const latest = useRef({ list, playerX, playerZ, enabled });
   latest.current = { list, playerX, playerZ, enabled };
+  useEffect(() => {
+    if (!authoritativeGameClient.authenticated) return undefined;
+    return authoritativeGameClient.startPositionSync(() => ({ x: latest.current.playerX, z: latest.current.playerZ }));
+  }, []);
 
   const run = useCallback(
-    (i: Interactable) => {
+    async (i: Interactable) => {
       if (busy.current) return; // one action at a time (double taps, key repeat)
       busy.current = true;
       // Validate against the live position, not the ≤10 Hz HUD snapshot: a player who has just
       // walked up to a door could otherwise be judged out of reach.
       const { x, z } = localPlayerMotion.position;
-      const outcome = i.run(x, z);
-      if (outcome.toast) show(outcome.toast.ok, outcome.toast.text);
-      if (outcome.open) onOpenPanel(outcome.open);
-      setTimeout(() => (busy.current = false), 250);
+      try {
+        const outcome = await i.run(x, z);
+        if (outcome.toast) show(outcome.toast.ok, outcome.toast.text);
+        if (outcome.open) onOpenPanel(outcome.open);
+      } finally {
+        setTimeout(() => (busy.current = false), 250);
+      }
     },
     [onOpenPanel, show]
   );
@@ -127,7 +148,24 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
 export const JobTracker: React.FC<{ playerX: number; playerZ: number; onOpenJobs: () => void }> = ({ playerX, playerZ, onOpenJobs }) => {
   const econ = useEconomy();
   const objective = jobObjective(econ);
-  if (!objective) return null;
+  const state = econ.job?.state ?? 'available';
+  if (state === 'delivered') {
+    return (
+      <button type="button" className="glass-panel hud-job" onClick={onOpenJobs} aria-live="polite">
+        <span className="hud-job-head">✅ DELIVERY COMPLETE · ₦{DELIVERY_JOB.wage.toLocaleString()} PAID</span>
+        <span>Open Jobs to see your next operation.</span>
+      </button>
+    );
+  }
+  if (!objective) {
+    return (
+      <button type="button" className="glass-panel hud-job" onClick={onOpenJobs} aria-live="polite">
+        <span className="hud-job-head">📦 STARTER JOB · ₦{DELIVERY_JOB.wage.toLocaleString()}</span>
+        <span>Accept a parcel run and complete your first paid session.</span>
+        <span className="hud-job-dist">Tap to open Jobs</span>
+      </button>
+    );
+  }
   const d = objective.target ? dist(playerX, playerZ, objective.target) : null;
   return (
     <button type="button" className="glass-panel hud-job" onClick={onOpenJobs} aria-live="polite">

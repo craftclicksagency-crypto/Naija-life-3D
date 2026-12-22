@@ -230,6 +230,7 @@ const initialState = (): EconomyState => ({
 });
 
 let state: EconomyState = initialState();
+let onlineProjection = false;
 
 /** Shape check of a saved economy (versioned saves are migrated before this). */
 export function isEconomyState(x: unknown): x is EconomyState {
@@ -294,6 +295,46 @@ export function isJobActive(s: EconomyState = state): boolean {
 
 export const economy = {
   get: () => state,
+  restoreAccount(account: import('./authoritativeGameClient').AuthoritativeAccount,
+                 transactions: WalletTransaction[], dineIn: DineInOrder | null) {
+    onlineProjection = true;
+    const job = account.jobs.find(j => j.jobId === DELIVERY_JOB.id && j.attemptId.startsWith('attempt_')
+      && (j.state === 'accepted' || j.state === 'collected')) ?? null;
+    commit({ ...initialState(), balance: account.wallet, transactions, job, inventory: account.inventory,
+      home: account.home, dineIn: dineIn ? [dineIn] : [], gistFeed: [], clout: 0 });
+    if (account.wardrobe) economy.applyServerWardrobe(account.wardrobe.owned,account.wardrobe.selected);
+    if (account.profile) economy.applyServerProfile(account.profile);
+  },
+  /** Applies server state to the client read model; it never grants or debits anything locally. */
+  applyServerInventoryHome(inventory: Record<string, number>, storage: Record<string, number>) {
+    commit({ ...state, inventory: { ...inventory }, home: { ...state.home, storage: { ...storage } } });
+  },
+  applyServerJob(job: DeliveryJobAttempt) {
+    commit({ ...state, job: { ...job } });
+  },
+  applyServerWardrobe(owned: string[], selected: string | null) {
+    commit({ ...state, wardrobe: { ...state.wardrobe, owned: [...owned], selected: selected ? { outfitId: selected, options: {} } : null, equippedOutfitId: selected } });
+  },
+  applyServerProfile(profile: { skinTone?: string | null; clothColor?: string | null; accessories?: { fila?: boolean; shades?: boolean; chain?: boolean }; pillar?: string; clout?: number; streetHeat?: number }) {
+    const pillar = profile.pillar && profile.pillar in CAREER_PILLARS ? profile.pillar as CareerPillar : undefined;
+    commit({ ...state, ...(profile.clout !== undefined ? { clout: Math.max(0, Math.round(profile.clout)) } : {}), ...(profile.streetHeat !== undefined ? { streetHeat: Math.max(0, Math.min(100, Math.round(profile.streetHeat))) } : {}), ...(pillar ? { pillar } : {}), wardrobe: { ...state.wardrobe, ...(profile.skinTone !== undefined ? { skinTone: profile.skinTone } : {}), ...(profile.clothColor !== undefined ? { clothColor: profile.clothColor } : {}), ...(profile.accessories?.fila !== undefined ? { filaEquipped: profile.accessories.fila } : {}), ...(profile.accessories?.shades !== undefined ? { shadesEquipped: profile.accessories.shades } : {}), ...(profile.accessories?.chain !== undefined ? { chainEquipped: profile.accessories.chain } : {}) } });
+  },
+  applyServerLights(lightsOn: boolean) {
+    commit({ ...state, home: { ...state.home, lightsOn } });
+  },
+  applyServerRestaurant(receipt: OrderReceipt, dineIn?: DineInOrder, inventory?: Record<string, number>) {
+    commit({ ...state, receipts: [receipt, ...state.receipts], inventory: inventory ? { ...inventory } : state.inventory, dineIn: dineIn ? [dineIn, ...state.dineIn.filter((order) => order.orderId !== dineIn.orderId)] : state.dineIn });
+  },
+  applyServerDineIn(itemId: string, left: number, finished: boolean) {
+    const order = activeDineIn();
+    if (!order) return;
+    const remaining = { ...order.remaining };
+    if (left > 0) remaining[itemId] = left; else delete remaining[itemId];
+    commit({ ...state, dineIn: state.dineIn.map((candidate) => candidate.orderId === order.orderId ? { ...candidate, remaining, status: finished ? 'finished' : candidate.status } : candidate) });
+  },
+  applyServerPackedRestaurant(orderId: string) {
+    commit({ ...state, dineIn: state.dineIn.map((order) => order.orderId === orderId ? { ...order, remaining: Object.fromEntries(Object.keys(order.remaining).map((key) => [key, 0])), status: 'packed' } : order) });
+  },
   subscribe(l: () => void) {
     listeners.add(l);
     return () => {
@@ -302,6 +343,7 @@ export const economy = {
   },
   /** Test/reset hook (dev tools and Leave World keep state; reload resets). */
   reset() {
+    onlineProjection = false;
     commit(initialState());
   },
 
@@ -502,6 +544,7 @@ export const economy = {
    * so repeating the call — a double tap, a retried request — never charges twice.
    */
   chargeOnce(key: string, vendorId: string, vendorName: string, description: string, amount: number): ActionResult<WalletTransaction> {
+    if (onlineProjection) return fail('invalid_state', 'Online transport payments are unavailable. You were not charged.');
     const done = state.transactions.find((t) => t.id === key);
     if (done) return { ok: true, value: done };
     if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');
@@ -512,6 +555,7 @@ export const economy = {
   },
   /** Refund at most once per key (credited back to the wallet as its own transaction). */
   refundOnce(key: string, vendorId: string, vendorName: string, description: string, amount: number): ActionResult<WalletTransaction> {
+    if (onlineProjection) return fail('invalid_state', 'Online refunds require a confirmed server transaction.');
     const done = state.transactions.find((t) => t.id === key);
     if (done) return { ok: true, value: done };
     if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000) return fail('invalid_amount', 'Invalid amount.');

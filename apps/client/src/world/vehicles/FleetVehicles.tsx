@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import { physicsWorld } from '../../engine/physics/collision';
 import { registerInteractable } from '../../gameplay/interactions';
 import { useOwnedVehicles, vehicleOwnership } from '../../gameplay/vehicleOwnership';
-import { accessPointsWorld, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
+import { accessPointsWorld, findSafeExit, interactionOf, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
+import { authoritativeGameClient as api, type WorldCheckpoint } from '../../gameplay/authoritativeGameClient';
 import { drivingState, settleOnGround, vehicleDriving } from '../../gameplay/vehicleDriving';
 import { vehicleCarry, type CarriedCar } from '../../gameplay/vehicleCarry';
 import { activeLocation } from '../activeLocation';
@@ -50,6 +51,13 @@ export const STREET_CAR_SEEDS: StreetCarSeed[] = [
 const streetCarPoses = new Map<string, StreetCarSeed>(STREET_CAR_SEEDS.map((s) => [s.id, { ...s }]));
 const drivenStreetCars = new Set<string>();
 export const isStreetCarKey = (key: string) => streetCarPoses.has(key);
+const reloadFleet = new Set<() => void>();
+let resumeSeat: {key:string; seat:string} | null = null;
+export function restoreStreetFleet(save?: WorldCheckpoint) {
+  for (const seed of STREET_CAR_SEEDS) streetCarPoses.set(seed.id,{...seed,...save?.streetCars[seed.id]});
+  resumeSeat = save?.occupied && save.seat ? {key:save.occupied,seat:save.seat} : null;
+  reloadFleet.forEach(reload => reload());
+}
 
 /**
  * The approved collection's cars in one area (Abuja Estate or Wuse II): the player's owned cars parked
@@ -81,6 +89,25 @@ export function setCollider(p: VehiclePlacement) {
 /** Interactions for one car: enter at the driver's door (it moves with the car); exit while seated and slow. */
 function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'street' | 'taxi') {
   const offs: (() => void)[] = [];
+  const error = (text:string) => ({toast:{ok:false,text}});
+  const enter = async (x:number,z:number,seat:string) => {
+    const token = api.getToken();
+    try {
+      if (token) {
+        if (kind !== 'street') return error('This car has no confirmed online ownership record.');
+        const result = await api.authorizeVehicle('enter',p.key,x,z,area,seat);
+        if (!result.ok) return error(result.message);
+        if (token !== api.getToken()) return error('Session changed.');
+      }
+      const r = vehicleOccupancy.enter(p.key,x,z,performance.now(),[seat]);
+      if (!r.ok) {
+        if (token) await api.authorizeVehicle('exit',p.key,undefined,undefined,area);
+        return error(r.message);
+      }
+      if (kind === 'street' && seat === 'driver') drivenStreetCars.add(p.key);
+      return {toast:{ok:true,text:r.message}};
+    } catch { return error('Seat confirmation failed. Resume from your checkpoint.'); }
+  };
   if (kind === 'owned' || kind === 'street') {
     offs.push(registerInteractable({
       id: `fleet_enter_${p.key}`,
@@ -93,11 +120,7 @@ function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'str
       location: area,
       at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'driver'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
       available: () => !vehicleOccupancy.get().occupied,
-      run: (x, z) => {
-        if (kind === 'street') drivenStreetCars.add(p.key);
-        const r = vehicleOccupancy.enter(p.key, x, z);
-        return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
-      },
+      run: (x,z) => enter(x,z,'driver'),
     }));
     offs.push(registerInteractable({
       id: `fleet_passenger_${p.key}`,
@@ -110,10 +133,7 @@ function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'str
       location: area,
       at: () => { const a = accessPointsWorld(p.key).find((x) => x.seat === 'front_passenger'); return a ? [a.world.x, a.world.z] : [p.world!.x, p.world!.z]; },
       available: () => !vehicleOccupancy.get().occupied && accessPointsWorld(p.key).some((x) => x.seat === 'front_passenger'),
-      run: (x, z) => {
-        const r = vehicleOccupancy.enter(p.key, x, z, performance.now(), ['front_passenger']);
-        return r.ok ? { toast: { ok: true, text: r.message } } : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } };
-      },
+      run: (x,z) => enter(x,z,'front_passenger'),
     }));
   }
   // the ride-hailing car: get in at a passenger door once it waits for you (the panel's button does the same);
@@ -129,7 +149,24 @@ function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'str
     at: () => [p.world!.x, p.world!.z],
     // the taxi lets you out when it has stopped at the destination (gameplay/taxiDriver.ts)
     available: () => vehicleOccupancy.get().occupied?.instanceId === p.key && Math.abs(drivingState.speed) < 1.5 && (kind !== 'taxi' || taxiCar.exitAllowed()),
-    run: () => { const r = vehicleOccupancy.exit(); return r.ok ? {} : r.reason === 'busy' ? {} : { toast: { ok: false, text: r.message } }; },
+    run: async () => {
+      const occ = vehicleOccupancy.get().occupied;
+      const token = api.getToken();
+      if (token && kind === 'street' && occ && p.world) {
+        const cfg = interactionOf(p.type);
+        if (!cfg || !findSafeExit(p,cfg,occ.seat)) return error('No safe exit here.');
+        try {
+          const sync = await api.updatePosition(p.world.x,p.world.z,area,p.key,p.world.yaw);
+          if (!sync.ok) return error(sync.message);
+          if (token !== api.getToken()) return error('Session changed.');
+          const released = await api.authorizeVehicle('exit',p.key,undefined,undefined,area);
+          if (!released.ok) return error(released.message);
+          if (token !== api.getToken()) return error('Session changed.');
+        } catch { return error('Exit confirmation failed. Resume from your checkpoint.'); }
+      }
+      const r = vehicleOccupancy.exit();
+      return r.ok ? {} : error(r.message);
+    },
   }));
   return () => offs.forEach((o) => o());
 }
@@ -141,6 +178,18 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
   const live = useRef(new Map<string, { p: VehiclePlacement; off: () => void }>());
   const [cars, setCars] = useState<VehiclePlacement[]>([]);
   const [streetCarryVersion, setStreetCarryVersion] = useState(0);
+  useEffect(() => {
+    const reload = () => {
+      for (const [key,car] of live.current) if (isStreetCarKey(key)) {
+        car.off();
+        live.current.delete(key);
+      }
+      setCars([...live.current.values()].map(c=>c.p));
+      setStreetCarryVersion(v=>v+1);
+    };
+    reloadFleet.add(reload);
+    return () => { reloadFleet.delete(reload); };
+  },[]);
   useEffect(() => {
     const ownedHere = owned.vehicles
       .filter((v) => v.parked?.districtId === area && fleetSpecOf(v.typeId))
@@ -241,6 +290,10 @@ export const FleetVehicles: React.FC<{ area: AreaId; groundY: (x: number, z: num
   const gen = useRef(physicsWorld.generation);
   useFrame((state, dt) => {
     seatCarried();
+    if (resumeSeat && live.current.has(resumeSeat.key) && activeLocation.get().phase === 'ready'
+        && !inputManager.resetRequested && !vehicleOccupancy.get().occupied) {
+      if (vehicleOccupancy.board(resumeSeat.key,resumeSeat.seat,performance.now(),false).ok) resumeSeat=null;
+    }
     vehicleDriving.stepAI(dt, false);
     // the area (re)registered its physics after the cars were placed: re-settle wheels on the authoritative surface and put colliders back
     if (gen.current !== physicsWorld.generation) {

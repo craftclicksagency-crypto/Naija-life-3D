@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ALL_ITEMS, MAX_STORAGE_MOVE, economy, storageCount, useEconomy } from '../gameplay/demoEconomy';
 import { romance, useRomance } from '../gameplay/romance';
 import { Sheet } from './ShopPanels';
+import { authoritativeGameClient, useAuthoritativeSession } from '../gameplay/authoritativeGameClient';
 
 type Side = 'bag' | 'storage';
 
@@ -15,8 +16,9 @@ const valid = (v: string, max: number) => {
  * Each transfer moves both sides in one store update (no duplication or loss);
  * quantities are validated and buttons are guarded against double taps.
  */
-export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ onClose }) => {
   const econ = useEconomy();
+  const token = useAuthoritativeSession();
   const [qty, setQty] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // Short landscape screens show one list at a time (CSS hides the other); portrait and wide show both.
@@ -36,15 +38,17 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
       return { ...q, [k]: String(Math.min(Math.min(max, MAX_STORAGE_MOVE), Math.max(1, cur + d))) };
     });
 
-  const move = (side: Side, itemId: string) => {
+  const move = async (side: Side, itemId: string) => {
     const k = key(side, itemId);
     if (busy.current.has(k)) return; // one transfer per tap
     busy.current.add(k);
     const n = Number(qty[k] ?? '1');
-    const r = side === 'bag' ? economy.depositToStorage(playerX, playerZ, itemId, n) : economy.withdrawFromStorage(playerX, playerZ, itemId, n);
+    if (!token) { busy.current.delete(k); setMsg({ ok: false, text: 'Sign in to use server home storage.' }); return; }
+    const r = await authoritativeGameClient.moveHomeStorage(side === 'bag' ? 'deposit' : 'withdraw', itemId, n);
     setTimeout(() => busy.current.delete(k), 300);
     if (r.ok) {
-      setMsg({ ok: true, text: side === 'bag' ? `Stored ${n} × ${r.value.itemName}. ${r.value.carried} left in your Bag.` : `Took ${n} × ${r.value.itemName}. ${r.value.stored} left in storage.` });
+      economy.applyServerInventoryHome(r.inventory, r.storage);
+      setMsg({ ok: true, text: side === 'bag' ? `Stored ${n} × ${itemId}. ${r.carried} left in your Bag.` : `Took ${n} × ${itemId}. ${r.stored} left in storage.` });
       setQty((q) => ({ ...q, [k]: '1' }));
     } else setMsg({ ok: false, text: r.message });
   };

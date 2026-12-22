@@ -43,8 +43,13 @@ playwright-report/
 data/geo/raw/
 data/geo/tiles/*/raw/
 
+# Local development server state (never commit accounts or sessions)
+data/server-state*.json
+
 # Source models and map extracts anywhere in the tree (large; never committed)
 **/human character.glb
 *.osm.pbf
 *.blend
 *.fbx
+
+*.backup-*

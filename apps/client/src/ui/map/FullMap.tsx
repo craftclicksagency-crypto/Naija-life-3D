@@ -393,7 +393,8 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
         if (guide && dmap && guide.districtId === dmap.districtId) {
           ctx.beginPath();
           guide.points.forEach(([x, z], i) => { const g = worldToGeo(x, z); if (i) ctx.lineTo(X(g.lon), Y(g.lat)); else ctx.moveTo(X(g.lon), Y(g.lat)); });
-          ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(59,130,246,0.92)'; ctx.stroke();
+          ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(4,18,28,0.88)'; ctx.stroke();
+          ctx.lineWidth = 5; ctx.strokeStyle = '#00d7ff'; ctx.stroke();
         }
         if (wp) {
           const g = worldToGeo(wp.x, wp.z), x = X(g.lon), y = Y(g.lat);
@@ -405,7 +406,8 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
         if (pr && !guide) {
           ctx.beginPath();
           pr.points.forEach(([x, z], i) => { const g = worldToGeo(x, z); if (i) ctx.lineTo(X(g.lon), Y(g.lat)); else ctx.moveTo(X(g.lon), Y(g.lat)); });
-          ctx.setLineDash([8, 6]); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(59,130,246,0.85)'; ctx.stroke(); ctx.setLineDash([]);
+          ctx.setLineDash([8, 6]); ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(4,18,28,0.88)'; ctx.stroke();
+          ctx.lineWidth = 4; ctx.strokeStyle = '#00d7ff'; ctx.stroke(); ctx.setLineDash([]);
         }
         const p = player();
         if (p) {

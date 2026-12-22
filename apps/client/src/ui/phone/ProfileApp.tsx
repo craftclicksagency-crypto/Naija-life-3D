@@ -2,6 +2,7 @@ import React from 'react';
 import { CAREER_PILLARS, roleTitleForPillar, type CareerPillar, type CharacterProfile } from '@naija-life/shared';
 import { economy, useEconomy } from '../../gameplay/demoEconomy';
 import { CLOTH_COLOR_SWATCHES, MELANIN_SWATCHES } from '../../wardrobe/catalogue';
+import { authoritativeGameClient } from '../../gameplay/authoritativeGameClient';
 
 interface ProfileAppProps {
   profile: CharacterProfile;
@@ -11,6 +12,16 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
   const econ = useEconomy();
   const pillarSpec = CAREER_PILLARS[econ.pillar] ?? CAREER_PILLARS.celebrity;
   const dynamicRoleTitle = roleTitleForPillar(econ.pillar, econ.clout);
+  const remoteAppearance = async (skinTone: string | null | undefined, clothColor: string | null | undefined) => {
+    if (!authoritativeGameClient.authenticated) return;
+    const result = await authoritativeGameClient.setAppearance(skinTone, clothColor);
+    if (result.ok && result.profile) economy.applyServerProfile(result.profile);
+  };
+  const remotePillar = async (pillar: CareerPillar) => {
+    if (!authoritativeGameClient.authenticated) return;
+    const result = await authoritativeGameClient.setPillar(pillar);
+    if (result.ok && result.profile) economy.applyServerProfile(result.profile);
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, color: '#fff', fontSize: '0.8rem' }}>
@@ -94,7 +105,7 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
           <button
             type="button"
             aria-pressed={econ.wardrobe.skinTone === null}
-            onClick={() => economy.setSkinTone(null)}
+            onClick={() => void remoteAppearance(null, econ.wardrobe.clothColor)}
             style={{
               minWidth: 32,
               height: 32,
@@ -117,7 +128,7 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
               title={sw.label}
               aria-label={`Skin tone: ${sw.label}`}
               aria-pressed={econ.wardrobe.skinTone === sw.hex}
-              onClick={() => economy.setSkinTone(sw.hex)}
+              onClick={() => void remoteAppearance(sw.hex, econ.wardrobe.clothColor)}
               style={{
                 width: 32,
                 height: 32,
@@ -137,7 +148,7 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
               title={sw.label}
               aria-label={`Cloth color: ${sw.label}`}
               aria-pressed={econ.wardrobe.clothColor === sw.hex}
-              onClick={() => economy.setClothColor(sw.hex)}
+              onClick={() => void remoteAppearance(econ.wardrobe.skinTone, sw.hex)}
               style={{
                 minWidth: 32,
                 height: 32,
@@ -168,7 +179,7 @@ export const ProfileApp: React.FC<ProfileAppProps> = ({ profile }) => {
                 key={id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => economy.setPillar(id)}
+                onClick={() => void remotePillar(id)}
                 style={{
                   minHeight: 44,
                   padding: '6px 8px',

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { authoritativeGameClient } from '../gameplay/authoritativeGameClient';
 
 interface WelcomeScreenProps {
   onSignInSuccess: (username: string) => void;
@@ -11,12 +12,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 }) => {
   const [tab, setTab] = useState<'signin' | 'register' | 'recover'>('signin');
   const [username, setUsername] = useState('Chidi_Wuse2');
-  const [password, setPassword] = useState('••••••••');
+  const [password, setPassword] = useState('');
   const [email, setEmail] = useState('chidi@naijalife.ng');
   const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdultConfirmed) {
       setErrorMsg('You must certify that you are 18 years or older to access NAIJA Life.');
@@ -25,12 +26,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     setErrorMsg('');
 
     if (tab === 'register') {
+      const result = await authoritativeGameClient.register(email, password, username || 'Citizen');
+      if (!result.ok) { setErrorMsg(result.message); return; }
       onGoToCharacterCreator();
     } else if (tab === 'signin') {
-      onSignInSuccess(username || 'Chidi_Wuse2');
+      const result = await authoritativeGameClient.login(email, password);
+      if (!result.ok) { setErrorMsg(result.message); return; }
+      onSignInSuccess(result.account.displayName);
     } else {
-      alert('Online accounts are coming soon. Your game is saved on this device.');
-      setTab('signin');
+      const result = await authoritativeGameClient.requestPasswordRecovery(email);
+      if (!result.ok) { setErrorMsg(result.message); return; }
+      setErrorMsg('If that account exists, recovery instructions have been sent.');
     }
   };
 

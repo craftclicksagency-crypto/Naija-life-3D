@@ -4,6 +4,10 @@ import { useGLTF } from '@react-three/drei';
 import { localPlayerMotion } from '../../engine/playerMotion';
 import { getLoadedWorld, preloadWorld, prewarmLoadedWorld } from '../worldLoaders';
 import { WOMAN_ANKARA_URL, WOMAN_MUSLIM_URL } from '../../character/config/characterAssets';
+import { taxiCar, TAXI_KEY } from '../../gameplay/taxiCar';
+import { taxiDriver } from '../../gameplay/taxiDriver';
+import { vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
+import { activeLocation } from '../activeLocation';
 import * as link from './abujaLink';
 import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord } from './abujaLink';
 
@@ -53,10 +57,24 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) =
   }, [world, gl, camera]);
   useFrame(() => {
     if (fired.current) return;
-    const p = localPlayerMotion.position, yaw = localPlayerMotion.rotationY;
+    // During carry the arrival reset can push the unseated avatar back across
+    // the bend. Only the restored passenger's vehicle may trigger another gate.
+    const ride = taxiDriver.state() === 'riding';
+    const taxi = ride ? taxiCar.get() : null;
+    if (ride) {
+      const area = world === 'wuse' ? 'wuse-2' : 'abuja-estate';
+      const occ = vehicleOccupancy.get().occupied;
+      const location = activeLocation.get();
+      if (location.phase !== 'ready' || location.id !== area || taxi?.location !== area ||
+          !taxi.world || occ?.instanceId !== TAXI_KEY || occ.driver) return;
+    }
+    const p = taxi?.world ?? localPlayerMotion.position;
+    const yaw = taxi?.world?.yaw ?? localPlayerMotion.rotationY;
     const [X, Z] = world === 'wuse' ? [p.x, p.z] : estateToAbuja(p.x, p.z);
     const g = gateCoord(X, Z);
     if (g == null) return;
+    // The nearest segment changes at the bend; require the same side as routing.
+    if (ride && (world === 'wuse' ? g > GATE_MARGIN : g < -GATE_MARGIN) && link.pastGate(X, Z) !== (world === 'wuse')) return;
     if (world === 'estate' && g < PRELOAD_DIST) {
       if (!prewarmStarted.current) {
         prewarmStarted.current = true;
@@ -77,8 +95,8 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate' }> = ({ world }) =
         // Keep Abuja Estate mounted and collidable along the 28 m stub until Wuse2World is cached,
         // then hand off synchronously at the player's live pose (zero Suspense blue void).
         void preloadWuse2().then(() => {
-          const live = localPlayerMotion.position;
-          const liveYaw = localPlayerMotion.rotationY;
+          const live = (ride ? taxiCar.get()?.world : null) ?? localPlayerMotion.position;
+          const liveYaw = (ride ? taxiCar.get()?.world?.yaw : null) ?? localPlayerMotion.rotationY;
           const [lX, lZ] = estateToAbuja(live.x, live.z);
           handler?.({ to: 'wuse-2', x: lX, y: live.y + ESTATE_DY, z: lZ, yaw: estateYawToAbuja(liveYaw) });
         });

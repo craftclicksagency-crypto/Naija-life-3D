@@ -104,6 +104,10 @@ export interface MissionSpec {
   isCustom: boolean;
   completedCount: number;
   objectives: MissionObjectiveStep[];
+  /** Optional ordered campaign metadata. Campaign missions unlock one at a time. */
+  campaignId?: string;
+  campaignOrder?: number;
+  requiresMissionId?: string;
 }
 
 export interface ActiveMissionProgress {
@@ -568,6 +572,110 @@ export function seededFactionMissions(): MissionSpec[] {
   ];
 }
 
+/** Five-session starter campaign: each operation unlocks only after the previous payout. */
+export function campaignMissions(): MissionSpec[] {
+  return [
+    {
+      id: 'campaign_first_delivery',
+      title: 'Abuja Rising 1: First Delivery',
+      category: 'mogul',
+      objectiveType: 'delivery',
+      targetPlaceId: 'estate-plaza',
+      rewardNaira: 5000,
+      cloutDelta: 10,
+      heatDelta: 0,
+      isCustom: false,
+      completedCount: 0,
+      campaignId: 'abuja-rising',
+      campaignOrder: 1,
+      objectives: [
+        { id: 'campaign_first_delivery_pickup', kind: 'collect_item', label: "Collect the starter parcel at Mama Chidi's Provisions", actionLabel: 'Collect Starter Parcel', placeId: 'mama-chidi', radius: 14, itemId: 'campaign_starter_parcel', itemLabel: 'Starter Parcel', checkpoint: true },
+        { id: 'campaign_first_delivery_route', kind: 'reach_location', label: 'Carry the parcel to Abuja Estate Plaza', placeId: 'estate-plaza', radius: 16, checkpoint: true },
+        { id: 'campaign_first_delivery_handoff', kind: 'deliver_item', label: 'Hand over the parcel at the plaza desk', actionLabel: 'Hand Over Parcel', placeId: 'estate-plaza', radius: 14, itemId: 'campaign_starter_parcel', itemLabel: 'Starter Parcel', checkpoint: true },
+      ],
+    },
+    {
+      id: 'campaign_street_network',
+      title: 'Abuja Rising 2: Open the Street Network',
+      category: 'security',
+      objectiveType: 'escort',
+      targetPlaceId: 'ajesa-st',
+      rewardNaira: 9000,
+      cloutDelta: 18,
+      heatDelta: -3,
+      isCustom: false,
+      completedCount: 0,
+      campaignId: 'abuja-rising',
+      campaignOrder: 2,
+      requiresMissionId: 'campaign_first_delivery',
+      objectives: [
+        { id: 'campaign_street_network_board', kind: 'enter_vehicle', label: 'Board a vehicle at the Estate Road staging point', placeId: 'estate-road', radius: 14, checkpoint: true },
+        { id: 'campaign_street_network_drive', kind: 'reach_location', label: 'Drive to Ajesa Street in Wuse II', placeId: 'ajesa-st', radius: 22, requireInVehicle: true, checkpoint: true },
+        { id: 'campaign_street_network_confirm', kind: 'interact_objective', label: 'Confirm the route is clear at Ajesa Street', actionLabel: 'Confirm Route', placeId: 'ajesa-st', radius: 18, checkpoint: true },
+      ],
+    },
+    {
+      id: 'campaign_secure_route',
+      title: 'Abuja Rising 3: Secure the Aminu Kano Route',
+      category: 'politician',
+      objectiveType: 'escort',
+      targetPlaceId: 'aminu-kano',
+      rewardNaira: 14000,
+      cloutDelta: 28,
+      heatDelta: -8,
+      isCustom: false,
+      completedCount: 0,
+      campaignId: 'abuja-rising',
+      campaignOrder: 3,
+      requiresMissionId: 'campaign_street_network',
+      objectives: [
+        { id: 'campaign_secure_route_board', kind: 'enter_vehicle', label: 'Take the marked security vehicle', placeId: 'estate-road', radius: 14, checkpoint: true },
+        { id: 'campaign_secure_route_drive', kind: 'reach_location', label: 'Escort the route to Aminu Kano Crescent', placeId: 'aminu-kano', radius: 24, requireInVehicle: true, checkpoint: true },
+        { id: 'campaign_secure_route_finish', kind: 'interact_objective', label: 'Report the route secure at Aminu Kano', actionLabel: 'Report Secure', placeId: 'aminu-kano', radius: 18, checkpoint: true },
+      ],
+    },
+    {
+      id: 'campaign_night_drop',
+      title: 'Abuja Rising 4: Night Drop',
+      category: 'cartel',
+      objectiveType: 'delivery',
+      targetPlaceId: 'dokolo-close',
+      rewardNaira: 21000,
+      cloutDelta: 32,
+      heatDelta: 12,
+      isCustom: false,
+      completedCount: 0,
+      campaignId: 'abuja-rising',
+      campaignOrder: 4,
+      requiresMissionId: 'campaign_secure_route',
+      objectives: [
+        { id: 'campaign_night_drop_pickup', kind: 'collect_item', label: 'Collect the sealed night package at Abuja Estate Plaza', actionLabel: 'Collect Package', placeId: 'estate-plaza', radius: 14, itemId: 'campaign_night_package', itemLabel: 'Sealed Night Package', checkpoint: true },
+        { id: 'campaign_night_drop_route', kind: 'reach_location', label: 'Transport the package to Dokolo Close', placeId: 'dokolo-close', radius: 22, requireInVehicle: true, checkpoint: true },
+        { id: 'campaign_night_drop_handoff', kind: 'deliver_item', label: 'Complete the night handoff on Dokolo Close', actionLabel: 'Complete Handoff', placeId: 'dokolo-close', radius: 18, itemId: 'campaign_night_package', itemLabel: 'Sealed Night Package', checkpoint: true },
+      ],
+    },
+    {
+      id: 'campaign_headliner',
+      title: 'Abuja Rising 5: Own the Spotlight',
+      category: 'celebrity',
+      objectiveType: 'rally-show',
+      targetPlaceId: 'kashim-way',
+      rewardNaira: 30000,
+      cloutDelta: 75,
+      heatDelta: 0,
+      isCustom: false,
+      completedCount: 0,
+      campaignId: 'abuja-rising',
+      campaignOrder: 5,
+      requiresMissionId: 'campaign_night_drop',
+      objectives: [
+        { id: 'campaign_headliner_arrive', kind: 'reach_location', label: 'Travel to the Club Cubana VIP stage on Kashim Way', placeId: 'kashim-way', radius: 22, checkpoint: true },
+        { id: 'campaign_headliner_perform', kind: 'stage_perform', label: 'Finish your headline set and claim the city', actionLabel: 'Perform Headline Set', placeId: 'kashim-way', radius: 18, checkpoint: true },
+      ],
+    },
+  ];
+}
+
 function defaultCrew(): PlayerCrew {
   return {
     name: 'Abuja Apex Syndicate',
@@ -583,7 +691,7 @@ function defaultCrew(): PlayerCrew {
 function initialMissionsState(): MissionsState {
   return {
     crew: defaultCrew(),
-    missions: seededFactionMissions(),
+    missions: [...seededFactionMissions(), ...campaignMissions()],
     activeMissionId: null,
     activeProgress: null,
     paidRunIds: [],
@@ -757,6 +865,13 @@ export function createMissionsStore(env: MissionsEnv) {
     startMission(missionId: string): { ok: true; mission: MissionSpec } | { ok: false; message: string } {
       const mission = state.missions.find((m) => m.id === missionId);
       if (!mission) return { ok: false, message: 'Mission not found.' };
+      if (state.activeMissionId && state.activeMissionId !== missionId) return { ok: false, message: 'Finish or abort your active mission first.' };
+      if (mission.requiresMissionId) {
+        const prerequisite = state.missions.find((m) => m.id === mission.requiresMissionId);
+        if (!prerequisite || prerequisite.completedCount < 1) {
+          return { ok: false, message: 'Complete the previous Abuja Rising operation first.' };
+        }
+      }
       const progress: ActiveMissionProgress = {
         missionId: mission.id,
         runId: nextId('run'),
@@ -1007,7 +1122,7 @@ export function createMissionsStore(env: MissionsEnv) {
             : buildObjectivesForCustomMission(m.id, m.objectiveType, m.targetPlaceId),
       }));
       const counts = s.completedCounts && typeof s.completedCounts === 'object' ? s.completedCounts : {};
-      const seeded = seededFactionMissions().map((m) => {
+      const seeded = [...seededFactionMissions(), ...campaignMissions()].map((m) => {
         const n = counts[m.id];
         return typeof n === 'number' && Number.isInteger(n) && n > 0 ? { ...m, completedCount: n } : m;
       });
