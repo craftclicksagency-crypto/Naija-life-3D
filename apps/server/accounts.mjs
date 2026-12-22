@@ -13,19 +13,19 @@ const dummySalt = randomBytes(16);
 const dummyHash = randomBytes(64);
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
-class RequestError extends Error {
+export class RequestError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
 
-function send(res, status, body) {
+export function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
 }
 
-async function readBody(req, limit) {
+export async function readBody(req, limit) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -45,9 +45,9 @@ async function readBody(req, limit) {
   }
 }
 
-const clean = value => typeof value === 'string' ? value.normalize('NFKC').trim() : '';
+export const clean = value => typeof value === 'string' ? value.normalize('NFKC').trim() : '';
 
-function accountDetails(body) {
+export function accountDetails(body) {
   const fullName = clean(body.fullName);
   const location = clean(body.location);
   const state = clean(body.state);
@@ -61,7 +61,7 @@ const publicAccount = (row) => ({
   id: row.id, username: row.username, fullName: row.full_name, age: row.age, location: row.location, state: row.state,
 });
 
-function validateSave(save) {
+export function validateSave(save) {
   const player = save.player;
   if (save.version !== 1 || !Number.isSafeInteger(save.savedAt) || save.savedAt < 0 || save.savedAt > Date.now() + 5 * 60_000
       || !['abuja-estate', 'wuse-2'].includes(save.location) || !player

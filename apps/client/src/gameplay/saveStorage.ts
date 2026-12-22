@@ -93,3 +93,18 @@ export function readAccountSave(accountId: string) {
 export function storeAccountSave(accountId: string, save: SaveV1) {
   try { saveStorage()?.setItem(accountSaveKey(accountId), JSON.stringify(save)); } catch { /* The server copy can still be saved. */ }
 }
+
+/**
+ * Guest conversion: hands this device's progress from a guest or offline profile to an account just made, which the
+ * launcher then uploads like any newer local save. Only when the new account has no save on this device, and the guest
+ * copy is removed only after the account's copy reads back. True when progress moved.
+ */
+export function moveAccountSave(fromId: string, toId: string): boolean {
+  if (fromId === toId) return false;
+  const save = readAccountSave(fromId);
+  if (!save || readAccountSave(toId)) return false;
+  storeAccountSave(toId, save);
+  if (!readAccountSave(toId)) return false;
+  try { saveStorage()?.removeItem(accountSaveKey(fromId)); } catch { /* both copies stay; nothing is lost */ }
+  return true;
+}

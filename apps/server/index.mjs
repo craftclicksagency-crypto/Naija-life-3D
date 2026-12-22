@@ -6,10 +6,31 @@ import { fileURLToPath } from 'node:url';
 import { createAccountHandler } from './accounts.mjs';
 
 const dist = fileURLToPath(new URL('../client/dist/', import.meta.url));
-const accountHandler = createAccountHandler({
-  dbPath: process.env.NAIJA_ACCOUNT_DB || fileURLToPath(new URL('../../.local/accounts.sqlite', import.meta.url)),
-  allowedOrigins: (process.env.NAIJA_ACCOUNT_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean),
-});
+const allowedOrigins = (process.env.NAIJA_ACCOUNT_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean);
+
+/**
+ * SQLite (accounts.mjs) unless NAIJA_ACCOUNT_STORE=postgres, which uses DATABASE_URL and the DB lane's tables
+ * (accountsPostgres.mjs, docs/AUTH_PERSISTENCE_CUTOVER.md). Only one store is ever used by a running server.
+ */
+async function accountStore() {
+  const store = process.env.NAIJA_ACCOUNT_STORE ?? 'sqlite';
+  if (store === 'sqlite') {
+    return createAccountHandler({
+      dbPath: process.env.NAIJA_ACCOUNT_DB || fileURLToPath(new URL('../../.local/accounts.sqlite', import.meta.url)),
+      allowedOrigins,
+    });
+  }
+  if (store !== 'postgres') throw new Error('NAIJA_ACCOUNT_STORE must be sqlite or postgres.');
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required when NAIJA_ACCOUNT_STORE=postgres.');
+  const configured = process.env.STARTER_ALLOWANCE_NAIRA;
+  if (configured === undefined && process.env.NODE_ENV === 'production') throw new Error('STARTER_ALLOWANCE_NAIRA is required in production.');
+  const starterAllowance = configured === undefined ? 25000 : Number(configured);
+  const { createPostgresAccountHandler, pgDatabase } = await import('./accountsPostgres.mjs');
+  let pg;
+  try { pg = (await import('pg')).default; } catch { throw new Error('The pg package is not installed; it is needed for NAIJA_ACCOUNT_STORE=postgres.'); }
+  return createPostgresAccountHandler({ db: pgDatabase(new pg.Pool({ connectionString: process.env.DATABASE_URL })), allowedOrigins, starterAllowance });
+}
+const accountHandler = await accountStore();
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.webp': 'image/webp',

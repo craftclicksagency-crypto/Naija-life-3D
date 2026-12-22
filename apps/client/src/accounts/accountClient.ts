@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import type { SaveV1 } from '../gameplay/saveStorage';
+import { moveAccountSave, type SaveV1 } from '../gameplay/saveStorage';
 
 export interface AccountDetails {
   fullName: string;
@@ -144,7 +144,13 @@ export const offline = {
 
 export const accounts = {
   signIn: (credentials: Credentials) => signInOrUp('signin', credentials),
-  signUp: (registration: Registration) => signInOrUp('signup', registration),
+  /** A guest or offline player who makes an account keeps the progress from this device (the launcher uploads it). */
+  async signUp(registration: Registration) {
+    const session = await signInOrUp('signup', registration);
+    const guest = readOfflineProfile();
+    if (guest) moveAccountSave(guest.id, session.account.id);
+    return session;
+  },
   async restore(): Promise<AccountSession | null> {
     let token: string | null;
     try { token = sessionStorage.getItem(tokenKey); } catch { return null; }
