@@ -35,7 +35,10 @@ async function accountStore() {
   // server taxis (game/taxi, roadmap M3) only with NAIJA_TAXI=on; their driver loop runs here unless NAIJA_TAXI_WORKER=off
   // (then run several servers with it off and one with it on). Fares stay switched off outside disposable test schemas.
   const taxi = process.env.NAIJA_TAXI === 'on' ? { worker: process.env.NAIJA_TAXI_WORKER !== 'off' } : null;
-  const game = createGameHandler({ db, allowedOrigins, taxi });
+  // NAIJA_RELEASE=1 for a release build: cars and Estate listings whose rights are not cleared are neither sold nor
+  // brought out of the garage (game/ownership.mjs, roadmap M4)
+  const release = process.env.NAIJA_RELEASE === '1';
+  const game = createGameHandler({ db, allowedOrigins, taxi, release });
   return (req, res, next) => accounts(req, res, () => game(req, res, next));
 }
 const accountHandler = await accountStore();

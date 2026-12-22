@@ -7,8 +7,12 @@
  *   GET  /api/game/actions/<requestKey>  the stored outcome of an action (after a lost reply)
  *   POST /api/game/position              where the player stands (position.mjs; roadmap M3)
  *   GET  /api/game/taxi                  the player's taxi ride, its car and driver; closes a ride whose driver was lost
+ *   POST /api/game/clock                 { minute }: the player's game time; rent falls due with it (ownership.mjs; M4)
+ *   GET  /api/game/ownership             cars, homes, properties, the clock, and what is for sale (ownership.mjs; M4)
  * The taxi (game/taxi, roadmap M3, docs/TAXI_SERVER_M3.md) runs only when the server is started with it (taxi option;
  * NAIJA_TAXI=on in index.mjs). Its actions are taxi.quote, taxi.request, taxi.board and taxi.cancel.
+ * Ownership (roadmap M4, docs/OWNERSHIP_SERVER_M4.md): vehicle.buy, vehicle.park, home.rent, home.buy, home.pay,
+ * home.leave, home.live and property.buy. With `release`, cars and listings whose rights are not cleared are not sold.
  *
  * The action lifecycle (interface I-06):
  *  - the client makes a request key once per player intent, and sends the same key on every retry;
@@ -28,6 +32,7 @@ import { allowOrigin, signedIn } from '../accountsPostgres.mjs';
 import { JOBS, MEALS, ORIGIN_BALANCE, ORIGIN_NAME } from './catalogue.mjs';
 import { EFFECTS, START, apply, catchUp, NEEDS } from './needs.mjs';
 import { Rejection, lockWallet, postWallet } from './wallet.mjs';
+import * as owning from './ownership.mjs';
 
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const json = (value) => JSON.stringify(value);
@@ -128,7 +133,9 @@ const KINDS = {
     const hours = params.hours;
     if (!Number.isInteger(hours) || hours < 1 || hours > 10) throw new RequestError(400, 'Sleep for 1 to 10 hours.');
     const needs = await saveNeeds(tx, id, apply((await lockNeeds(tx, id)).values, EFFECTS.sleep(hours)));
-    return { hours, needs: needs.values };
+    // the game clock moves on by the hours slept, and any rent due with it (M4)
+    const clock = await owning.sleepClock(tx, id, hours);
+    return { hours, needs: needs.values, ...(clock ? { clock } : {}) };
   },
 
   async 'needs.wash'(tx, id) {
@@ -176,6 +183,16 @@ const KINDS = {
     await moveAttempt(tx, id, row, 'cancelled', row.objective_index);
     return { attemptId: row.attempt_id, state: 'cancelled' };
   },
+
+  /** Ownership (M4): every player buys their own copy; each purchase is one charge and one receipt. */
+  'vehicle.buy': (tx, id, params, actionId, ctx) => owning.buyVehicle(tx, id, params, actionId, ctx),
+  'vehicle.park': (tx, id, params, actionId, ctx) => owning.parkVehicle(tx, id, params, ctx),
+  'home.rent': (tx, id, params, actionId) => owning.rentHome(tx, id, params, actionId),
+  'home.buy': (tx, id, params) => owning.buyHome(tx, id, params),
+  'home.pay': (tx, id, params) => owning.payRent(tx, id, params),
+  'home.leave': (tx, id, params) => owning.leaveHome(tx, id, params),
+  'home.live': (tx, id, params) => owning.liveIn(tx, id, params),
+  'property.buy': (tx, id, params, actionId, ctx) => owning.buyProperty(tx, id, params, ctx),
 
   /** A fare from where the player stands to a map point (shared Abuja frame). No car is sent and no money moves. */
   async 'taxi.quote'(tx, id, params, actionId, ctx) {
@@ -321,12 +338,17 @@ async function taxiState(db, id, taxi) {
 }
 
 /**
- * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-015.
+ * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-016.
  * `taxi`, if given ({ worker?: boolean, liveWorld? }), runs the server taxi; `worker` also drives its cars here.
+ * `release`: a release build. Cars and listings whose rights are not cleared are neither sold nor brought out.
  */
-export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions = null }) {
+export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions = null, release = false }) {
   const taxi = taxiOptions ? { ...taxiOptions, rides: import('./taxi/rides.mjs') } : null;
-  const ctx = { taxi: null };
+  const ctx = { taxi: null, release: release === true };
+  const locked = (id, work) => db.transaction(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + id]);
+    return work(tx);
+  });
   let stopWorker = () => {};
   if (taxi) {
     // the taxi's road graph takes a few seconds to build: start it now, not on the first rider
@@ -354,6 +376,12 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
         await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + row.id]);
         return reportPosition(tx, row.id, input);
       }));
+    } else if (req.method === 'POST' && pathname === '/api/game/clock') {
+      const { minute } = await readBody(req, 256);
+      if (!Number.isSafeInteger(minute) || minute < 0) throw new RequestError(400, 'The game time is a whole number of game minutes from 0.');
+      send(res, 200, await locked(row.id, (tx) => owning.reportClock(tx, row.id, minute)));
+    } else if (req.method === 'GET' && pathname === '/api/game/ownership') {
+      send(res, 200, await locked(row.id, (tx) => owning.ownershipState(tx, row.id, ctx)));
     } else if (req.method === 'POST' && pathname === '/api/game/actions') {
       if (taxi && !ctx.taxi) await taxi.rides.catch(() => {}).then(() => new Promise(setImmediate));
       const response = await runAction(db, row.id, await readBody(req, 8192), ctx);

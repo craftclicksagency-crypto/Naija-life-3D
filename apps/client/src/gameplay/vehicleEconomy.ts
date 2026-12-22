@@ -15,9 +15,7 @@ export const CAR_PRICES: Record<string, number> = {
   puch: 325000,
   sport_gt: 420000,
   star_limo: 490000,
-  police_one: 270000,
-  police_two: 210000,
-  patrol: 165000,
+  // police_one, police_two and patrol: government vehicles, never sold (GOVERNMENT_VEHICLES)
   bus_city: 260000,
   // the owner's uploads of 16 Dec 2026 (game values)
   bmw_7_e38: 140_000,
@@ -40,6 +38,12 @@ export const CAR_PRICES: Record<string, number> = {
   century_1997: 150_000,
   gr_corolla_2023: 180_000,
 };
+
+/**
+ * Police vehicles belong to the government and are never sold to players (owner, 22 Dec 2026: "police is under
+ * government"). They keep their place in the city (escorts, patrols); the city bus stays for sale.
+ */
+export const GOVERNMENT_VEHICLES: ReadonlySet<string> = new Set(['police_one', 'police_two', 'patrol']);
 
 /** Plate numbers for delivered cars: FCT-style lettering, a game identifier (not a real registration). */
 export function newPlate(seq: number): string {

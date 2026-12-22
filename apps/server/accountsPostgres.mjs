@@ -28,7 +28,7 @@ const SAVE_LIMIT = 1024 * 1024;
 const CLEANUP_EVERY_MS = 10 * 60_000;
 const BUCKET_PREFIX = 'account-auth:';
 /** The tools/reconcile migrations this store and the game routes (game/actions.mjs) rely on. */
-export const REQUIRED_MIGRATIONS = ['013_game_identity', '014_account_saves', '015_game_authority'];
+export const REQUIRED_MIGRATIONS = ['013_game_identity', '014_account_saves', '015_game_authority', '016_ownership'];
 /** Where the DB lane's register puts a new account (recovery/db server.mjs), and its empty game_state. */
 const START = { district: 'abuja-estate', x: -7.606047, z: -3.47727, yaw: 0 };
 const EMPTY_GAME_STATE = { accounts: {}, events: [], securityEvents: [], economyAlerts: [] };
@@ -107,7 +107,7 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
   let ready;
   let timer = null;
 
-  /** Refuses to start on a database without 013-015, instead of failing on the first player. */
+  /** Refuses to start on a database without 013-016, instead of failing on the first player. */
   function checkSchema() {
     ready ??= db.query(`SELECT version FROM schema_migrations WHERE version = ANY($1)`, [REQUIRED_MIGRATIONS])
       .then(({ rows }) => {

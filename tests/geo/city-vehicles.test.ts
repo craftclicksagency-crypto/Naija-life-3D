@@ -7,21 +7,27 @@ import { getBounds } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { fleetSpec, type FleetManifestEntry } from '../../apps/client/src/world/vehicles/fleetSpecs.ts';
 import { validateVehicleSpec } from '../../apps/client/src/world/vehicles/vehicleAdapter.ts';
-import { CAR_PRICES } from '../../apps/client/src/gameplay/vehicleEconomy.ts';
+import { CAR_PRICES, GOVERNMENT_VEHICLES } from '../../apps/client/src/gameplay/vehicleEconomy.ts';
 import { formation } from '../../apps/client/src/gameplay/motorcade.ts';
 import { serviceStart, stepService, stops, busPose, busSteer, loopLength, inBusPath } from '../../apps/client/src/gameplay/busService.ts';
 
 const root = new URL('../../apps/client/', import.meta.url);
 const fleet: Record<string, FleetManifestEntry> = JSON.parse(fs.readFileSync(new URL('src/world/vehicles/cityFleet.json', root), 'utf8'));
-test('all 15 uploads are purchasable, with wheel pivots at both distances', async () => {
+test('all 15 uploads are drivable, 12 for sale and the 3 police vehicles government-only, with wheel pivots at both distances', async () => {
   assert.equal(Object.keys(fleet).length, 15);
+  assert.deepEqual([...GOVERNMENT_VEHICLES].sort(), ['patrol', 'police_one', 'police_two']);
+  assert.equal(Object.keys(fleet).filter((id) => CAR_PRICES[id] > 0).length, 12);
+  assert.ok(CAR_PRICES.bus_city > 0, 'the city bus is for sale');
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({'meshopt.decoder': MeshoptDecoder});
   for (const entry of Object.values(fleet)) {
     const spec = fleetSpec(entry)!;
     assert.deepEqual(validateVehicleSpec(spec), [], entry.id);
-    assert.ok(CAR_PRICES[entry.id] > 0 && spec.roles.includes('owned'));
+    assert.ok(spec.roles.includes('owned'), entry.id);
+    // owner, 22 Dec 2026: police is under government; the city bus stays for sale
+    if (GOVERNMENT_VEHICLES.has(entry.id)) assert.equal(CAR_PRICES[entry.id], undefined, `${entry.id} is never for sale`);
+    else assert.ok(CAR_PRICES[entry.id] > 0, `${entry.id} is for sale`);
     for (const asset of [entry.near, entry.far]) {
       const data = fs.readFileSync(new URL('public' + asset.file, root));
       assert.equal(data.toString('ascii', 0, 4), 'glTF');
