@@ -87,6 +87,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -94,8 +95,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq-1_2",
@@ -119,6 +119,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -126,8 +127,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq0_2",
@@ -151,6 +151,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -158,8 +159,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq1_1",
@@ -183,6 +183,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -190,8 +191,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq1_2",
@@ -215,6 +215,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -222,8 +223,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq2_0",
@@ -247,6 +247,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -254,8 +255,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq2_1",
@@ -279,6 +279,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -286,8 +287,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq2_2",
@@ -311,6 +311,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -318,8 +319,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq2_3",
@@ -343,6 +343,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -350,8 +351,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq3_1",
@@ -375,6 +375,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -382,8 +383,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq3_2",
@@ -407,6 +407,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -414,8 +415,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq3_3",
@@ -439,6 +439,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -446,8 +447,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq4_2",
@@ -471,6 +471,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -478,8 +479,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq4_3",
@@ -503,6 +503,7 @@
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",
+    "plan": "plan.json",
     "imagery": "imagery.png"
    },
    "sides": {
@@ -510,8 +511,7 @@
     "e": "tile",
     "n": "tile",
     "s": "tile"
-   },
-   "roadsOnly": true
+   }
   },
   {
    "id": "wuse2-sq1_3",
