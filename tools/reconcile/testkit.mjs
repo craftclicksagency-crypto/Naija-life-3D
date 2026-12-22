@@ -77,6 +77,35 @@ export async function realDb(upTo) {
   return { db, open, url: url.href };
 }
 
+/**
+ * A migrated schema test_<32 hex> in the database naija_disposable on the real server: the only place where Crusher's
+ * ledger gate lets a taxi fare be taken (game/taxi/rides.mjs). Dropped on close. Never point PG_TEST_URL at real data.
+ */
+export async function disposableDb(upTo) {
+  const admin = new pg.Client({ connectionString: PG_URL });
+  await admin.connect();
+  try {
+    if (!(await admin.query("SELECT 1 FROM pg_database WHERE datname = 'naija_disposable'")).rowCount) {
+      await admin.query('CREATE DATABASE naija_disposable').catch((error) => { if (error.code !== '42P04') throw error; });
+    }
+  } finally { await admin.end(); }
+  const schema = 'test_' + randomBytes(16).toString('hex');
+  const url = new URL(PG_URL);
+  url.pathname = '/naija_disposable';
+  url.search = '';
+  url.searchParams.set('options', '-c search_path=' + schema);
+  const pools = [];
+  const open = () => { const pool = new pg.Pool({ connectionString: url.href, max: 8 }); pools.push(pool); return pgDatabase(pool); };
+  const db = open();
+  await db.query('CREATE SCHEMA ' + schema);
+  closers.push(async () => {
+    await db.query('DROP SCHEMA ' + schema + ' CASCADE').catch(() => {});
+    await Promise.all(pools.map((p) => p.end().catch(() => {})));
+  });
+  await migrate(db, chain(upTo));
+  return { db, open, url: url.href, schema };
+}
+
 /** An HTTP server around `handler`; returns call(path, { method, token, body }) → { status, data }. */
 export async function serve(handler) {
   const server = createServer((req, res) => handler(req, res, () => res.writeHead(404).end()));

@@ -5,6 +5,10 @@
  *   GET  /api/game/state                 wallet (balance, revision, recent entries), origin, needs, active job
  *   POST /api/game/actions               { requestKey, kind, params?, expectedWalletRevision? }
  *   GET  /api/game/actions/<requestKey>  the stored outcome of an action (after a lost reply)
+ *   POST /api/game/position              where the player stands (position.mjs; roadmap M3)
+ *   GET  /api/game/taxi                  the player's taxi ride, its car and driver; closes a ride whose driver was lost
+ * The taxi (game/taxi, roadmap M3, docs/TAXI_SERVER_M3.md) runs only when the server is started with it (taxi option;
+ * NAIJA_TAXI=on in index.mjs). Its actions are taxi.quote, taxi.request, taxi.board and taxi.cancel.
  *
  * The action lifecycle (interface I-06):
  *  - the client makes a request key once per player intent, and sends the same key on every retry;
@@ -68,6 +72,22 @@ async function moveAttempt(tx, accountId, row, state, objectiveIndex) {
 }
 
 const text = (params, key) => (typeof params[key] === 'string' ? params[key] : '');
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The taxi code, when this server runs taxis; otherwise a stored refusal. */
+async function taxiOf(ctx) {
+  if (!ctx?.taxi) throw new Rejection('taxi_unavailable', 'Taxis are not running on this server.');
+  return ctx.taxi.rides;
+}
+function rideOf(params) {
+  const rideId = text(params, 'rideId');
+  if (!UUID.test(rideId)) throw new RequestError(400, 'A taxi action needs the rideId from its fare.');
+  return rideId;
+}
+/** Runs ride code, turning its refusals (stale_quote, blocked_door...) into stored rejections. */
+async function riding(taxi, work) {
+  try { return await work(); } catch (error) { throw taxi.asRejection(error); }
+}
 
 /** Each action: checks its request (400), then refuses (Rejection) or applies. Runs inside the action's transaction. */
 const KINDS = {
@@ -156,8 +176,65 @@ const KINDS = {
     await moveAttempt(tx, id, row, 'cancelled', row.objective_index);
     return { attemptId: row.attempt_id, state: 'cancelled' };
   },
+
+  /** A fare from where the player stands to a map point (shared Abuja frame). No car is sent and no money moves. */
+  async 'taxi.quote'(tx, id, params, actionId, ctx) {
+    const taxi = await taxiOf(ctx);
+    const d = params.destination;
+    if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).some((k) => !['area', 'x', 'z'].includes(k))
+        || !['abuja-estate', 'wuse-2'].includes(d.area) || ![d.x, d.z].every((v) => Number.isFinite(v) && Math.abs(v) <= 10000)) {
+      throw new RequestError(400, 'A destination is { area, x, z } in Abuja Estate or Wuse II.');
+    }
+    return riding(taxi, async () => {
+      const player = await taxi.rider(tx, id);
+      if (!player.placed) throw new Rejection('position_unknown', 'Your position has not reached the server yet.');
+      if (player.occupied) throw new Error('vehicle_occupied');
+      if (await taxi.activeRide(tx, id)) throw new Rejection('ride_active', 'You already have a taxi on the way.');
+      const { rideId, fare, km, minutes, pickupMinutes, routeM } = await taxi.recordQuote(tx, player, { area: d.area, x: d.x, z: d.z });
+      return { rideId, fare, km, minutes, pickupMinutes, routeM };
+    });
+  },
+
+  /** The player's yes to the fare: a W201 with its driver is sent to the pickup. Still no money. */
+  async 'taxi.request'(tx, id, params, actionId, ctx) {
+    const taxi = await taxiOf(ctx);
+    const rideId = rideOf(params);
+    return riding(taxi, async () => ({ rideId, phase: await taxi.assignTaxi(tx, rideId, id, ctx.taxi.liveWorld, ctx.prepared) }));
+  },
+
+  /** The player gets in at the rear door: the fare is taken, and only then does the car move off. */
+  async 'taxi.board'(tx, id, params, actionId, ctx) {
+    const taxi = await taxiOf(ctx);
+    const rideId = rideOf(params);
+    return riding(taxi, async () => ({ rideId, phase: await taxi.boardTaxi(tx, rideId, id, ctx.taxi.liveWorld), fare: Number(
+      (await tx.query('SELECT fare FROM taxi_rides WHERE id = $1', [rideId])).rows[0].fare) }));
+  },
+
+  /** Called off before getting in. Once paid, the ride finishes, or the server refunds it if it cannot. */
+  async 'taxi.cancel'(tx, id, params, actionId, ctx) {
+    const taxi = await taxiOf(ctx);
+    const rideId = rideOf(params);
+    return riding(taxi, async () => {
+      const phase = await taxi.cancelTaxi(tx, rideId, id);
+      if (!phase) throw new Rejection('ride_paid', 'You are in the car. The ride ends at the destination, or is refunded if it cannot finish.');
+      return { rideId, phase };
+    });
+  },
 };
 export const ACTION_KINDS = Object.freeze(Object.keys(KINDS));
+
+/**
+ * Slow, read-only work done before an action's transaction, so no lock or connection is held during it (Crusher's
+ * rule: plan the taxi's route outside the transaction). The action itself still checks everything again inside.
+ */
+const PREPARE = {
+  async 'taxi.request'(db, id, params, ctx) {
+    if (!ctx?.taxi || !UUID.test(text(params, 'rideId'))) return undefined;
+    const { rows: [ride] } = await db.query(`SELECT origin, destination FROM taxi_rides WHERE id = $1 AND account_id = $2 AND phase = 'quoted'`,
+      [params.rideId, id]);
+    return ride ? ctx.taxi.rides.preparePlan(ride) : undefined;
+  },
+};
 
 /** Wallet, origin, needs and the active job, as the client should show them. */
 async function gameState(db, id) {
@@ -179,7 +256,7 @@ async function gameState(db, id) {
   });
 }
 
-async function runAction(db, accountId, body) {
+async function runAction(db, accountId, body, ctx) {
   const requestKey = body.requestKey;
   const kind = body.kind;
   const params = body.params ?? {};
@@ -189,6 +266,10 @@ async function runAction(db, accountId, body) {
   const expected = body.expectedWalletRevision;
   if (expected !== undefined && !Number.isSafeInteger(expected)) throw new RequestError(400, 'expectedWalletRevision must be a whole number.');
   const fingerprint = fingerprintOf(kind, params);
+  let prepared;
+  if (PREPARE[kind] && !(await db.query('SELECT 1 FROM game_actions WHERE account_id = $1 AND request_key = $2', [accountId, requestKey])).rows.length) {
+    prepared = await PREPARE[kind](db, accountId, params, ctx);
+  }
 
   return db.transaction(async (tx) => {
     // one action at a time per player: a retry racing its original waits here, then finds the stored answer
@@ -213,7 +294,7 @@ async function runAction(db, accountId, body) {
     let outcome;
     await tx.query('SAVEPOINT game_action');
     try {
-      outcome = { status: 'succeeded', result: await KINDS[kind](tx, accountId, params, actionId) };
+      outcome = { status: 'succeeded', result: await KINDS[kind](tx, accountId, params, actionId, { ...ctx, prepared }) };
     } catch (error) {
       if (!(error instanceof Rejection)) throw error;
       await tx.query('ROLLBACK TO SAVEPOINT game_action'); // nothing of a refused action is kept
@@ -227,8 +308,33 @@ async function runAction(db, accountId, body) {
   });
 }
 
-/** The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-015. */
-export function createGameHandler({ db, allowedOrigins = [] }) {
+/** The player's ride, after closing one whose driver was lost (reconnect; DB-05C.3). */
+async function taxiState(db, id, taxi) {
+  if (!taxi) return { available: false, ride: null };
+  const rides = await taxi.rides;
+  return db.transaction(async (tx) => {
+    await rides.lockPlayer(tx, id);
+    const recovered = await rides.recoverRide(tx, id);
+    return { available: true, recovered: ['refunded', 'cancelled'].includes(recovered) ? recovered : null,
+      ride: await rides.rideView(tx, id), wallet: await lockWallet(tx, id) };
+  });
+}
+
+/**
+ * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-015.
+ * `taxi`, if given ({ worker?: boolean, liveWorld? }), runs the server taxi; `worker` also drives its cars here.
+ */
+export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions = null }) {
+  const taxi = taxiOptions ? { ...taxiOptions, rides: import('./taxi/rides.mjs') } : null;
+  const ctx = { taxi: null };
+  let stopWorker = () => {};
+  if (taxi) {
+    // the taxi's road graph takes a few seconds to build: start it now, not on the first rider
+    taxi.rides.then((rides) => {
+      ctx.taxi = { ...taxi, rides };
+      if (taxi.worker) stopWorker = startWorker(db, rides, taxi.liveWorld);
+    }, (error) => console.error('The taxi could not start', error));
+  }
   async function route(req, res, pathname) {
     if (req.headers.origin) allowOrigin(req, res, allowedOrigins);
     if (req.method === 'OPTIONS') {
@@ -239,8 +345,18 @@ export function createGameHandler({ db, allowedOrigins = [] }) {
     const { row } = await signedIn(db, req);
     if (req.method === 'GET' && pathname === '/api/game/state') {
       send(res, 200, await gameState(db, row.id));
+    } else if (req.method === 'GET' && pathname === '/api/game/taxi') {
+      send(res, 200, await taxiState(db, row.id, taxi));
+    } else if (req.method === 'POST' && pathname === '/api/game/position') {
+      const input = await readBody(req, 1024);
+      const { reportPosition } = await import('./position.mjs');
+      send(res, 200, await db.transaction(async (tx) => {
+        await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + row.id]);
+        return reportPosition(tx, row.id, input);
+      }));
     } else if (req.method === 'POST' && pathname === '/api/game/actions') {
-      const response = await runAction(db, row.id, await readBody(req, 8192));
+      if (taxi && !ctx.taxi) await taxi.rides.catch(() => {}).then(() => new Promise(setImmediate));
+      const response = await runAction(db, row.id, await readBody(req, 8192), ctx);
       send(res, response.status === 'succeeded' ? 200 : 422, response);
     } else if (req.method === 'GET' && pathname.startsWith('/api/game/actions/')) {
       const key = decodeURIComponent(pathname.slice('/api/game/actions/'.length));
@@ -253,7 +369,7 @@ export function createGameHandler({ db, allowedOrigins = [] }) {
     }
   }
 
-  return (req, res, next) => {
+  const handler = (req, res, next) => {
     const pathname = (req.url ?? '').split('?')[0];
     if (!pathname.startsWith('/api/game/')) { next(); return; }
     void route(req, res, pathname).catch((error) => {
@@ -261,4 +377,21 @@ export function createGameHandler({ db, allowedOrigins = [] }) {
       if (!res.headersSent) send(res, error.status ?? 500, error.status ? (error.body ?? { message: error.message }) : { message: 'The game service could not complete the request.' });
     });
   };
+  /** Resolves once the taxi (if any) is loaded; for tests and start-up checks. */
+  handler.ready = () => (taxi ? taxi.rides.then(() => new Promise(setImmediate)) : Promise.resolve());
+  handler.close = () => stopWorker();
+  return handler;
+}
+
+/** The taxi driver loop (Crusher's taxiWorker main): a pass every 250 ms while cars are due, else every second. */
+function startWorker(db, rides, liveWorld) {
+  let stopped = false;
+  let timer = null;
+  const pass = async () => {
+    let count = 0;
+    try { count = await rides.runBatch(db, liveWorld); } catch (error) { console.error('Taxi worker pass failed', error.code ?? error.message); }
+    if (!stopped) timer = setTimeout(pass, count ? 250 : 1000);
+  };
+  timer = setTimeout(pass, 0);
+  return () => { stopped = true; clearTimeout(timer); };
 }

@@ -16,6 +16,8 @@ switch decision). The client still runs its own local economy (`demoEconomy.ts`)
   money.
 - **Sign-ins last 7 days** (K2), unchanged from step 2.
 - **Online taxi charging stays off.** No taxi, rental or housing action exists on the server (K14 and K15 untouched).
+  Update, 22 Dec (M3): taxi actions now exist when the server starts with `NAIJA_TAXI=on`, with charging still off
+  outside disposable test schemas (`docs/TAXI_SERVER_M3.md`). There are still no rental or housing actions.
 
 ## 2. What was built
 

@@ -32,7 +32,10 @@ async function accountStore() {
   const accounts = createPostgresAccountHandler({ db, allowedOrigins, starterAllowance });
   // the first day's server authority: wallet, origin, needs, the parcel job (game/actions.mjs, roadmap M1)
   const { createGameHandler } = await import('./game/actions.mjs');
-  const game = createGameHandler({ db, allowedOrigins });
+  // server taxis (game/taxi, roadmap M3) only with NAIJA_TAXI=on; their driver loop runs here unless NAIJA_TAXI_WORKER=off
+  // (then run several servers with it off and one with it on). Fares stay switched off outside disposable test schemas.
+  const taxi = process.env.NAIJA_TAXI === 'on' ? { worker: process.env.NAIJA_TAXI_WORKER !== 'off' } : null;
+  const game = createGameHandler({ db, allowedOrigins, taxi });
   return (req, res, next) => accounts(req, res, () => game(req, res, next));
 }
 const accountHandler = await accountStore();
