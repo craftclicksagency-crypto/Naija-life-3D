@@ -26,7 +26,8 @@ export const DRIVE = /^(motorway|trunk|primary|secondary|tertiary|residential|un
 export const W = (lat: number, lon: number): XZ => { const p = geoToGrid({ lat, lon }); return [Math.round(p.e * 100) / 100, Math.round(-p.n * 100) / 100]; };
 export const key = (p: XZ) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
 
-export function analyse() {
+/** Build the playable graph from shipped section files, independently of the raw OSM audit. */
+export function builtNetwork() {
   // ------------------------------------------------------------------ the sections
   const D = J('apps/client/src/world/wuse2/geo/wuse2-benchmark.json');
   const TER = D.terrain;
@@ -52,6 +53,11 @@ export function analyse() {
   }
   const net = buildAbujaNetwork(roads, built.map((s) => s.box));
   const g = net.graph;
+  return { WIN, SIZE, boxAt, index, built, sectionOf, net, g };
+}
+
+export function analyse() {
+  const { WIN, SIZE, boxAt, index, built, sectionOf, net, g } = builtNetwork();
 
   // ------------------------------------------------------------------ the raw OSM network (whole district + 330 m)
   const RAW = J('data/geo/raw/osm-wuse2-full.json').elements as { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] }[];

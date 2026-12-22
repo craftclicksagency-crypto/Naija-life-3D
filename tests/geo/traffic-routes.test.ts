@@ -7,12 +7,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { analyse } from '../../tools/geo/wuse2-connectivity.ts';
+import { builtNetwork } from '../../tools/geo/wuse2-connectivity.ts';
 import { isThrough, onward, onwardLane } from '../../apps/client/src/gameplay/trafficRoutes.ts';
 
 type XZ = [number, number];
 type Box = { min: XZ; max: XZ };
-const { net } = analyse();
+const { net } = builtNetwork();
 const T = JSON.parse(fs.readFileSync('apps/client/src/world/wuse2/geo/wuse2-benchmark.json', 'utf8')).terrain;
 const boxes: Box[] = [
   ...(JSON.parse(fs.readFileSync('apps/client/public/geo/tiles/index.json', 'utf8')).tiles as { bounds: Box }[]).map((t) => t.bounds),

@@ -254,8 +254,11 @@ export class AutoDriver {
     if (this.s > this.stall.s + 0.5) this.stall = { t: 0, s: this.s };
     else if ((this.stall.t += dt) > Math.min(this.opts.blockedTimeout, 8)) { this.status = 'blocked'; this.stalled = true; this.reason = "Auto drive can't continue safely here. You have the wheel."; return brake(); }
 
-    // pure pursuit on the driven line
-    const look = Math.max(4, Math.min(11, 3 + Math.abs(car.speed) * 0.7));
+    // On a tight turn the steering can reach full lock. Once the goal is on the
+    // outgoing straight, a long look-ahead then unwinds it too early. Aim up to
+    // 2 m closer until aligned, leaving the planned passing line unchanged.
+    const recovery = this.pass ? 0 : 2 * (1 - settle);
+    const look = Math.max(4, Math.min(11, 3 + Math.abs(car.speed) * 0.7 - recovery));
     const goal = this.lineAt(Math.min(this.length, this.s + look));
     const dx = goal[0] - car.x, dz = goal[1] - car.z;
     const alpha = wrap(Math.atan2(dx, dz) - car.yaw);

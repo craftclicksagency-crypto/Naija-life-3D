@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { analyse } from '../../tools/geo/wuse2-connectivity.ts';
+import { builtNetwork } from '../../tools/geo/wuse2-connectivity.ts';
 import { planTurn } from '../../apps/client/src/gameplay/turnManeuver.ts';
 import { SALOON } from '../../apps/client/src/gameplay/carPhysics.ts';
 import { LANE_END, LANE_HEAD_OPENING, LANE_HEAD_R, LANE_ID, LANE_JOINS_OSM_WAY, LANE_JUNCTION, LANE_LINE, LANE_NAME, LANE_TILE, LANE_WIDTH, withLane, type LanePatch } from '../../apps/client/src/world/link/newDawnLane.ts';
@@ -15,8 +15,7 @@ import { makeLayerTest } from '../../apps/client/src/world/wuse2/geo/streetFurni
 
 type XZ = [number, number];
 const read = (p: string) => JSON.parse(fs.readFileSync(p, 'utf8'));
-const A = analyse();
-const { net, g } = A;
+const { net, g } = builtNetwork();
 const patch = read('apps/client/public/geo/fictional/new-dawn-lane.json') as LanePatch & { evidence: string; note: string };
 const road = read(`apps/client/public/geo/tiles/${LANE_TILE}/roads.json`);
 const AKC: XZ = [-1832.57, -1122.63]; // Aminu Kano Crescent (the H01 plan's reference point)

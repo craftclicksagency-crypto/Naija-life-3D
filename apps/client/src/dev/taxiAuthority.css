@@ -1,0 +1,18 @@
+﻿.taxi-preview {
+  height: 100%; overflow-y: auto; touch-action: pan-y;
+  background: #081214; padding: max(24px, var(--safe-top)) 16px max(24px, var(--safe-bottom));
+}
+.taxi-preview section { width: min(100%, 510px); margin: auto; }
+.taxi-preview header, .taxi-preview .taxi-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.taxi-preview header { color: #64e5af; font-size: 13px; letter-spacing: .05em; }
+.taxi-preview h1 { font: 700 clamp(27px, 6vw, 40px) var(--font-display); margin: 24px 0 6px; }
+.taxi-preview p, .taxi-preview dt { font-size: 14px; color: #aec3c3; line-height: 1.5; }
+.taxi-preview .taxi-tracker { margin: 20px 0; border: 1px solid #294344; background: #102325; border-radius: 14px; overflow: hidden; }
+.taxi-preview svg { width: 100%; display: block; fill: #b4d4ce; font-size: 10px; }
+.taxi-preview dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+.taxi-preview dd { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.taxi-preview [role=alert] { margin-top: 14px; color: #ffb5ac; }
+.taxi-preview .taxi-actions { margin: 22px 0 12px; flex-wrap: wrap; }
+.taxi-preview button { flex: 1 1 auto; min-height: 48px; padding: 10px 15px; background: #ffd463; color: #172224; border: none; border-radius: 10px; font: 600 16px var(--font-body); cursor: pointer; }
+.taxi-preview button.secondary { background: #23403e; color: #fff; }
+.taxi-preview button:disabled { opacity: .55; cursor: wait; }

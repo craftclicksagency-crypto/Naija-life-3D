@@ -1,0 +1,14 @@
+{
+    "name": "@naija-life/server",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "node --watch server.mjs",
+        "start": "node server.mjs",
+        "db:migrate": "node migrate.mjs",
+        "test": "node --test --test-concurrency=1 --test-timeout=120000 \"*.test.mjs\""
+    },
+    "dependencies": {
+        "pg": "^8.23.1"
+    }
+}

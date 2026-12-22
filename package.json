@@ -9,6 +9,9 @@
   ],
   "scripts": {
     "dev": "npm --workspace=apps/client run dev",
+    "preview:taxi": "node apps/server/authority/preview.mjs",
+    "test:taxi-browser": "node --test tests/authority/taxi-preview.browser.mjs",
+    "test:authority": "node --test --test-concurrency=1 --test-timeout=120000 \"apps/server/authority/*.test.mjs\" \"tools/compat/*.test.mjs\" tests/geo/taxi-authority-preview.test.ts",
     "dev:lan": "npm --workspace=apps/client run dev:lan",
     "start": "node apps/server/index.mjs",
     "build": "npm --workspace=packages/shared run build && npm --workspace=apps/client run build",
