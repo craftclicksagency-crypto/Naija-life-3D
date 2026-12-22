@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { geoToWorld, worldToGeo } from '../../packages/shared/src/geo.ts';
+import { geoToGrid, geoToWorld, worldToGeo } from '../../packages/shared/src/geo.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/client/src/world/wuse2/geo/wuse2-benchmark.json'), 'utf8'));
@@ -38,6 +38,39 @@ for (const t of tileIndex) {
     if (haveIds.has(r.osmId)) continue;
     haveIds.add(r.osmId);
     roads.push({ osmId: r.osmId, name: r.name, highway: r.highway, oneway: r.oneway === true || r.oneway === 'yes', lanes: r.lanes ?? null, width: rd.roads.find((m: { osmId: number }) => m.osmId === r.osmId)?.widthM ?? 7, pts: r.points.map(([x, z]: [number, number]) => ll(x, z)), xz: r.points });
+  }
+}
+
+// WLD-24: the footpaths of the built sections (OSM highway=footway, path, steps, pedestrian), for walking routes only. They are
+// projected as tools/geo/build-benchmark.mjs projects the roads (to the centimetre), so a footpath that shares an OSM node
+// with a street meets it at the same point. `joined`: reaches a street through shared nodes (directly or by other footpaths);
+// the rest meet no street node in OSM and are drawn on the map but not routed on (no joins are made up). Widths: the OSM
+// width tag where mapped, else a game default by kind (OSM maps none here).
+const FOOT = /^(footway|path|steps|pedestrian)$/;
+const FOOT_W: Record<string, number> = { footway: 2, path: 1.5, steps: 2, pedestrian: 4 };
+const W = (lat: number, lon: number): [number, number] => { const g = geoToGrid({ lat, lon }); return [Math.round(g.e * 100) / 100, Math.round(-g.n * 100) / 100]; };
+const footpaths: { osmId: number; name: string | null; highway: string; width: number; joined: boolean; xz: [number, number][] }[] = [];
+{
+  const raws = [path.join(ROOT, 'data/geo/raw/osm-benchmark.json'), ...tileIndex.map((t) => path.join(ROOT, 'data/geo/tiles', t.id, 'raw/osm-benchmark.json'))];
+  const ids = new Set<number>();
+  for (const f of raws) {
+    if (!fs.existsSync(f)) continue;
+    const els = JSON.parse(fs.readFileSync(f, 'utf8')).elements as { type: string; id: number; lat?: number; lon?: number; nodes?: number[]; tags?: Record<string, string> }[];
+    const nl = new Map(els.filter((e) => e.type === 'node').map((n) => [n.id, n]));
+    for (const e of els) {
+      if (e.type !== 'way' || !FOOT.test(e.tags?.highway ?? '') || ids.has(e.id)) continue;
+      const xz = (e.nodes ?? []).map((id) => nl.get(id)).filter((n) => n?.lat != null).map((n) => W(n!.lat!, n!.lon!));
+      if (xz.length < 2) continue;
+      ids.add(e.id);
+      const w = parseFloat(e.tags!.width ?? '');
+      footpaths.push({ osmId: e.id, name: e.tags!.name ?? null, highway: e.tags!.highway, width: Number.isFinite(w) && w > 0 ? w : FOOT_W[e.tags!.highway], joined: false, xz });
+    }
+  }
+  const k = (p: [number, number]) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
+  const reach = new Set<string>(roads.flatMap((r: { xz: [number, number][] }) => r.xz.map(k)));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const f of footpaths) if (!f.joined && f.xz.some((p) => reach.has(k(p)))) { f.joined = true; f.xz.forEach((p) => reach.add(k(p))); grew = true; }
   }
 }
 
@@ -116,7 +149,7 @@ fs.writeFileSync(path.join(ROOT, 'apps/client/public/geo/streets/wuse-2-mapped.j
 console.log(`apps/client/public/geo/streets/wuse-2-mapped.json: ${mapped.length} mapped-only roads, ${(JSON.stringify(mappedOut).length / 1024).toFixed(0)} KB`);
 // Stage C.3: the roads ship their game coordinates (xz) only; the map derives WGS84 points from them (streetRoadPts in
 // packages/shared/src/nationalMap.ts, the same worldToGeo used above), which keeps the file within its size budget
-const out = { attribution: '© OpenStreetMap contributors (ODbL 1.0)', districtId: 'wuse-2', bbox: [bx0, by0, bx1, by1], playable: [sw[0], sw[1], ne[0], ne[1]], sections, roads: roads.map(({ pts, ...r }: { pts: unknown }) => r), pois, mapped: 'wuse-2-mapped.json' };
+const out = { attribution: '© OpenStreetMap contributors (ODbL 1.0)', districtId: 'wuse-2', bbox: [bx0, by0, bx1, by1], playable: [sw[0], sw[1], ne[0], ne[1]], sections, roads: roads.map(({ pts, ...r }: { pts: unknown }) => r), footpaths, pois, mapped: 'wuse-2-mapped.json' };
 const file = path.join(ROOT, 'apps/client/public/geo/streets/wuse-2.json');
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify(out));
@@ -125,4 +158,4 @@ const indexFile = path.join(ROOT, 'apps/client/public/geo/streets/index.json');
 const index = fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : { districts: [] };
 index.districts = [...index.districts.filter((d: { districtId: string }) => d.districtId !== 'wuse-2'), { districtId: 'wuse-2', file: 'wuse-2.json', bbox: out.bbox }];
 fs.writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);
-console.log(`${path.relative(ROOT, file)}: ${roads.length} roads, ${pois.length} points of interest (${[...new Set(pois.map((p) => p.category))].join(', ')}), ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);
+console.log(`${path.relative(ROOT, file)}: ${roads.length} roads, ${footpaths.length} footpaths (${footpaths.filter((f) => f.joined).length} joined to the streets), ${pois.length} points of interest (${[...new Set(pois.map((p) => p.category))].join(', ')}), ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);

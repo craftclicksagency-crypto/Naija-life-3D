@@ -99,6 +99,7 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
           ))}
           <div style={{ marginBottom: 4 }}>All car models were modified for the game: rescaled, split into body and wheels, simplified into levels of detail, with textures resized and materials merged.</div>
           <div style={{ marginBottom: 4 }}>Map data © OpenStreetMap contributors (ODbL).</div>
+          <div style={{ marginBottom: 4 }}>Terrain: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</div>
           <div data-testid="face-scan-credit">
             Face-photo step: MediaPipe Face Landmarker by Google, Apache License 2.0.{' '}
             <a href={`${import.meta.env.BASE_URL}licences/third-party-notices.txt`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Notices</a>

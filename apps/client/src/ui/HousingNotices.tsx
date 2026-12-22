@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { sky } from '../engine/sky/sky';
+import { uiSound } from '../engine/audio/uiSound';
 import { economy, neighboursOf, useEconomy } from '../gameplay/demoEconomy';
 import { HOMES, gameMinute, neighbourDef, type RentEvent } from '../gameplay/housing';
 import { NEIGHBOUR_ROOMS } from '../world/community/slumRoomPlan';
@@ -26,29 +27,39 @@ export const HousingNotices: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   const [notices, setNotices] = useState<Notice[]>([]);
   const seq = useRef(0);
 
-  // the clock runs only while the world is drawn, so this mounts with the game's HUD
+  // the clock runs only while the world is drawn, so this mounts with the game's HUD. It also runs when the saved
+  // game changes (a save loaded after the HUD), so a loaded game is brought up to date at once; a rent warning is
+  // shown once a game day, the rest only happen once.
   useEffect(() => {
     const push = (ok: boolean, text: string) => {
       const id = ++seq.current;
       setNotices((n) => [...n.slice(-2), { id, ok, text }]);
+      uiSound.play(ok ? 'notice' : 'err');
       setTimeout(() => setNotices((n) => n.filter((x) => x.id !== id)), 7000);
     };
-    let lastDay = -1;
+    let warnedDay = -1, busy = false;
     const tick = () => {
-      const now = sky.now();
-      if (now.day !== lastDay) {
-        lastDay = now.day;
+      if (busy) return;
+      busy = true;
+      try {
+        const now = sky.now();
         const r = economy.housingTick(now.day);
-        if (r.ok) r.value.forEach((e) => push(e.kind === 'paid', rentText(e)));
-      }
-      economy.neighboursTick(gameMinute(now.day, now.hour));
+        if (r.ok) for (const e of r.value) {
+          if (e.kind === 'overdue') { if (warnedDay === now.day) continue; warnedDay = now.day; }
+          push(e.kind === 'paid', rentText(e));
+        }
+        economy.neighboursTick(gameMinute(now.day, now.hour));
+      } finally { busy = false; }
     };
     tick();
-    return sky.subscribe(tick);
+    const offSky = sky.subscribe(tick), offEcon = economy.subscribe(tick);
+    return () => { offSky(); offEcon(); };
   }, []);
 
   const pending = neighboursOf(econ).list.find((n) => n.answer === 'pending');
   const def = pending && neighbourDef(pending.id);
+  const shownCard = enabled && pending && def ? pending.id : null;
+  useEffect(() => { if (shownCard) uiSound.play('notice'); }, [shownCard]);
 
   return (
     <>

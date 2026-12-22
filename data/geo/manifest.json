@@ -452,6 +452,52 @@
         "relations": 20
       },
       "use": "planning only (Gwarinpa road network master plan); not built into the game"
+    },
+    "osm-fct-boundary": {
+      "id": "osm-fct-boundary",
+      "name": "OpenStreetMap: Federal Capital Territory boundary (relation 3717259)",
+      "source": "https://overpass-api.de/api/interpreter",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-22T12:04:37.348Z",
+      "file": "data/geo/raw/fct/boundary.json",
+      "sha256": "587c2501a453dff7942d10a3d5aafaf1947db8f091c157b59896f8e0839311d0",
+      "osmId": 3717259,
+      "confidence": "medium: administrative boundary as mapped in OSM"
+    },
+    "osm-fct-roads": {
+      "id": "osm-fct-roads",
+      "name": "OpenStreetMap: roads of the Federal Capital Territory (Overpass, 0.25° pieces)",
+      "source": "https://overpass-api.de/api/interpreter",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "retrieved": "2026-12-22T12:04:37.348Z",
+      "file": "data/geo/raw/fct/roads-*.json",
+      "pieces": 20,
+      "ways": 87172,
+      "filter": "^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian)(_link)?$",
+      "confidence": {
+        "roads": "high (names, topology); medium (geometry)",
+        "widths": "none in OSM for most roads: estimated by class"
+      }
+    },
+    "copernicus-dem-glo30-fct": {
+      "id": "copernicus-dem-glo30-fct",
+      "name": "Copernicus DEM GLO-30 (terrain, 30 m): Federal Capital Territory",
+      "source": [
+        "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N08_00_E006_00_DEM/Copernicus_DSM_COG_10_N08_00_E006_00_DEM.tif",
+        "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N08_00_E007_00_DEM/Copernicus_DSM_COG_10_N08_00_E007_00_DEM.tif",
+        "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_E006_00_DEM/Copernicus_DSM_COG_10_N09_00_E006_00_DEM.tif",
+        "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_E007_00_DEM/Copernicus_DSM_COG_10_N09_00_E007_00_DEM.tif"
+      ],
+      "retrieved": "2026-12-22T12:04:37.348Z",
+      "licence": "Copernicus DEM GLO-30 licence (\"Full, Free & Open\"); commercial-use wording to confirm in legal review",
+      "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Modified data: \"produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved\"",
+      "file": "data/geo/raw/fct/dem.bin",
+      "sha256": "07eb6dd6e9cc04da3b3dfa9a17e0cdba9557f9b5e14e0e751e98897858f44e90",
+      "width": 3478,
+      "height": 3498,
+      "confidence": "medium: 30 m surface model (includes buildings and trees); general terrain slope only"
     }
   }
 }

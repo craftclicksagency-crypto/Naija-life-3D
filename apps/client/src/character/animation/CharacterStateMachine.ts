@@ -25,9 +25,10 @@ export class CharacterStateMachine {
   private currentState: AnimationState = 'idle';
   private actionTimer = 0;
   private currentSeat: SeatAnchor | null = null;
+  private standQueued = false;
 
   // Timing durations for action states in seconds
-  private readonly WAVE_DURATION = 2.0;
+  private readonly WAVE_DURATION = 3.0; // long enough to see a gesture once the view has swung round (was 2.0)
   private readonly SIT_DOWN_DURATION = 0.8;
   private readonly STAND_UP_DURATION = 0.7;
 
@@ -60,6 +61,7 @@ export class CharacterStateMachine {
   public forceState(state: AnimationState) {
     this.currentState = state;
     this.actionTimer = 0;
+    this.standQueued = false;
     if (state !== 'seated_idle' && state !== 'sit_down') {
       this.currentSeat = null;
     }
@@ -70,9 +72,13 @@ export class CharacterStateMachine {
 
     // 1. Handle Seated States
     if (this.currentState === 'sit_down') {
+      // "Get up" pressed while still sitting or lying down is kept, and done once down (22 Dec 2026: it was dropped,
+      // so the button showed but a quick tap did nothing)
+      if (requestedAction === 'stand') this.standQueued = true;
       this.actionTimer += delta;
       if (this.actionTimer >= this.SIT_DOWN_DURATION) {
-        this.currentState = 'seated_idle';
+        this.currentState = this.standQueued ? 'stand_up' : 'seated_idle';
+        this.standQueued = false;
         this.actionTimer = 0;
       }
       return {

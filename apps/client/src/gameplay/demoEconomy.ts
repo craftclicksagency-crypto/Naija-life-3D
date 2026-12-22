@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import {
   CAREER_PILLARS,
+  ORIGINS,
+  isOriginId,
   roleTitleForPillar,
   type ActionResult,
   type BasketLine,
   type BodyTypeId,
   type CareerPillar,
+  type OriginId,
   type DeliveryJobAttempt,
   type DeliveryJobDefinition,
   type DeliveryJobState,
@@ -17,6 +20,13 @@ import {
   type SelectedOutfit,
   type ShopItem,
   type WalletTransaction,
+  SATIETY,
+  afterEating,
+  afterSleeping,
+  freshNeeds,
+  isNeedsState,
+  needsAt,
+  type NeedsState,
 } from '@naija-life/shared';
 import { parcelDeskDistance, playerStreetPoint } from '../world/community/streetPoint';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
@@ -162,6 +172,10 @@ export interface EconomyState {
   housing?: HousingState;
   /** Neighbours who have moved in next door, and whether the player is friends with them (22 Dec 2026). */
   neighbours?: NeighbourState;
+  /** The origin chosen for this character (22 Dec 2026). Missing in older saves and for children. */
+  origin?: OriginId;
+  /** Hunger and energy (I-05, 22 Dec 2026; shared/needs.ts). Missing in older saves: they start fresh. */
+  needs?: NeedsState;
   /** Viral Abuja scandal & clout feed. */
   gistFeed: GistPost[];
 }
@@ -320,6 +334,7 @@ const defaultGistFeed = (): GistPost[] => [
 ];
 
 const initialState = (): EconomyState => ({
+  needs: freshNeeds(Date.now()),
   balance: 25000,
   clout: 100,
   streetHeat: 0,
@@ -425,6 +440,11 @@ export function activeDineIn(s: EconomyState = state): DineInOrder | undefined {
 
 export const tableName = (tableId: string) => RESTAURANT_STATIONS.tables.find((t) => t.id === tableId)?.name ?? 'your table';
 
+/** Hunger and energy now: the saved values brought up to date on the real clock (shared/needs.ts). */
+export const needsNow = (s: EconomyState = state, now = Date.now()): NeedsState => needsAt(s.needs ?? freshNeeds(now), now);
+/** One portion of `itemId` eaten now. */
+const ate = (itemId: string) => afterEating(state.needs ?? freshNeeds(Date.now()), SATIETY[itemId] ?? 0, Date.now());
+
 export function isJobActive(s: EconomyState = state): boolean {
   return s.job?.state === 'accepted' || s.job?.state === 'collected';
 }
@@ -440,6 +460,20 @@ export const economy = {
   /** Test/reset hook (dev tools and Leave World keep state; reload resets). */
   reset() {
     commit(initialState());
+  },
+
+  /**
+   * A new character's origin (shared/origins.ts): sets the starting wallet, clout and street heat, and names the
+   * starting money in the wallet history. Only for a brand-new game, before anything has been earned or spent.
+   */
+  startOrigin(id: OriginId): ActionResult<EconomyState> {
+    const o = ORIGINS[id];
+    if (!o) return fail('invalid_state', 'Unknown origin.');
+    if (state.origin || state.transactions.length !== 1 || state.transactions[0].id !== 'tx_init_01') return fail('invalid_state', 'The origin is chosen once, for a new game.');
+    const start = state.transactions[0];
+    commit({ ...state, origin: id, balance: o.balance, clout: o.clout, streetHeat: o.streetHeat,
+      transactions: [{ ...start, amount: o.balance, senderName: 'Starting money', description: `Starting money · ${o.name}` }] });
+    return { ok: true, value: state };
   },
 
   acceptJob(): ActionResult<DeliveryJobAttempt> {
@@ -758,6 +792,8 @@ export const economy = {
       pillar,
       housing: savedHousing(raw),
       neighbours: savedNeighbours(raw.neighbours),
+      origin: isOriginId(raw.origin) ? raw.origin : undefined,
+      needs: isNeedsState(raw.needs) ? raw.needs : freshNeeds(Date.now()),
       gistFeed: Array.isArray(raw.gistFeed) && raw.gistFeed.length > 0
         ? raw.gistFeed.map((g) => (g && typeof g.headline === 'string' && typeof g.body === 'string'
           ? { ...g, headline: withCurrentText(g.headline), body: withCurrentText(g.body) }
@@ -1124,6 +1160,14 @@ export const economy = {
     return { ok: true, value: receipt };
   },
 
+  /** A night's sleep at home (I-05 `needs.sleep`): energy back by the hours slept. Free. */
+  sleep(hours: number): ActionResult<NeedsState> {
+    if (!Number.isFinite(hours) || hours <= 0) return fail('invalid_state', 'No time passed.');
+    const needs = afterSleeping(state.needs ?? freshNeeds(Date.now()), hours, Date.now());
+    commit({ ...state, needs });
+    return { ok: true, value: needs };
+  },
+
   /** Eats one portion of a dine-in item at its table. Each call removes exactly one portion. */
   eatAtTable(x: number, z: number, itemId: string): ActionResult<{ itemName: string; left: number; finished: boolean }> {
     const order = activeDineIn();
@@ -1137,7 +1181,7 @@ export const economy = {
     const remaining = { ...order.remaining, [itemId]: left - 1 };
     const finished = Object.values(remaining).every((n) => n === 0);
     const next: DineInOrder = { ...order, remaining, status: finished ? 'finished' : 'served' };
-    commit({ ...state, dineIn: state.dineIn.map((o) => (o.orderId === order.orderId ? next : o)) });
+    commit({ ...state, needs: ate(itemId), dineIn: state.dineIn.map((o) => (o.orderId === order.orderId ? next : o)) });
     return { ok: true, value: { itemName: item.name, left: left - 1, finished } };
   },
 
@@ -1150,7 +1194,7 @@ export const economy = {
     const inventory = { ...state.inventory };
     if (have === 1) delete inventory[itemId];
     else inventory[itemId] = have - 1;
-    commit({ ...state, inventory });
+    commit({ ...state, inventory, needs: ate(itemId) });
     return { ok: true, value: { itemName: item.name, left: have - 1 } };
   },
 

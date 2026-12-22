@@ -7,6 +7,7 @@ import data from '../world/wuse2/geo/wuse2-benchmark.json';
 import imageryUrl from '../world/wuse2/geo/s2-benchmark.png';
 import { GeoRoads, ROAD_ESTIMATES } from '../world/wuse2/GeoRoads';
 import { StyledBuildings } from '../world/wuse2/GeoBuildings';
+import { KitBuildings } from '../world/wuse2/kit/KitBuildings';
 import { planDistrict } from '../world/wuse2/geo/buildingKit';
 import { GeoStreetFurniture } from '../world/wuse2/GeoStreetFurniture';
 import { GeoVegetation } from '../world/wuse2/GeoVegetation';
@@ -1038,6 +1039,7 @@ const GeoGreyboxMain: React.FC = () => {
           nearDetail={nearDetail}
           renderLabel={(key, text, position) => <Label key={key} text={text} position={position} size={0.024} />}
         />
+        {showBuildings && styled && <KitBuildings buildings={variation ? WITH_VARIATION : D.buildings} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} />}
         <GroupViews />
         <GeoStreetFurniture show={showBuildings && styled && furniture} evidence={evidence} buildings={D.buildings} roads={D.roads} terrain={T} roadLayers={ROAD_LAYERS} />
         <GeoVegetation show={showBuildings && styled && vegetation} evidence={evidence} buildings={D.buildings} roads={D.roads} terrain={T} roadLayers={ROAD_LAYERS} />

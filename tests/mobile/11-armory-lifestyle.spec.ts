@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { enterWorld } from './helpers';
+import { enterWorld, hooks } from './helpers';
 
 test('Sprint 6: Armory, Underworld Threat, VIP Companion Intimacy & Family Dynasty', async ({ page }) => {
   await enterWorld(page);
+  // the start now depends on the origin chosen (22 Dec 2026); the sums below start from the fixed ₦25,000
+  await hooks(page, 'setup.resetEconomy');
 
   // 1. Top up wallet in Phone -> Wallet (+₦100,000 -> ₦125,000) so we can test full flow
   await page.getByRole('button', { name: 'Phone' }).click();

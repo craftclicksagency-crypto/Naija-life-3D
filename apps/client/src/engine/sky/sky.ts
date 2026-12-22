@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { WEATHER, clockText, newSky, readSky, setWeather, stepSky, type SkyState, type WeatherId } from './skyCore';
+import { GAME_MINUTES_PER_SECOND, WEATHER, clockText, newSky, readSky, setWeather, stepSky, type SkyState, type WeatherId } from './skyCore';
 
 /**
  * The running game's clock and weather: one for the whole game, so it carries on when the player travels between worlds.
@@ -27,6 +27,19 @@ export const sky = {
   now: () => now,
   /** Moves on by real seconds of play. */
   step(seconds: number) { stepSky(state, seconds); tell(); },
+  /**
+   * Sleep: the clock moves on to the next `minuteOfDay` (e.g. 6:30 is 390), half an hour at a time so the weather
+   * changes on the way as it would have. Returns the game minutes that passed.
+   */
+  passTo(minuteOfDay: number): number {
+    const target = ((minuteOfDay % 1440) + 1440) % 1440;
+    let left = (target - state.minute + 1440) % 1440;
+    if (left < 1) left += 1440;
+    const total = left;
+    while (left > 0) { const m = Math.min(30, left); stepSky(state, m / GAME_MINUTES_PER_SECOND); left -= m; }
+    tell();
+    return total;
+  },
   snapshot: (): SkyState => ({ ...state, air: { ...state.air } }),
   hydrate(raw: unknown) { state = readSky(raw); tell(); },
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },

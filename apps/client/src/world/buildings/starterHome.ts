@@ -88,9 +88,7 @@ export const HOME_STATIONS = {
  * Home activities not built yet. Sitting on the sofa or at the table and lying on the bed work since 21 Dec 2026, as
  * poses made in code (gameplay/homeRest.ts); sleeping (time passing, rest restored) does not.
  */
-export const PENDING_ACTIVITIES = [
-  { id: 'sleep', label: 'Sleep', reason: 'you can lie on the bed, but sleeping does not pass time or restore rest yet.' },
-];
+export const PENDING_ACTIVITIES: { id: string; label: string; reason: string }[] = [];
 
 /** Maximum items the cupboard holds (all items together). */
 export const HOME_STORAGE_CAPACITY = 60;

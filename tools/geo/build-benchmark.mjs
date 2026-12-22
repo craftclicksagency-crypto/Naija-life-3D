@@ -27,6 +27,9 @@ const dem = read('dem-benchmark.json');
 // Wuse II Stage C.1: a road-only section (tiles.mjs roadsOnly) has no height or footprint inputs; its OSM buildings
 // are counted and deferred (not drawn), so the road network can be completed before the buildings are added
 const ROADS_ONLY = !!TILE?.roadsOnly;
+// The Stage C.3 squares (wuse2-sq…) were built road-only with the segment test and the neighbours' road ways below; those that
+// now draw their buildings (21 Dec 2026) keep the same road rule, so their roads and junctions do not change.
+const SQUARE_ROADS = ROADS_ONLY || /^wuse2-sq/.test(TILE?.id ?? '');
 const heights = new Map(ROADS_ONLY ? [] : read('building-heights.json').results.map((r) => [r.osmId, r]));
 const hWin = ROADS_ONLY ? null : read('heights-window.json');
 
@@ -36,7 +39,7 @@ const ways = osm.filter((e) => e.type === 'way');
 // segment merely cuts a corner of the square is missing from its own download. Add the road ways (and their nodes) of
 // the neighbouring squares' downloads, each way once; the segment test below decides whether they cross this square.
 const roadWays = ways.slice();
-if (ROADS_ONLY) {
+if (SQUARE_ROADS) {
   const have = new Set(ways.map((w) => w.id));
   for (const t of [{ id: 'window', offset: [0, 0] }, ...Object.values(TILES)]) {
     if (t.id === TILE.id || Math.max(Math.abs(t.offset[0] - TILE.offset[0]), Math.abs(t.offset[1] - TILE.offset[1])) !== 1) continue;
@@ -119,7 +122,7 @@ const roads = roadWays
   // a way belongs to the square if any of its segments crosses it (Stage C.3: a long segment can cut a corner of the
   // square with no vertex inside; before, such a way was routed there but not surfaced). Road-only squares use the
   // segment test; the older tiles with buildings keep the vertex test their data was built with.
-  .filter((r) => r.points.some(near) || (ROADS_ONLY && r.points.some((p, i) => i > 0 && crossesSquare(r.points[i - 1], p))));
+  .filter((r) => r.points.some(near) || (SQUARE_ROADS && r.points.some((p, i) => i > 0 && crossesSquare(r.points[i - 1], p))));
 
 // Stage C.2 connector squares hold only the roads needed to join Wuse II to its arterials: the arterial classes, the
 // ways that lie mostly inside the Wuse II boundary (OSM relation 12200353), and the ways on a verified OSM connection

@@ -46,7 +46,8 @@ export interface Destination {
   area: string;
   reach: Reach;
   /** Playable area and game position, for journeys (reach 'here' / 'playable'). */
-  target: { districtId: string; x: number; z: number } | null;
+  /** `roadsOnly`: FCT ground with its OSM roads and no buildings yet (Abuja build plan stage A1). */
+  target: { districtId: string; x: number; z: number; roadsOnly?: boolean } | null;
   /** A short description ("Bank", "Generic kiosk", …). */
   detail: string;
   /** Opening hours as tagged in OpenStreetMap (never invented), if any. */
@@ -83,6 +84,9 @@ export interface DestinationInput {
 
 const OSM_DETAIL: Record<string, string> = { banks: 'Bank', health: 'Health care', hotels: 'Hotel', food: 'Food & drink', recreation: 'Recreation', shopping: 'Shop', work: 'Workplace', public: 'Public service', 'landmark-minor': 'Landmark' };
 
+/** Inside a playable area's built ground: any of its 600 m sections (Wuse II Stage C.1), not only the first window. */
+export const inBuiltArea = (s: StreetData, lon: number, lat: number) => (s.sections?.length ? s.sections : [s.playable]).some((b) => inBBox(b, lon, lat));
+
 export function buildDestinations(inp: DestinationInput): Destination[] {
   const out: Destination[] = [];
   const linked = (a: string | null, b: string | null) => !!a && !!b && !!inp.connected?.includes(a) && inp.connected.includes(b);
@@ -103,7 +107,7 @@ export function buildDestinations(inp: DestinationInput): Destination[] {
   }
   for (const s of inp.streets ?? []) {
     for (const p of s.pois) {
-      const inside = inBBox(s.playable, p.lon, p.lat);
+      const inside = inBuiltArea(s, p.lon, p.lat);
       const r = inside ? reachOf(s.districtId) : 'mapped';
       out.push({ id: `poi:${p.id}`, name: p.name, category: p.category as DestCategory, lat: p.lat, lon: p.lon, area: districtById(s.districtId)?.displayName ?? s.districtId, reach: r, target: r === 'mapped' ? null : { districtId: s.districtId, x: p.x, z: p.z }, detail: OSM_DETAIL[p.category] ?? 'Place' });
     }
@@ -117,7 +121,7 @@ export function buildDestinations(inp: DestinationInput): Destination[] {
     seen.add(p.osm);
     const where = p.district ? `${p.district}, Abuja` : [p.near, stateNameIso(p.state)].filter(Boolean).join(', ');
     // inside a playable area (its street data): reachable, at its game position
-    const inArea = (inp.streets ?? []).find((s) => inBBox(s.playable, p.lon, p.lat));
+    const inArea = (inp.streets ?? []).find((s) => inBuiltArea(s, p.lon, p.lat));
     const r: Reach = inArea ? reachOf(inArea.districtId) : 'mapped';
     const w = r !== 'mapped' ? geoToWorld({ lat: p.lat, lon: p.lon }) : null;
     out.push({ id: `place-osm:${p.osm}`, name: p.name, category: p.cat, lat: p.lat, lon: p.lon, area: where, reach: r, target: w && inArea ? { districtId: inArea.districtId, x: w.x, z: w.z } : null, detail: p.sub, hours: p.oh });

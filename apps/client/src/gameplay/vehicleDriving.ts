@@ -279,6 +279,8 @@ export const aiDrive = {
     return true;
   },
   status: (key: string) => { const a = sims.get(key)?.auto; return a ? { status: a.status, message: a.message, s: a.s, length: a.length } : null; },
+  /** The lane path being driven (world coordinates), or null. */
+  path: (key: string): XZ[] | null => sims.get(key)?.auto?.path.slice() ?? null,
   stop(key: string) { const s = sims.get(key); if (s?.auto) s.auto.cancel(); },
 };
 

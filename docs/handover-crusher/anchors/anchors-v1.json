@@ -1,0 +1,2431 @@
+{
+  "schema": "naija-life.anchors",
+  "version": 1,
+  "generated": "2026-12-22T13:48:52.912Z",
+  "commit": "fb22d9401adf6697e265f2eca5aca9031d0e6088",
+  "workingTreeDirty": true,
+  "frame": {
+    "world": "Abuja frame of the one-city world, location id \"wuse-2\"; metres; x east, z south, y up",
+    "yaw": "radians about +y, as the client uses it (0 faces -z)",
+    "level": "all \"ground\" today: no multi-level surfaces in play (bridges wait for the multi-level engine)",
+    "yNull": "height set from the ground at run time, not stored",
+    "vehicles": "vehicle-local metres: x right, y up, z forward; left-hand drive, driver on +X"
+  },
+  "sources": [
+    {
+      "file": "apps/client/src/world/streetlife/layout.ts",
+      "sha256": "22391212b601a7ac36b5998a026b535e563e82fb18f843e7362510b298e7f847",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/link/abujaLink.ts",
+      "sha256": "f07d2d232146d4e884ac123139531fec65c91c2f69e1c461280149682f65a653",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/enterable.ts",
+      "sha256": "c04c913593e8af787213a3d9716f54bcfa7d572d6972ab28a1d6a1f7fcc9b77c",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/mamaChidi.ts",
+      "sha256": "0db89caf5d2bbf2e7d51bf23e30960d4210102ac3ce3918ac0148918db3c58d8",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/restaurant.ts",
+      "sha256": "2af881d757054c8ed9371cd375b167e1565ad04ddd0a7a9af865e98f13f0cc63",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/starterHome.ts",
+      "sha256": "2d8a327c8bce17803a08e55fa0b0a51f642edfcd67daa01c4d11f30c3d54de53",
+      "uncommitted": true
+    },
+    {
+      "file": "apps/client/src/world/buildings/estateAdditions.ts",
+      "sha256": "89204ab9a6d6a88e1ac737bdd236c3eacd7a424e8776db3854951497596c5ab2",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/community/communityPlan.ts",
+      "sha256": "55de61f292b818f75bad3eb5b68b938603883f071c42d6d8626659fd60e09a57",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/community/slumRoomPlan.ts",
+      "sha256": "3032112fba92f963dc40b6984e61fe37d69656414b7012a7edfaae500c52e195",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/vehicles/vehicleRigs.ts",
+      "sha256": "04241774036581a85e8976ea5c8ac8ba9b7ae67d75fe2aaae50f18263298327b",
+      "uncommitted": false
+    }
+  ],
+  "counts": {
+    "anchors": 69,
+    "vehicles": 20
+  },
+  "anchors": [
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.mama_chidi.door",
+      "kind": "entrance",
+      "building": "mama_chidi",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 477.242,
+      "z": 425.643,
+      "width": 1.6,
+      "local": {
+        "x": -3.25,
+        "z": 1.8
+      },
+      "source": "world/buildings/mamaChidi.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "estate.mama_chidi.counter",
+      "kind": "counter",
+      "building": "mama_chidi",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 477.975,
+      "z": 420.715,
+      "local": {
+        "x": -0.65,
+        "z": -2.45
+      },
+      "source": "world/buildings/mamaChidi.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.15,
+      "id": "estate.mama_chidi.shelf.snacks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 479.92,
+      "z": 424.018,
+      "label": "Snacks",
+      "local": {
+        "x": -0.15,
+        "z": 1.35
+      },
+      "source": "world/buildings/mamaChidi.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.25,
+      "id": "estate.mama_chidi.shelf.hot_food",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 481.638,
+      "z": 422.692,
+      "label": "Hot food",
+      "local": {
+        "x": 1.95,
+        "z": 0.8
+      },
+      "source": "world/buildings/mamaChidi.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.mama_chidi.shelf.drinks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 479.961,
+      "z": 425.522,
+      "label": "Drinks fridge",
+      "local": {
+        "x": -0.7,
+        "z": 2.75
+      },
+      "source": "world/buildings/mamaChidi.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.mama_chidi.door",
+      "kind": "entrance",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -475.8,
+      "z": 1372.5,
+      "width": 1.6,
+      "local": {
+        "x": -3.25,
+        "z": 1.8
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "newdawn.mama_chidi.counter",
+      "kind": "counter",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -473.2,
+      "z": 1368.25,
+      "local": {
+        "x": -0.65,
+        "z": -2.45
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1.15,
+      "id": "newdawn.mama_chidi.shelf.snacks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -472.7,
+      "z": 1372.05,
+      "label": "Snacks",
+      "local": {
+        "x": -0.15,
+        "z": 1.35
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1.25,
+      "id": "newdawn.mama_chidi.shelf.hot_food",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -470.6,
+      "z": 1371.5,
+      "label": "Hot food",
+      "local": {
+        "x": 1.95,
+        "z": 0.8
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.mama_chidi.shelf.drinks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -473.25,
+      "z": 1373.45,
+      "label": "Drinks fridge",
+      "local": {
+        "x": -0.7,
+        "z": 2.75
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.iya_bisi_kitchen.door",
+      "kind": "entrance",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 470.972,
+      "z": 482.61,
+      "width": 1.6,
+      "local": {
+        "x": -4.7,
+        "z": -2.4000000000000004
+      },
+      "source": "world/buildings/restaurant.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "estate.iya_bisi_kitchen.counter",
+      "kind": "counter",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 467.181,
+      "z": 484.566,
+      "local": {
+        "x": -0.45,
+        "z": -2.8
+      },
+      "source": "world/buildings/restaurant.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.iya_bisi_kitchen.table.t1",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 467.9,
+      "z": 480.17,
+      "label": "Table 1",
+      "local": {
+        "x": -2.8,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.iya_bisi_kitchen.table.t2",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 465.688,
+      "z": 481.101,
+      "label": "Table 2",
+      "local": {
+        "x": -0.4,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.iya_bisi_kitchen.table.t3",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 463.476,
+      "z": 482.032,
+      "label": "Table 3",
+      "local": {
+        "x": 2,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.iya_bisi_kitchen.door",
+      "kind": "entrance",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -475.8,
+      "z": 1379.3,
+      "width": 1.6,
+      "local": {
+        "x": -4.7,
+        "z": -2.4000000000000004
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "newdawn.iya_bisi_kitchen.counter",
+      "kind": "counter",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -471.55,
+      "z": 1378.9,
+      "local": {
+        "x": -0.45,
+        "z": -2.8
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.iya_bisi_kitchen.table.t1",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -473.9,
+      "z": 1382.9,
+      "label": "Table 1",
+      "local": {
+        "x": -2.8,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.iya_bisi_kitchen.table.t2",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -471.5,
+      "z": 1382.9,
+      "label": "Table 2",
+      "local": {
+        "x": -0.4,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.iya_bisi_kitchen.table.t3",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -469.1,
+      "z": 1382.9,
+      "label": "Table 3",
+      "local": {
+        "x": 2,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.starter_home.door",
+      "kind": "entrance",
+      "building": "starter_home",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 492.501,
+      "z": 455.352,
+      "width": 1.2,
+      "local": {
+        "x": -4.4,
+        "z": -1.4
+      },
+      "source": "world/buildings/starterHome.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.starter_home.light_switch",
+      "kind": "switch",
+      "building": "starter_home",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 493.579,
+      "z": 456.08,
+      "local": {
+        "x": -3.7,
+        "z": -0.3
+      },
+      "source": "world/buildings/starterHome.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.1,
+      "id": "estate.starter_home.storage",
+      "kind": "storage",
+      "building": "starter_home",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 499.703,
+      "z": 453.866,
+      "local": {
+        "x": 2.8,
+        "z": 0.1
+      },
+      "source": "world/buildings/starterHome.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.4,
+      "id": "estate.starter_home.bed",
+      "kind": "bed",
+      "building": "starter_home",
+      "placement": "estate street (in Wuse II since 19 Dec 2026)",
+      "x": 497.274,
+      "z": 450.261,
+      "local": {
+        "x": 2,
+        "z": -4.2
+      },
+      "source": "world/buildings/starterHome.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.starter_home.door",
+      "kind": "entrance",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -475.8,
+      "z": 1394.8,
+      "width": 1.2,
+      "local": {
+        "x": -4.4,
+        "z": -1.4
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.starter_home.light_switch",
+      "kind": "switch",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -475.1,
+      "z": 1395.9,
+      "local": {
+        "x": -3.7,
+        "z": -0.3
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": 1.1,
+      "id": "newdawn.starter_home.storage",
+      "kind": "storage",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -468.6,
+      "z": 1396.3,
+      "local": {
+        "x": 2.8,
+        "z": 0.1
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": 1.4,
+      "id": "newdawn.starter_home.bed",
+      "kind": "bed",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -469.4,
+      "z": 1392,
+      "local": {
+        "x": 2,
+        "z": -4.2
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7569,
+      "radius": null,
+      "id": "estate.clinic.outside",
+      "kind": "entrance",
+      "building": "clinic",
+      "label": "Estate Clinic",
+      "use": "health",
+      "placement": "estate street",
+      "x": 515.588,
+      "z": 608.084,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7569,
+      "radius": null,
+      "id": "estate.clinic.inside",
+      "kind": "entrance-inside",
+      "building": "clinic",
+      "label": "Estate Clinic",
+      "use": "health",
+      "placement": "estate street",
+      "x": 511.684,
+      "z": 609.665,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.clinic.counter",
+      "kind": "counter",
+      "building": "clinic",
+      "label": "Estate Clinic",
+      "use": "health",
+      "placement": "estate street",
+      "x": 509.628,
+      "z": 610.497,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.748,
+      "radius": null,
+      "id": "estate.market.outside",
+      "kind": "entrance",
+      "building": "market",
+      "label": "Corner Market",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 522.631,
+      "z": 625.235,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.748,
+      "radius": null,
+      "id": "estate.market.inside",
+      "kind": "entrance-inside",
+      "building": "market",
+      "label": "Corner Market",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 518.107,
+      "z": 627.114,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.market.counter",
+      "kind": "counter",
+      "building": "market",
+      "label": "Corner Market",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 514.416,
+      "z": 628.647,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7443,
+      "radius": null,
+      "id": "estate.supermarket.outside",
+      "kind": "entrance",
+      "building": "supermarket",
+      "label": "Estate Supermarket",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 529.623,
+      "z": 641.967,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7443,
+      "radius": null,
+      "id": "estate.supermarket.inside",
+      "kind": "entrance-inside",
+      "building": "supermarket",
+      "label": "Estate Supermarket",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 524.712,
+      "z": 644.028,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.supermarket.counter",
+      "kind": "counter",
+      "building": "supermarket",
+      "label": "Estate Supermarket",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 520.063,
+      "z": 645.979,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7439,
+      "radius": null,
+      "id": "estate.store.outside",
+      "kind": "entrance",
+      "building": "store",
+      "label": "Estate Mini Mart",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 535.816,
+      "z": 656.711,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7439,
+      "radius": null,
+      "id": "estate.store.inside",
+      "kind": "entrance-inside",
+      "building": "store",
+      "label": "Estate Mini Mart",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 532.559,
+      "z": 658.079,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.store.counter",
+      "kind": "counter",
+      "building": "store",
+      "label": "Estate Mini Mart",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 531.952,
+      "z": 658.334,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7418,
+      "radius": null,
+      "id": "estate.hospital.outside",
+      "kind": "entrance",
+      "building": "hospital",
+      "label": "Estate General Hospital",
+      "use": "health",
+      "placement": "estate street",
+      "x": 546.156,
+      "z": 681.287,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7418,
+      "radius": null,
+      "id": "estate.hospital.inside",
+      "kind": "entrance-inside",
+      "building": "hospital",
+      "label": "Estate General Hospital",
+      "use": "health",
+      "placement": "estate street",
+      "x": 537.375,
+      "z": 684.998,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.hospital.counter",
+      "kind": "counter",
+      "building": "hospital",
+      "label": "Estate General Hospital",
+      "use": "health",
+      "placement": "estate street",
+      "x": 532.493,
+      "z": 687.061,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7394,
+      "radius": null,
+      "id": "estate.offices.outside",
+      "kind": "entrance",
+      "building": "offices",
+      "label": "Capital Offices",
+      "use": "work",
+      "placement": "estate street",
+      "x": 560.508,
+      "z": 715.112,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7394,
+      "radius": null,
+      "id": "estate.offices.inside",
+      "kind": "entrance-inside",
+      "building": "offices",
+      "label": "Capital Offices",
+      "use": "work",
+      "placement": "estate street",
+      "x": 548.269,
+      "z": 720.319,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.offices.counter",
+      "kind": "counter",
+      "building": "offices",
+      "label": "Capital Offices",
+      "use": "work",
+      "placement": "estate street",
+      "x": 543.392,
+      "z": 722.394,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7567,
+      "radius": null,
+      "id": "estate.villa.outside",
+      "kind": "entrance",
+      "building": "villa",
+      "label": "Estate Villa",
+      "use": "home",
+      "placement": "estate street",
+      "x": 540.656,
+      "z": 598.321,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7556,
+      "radius": null,
+      "id": "estate.villa.inside",
+      "kind": "entrance-inside",
+      "building": "villa",
+      "label": "Estate Villa",
+      "use": "home",
+      "placement": "estate street",
+      "x": 546.082,
+      "z": 597.891,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7454,
+      "radius": null,
+      "id": "estate.farmhouse.outside",
+      "kind": "entrance",
+      "building": "farmhouse",
+      "label": "Modern Farmhouse",
+      "use": "home",
+      "placement": "estate street",
+      "x": 551.301,
+      "z": 624.096,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7458,
+      "radius": null,
+      "id": "estate.farmhouse.inside",
+      "kind": "entrance-inside",
+      "building": "farmhouse",
+      "label": "Modern Farmhouse",
+      "use": "home",
+      "placement": "estate street",
+      "x": 556.395,
+      "z": 620.085,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7438,
+      "radius": null,
+      "id": "estate.apartments.outside",
+      "kind": "entrance",
+      "building": "apartments",
+      "label": "Tama Apartments",
+      "use": "home",
+      "placement": "estate street",
+      "x": 557.458,
+      "z": 638.776,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7438,
+      "radius": null,
+      "id": "estate.apartments.inside",
+      "kind": "entrance-inside",
+      "building": "apartments",
+      "label": "Tama Apartments",
+      "use": "home",
+      "placement": "estate street",
+      "x": 560.683,
+      "z": 637.421,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7444,
+      "radius": null,
+      "id": "estate.red-house.outside",
+      "kind": "entrance",
+      "building": "red-house",
+      "label": "Red House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 563.901,
+      "z": 654.116,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7444,
+      "radius": null,
+      "id": "estate.red-house.inside",
+      "kind": "entrance-inside",
+      "building": "red-house",
+      "label": "Red House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 569.439,
+      "z": 651.793,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7422,
+      "radius": null,
+      "id": "estate.haven.outside",
+      "kind": "entrance",
+      "building": "haven",
+      "label": "Modern Haven",
+      "use": "home",
+      "placement": "estate street",
+      "x": 569.42,
+      "z": 667.229,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7422,
+      "radius": null,
+      "id": "estate.haven.inside",
+      "kind": "entrance-inside",
+      "building": "haven",
+      "label": "Modern Haven",
+      "use": "home",
+      "placement": "estate street",
+      "x": 574.259,
+      "z": 665.186,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7411,
+      "radius": null,
+      "id": "estate.hearth.outside",
+      "kind": "entrance",
+      "building": "hearth",
+      "label": "Hearth House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 573.614,
+      "z": 677.15,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7409,
+      "radius": null,
+      "id": "estate.hearth.inside",
+      "kind": "entrance-inside",
+      "building": "hearth",
+      "label": "Hearth House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 579.333,
+      "z": 676.966,
+      "source": "world/buildings/estateAdditions.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.door",
+      "kind": "entrance",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -496.58,
+      "z": 1393.65,
+      "local": {
+        "x": 0,
+        "z": 3.15
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "width": 1.24
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.light_switch",
+      "kind": "switch",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -495.73,
+      "z": 1393.2,
+      "local": {
+        "x": 0.85,
+        "z": 2.7
+      },
+      "source": "world/community/slumRoomPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.trunk",
+      "kind": "storage",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -495.83,
+      "z": 1388.45,
+      "local": {
+        "x": 0.75,
+        "z": -2.05
+      },
+      "source": "world/community/slumRoomPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.chair.stand",
+      "kind": "rest-approach",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -495.13,
+      "z": 1391.92,
+      "local": {
+        "x": 1.45,
+        "z": 1.42
+      },
+      "source": "world/community/slumRoomPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.1416,
+      "radius": null,
+      "id": "newdawn.room7.chair.seat",
+      "kind": "sit",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -494.33,
+      "z": 1391.92,
+      "local": {
+        "x": 2.25,
+        "z": 1.42
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "seatHeightAboveFloor": 0.44
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.mattress.stand",
+      "kind": "rest-approach",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -496.98,
+      "z": 1388.5,
+      "local": {
+        "x": -0.4,
+        "z": -2
+      },
+      "source": "world/community/slumRoomPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 1.5708,
+      "radius": null,
+      "id": "newdawn.room7.mattress.seat",
+      "kind": "lie",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -497.58,
+      "z": 1388.05,
+      "local": {
+        "x": -1,
+        "z": -2.45
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "seatHeightAboveFloor": 0.34
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.parcel_desk",
+      "kind": "job-dropoff",
+      "placement": "New Dawn Community",
+      "x": -477.5,
+      "z": 1455.7,
+      "source": "world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.9,
+      "yaw": -1.5708,
+      "radius": null,
+      "id": "spawn.new_game_street",
+      "kind": "spawn",
+      "placement": "New Dawn main street",
+      "x": -484.8,
+      "z": 1397.7,
+      "note": "Height reset from the ground when placed",
+      "source": "world/community/communityPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.9,
+      "yaw": 3.1416,
+      "radius": null,
+      "id": "spawn.wake_room7",
+      "kind": "spawn",
+      "placement": "Room 7, New Dawn",
+      "x": -496.98,
+      "z": 1388.5,
+      "note": "New game wakes here (22 Dec 2026, uncommitted). Recomputed from the App.tsx formula",
+      "source": "apps/client/src/App.tsx; world/community/slumRoomPlan.ts"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7368,
+      "radius": null,
+      "id": "spawn.estate_street",
+      "kind": "spawn",
+      "placement": "estate street (reset spawn)",
+      "x": 484.591,
+      "z": 452.154,
+      "source": "world/streetlife/layout.ts"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "city_car",
+      "status": "accepted",
+      "category": "hatchback",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": -0.045,
+      "steering": {
+        "centre": [
+          0.315,
+          0.82,
+          0.33
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": null,
+      "footwell": null,
+      "roof": null,
+      "doorZ": null,
+      "rider": null,
+      "note": "No measured occupants: seats come from fleetSpec estimates"
+    },
+    {
+      "id": "bus_city",
+      "status": "accepted",
+      "category": "bus",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": -0.062,
+      "steering": {
+        "centre": [
+          0.55,
+          1.3,
+          4.42
+        ],
+        "axis": [
+          0,
+          -0.7,
+          0.71
+        ],
+        "radius": 0.22,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.59,
+            0.92,
+            3.8
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.78,
+            1.24,
+            1.65
+          ],
+          "floor": 0.86
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.7,
+            1.24,
+            -1.55
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.78,
+            1.24,
+            -1.55
+          ]
+        }
+      ],
+      "footwell": 0.58,
+      "roof": 2.55,
+      "doorZ": {
+        "front": 4.1,
+        "rear": 0.8
+      },
+      "rider": null
+    },
+    {
+      "id": "star_limo",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.21,
+          0.6
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.85,
+            -0.02
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.85,
+            -0.02
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.85,
+            -0.92
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.85,
+            -0.92
+          ]
+        }
+      ],
+      "footwell": 0.51,
+      "roof": 1.98,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "sport_porsche",
+      "status": "accepted",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.38,
+          0.78,
+          0.19
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.17,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.38,
+            0.42,
+            -0.43
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.38,
+            0.42,
+            -0.43
+          ]
+        }
+      ],
+      "footwell": 0.22,
+      "roof": 1.32,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "car_two",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.31,
+          0.62
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.95,
+            0
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.95,
+            0
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.95,
+            -0.9
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.95,
+            -0.9
+          ]
+        }
+      ],
+      "footwell": 0.61,
+      "roof": 2.07,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "police_one",
+      "status": "accepted",
+      "category": "police",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.37,
+          1.23,
+          0.55
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.37,
+            0.87,
+            -0.07
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.37,
+            0.87,
+            -0.07
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.87,
+            -0.97
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.87,
+            -0.97
+          ]
+        }
+      ],
+      "footwell": 0.53,
+      "roof": 1.96,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "patrol",
+      "status": "accepted",
+      "category": "police",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.43,
+          0.8,
+          0.38
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.43,
+            0.44,
+            -0.24
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.43,
+            0.44,
+            -0.24
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.36,
+            -1.04
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.36,
+            -1.04
+          ]
+        }
+      ],
+      "footwell": 0.24,
+      "roof": 1.34,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "police_two",
+      "status": "accepted",
+      "category": "police",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.43,
+          1.04,
+          0.78
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.43,
+            0.74,
+            0
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.43,
+            0.74,
+            0
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.4,
+            0.78,
+            -0.95
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.4,
+            0.78,
+            -0.95
+          ]
+        }
+      ],
+      "footwell": 0.46,
+      "roof": 1.69,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "bike_city",
+      "status": "accepted",
+      "category": "motorcycle",
+      "driveSide": "left-hand",
+      "doors": "none",
+      "cabin": "open",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0,
+          1.15,
+          0.57
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "radius": 0.33,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0,
+            0.88,
+            -0.45
+          ]
+        }
+      ],
+      "footwell": 0.33,
+      "roof": 2.2,
+      "doorZ": null,
+      "rider": {
+        "grips": [
+          [
+            0.33,
+            1.15,
+            0.57
+          ],
+          [
+            -0.33,
+            1.15,
+            0.57
+          ]
+        ],
+        "pegs": [
+          [
+            0.19,
+            0.33,
+            0.05
+          ],
+          [
+            -0.19,
+            0.33,
+            0.05
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bike_sport",
+      "status": "accepted",
+      "category": "motorcycle",
+      "driveSide": "left-hand",
+      "doors": "none",
+      "cabin": "open",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0,
+          1,
+          0.64
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "radius": 0.32,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0,
+            0.84,
+            -0.45
+          ]
+        }
+      ],
+      "footwell": 0.33,
+      "roof": 2.2,
+      "doorZ": null,
+      "rider": {
+        "grips": [
+          [
+            0.32,
+            1,
+            0.64
+          ],
+          [
+            -0.32,
+            1,
+            0.64
+          ]
+        ],
+        "pegs": [
+          [
+            0.18,
+            0.33,
+            -0.27
+          ],
+          [
+            -0.18,
+            0.33,
+            -0.27
+          ]
+        ]
+      }
+    },
+    {
+      "id": "city_jeep",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "partial",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.36,
+          1.42,
+          0.17
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            1.06,
+            -0.45
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            1.06,
+            -0.45
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            1.06,
+            -1.32
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            1.06,
+            -1.32
+          ]
+        }
+      ],
+      "footwell": 0.72,
+      "roof": 2.05,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "puch",
+      "status": "accepted",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.33,
+          0.77,
+          0.25
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.17,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.34,
+            0.37,
+            -0.45
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.34,
+            0.37,
+            -0.45
+          ]
+        }
+      ],
+      "footwell": 0.23,
+      "roof": 1.31,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "sport_gt",
+      "status": "accepted",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.39,
+          0.58,
+          0.42
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.17,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.39,
+            0.22,
+            -0.2
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.39,
+            0.22,
+            -0.2
+          ]
+        }
+      ],
+      "footwell": 0.13,
+      "roof": 1.12,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "car_4k",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.02,
+          0.38
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.66,
+            -1.14
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.66,
+            -1.14
+          ]
+        }
+      ],
+      "footwell": 0.32,
+      "roof": 1.61,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "car_d",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.02,
+          0.38
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.66,
+            -1.14
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.66,
+            -1.14
+          ]
+        }
+      ],
+      "footwell": 0.32,
+      "roof": 1.61,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "eqs_580_2021",
+      "status": "pilot",
+      "category": "saloon",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.4,
+          0.98,
+          0.5
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.4,
+            0.53,
+            -0.1
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.4,
+            0.53,
+            -0.1
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.58,
+            -1
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.58,
+            -1
+          ]
+        }
+      ],
+      "footwell": 0.35,
+      "roof": 1.47,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "civic_type_r",
+      "status": "pilot",
+      "category": "hatchback",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.371,
+          0.902,
+          0.425
+        ],
+        "axis": [
+          0.001,
+          -0.569,
+          0.822
+        ],
+        "radius": 0.188,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.371,
+            0.43,
+            -0.13
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.371,
+            0.5,
+            -0.13
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.5,
+            -1
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.5,
+            -1
+          ]
+        }
+      ],
+      "footwell": 0.3,
+      "roof": 1.426,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "cullinan",
+      "status": "pilot",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.418,
+          1.213,
+          0.467
+        ],
+        "axis": [
+          0.002,
+          -0.422,
+          0.907
+        ],
+        "radius": 0.202,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.418,
+            0.79,
+            -0.16
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.418,
+            0.79,
+            -0.16
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.81,
+            -1.13
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.81,
+            -1.13
+          ]
+        }
+      ],
+      "footwell": 0.53,
+      "roof": 1.794,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "dawn_2016",
+      "status": "pilot",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.39,
+          0.997,
+          0.438
+        ],
+        "axis": [
+          0.039,
+          -0.436,
+          0.899
+        ],
+        "radius": 0.196,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.39,
+            0.46,
+            -0.12
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.39,
+            0.52,
+            -0.12
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.56,
+            -0.77
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.56,
+            -0.77
+          ]
+        }
+      ],
+      "footwell": 0.38,
+      "roof": 2.2,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "cybertruck",
+      "status": "pilot",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.47,
+          1.22,
+          0.89
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.16,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.47,
+            0.89,
+            0.33
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.47,
+            0.89,
+            0.33
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.81,
+            -0.55
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.81,
+            -0.55
+          ]
+        }
+      ],
+      "footwell": 0.57,
+      "roof": 1.781,
+      "doorZ": null,
+      "rider": null
+    }
+  ],
+  "notOrNotYetIncluded": [
+    "Wuse II furnished interiors and the Estate app listings: they exist only in .local/verify/dec18 (register FND-19)",
+    "Wuse II building copies and flagship venues (wuse2CopyPlan.ts, flagshipVenues.ts): next export",
+    "Per-vehicle boarding and exit points: derived at run time from fleet specs (vehicleAdapter.ts exits)",
+    "Street NPC posts and taxi kerb points"
+  ]
+}

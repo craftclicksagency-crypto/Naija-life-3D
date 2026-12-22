@@ -1,0 +1,19 @@
+<!doctype html>
+<html><body style="margin:0;background:#000"><canvas id="c" width="1024" height="256"></canvas>
+<script type="module">
+// SCRATCH (WLD-20 orientation check, delete after): a model seen from +z, -z, +x and -x.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+r.setSize(1024, 256, false); r.outputColorSpace = THREE.SRGBColorSpace; r.setScissorTest(true);
+window.views = async (url) => {
+  const g = await new GLTFLoader().loadAsync(url);
+  const s = new THREE.Scene(); s.background = new THREE.Color('#8a8378');
+  s.add(new THREE.HemisphereLight('#fff', '#cfc8bb', 1.6)); const sun = new THREE.DirectionalLight('#fff', 1); sun.position.set(3, 5, 4); s.add(sun); s.add(g.scene);
+  const dirs = [[0, 0.35, 1], [0, 0.35, -1], [1, 0.35, 0], [-1, 0.35, 0]];
+  dirs.forEach((d, i) => { const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 100); cam.position.set(d[0] * 4.5, d[1] * 4.5, d[2] * 4.5); cam.lookAt(0, 0, 0); r.setViewport(i * 256, 0, 256, 256); r.setScissor(i * 256, 0, 256, 256); r.render(s, cam); });
+  return canvas.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

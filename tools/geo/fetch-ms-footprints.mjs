@@ -7,7 +7,7 @@
  * Microsoft release (source=microsoft/BuildingFootprints), so alignment against this dataset
  * is only independent for the OSM footprints that were traced by hand.
  *
- * Usage: node tools/geo/fetch-ms-footprints.mjs
+ * Usage: node tools/geo/fetch-ms-footprints.mjs (MS_FOOTPRINTS_GZ=<saved copy of the file> to read it from disk)
  * Output: data/geo/raw/ms-footprints.json (+ manifest). Licence: ODbL 1.0.
  */
 import fs from 'node:fs';
@@ -19,9 +19,12 @@ import { BENCHMARK, RAW, bboxAround, record, rel, sha256 } from './lib.mjs';
 
 const URL_ = 'https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Nigeria/quadkey=122221032/part-00132-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz';
 const b = bboxAround(BENCHMARK.centre, BENCHMARK.halfSize + 50);
-const r = await fetch(URL_, { signal: AbortSignal.timeout(900_000) });
-if (!r.ok) throw new Error(`${r.status} ${URL_}`);
-const lines = readline.createInterface({ input: Readable.fromWeb(r.body).pipe(zlib.createGunzip()), crlfDelay: Infinity });
+// MS_FOOTPRINTS_GZ: a saved copy of the same file (one download for several sections; the file is 61 MB)
+const local = process.env.MS_FOOTPRINTS_GZ;
+let body;
+if (local) body = fs.createReadStream(local);
+else { const r = await fetch(URL_, { signal: AbortSignal.timeout(900_000) }); if (!r.ok) throw new Error(`${r.status} ${URL_}`); body = Readable.fromWeb(r.body); }
+const lines = readline.createInterface({ input: body.pipe(zlib.createGunzip()), crlfDelay: Infinity });
 const kept = [];
 let total = 0;
 for await (const line of lines) {

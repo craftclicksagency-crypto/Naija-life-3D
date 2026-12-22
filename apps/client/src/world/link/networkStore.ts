@@ -8,6 +8,7 @@ import { abujaNetworkJob, areaOf, fromAbuja, toAbuja, type AbujaNetwork, type Ar
 import { estateToAbuja } from './abujaLink';
 import { tileStore } from '../wuse2/tiles/tileStore';
 import { tileIndex } from '../wuse2/tiles/tileData';
+import { fctGround } from '../wuse2/tiles/fctTiles';
 import type { Box } from '../wuse2/geo/clipRoads';
 import type { NetworkRoad } from './abujaNetwork';
 
@@ -59,7 +60,7 @@ export const abujaNet = {
   get: () => net,
   load(): Promise<AbujaNetwork> {
     if (net) return Promise.resolve(net);
-    pending ??= Promise.all([mapData.streets('wuse-2.json'), tileIndex()]).then(([s, index]) => { sections = index.map((e) => e.bounds); baseRoads = s.roads; const mine = ++builds; return inSlices(build()).then((made) => { if (mine === builds) { net = made; listeners.forEach((l) => l()); } return net!; }); }).catch((e) => { pending = null; throw e; });
+    pending ??= Promise.all([mapData.streets('wuse-2.json'), tileIndex()]).then(([s, index]) => { sections = index.map((e) => e.bounds); baseRoads = [...s.roads, ...(s.footpaths ?? []).filter((f) => f.joined)]; const mine = ++builds; return inSlices(build()).then((made) => { if (mine === builds) { net = made; listeners.forEach((l) => l()); } return net!; }); }).catch((e) => { pending = null; throw e; });
     return pending;
   },
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
@@ -79,9 +80,10 @@ export function playerAbuja(): [number, number] | null {
 const WUSE = districtById('wuse-2')!.bounds!;
 /**
  * Which connected area an Abuja-frame point belongs to. Wuse II Stage C.1: a point in a built section (an expansion tile)
- * is Wuse II, unless it is on Abuja Estate's grounds, which stand in the sections east of Sani Abacha Way.
+ * is Wuse II, unless it is on Abuja Estate's grounds, which stand in the sections east of Sani Abacha Way. Stage A1: so is
+ * any point of the FCT's road-only ground (fctTiles.ts), which streams in round the player as the built sections do.
  */
-export const areaAt = (X: number, Z: number) => areaOf(X, Z, { min: WUSE.min, max: WUSE.max }) ?? (sections.some((b) => X >= b.min[0] && X <= b.max[0] && Z >= b.min[1] && Z <= b.max[1]) ? 'wuse-2' : null);
+export const areaAt = (X: number, Z: number) => areaOf(X, Z, { min: WUSE.min, max: WUSE.max }) ?? (sections.some((b) => X >= b.min[0] && X <= b.max[0] && Z >= b.min[1] && Z <= b.max[1]) || fctGround(X, Z) ? 'wuse-2' : null);
 export { fromAbuja, toAbuja, estateToAbuja };
 if (import.meta.env?.DEV) (window as unknown as { __abujaNet: unknown }).__abujaNet = { get: () => net, load: () => abujaNet.load(), playerAbuja };
 export type { AreaId };

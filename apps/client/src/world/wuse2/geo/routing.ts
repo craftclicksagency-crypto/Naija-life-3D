@@ -25,7 +25,7 @@ export interface Route {
 
 interface Proj { edge: GraphEdge; s: number; d: number; p: XZ }
 /** Off-network distance (start/end to the road) costs more than road distance: routes reach the nearest point on the street. */
-const OFF = 3;
+export const OFF = 3;
 /** Extra cost (m) of ending a drive in a dead-end lane too narrow to turn in, rather than one that leads on. */
 const DEAD_END_COST = 150;
 /**
@@ -34,6 +34,12 @@ const DEAD_END_COST = 150;
  * Ahmadu Bello Way, a secondary road 65 m from a door 3 m off its own lane began to win on DEAD_END_COST alone).
  */
 const END_CLOSE = 40;
+/**
+ * A destination on a road (within this of it, e.g. a route's own end, which Auto Drive plans to): the drive ends on that
+ * road, never on another one up to END_CLOSE away (22 Dec 2026: facing away from Iya Bisi's Kitchen, Auto Drive ended on
+ * Back Lane, 37 m off behind the estate's wall, rather than turning round to the main street).
+ */
+const ON_ROAD = 1;
 
 function project(e: GraphEdge, x: number, z: number): Proj {
   let best: Proj = { edge: e, s: 0, d: Infinity, p: e.points[0] };
@@ -115,7 +121,7 @@ function travelSign(e: GraphEdge, s: number, yaw: number): -1 | 0 | 1 {
  */
 export function routeBetween(g: RoadGraph, ax: number, az: number, bx: number, bz: number, mode: RouteMode = 'drive', maxSnap = 60, heading?: number, snap?: { a?: (e: GraphEdge) => boolean; b?: (e: GraphEdge) => boolean }): Route | null {
   const A0 = nearestEdges(g, ax, az, maxSnap, 3, snap?.a), B0 = nearestEdges(g, bx, bz, maxSnap, mode === 'drive' ? 6 : 3, snap?.b);
-  const B = mode === 'drive' && B0.length ? B0.filter((b) => b.d <= B0[0].d + END_CLOSE) : B0;
+  const B = mode === 'drive' && B0.length ? B0.filter((b) => b.d <= B0[0].d + (B0[0].d < ON_ROAD ? ON_ROAD : END_CLOSE)) : B0;
   // a vehicle starts on the road it is on (the nearest, or one as near at a junction), not one further off
   const A = heading !== undefined && mode === 'drive' ? A0.filter((a) => a.d <= A0[0].d + 3) : A0;
   if (!A.length || !B.length) return null;

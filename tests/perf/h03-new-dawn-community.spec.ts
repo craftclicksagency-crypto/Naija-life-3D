@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { advanceCreator, ensureTestAccount, startCharacterCreation, startIn } from '../character-creation';
+import { advanceCreator, ensureTestAccount, startCharacterCreation } from '../character-creation';
 import { TouchDriver, centre, econ, hooks, player, sum } from '../mobile/helpers';
 
 /**
@@ -42,12 +42,16 @@ test('a new player walks in, enters the home and uses both shops', async ({ page
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
-  await startIn(page, 'wuse-2');
+  // (22 Dec 2026) no startIn('wuse-2') any more: New Dawn is inside Wuse II since the one-city change, and that travel sent a new
+  // player to the far Wuse II spawn, 2.7 km from the plot, so the set-down below never arrived. A new game now starts here.
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 240_000 });
   await page.getByRole('button', { name: /Enter World/ }).click();
   type W = Record<string, any>;
   await page.waitForFunction(() => { const w = window as unknown as W; return w.__naijaTest?.ready() && w.__naijaLocation?.get().phase === 'ready'; }, null, { timeout: 120_000 });
   await page.waitForTimeout(3000);
+  // a new game wakes in the rented room with the first-run hints (Phase 02); close them as a player would
+  const hints = page.getByTestId('first-run-hints-close');
+  if (await hints.isVisible()) await press(hints);
 
   // set down on the plot's edge; once its two sections are in, stand on the real ground
   const put = async (x: number, z: number, yaw: number) => {

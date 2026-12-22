@@ -1,0 +1,6207 @@
+{
+  "schema": "naija-life.anchors",
+  "version": 2,
+  "generated": "2026-12-22T16:33:04.220Z",
+  "commit": "a3e500a2d1a4cfa71466223980fdc0eb8ccc698e",
+  "workingTreeDirty": true,
+  "frame": {
+    "world": "Abuja frame of the one-city world, location id \"wuse-2\"; metres; x east, z south, y up",
+    "answersIn": "location where the interaction answers: \"wuse-2\", or \"abuja-estate\" (use estateFrame s/u there; at x/z in Wuse II the estate buildings are shells)",
+    "estateFrame": "estate street frame (s along the street, u across), as world/streetlife/layout.ts uses it",
+    "yaw": "radians about +y, as the client uses it (0 faces -z)",
+    "level": "all \"ground\" today: no multi-level surfaces in play (bridges wait for the multi-level engine)",
+    "yNull": "height set from the ground at run time, not stored",
+    "vehicles": "vehicle-local metres: x right, y up, z forward; left-hand drive, driver on +X"
+  },
+  "sources": [
+    {
+      "file": "apps/client/src/world/streetlife/layout.ts",
+      "sha256": "22391212b601a7ac36b5998a026b535e563e82fb18f843e7362510b298e7f847",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/link/abujaLink.ts",
+      "sha256": "f07d2d232146d4e884ac123139531fec65c91c2f69e1c461280149682f65a653",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/enterable.ts",
+      "sha256": "c04c913593e8af787213a3d9716f54bcfa7d572d6972ab28a1d6a1f7fcc9b77c",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/mamaChidi.ts",
+      "sha256": "0db89caf5d2bbf2e7d51bf23e30960d4210102ac3ce3918ac0148918db3c58d8",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/restaurant.ts",
+      "sha256": "2af881d757054c8ed9371cd375b167e1565ad04ddd0a7a9af865e98f13f0cc63",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/buildings/starterHome.ts",
+      "sha256": "2d8a327c8bce17803a08e55fa0b0a51f642edfcd67daa01c4d11f30c3d54de53",
+      "uncommitted": true
+    },
+    {
+      "file": "apps/client/src/world/buildings/estateAdditions.ts",
+      "sha256": "89204ab9a6d6a88e1ac737bdd236c3eacd7a424e8776db3854951497596c5ab2",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/community/communityPlan.ts",
+      "sha256": "55de61f292b818f75bad3eb5b68b938603883f071c42d6d8626659fd60e09a57",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/community/slumRoomPlan.ts",
+      "sha256": "3032112fba92f963dc40b6984e61fe37d69656414b7012a7edfaae500c52e195",
+      "uncommitted": false
+    },
+    {
+      "file": "apps/client/src/world/vehicles/vehicleRigs.ts",
+      "sha256": "04241774036581a85e8976ea5c8ac8ba9b7ae67d75fe2aaae50f18263298327b",
+      "uncommitted": false
+    }
+  ],
+  "counts": {
+    "anchors": 252,
+    "vehicles": 20
+  },
+  "anchors": [
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.mama_chidi.door",
+      "kind": "entrance",
+      "building": "mama_chidi",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 477.242,
+      "z": 425.643,
+      "estateFrame": {
+        "s": -23.8,
+        "u": -11.2
+      },
+      "width": 1.6,
+      "local": {
+        "x": -3.25,
+        "z": 1.8
+      },
+      "source": "world/buildings/mamaChidi.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "estate.mama_chidi.counter",
+      "kind": "counter",
+      "building": "mama_chidi",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 477.975,
+      "z": 420.715,
+      "estateFrame": {
+        "s": -28.05,
+        "u": -13.8
+      },
+      "local": {
+        "x": -0.65,
+        "z": -2.45
+      },
+      "source": "world/buildings/mamaChidi.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.15,
+      "id": "estate.mama_chidi.shelf.snacks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 479.92,
+      "z": 424.018,
+      "estateFrame": {
+        "s": -24.25,
+        "u": -14.3
+      },
+      "label": "Snacks",
+      "local": {
+        "x": -0.15,
+        "z": 1.35
+      },
+      "source": "world/buildings/mamaChidi.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.25,
+      "id": "estate.mama_chidi.shelf.hot_food",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 481.638,
+      "z": 422.692,
+      "estateFrame": {
+        "s": -24.8,
+        "u": -16.4
+      },
+      "label": "Hot food",
+      "local": {
+        "x": 1.95,
+        "z": 0.8
+      },
+      "source": "world/buildings/mamaChidi.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.mama_chidi.shelf.drinks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 479.961,
+      "z": 425.522,
+      "estateFrame": {
+        "s": -22.85,
+        "u": -13.75
+      },
+      "label": "Drinks fridge",
+      "local": {
+        "x": -0.7,
+        "z": 2.75
+      },
+      "source": "world/buildings/mamaChidi.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.mama_chidi.door",
+      "kind": "entrance",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -475.8,
+      "z": 1372.5,
+      "width": 1.6,
+      "local": {
+        "x": -3.25,
+        "z": 1.8
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "newdawn.mama_chidi.counter",
+      "kind": "counter",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -473.2,
+      "z": 1368.25,
+      "local": {
+        "x": -0.65,
+        "z": -2.45
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1.15,
+      "id": "newdawn.mama_chidi.shelf.snacks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -472.7,
+      "z": 1372.05,
+      "label": "Snacks",
+      "local": {
+        "x": -0.15,
+        "z": 1.35
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1.25,
+      "id": "newdawn.mama_chidi.shelf.hot_food",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -470.6,
+      "z": 1371.5,
+      "label": "Hot food",
+      "local": {
+        "x": 1.95,
+        "z": 0.8
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.95,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.mama_chidi.shelf.drinks",
+      "kind": "shelf",
+      "building": "mama_chidi",
+      "placement": "New Dawn Community",
+      "x": -473.25,
+      "z": 1373.45,
+      "label": "Drinks fridge",
+      "local": {
+        "x": -0.7,
+        "z": 2.75
+      },
+      "source": "world/buildings/mamaChidi.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.iya_bisi_kitchen.door",
+      "kind": "entrance",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 470.972,
+      "z": 482.61,
+      "estateFrame": {
+        "s": 26.4,
+        "u": 16.9
+      },
+      "width": 1.6,
+      "local": {
+        "x": -4.7,
+        "z": -2.4000000000000004
+      },
+      "source": "world/buildings/restaurant.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "estate.iya_bisi_kitchen.counter",
+      "kind": "counter",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 467.181,
+      "z": 484.566,
+      "estateFrame": {
+        "s": 26.8,
+        "u": 21.15
+      },
+      "local": {
+        "x": -0.45,
+        "z": -2.8
+      },
+      "source": "world/buildings/restaurant.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.iya_bisi_kitchen.table.t1",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 467.9,
+      "z": 480.17,
+      "estateFrame": {
+        "s": 22.8,
+        "u": 18.8
+      },
+      "label": "Table 1",
+      "local": {
+        "x": -2.8,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.iya_bisi_kitchen.table.t2",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 465.688,
+      "z": 481.101,
+      "estateFrame": {
+        "s": 22.8,
+        "u": 21.2
+      },
+      "label": "Table 2",
+      "local": {
+        "x": -0.4,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.iya_bisi_kitchen.table.t3",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 463.476,
+      "z": 482.032,
+      "estateFrame": {
+        "s": 22.8,
+        "u": 23.6
+      },
+      "label": "Table 3",
+      "local": {
+        "x": 2,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.iya_bisi_kitchen.door",
+      "kind": "entrance",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -475.8,
+      "z": 1379.3,
+      "width": 1.6,
+      "local": {
+        "x": -4.7,
+        "z": -2.4000000000000004
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1.3,
+      "id": "newdawn.iya_bisi_kitchen.counter",
+      "kind": "counter",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -471.55,
+      "z": 1378.9,
+      "local": {
+        "x": -0.45,
+        "z": -2.8
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.iya_bisi_kitchen.table.t1",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -473.9,
+      "z": 1382.9,
+      "label": "Table 1",
+      "local": {
+        "x": -2.8,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.iya_bisi_kitchen.table.t2",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -471.5,
+      "z": 1382.9,
+      "label": "Table 2",
+      "local": {
+        "x": -0.4,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.97,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.iya_bisi_kitchen.table.t3",
+      "kind": "table",
+      "building": "iya_bisi_kitchen",
+      "placement": "New Dawn Community",
+      "x": -469.1,
+      "z": 1382.9,
+      "label": "Table 3",
+      "local": {
+        "x": 2,
+        "z": 1.2
+      },
+      "source": "world/buildings/restaurant.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.starter_home.door",
+      "kind": "entrance",
+      "building": "starter_home",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 492.501,
+      "z": 455.352,
+      "estateFrame": {
+        "s": 9.6,
+        "u": -13.6
+      },
+      "width": 1.2,
+      "local": {
+        "x": -4.4,
+        "z": -1.4
+      },
+      "source": "world/buildings/starterHome.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1,
+      "id": "estate.starter_home.light_switch",
+      "kind": "switch",
+      "building": "starter_home",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 493.579,
+      "z": 456.08,
+      "estateFrame": {
+        "s": 10.7,
+        "u": -14.3
+      },
+      "local": {
+        "x": -3.7,
+        "z": -0.3
+      },
+      "source": "world/buildings/starterHome.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.1,
+      "id": "estate.starter_home.storage",
+      "kind": "storage",
+      "building": "starter_home",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 499.703,
+      "z": 453.866,
+      "estateFrame": {
+        "s": 11.1,
+        "u": -20.8
+      },
+      "local": {
+        "x": 2.8,
+        "z": 0.1
+      },
+      "source": "world/buildings/starterHome.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.4,
+      "id": "estate.starter_home.bed",
+      "kind": "bed",
+      "building": "starter_home",
+      "placement": "estate street (one-city position in Wuse II is a shell; interactive in the Abuja Estate location)",
+      "x": 497.274,
+      "z": 450.261,
+      "estateFrame": {
+        "s": 6.8,
+        "u": -20
+      },
+      "local": {
+        "x": 2,
+        "z": -4.2
+      },
+      "source": "world/buildings/starterHome.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.starter_home.door",
+      "kind": "entrance",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -475.8,
+      "z": 1394.8,
+      "width": 1.2,
+      "local": {
+        "x": -4.4,
+        "z": -1.4
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": 1,
+      "id": "newdawn.starter_home.light_switch",
+      "kind": "switch",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -475.1,
+      "z": 1395.9,
+      "local": {
+        "x": -3.7,
+        "z": -0.3
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": 1.1,
+      "id": "newdawn.starter_home.storage",
+      "kind": "storage",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -468.6,
+      "z": 1396.3,
+      "local": {
+        "x": 2.8,
+        "z": 0.1
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -31,
+      "yaw": null,
+      "radius": 1.4,
+      "id": "newdawn.starter_home.bed",
+      "kind": "bed",
+      "building": "starter_home",
+      "placement": "New Dawn Community",
+      "x": -469.4,
+      "z": 1392,
+      "local": {
+        "x": 2,
+        "z": -4.2
+      },
+      "source": "world/buildings/starterHome.ts; world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7569,
+      "radius": null,
+      "id": "estate.clinic.outside",
+      "kind": "entrance",
+      "building": "clinic",
+      "label": "Estate Clinic",
+      "use": "health",
+      "placement": "estate street",
+      "x": 515.588,
+      "z": 608.084,
+      "estateFrame": {
+        "s": 159.947,
+        "u": 14.2
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7569,
+      "radius": null,
+      "id": "estate.clinic.inside",
+      "kind": "entrance-inside",
+      "building": "clinic",
+      "label": "Estate Clinic",
+      "use": "health",
+      "placement": "estate street",
+      "x": 511.684,
+      "z": 609.665,
+      "estateFrame": {
+        "s": 159.947,
+        "u": 18.412
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.clinic.counter",
+      "kind": "counter",
+      "building": "clinic",
+      "label": "Estate Clinic",
+      "use": "health",
+      "placement": "estate street",
+      "x": 509.628,
+      "z": 610.497,
+      "estateFrame": {
+        "s": 159.947,
+        "u": 20.63
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.748,
+      "radius": null,
+      "id": "estate.market.outside",
+      "kind": "entrance",
+      "building": "market",
+      "label": "Corner Market",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 522.631,
+      "z": 625.235,
+      "estateFrame": {
+        "s": 178.362,
+        "u": 14.2
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.748,
+      "radius": null,
+      "id": "estate.market.inside",
+      "kind": "entrance-inside",
+      "building": "market",
+      "label": "Corner Market",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 518.107,
+      "z": 627.114,
+      "estateFrame": {
+        "s": 178.362,
+        "u": 19.099
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.market.counter",
+      "kind": "counter",
+      "building": "market",
+      "label": "Corner Market",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 514.416,
+      "z": 628.647,
+      "estateFrame": {
+        "s": 178.362,
+        "u": 23.095
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7443,
+      "radius": null,
+      "id": "estate.supermarket.outside",
+      "kind": "entrance",
+      "building": "supermarket",
+      "label": "Estate Supermarket",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 529.623,
+      "z": 641.967,
+      "estateFrame": {
+        "s": 196.445,
+        "u": 14.2
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7443,
+      "radius": null,
+      "id": "estate.supermarket.inside",
+      "kind": "entrance-inside",
+      "building": "supermarket",
+      "label": "Estate Supermarket",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 524.712,
+      "z": 644.028,
+      "estateFrame": {
+        "s": 196.445,
+        "u": 19.526
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.supermarket.counter",
+      "kind": "counter",
+      "building": "supermarket",
+      "label": "Estate Supermarket",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 520.063,
+      "z": 645.979,
+      "estateFrame": {
+        "s": 196.445,
+        "u": 24.567
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7439,
+      "radius": null,
+      "id": "estate.store.outside",
+      "kind": "entrance",
+      "building": "store",
+      "label": "Estate Mini Mart",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 535.816,
+      "z": 656.711,
+      "estateFrame": {
+        "s": 212.432,
+        "u": 14.2
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7439,
+      "radius": null,
+      "id": "estate.store.inside",
+      "kind": "entrance-inside",
+      "building": "store",
+      "label": "Estate Mini Mart",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 532.559,
+      "z": 658.079,
+      "estateFrame": {
+        "s": 212.432,
+        "u": 17.733
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.store.counter",
+      "kind": "counter",
+      "building": "store",
+      "label": "Estate Mini Mart",
+      "use": "shopping",
+      "placement": "estate street",
+      "x": 531.952,
+      "z": 658.334,
+      "estateFrame": {
+        "s": 212.432,
+        "u": 18.392
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7418,
+      "radius": null,
+      "id": "estate.hospital.outside",
+      "kind": "entrance",
+      "building": "hospital",
+      "label": "Estate General Hospital",
+      "use": "health",
+      "placement": "estate street",
+      "x": 546.156,
+      "z": 681.287,
+      "estateFrame": {
+        "s": 239.072,
+        "u": 14.2
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7418,
+      "radius": null,
+      "id": "estate.hospital.inside",
+      "kind": "entrance-inside",
+      "building": "hospital",
+      "label": "Estate General Hospital",
+      "use": "health",
+      "placement": "estate street",
+      "x": 537.375,
+      "z": 684.998,
+      "estateFrame": {
+        "s": 239.072,
+        "u": 23.733
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.hospital.counter",
+      "kind": "counter",
+      "building": "hospital",
+      "label": "Estate General Hospital",
+      "use": "health",
+      "placement": "estate street",
+      "x": 532.493,
+      "z": 687.061,
+      "estateFrame": {
+        "s": 239.072,
+        "u": 29.033
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7394,
+      "radius": null,
+      "id": "estate.offices.outside",
+      "kind": "entrance",
+      "building": "offices",
+      "label": "Capital Offices",
+      "use": "work",
+      "placement": "estate street",
+      "x": 560.508,
+      "z": 715.112,
+      "estateFrame": {
+        "s": 275.774,
+        "u": 14.2
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7394,
+      "radius": null,
+      "id": "estate.offices.inside",
+      "kind": "entrance-inside",
+      "building": "offices",
+      "label": "Capital Offices",
+      "use": "work",
+      "placement": "estate street",
+      "x": 548.269,
+      "z": 720.319,
+      "estateFrame": {
+        "s": 275.774,
+        "u": 27.5
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "estate.offices.counter",
+      "kind": "counter",
+      "building": "offices",
+      "label": "Capital Offices",
+      "use": "work",
+      "placement": "estate street",
+      "x": 543.392,
+      "z": 722.394,
+      "estateFrame": {
+        "s": 275.774,
+        "u": 32.801
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7567,
+      "radius": null,
+      "id": "estate.villa.outside",
+      "kind": "entrance",
+      "building": "villa",
+      "label": "Estate Villa",
+      "use": "home",
+      "placement": "estate street",
+      "x": 540.656,
+      "z": 598.321,
+      "estateFrame": {
+        "s": 160.306,
+        "u": -12.7
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7556,
+      "radius": null,
+      "id": "estate.villa.inside",
+      "kind": "entrance-inside",
+      "building": "villa",
+      "label": "Estate Villa",
+      "use": "home",
+      "placement": "estate street",
+      "x": 546.082,
+      "z": 597.891,
+      "estateFrame": {
+        "s": 161.969,
+        "u": -17.89
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7454,
+      "radius": null,
+      "id": "estate.farmhouse.outside",
+      "kind": "entrance",
+      "building": "farmhouse",
+      "label": "Modern Farmhouse",
+      "use": "home",
+      "placement": "estate street",
+      "x": 551.301,
+      "z": 624.096,
+      "estateFrame": {
+        "s": 188.339,
+        "u": -12.7
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7458,
+      "radius": null,
+      "id": "estate.farmhouse.inside",
+      "kind": "entrance-inside",
+      "building": "farmhouse",
+      "label": "Modern Farmhouse",
+      "use": "home",
+      "placement": "estate street",
+      "x": 556.395,
+      "z": 620.085,
+      "estateFrame": {
+        "s": 186.598,
+        "u": -18.947
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7438,
+      "radius": null,
+      "id": "estate.apartments.outside",
+      "kind": "entrance",
+      "building": "apartments",
+      "label": "Tama Apartments",
+      "use": "home",
+      "placement": "estate street",
+      "x": 557.458,
+      "z": 638.776,
+      "estateFrame": {
+        "s": 204.277,
+        "u": -12.7
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7438,
+      "radius": null,
+      "id": "estate.apartments.inside",
+      "kind": "entrance-inside",
+      "building": "apartments",
+      "label": "Tama Apartments",
+      "use": "home",
+      "placement": "estate street",
+      "x": 560.683,
+      "z": 637.421,
+      "estateFrame": {
+        "s": 204.277,
+        "u": -16.198
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7444,
+      "radius": null,
+      "id": "estate.red-house.outside",
+      "kind": "entrance",
+      "building": "red-house",
+      "label": "Red House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 563.901,
+      "z": 654.116,
+      "estateFrame": {
+        "s": 221.043,
+        "u": -12.7
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7444,
+      "radius": null,
+      "id": "estate.red-house.inside",
+      "kind": "entrance-inside",
+      "building": "red-house",
+      "label": "Red House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 569.439,
+      "z": 651.793,
+      "estateFrame": {
+        "s": 221.043,
+        "u": -18.705
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7422,
+      "radius": null,
+      "id": "estate.haven.outside",
+      "kind": "entrance",
+      "building": "haven",
+      "label": "Modern Haven",
+      "use": "home",
+      "placement": "estate street",
+      "x": 569.42,
+      "z": 667.229,
+      "estateFrame": {
+        "s": 235.169,
+        "u": -12.7
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7422,
+      "radius": null,
+      "id": "estate.haven.inside",
+      "kind": "entrance-inside",
+      "building": "haven",
+      "label": "Modern Haven",
+      "use": "home",
+      "placement": "estate street",
+      "x": 574.259,
+      "z": 665.186,
+      "estateFrame": {
+        "s": 235.169,
+        "u": -17.953
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7411,
+      "radius": null,
+      "id": "estate.hearth.outside",
+      "kind": "entrance",
+      "building": "hearth",
+      "label": "Hearth House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 573.614,
+      "z": 677.15,
+      "estateFrame": {
+        "s": 245.95,
+        "u": -12.7
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7409,
+      "radius": null,
+      "id": "estate.hearth.inside",
+      "kind": "entrance-inside",
+      "building": "hearth",
+      "label": "Hearth House",
+      "use": "home",
+      "placement": "estate street",
+      "x": 579.333,
+      "z": 676.966,
+      "estateFrame": {
+        "s": 248.018,
+        "u": -18.038
+      },
+      "source": "world/buildings/estateAdditions.ts",
+      "answersIn": "abuja-estate"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.door",
+      "kind": "entrance",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -496.58,
+      "z": 1393.65,
+      "local": {
+        "x": 0,
+        "z": 3.15
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "width": 1.24,
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.light_switch",
+      "kind": "switch",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -495.73,
+      "z": 1393.2,
+      "local": {
+        "x": 0.85,
+        "z": 2.7
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.trunk",
+      "kind": "storage",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -495.83,
+      "z": 1388.45,
+      "local": {
+        "x": 0.75,
+        "z": -2.05
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.chair.stand",
+      "kind": "rest-approach",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -495.13,
+      "z": 1391.92,
+      "local": {
+        "x": 1.45,
+        "z": 1.42
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.1416,
+      "radius": null,
+      "id": "newdawn.room7.chair.seat",
+      "kind": "sit",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -494.33,
+      "z": 1391.92,
+      "local": {
+        "x": 2.25,
+        "z": 1.42
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "seatHeightAboveFloor": 0.44,
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.room7.mattress.stand",
+      "kind": "rest-approach",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -496.98,
+      "z": 1388.5,
+      "local": {
+        "x": -0.4,
+        "z": -2
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 1.5708,
+      "radius": null,
+      "id": "newdawn.room7.mattress.seat",
+      "kind": "lie",
+      "building": "slum-room-7",
+      "placement": "New Dawn Community",
+      "x": -497.58,
+      "z": 1388.05,
+      "local": {
+        "x": -1,
+        "z": -2.45
+      },
+      "source": "world/community/slumRoomPlan.ts",
+      "seatHeightAboveFloor": 0.34,
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "newdawn.parcel_desk",
+      "kind": "job-dropoff",
+      "placement": "New Dawn Community",
+      "x": -477.5,
+      "z": 1455.7,
+      "source": "world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.9,
+      "yaw": -1.5708,
+      "radius": null,
+      "id": "spawn.new_game_street",
+      "kind": "spawn",
+      "placement": "New Dawn main street",
+      "x": -484.8,
+      "z": 1397.7,
+      "note": "Height reset from the ground when placed",
+      "source": "world/community/communityPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": -30.9,
+      "yaw": 3.1416,
+      "radius": null,
+      "id": "spawn.wake_room7",
+      "kind": "spawn",
+      "placement": "Room 7, New Dawn",
+      "x": -496.98,
+      "z": 1388.5,
+      "note": "New game wakes here (22 Dec 2026, uncommitted). Recomputed from the App.tsx formula",
+      "source": "apps/client/src/App.tsx; world/community/slumRoomPlan.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.7368,
+      "radius": null,
+      "id": "spawn.estate_street",
+      "kind": "spawn",
+      "placement": "estate street (reset spawn)",
+      "x": 484.591,
+      "z": 452.154,
+      "estateFrame": {
+        "s": 3.5,
+        "u": -7.6
+      },
+      "source": "world/streetlife/layout.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-776646822.door",
+      "kind": "entrance",
+      "building": "osm-way-776646822",
+      "label": "Gt Bank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": -731.25,
+      "z": -18.25,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-776646822",
+        "msite_sale_w2-bank-776646822",
+        "msite_enter_w2-bank-776646822"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.8516,
+      "radius": null,
+      "id": "w2site.w2-bank-776646822.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-776646822",
+      "label": "Gt Bank",
+      "placement": "Wuse II room",
+      "x": -724.177,
+      "z": -12.283,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-776646822.room_exit",
+      "kind": "exit",
+      "building": "osm-way-776646822",
+      "label": "Gt Bank",
+      "placement": "Wuse II room",
+      "x": -725.757,
+      "z": -13.667,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-776646822.counter",
+      "kind": "counter",
+      "building": "osm-way-776646822",
+      "label": "Gt Bank: Teller",
+      "placement": "Wuse II room",
+      "x": -713.343,
+      "z": -2.797,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-780392699.door",
+      "kind": "entrance",
+      "building": "osm-way-780392699",
+      "label": "Fidelity Bank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": 10.7,
+      "z": 85.03,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-780392699",
+        "msite_sale_w2-bank-780392699",
+        "msite_enter_w2-bank-780392699"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.3116,
+      "radius": null,
+      "id": "w2site.w2-bank-780392699.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-780392699",
+      "label": "Fidelity Bank",
+      "placement": "Wuse II room",
+      "x": 12.638,
+      "z": 89.767,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-780392699.room_exit",
+      "kind": "exit",
+      "building": "osm-way-780392699",
+      "label": "Fidelity Bank",
+      "placement": "Wuse II room",
+      "x": 12.025,
+      "z": 87.863,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-780392699.counter",
+      "kind": "counter",
+      "building": "osm-way-780392699",
+      "label": "Fidelity Bank: Teller",
+      "placement": "Wuse II room",
+      "x": 13.711,
+      "z": 93.098,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-780288500.door",
+      "kind": "entrance",
+      "building": "osm-way-780288500",
+      "label": "ProvidusUnity Bank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": 728.63,
+      "z": -64.66,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-780288500",
+        "msite_sale_w2-bank-780288500",
+        "msite_enter_w2-bank-780288500"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8316,
+      "radius": null,
+      "id": "w2site.w2-bank-780288500.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-780288500",
+      "label": "ProvidusUnity Bank",
+      "placement": "Wuse II room",
+      "x": 714.336,
+      "z": -75.663,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-780288500.room_exit",
+      "kind": "exit",
+      "building": "osm-way-780288500",
+      "label": "ProvidusUnity Bank",
+      "placement": "Wuse II room",
+      "x": 715.672,
+      "z": -74.043,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-780288500.counter",
+      "kind": "counter",
+      "building": "osm-way-780288500",
+      "label": "ProvidusUnity Bank: Teller",
+      "placement": "Wuse II room",
+      "x": 709.784,
+      "z": -81.177,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-club-1087952152.door",
+      "kind": "entrance",
+      "building": "osm-way-1087952152",
+      "label": "CAGE CLUB",
+      "use": "club",
+      "placement": "Wuse II (real OSM building)",
+      "x": -2224.79,
+      "z": -481.59,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-club-1087952152",
+        "msite_sale_w2-club-1087952152",
+        "msite_enter_w2-club-1087952152"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.9716,
+      "radius": null,
+      "id": "w2site.w2-club-1087952152.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1087952152",
+      "label": "CAGE CLUB",
+      "placement": "Wuse II room",
+      "x": -2215.841,
+      "z": -485.409,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-club-1087952152.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1087952152",
+      "label": "CAGE CLUB",
+      "placement": "Wuse II room",
+      "x": -2217.575,
+      "z": -486.593,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-club-1087952152.counter",
+      "kind": "counter",
+      "building": "osm-way-1087952152",
+      "label": "CAGE CLUB: Bar",
+      "placement": "Wuse II room",
+      "x": -2210.5,
+      "z": -486.908,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-club-1279637584.door",
+      "kind": "entrance",
+      "building": "osm-way-1279637584",
+      "label": "Nevada Lifestyle",
+      "use": "club",
+      "placement": "Wuse II (real OSM building)",
+      "x": -420.57,
+      "z": -688.88,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-club-1279637584",
+        "msite_sale_w2-club-1279637584",
+        "msite_enter_w2-club-1279637584"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.4616,
+      "radius": null,
+      "id": "w2site.w2-club-1279637584.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1279637584",
+      "label": "Nevada Lifestyle",
+      "placement": "Wuse II room",
+      "x": -432.379,
+      "z": -685.298,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-club-1279637584.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1279637584",
+      "label": "Nevada Lifestyle",
+      "placement": "Wuse II room",
+      "x": -430.841,
+      "z": -686.728,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-club-1279637584.counter",
+      "kind": "counter",
+      "building": "osm-way-1279637584",
+      "label": "Nevada Lifestyle: Bar",
+      "placement": "Wuse II room",
+      "x": -433.976,
+      "z": -679.865,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-891293829.door",
+      "kind": "entrance",
+      "building": "osm-way-891293829",
+      "label": "Wema Bank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1690.27,
+      "z": -1161.17,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-891293829",
+        "msite_sale_w2-bank-891293829",
+        "msite_enter_w2-bank-891293829"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.6916,
+      "radius": null,
+      "id": "w2site.w2-bank-891293829.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-891293829",
+      "label": "Wema Bank",
+      "placement": "Wuse II room",
+      "x": -1694.427,
+      "z": -1167.032,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-891293829.room_exit",
+      "kind": "exit",
+      "building": "osm-way-891293829",
+      "label": "Wema Bank",
+      "placement": "Wuse II room",
+      "x": -1693.329,
+      "z": -1165.242,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-891293829.counter",
+      "kind": "counter",
+      "building": "osm-way-891293829",
+      "label": "Wema Bank: Teller",
+      "placement": "Wuse II room",
+      "x": -1701.953,
+      "z": -1179.308,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-891293828.door",
+      "kind": "entrance",
+      "building": "osm-way-891293828",
+      "label": "First Trust Mortgage Bank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1686.87,
+      "z": -1196.33,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-891293828",
+        "msite_sale_w2-bank-891293828",
+        "msite_enter_w2-bank-891293828"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.6016,
+      "radius": null,
+      "id": "w2site.w2-bank-891293828.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-891293828",
+      "label": "First Trust Mortgage Bank",
+      "placement": "Wuse II room",
+      "x": -1684.805,
+      "z": -1193.966,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-891293828.room_exit",
+      "kind": "exit",
+      "building": "osm-way-891293828",
+      "label": "First Trust Mortgage Bank",
+      "placement": "Wuse II room",
+      "x": -1685.993,
+      "z": -1195.697,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-891293828.counter",
+      "kind": "counter",
+      "building": "osm-way-891293828",
+      "label": "First Trust Mortgage Bank: Teller",
+      "placement": "Wuse II room",
+      "x": -1676.655,
+      "z": -1182.094,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-176881023.door",
+      "kind": "entrance",
+      "building": "osm-way-176881023",
+      "label": "Standard Chartered",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": 618.39,
+      "z": -109.96,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-176881023",
+        "msite_sale_w2-bank-176881023",
+        "msite_enter_w2-bank-176881023"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8616,
+      "radius": null,
+      "id": "w2site.w2-bank-176881023.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-176881023",
+      "label": "Standard Chartered",
+      "placement": "Wuse II room",
+      "x": 612.138,
+      "z": -116.477,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-176881023.room_exit",
+      "kind": "exit",
+      "building": "osm-way-176881023",
+      "label": "Standard Chartered",
+      "placement": "Wuse II room",
+      "x": 613.522,
+      "z": -114.898,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-176881023.counter",
+      "kind": "counter",
+      "building": "osm-way-176881023",
+      "label": "Standard Chartered: Teller",
+      "placement": "Wuse II room",
+      "x": 602.642,
+      "z": -127.303,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-176881027.door",
+      "kind": "entrance",
+      "building": "osm-way-176881027",
+      "label": "Zenith Bank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": 640.74,
+      "z": -123.06,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-176881027",
+        "msite_sale_w2-bank-176881027",
+        "msite_enter_w2-bank-176881027"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8816,
+      "radius": null,
+      "id": "w2site.w2-bank-176881027.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-176881027",
+      "label": "Zenith Bank",
+      "placement": "Wuse II room",
+      "x": 635.105,
+      "z": -128.893,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-176881027.room_exit",
+      "kind": "exit",
+      "building": "osm-way-176881027",
+      "label": "Zenith Bank",
+      "placement": "Wuse II room",
+      "x": 636.521,
+      "z": -127.342,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-176881027.counter",
+      "kind": "counter",
+      "building": "osm-way-176881027",
+      "label": "Zenith Bank: Teller",
+      "placement": "Wuse II room",
+      "x": 625.395,
+      "z": -139.527,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-181530471.door",
+      "kind": "entrance",
+      "building": "osm-way-181530471",
+      "label": "Diamond",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": -802.14,
+      "z": -425.28,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-181530471",
+        "msite_sale_w2-bank-181530471",
+        "msite_enter_w2-bank-181530471"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 4.0416,
+      "radius": null,
+      "id": "w2site.w2-bank-181530471.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-181530471",
+      "label": "Diamond",
+      "placement": "Wuse II room",
+      "x": -807.99,
+      "z": -429.494,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-181530471.room_exit",
+      "kind": "exit",
+      "building": "osm-way-181530471",
+      "label": "Diamond",
+      "placement": "Wuse II room",
+      "x": -806.345,
+      "z": -428.189,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-181530471.counter",
+      "kind": "counter",
+      "building": "osm-way-181530471",
+      "label": "Diamond: Teller",
+      "placement": "Wuse II room",
+      "x": -819.27,
+      "z": -438.446,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-181530474.door",
+      "kind": "entrance",
+      "building": "osm-way-181530474",
+      "label": "Keystone",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": -781.7,
+      "z": -441.88,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-181530474",
+        "msite_sale_w2-bank-181530474",
+        "msite_enter_w2-bank-181530474"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 4.0316,
+      "radius": null,
+      "id": "w2site.w2-bank-181530474.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-181530474",
+      "label": "Keystone",
+      "placement": "Wuse II room",
+      "x": -786.256,
+      "z": -445.973,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-181530474.room_exit",
+      "kind": "exit",
+      "building": "osm-way-181530474",
+      "label": "Keystone",
+      "placement": "Wuse II room",
+      "x": -784.625,
+      "z": -444.651,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-181530474.counter",
+      "kind": "counter",
+      "building": "osm-way-181530474",
+      "label": "Keystone: Teller",
+      "placement": "Wuse II room",
+      "x": -793.064,
+      "z": -451.487,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-181530478.door",
+      "kind": "entrance",
+      "building": "osm-way-181530478",
+      "label": "Ecobank",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": -580.53,
+      "z": -704.73,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-181530478",
+        "msite_sale_w2-bank-181530478",
+        "msite_enter_w2-bank-181530478"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.5016,
+      "radius": null,
+      "id": "w2site.w2-bank-181530478.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-181530478",
+      "label": "Ecobank",
+      "placement": "Wuse II room",
+      "x": -584.131,
+      "z": -701.403,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-181530478.room_exit",
+      "kind": "exit",
+      "building": "osm-way-181530478",
+      "label": "Ecobank",
+      "placement": "Wuse II room",
+      "x": -582.652,
+      "z": -702.894,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-181530478.counter",
+      "kind": "counter",
+      "building": "osm-way-181530478",
+      "label": "Ecobank: Teller",
+      "placement": "Wuse II room",
+      "x": -593.169,
+      "z": -692.297,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-bank-211790123.door",
+      "kind": "entrance",
+      "building": "osm-way-211790123",
+      "label": "UBA",
+      "use": "bank",
+      "placement": "Wuse II (real OSM building)",
+      "x": 818.45,
+      "z": -253.15,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-bank-211790123",
+        "msite_sale_w2-bank-211790123",
+        "msite_enter_w2-bank-211790123"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8816,
+      "radius": null,
+      "id": "w2site.w2-bank-211790123.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-211790123",
+      "label": "UBA",
+      "placement": "Wuse II room",
+      "x": 812.817,
+      "z": -255.318,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-bank-211790123.room_exit",
+      "kind": "exit",
+      "building": "osm-way-211790123",
+      "label": "UBA",
+      "placement": "Wuse II room",
+      "x": 814.233,
+      "z": -253.767,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-bank-211790123.counter",
+      "kind": "counter",
+      "building": "osm-way-211790123",
+      "label": "UBA: Teller",
+      "placement": "Wuse II room",
+      "x": 805.763,
+      "z": -263.042,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-642754327.door",
+      "kind": "entrance",
+      "building": "osm-way-642754327",
+      "label": "Beverly Hills Holidays and Resort",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": -2379.97,
+      "z": -534.57,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-642754327",
+        "msite_sale_w2-hotel-642754327",
+        "msite_enter_w2-hotel-642754327"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.6316,
+      "radius": null,
+      "id": "w2site.w2-hotel-642754327.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-642754327",
+      "label": "Beverly Hills Holidays and Resort",
+      "placement": "Wuse II room",
+      "x": -2374.504,
+      "z": -531.183,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-642754327.room_exit",
+      "kind": "exit",
+      "building": "osm-way-642754327",
+      "label": "Beverly Hills Holidays and Resort",
+      "placement": "Wuse II room",
+      "x": -2375.744,
+      "z": -532.878,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-642754327.counter",
+      "kind": "counter",
+      "building": "osm-way-642754327",
+      "label": "Beverly Hills Holidays and Resort: Reception",
+      "placement": "Wuse II room",
+      "x": -2371.853,
+      "z": -527.559,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-777518546.door",
+      "kind": "entrance",
+      "building": "osm-way-777518546",
+      "label": "Abuja Continental Hotel",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": -330.61,
+      "z": 796.97,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-777518546",
+        "msite_sale_w2-hotel-777518546",
+        "msite_enter_w2-hotel-777518546"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.6816,
+      "radius": null,
+      "id": "w2site.w2-hotel-777518546.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-777518546",
+      "label": "Abuja Continental Hotel",
+      "placement": "Wuse II room",
+      "x": -327.357,
+      "z": 801.671,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-777518546.room_exit",
+      "kind": "exit",
+      "building": "osm-way-777518546",
+      "label": "Abuja Continental Hotel",
+      "placement": "Wuse II room",
+      "x": -328.68,
+      "z": 800.04,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-777518546.counter",
+      "kind": "counter",
+      "building": "osm-way-777518546",
+      "label": "Abuja Continental Hotel: Reception",
+      "placement": "Wuse II room",
+      "x": -325.032,
+      "z": 804.536,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-club-1087952159.door",
+      "kind": "entrance",
+      "building": "osm-way-1087952159",
+      "label": "Hustle & Bustle",
+      "use": "club",
+      "placement": "Wuse II (real OSM building)",
+      "x": -2108.84,
+      "z": -197.23,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-club-1087952159",
+        "msite_sale_w2-club-1087952159",
+        "msite_enter_w2-club-1087952159"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 1.0116,
+      "radius": null,
+      "id": "w2site.w2-club-1087952159.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1087952159",
+      "label": "Hustle & Bustle",
+      "placement": "Wuse II room",
+      "x": -2101.609,
+      "z": -198.941,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-club-1087952159.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1087952159",
+      "label": "Hustle & Bustle",
+      "placement": "Wuse II room",
+      "x": -2103.389,
+      "z": -200.055,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-club-1087952159.counter",
+      "kind": "counter",
+      "building": "osm-way-1087952159",
+      "label": "Hustle & Bustle: Bar",
+      "placement": "Wuse II room",
+      "x": -2092.13,
+      "z": -202.682,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-1291331237.door",
+      "kind": "entrance",
+      "building": "osm-way-1291331237",
+      "label": "Promel Hotel",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1956.19,
+      "z": -494.27,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-1291331237",
+        "msite_sale_w2-hotel-1291331237",
+        "msite_enter_w2-hotel-1291331237"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.6616,
+      "radius": null,
+      "id": "w2site.w2-hotel-1291331237.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1291331237",
+      "label": "Promel Hotel",
+      "placement": "Wuse II room",
+      "x": -1949.892,
+      "z": -483.624,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-1291331237.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1291331237",
+      "label": "Promel Hotel",
+      "placement": "Wuse II room",
+      "x": -1948.669,
+      "z": -485.331,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-1291331237.counter",
+      "kind": "counter",
+      "building": "osm-way-1291331237",
+      "label": "Promel Hotel: Reception",
+      "placement": "Wuse II room",
+      "x": -1954.393,
+      "z": -477.34,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-1274829405.door",
+      "kind": "entrance",
+      "building": "osm-way-1274829405",
+      "label": "Bjorne Suites Ltd",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1347.74,
+      "z": 30.72,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-1274829405",
+        "msite_sale_w2-hotel-1274829405",
+        "msite_enter_w2-hotel-1274829405"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 4.6516,
+      "radius": null,
+      "id": "w2site.w2-hotel-1274829405.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274829405",
+      "label": "Bjorne Suites Ltd",
+      "placement": "Wuse II room",
+      "x": -1372.398,
+      "z": 37.03,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-1274829405.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274829405",
+      "label": "Bjorne Suites Ltd",
+      "placement": "Wuse II room",
+      "x": -1370.301,
+      "z": 37.158,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-1274829405.counter",
+      "kind": "counter",
+      "building": "osm-way-1274829405",
+      "label": "Bjorne Suites Ltd: Reception",
+      "placement": "Wuse II room",
+      "x": -1380.323,
+      "z": 36.548,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-564086184.door",
+      "kind": "entrance",
+      "building": "osm-way-564086184",
+      "label": "Rockview Hotel Royale",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": 514.96,
+      "z": -194.03,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-564086184",
+        "msite_sale_w2-hotel-564086184",
+        "msite_enter_w2-hotel-564086184"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.4216,
+      "radius": null,
+      "id": "w2site.w2-hotel-564086184.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-564086184",
+      "label": "Rockview Hotel Royale",
+      "placement": "Wuse II room",
+      "x": 512.575,
+      "z": -188.716,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-564086184.room_exit",
+      "kind": "exit",
+      "building": "osm-way-564086184",
+      "label": "Rockview Hotel Royale",
+      "placement": "Wuse II room",
+      "x": 514.169,
+      "z": -190.084,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-564086184.counter",
+      "kind": "counter",
+      "building": "osm-way-564086184",
+      "label": "Rockview Hotel Royale: Reception",
+      "placement": "Wuse II room",
+      "x": 507.172,
+      "z": -184.079,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-181469724.door",
+      "kind": "entrance",
+      "building": "osm-way-181469724",
+      "label": "Chelsea Hotel Abuja",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": 631.95,
+      "z": -193.18,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-181469724",
+        "msite_sale_w2-hotel-181469724",
+        "msite_enter_w2-hotel-181469724"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.6916,
+      "radius": null,
+      "id": "w2site.w2-hotel-181469724.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-181469724",
+      "label": "Chelsea Hotel Abuja",
+      "placement": "Wuse II room",
+      "x": 638.178,
+      "z": -185.456,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-181469724.room_exit",
+      "kind": "exit",
+      "building": "osm-way-181469724",
+      "label": "Chelsea Hotel Abuja",
+      "placement": "Wuse II room",
+      "x": 636.839,
+      "z": -187.073,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-181469724.counter",
+      "kind": "counter",
+      "building": "osm-way-181469724",
+      "label": "Chelsea Hotel Abuja: Reception",
+      "placement": "Wuse II room",
+      "x": 647.171,
+      "z": -174.595,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-hotel-181530449.door",
+      "kind": "entrance",
+      "building": "osm-way-181530449",
+      "label": "Rockview Classic Hotel",
+      "use": "hotel",
+      "placement": "Wuse II (real OSM building)",
+      "x": 385.13,
+      "z": -339.51,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-hotel-181530449",
+        "msite_sale_w2-hotel-181530449",
+        "msite_enter_w2-hotel-181530449"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.9416,
+      "radius": null,
+      "id": "w2site.w2-hotel-181530449.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-181530449",
+      "label": "Rockview Classic Hotel",
+      "placement": "Wuse II room",
+      "x": 348.938,
+      "z": -322.501,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-hotel-181530449.room_exit",
+      "kind": "exit",
+      "building": "osm-way-181530449",
+      "label": "Rockview Classic Hotel",
+      "placement": "Wuse II room",
+      "x": 350.445,
+      "z": -321.038,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-hotel-181530449.counter",
+      "kind": "counter",
+      "building": "osm-way-181530449",
+      "label": "Rockview Classic Hotel: Reception",
+      "placement": "Wuse II room",
+      "x": 345.717,
+      "z": -325.63,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-248402647.door",
+      "kind": "entrance",
+      "building": "osm-way-248402647",
+      "label": "Emab Plaza",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1471.26,
+      "z": -1444.55,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-248402647",
+        "msite_sale_w2-shop-248402647",
+        "msite_enter_w2-shop-248402647"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.4816,
+      "radius": null,
+      "id": "w2site.w2-shop-248402647.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-248402647",
+      "label": "Emab Plaza",
+      "placement": "Wuse II room",
+      "x": -1457.71,
+      "z": -1424.371,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-248402647.room_exit",
+      "kind": "exit",
+      "building": "osm-way-248402647",
+      "label": "Emab Plaza",
+      "placement": "Wuse II room",
+      "x": -1456.864,
+      "z": -1425.19,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-248402647.counter",
+      "kind": "counter",
+      "building": "osm-way-248402647",
+      "label": "Emab Plaza: Till",
+      "placement": "Wuse II room",
+      "x": -1459.206,
+      "z": -1422.923,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-777033887.door",
+      "kind": "entrance",
+      "building": "osm-way-777033887",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -965.11,
+      "z": 153.18,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-777033887",
+        "msite_sale_w2-shop-777033887",
+        "msite_enter_w2-shop-777033887"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 4.5316,
+      "radius": null,
+      "id": "w2site.w2-shop-777033887.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-777033887",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -970.637,
+      "z": 152.867,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-777033887.room_exit",
+      "kind": "exit",
+      "building": "osm-way-777033887",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -969.46,
+      "z": 153.082,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-777033887.counter",
+      "kind": "counter",
+      "building": "osm-way-777033887",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -972.726,
+      "z": 152.485,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-780386337.door",
+      "kind": "entrance",
+      "building": "osm-way-780386337",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": 553.71,
+      "z": 436.08,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-780386337",
+        "msite_sale_w2-shop-780386337",
+        "msite_enter_w2-shop-780386337"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 2.1516,
+      "radius": null,
+      "id": "w2site.w2-shop-780386337.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-780386337",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": 560.356,
+      "z": 433.76,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-780386337.room_exit",
+      "kind": "exit",
+      "building": "osm-way-780386337",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": 559.181,
+      "z": 434.532,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-780386337.counter",
+      "kind": "counter",
+      "building": "osm-way-780386337",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": 562.542,
+      "z": 432.326,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-1274785876.door",
+      "kind": "entrance",
+      "building": "osm-way-1274785876",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1428.4,
+      "z": -1499.27,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-1274785876",
+        "msite_sale_w2-shop-1274785876",
+        "msite_enter_w2-shop-1274785876"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.4416,
+      "radius": null,
+      "id": "w2site.w2-shop-1274785876.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274785876",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -1430.183,
+      "z": -1503.344,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-1274785876.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274785876",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -1429.779,
+      "z": -1502.038,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-1274785876.counter",
+      "kind": "counter",
+      "building": "osm-way-1274785876",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -1430.928,
+      "z": -1505.754,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-1093043575.door",
+      "kind": "entrance",
+      "building": "osm-way-1093043575",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -2341.23,
+      "z": 105.29,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-1093043575",
+        "msite_sale_w2-shop-1093043575",
+        "msite_enter_w2-shop-1093043575"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.9716,
+      "radius": null,
+      "id": "w2site.w2-shop-1093043575.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1093043575",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -2336.342,
+      "z": 108.344,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-1093043575.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1093043575",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -2338.076,
+      "z": 107.16,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-1093043575.counter",
+      "kind": "counter",
+      "building": "osm-way-1093043575",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -2332.105,
+      "z": 111.238,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-672097843.door",
+      "kind": "entrance",
+      "building": "osm-way-672097843",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -484.39,
+      "z": 153.59,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-672097843",
+        "msite_sale_w2-shop-672097843",
+        "msite_enter_w2-shop-672097843"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.9416,
+      "radius": null,
+      "id": "w2site.w2-shop-672097843.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-672097843",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -480.63,
+      "z": 156.401,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-672097843.room_exit",
+      "kind": "exit",
+      "building": "osm-way-672097843",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -482,
+      "z": 155.404,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-672097843.counter",
+      "kind": "counter",
+      "building": "osm-way-672097843",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -477.974,
+      "z": 158.335,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-777518510.door",
+      "kind": "entrance",
+      "building": "osm-way-777518510",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -474.2,
+      "z": 646.91,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-777518510",
+        "msite_sale_w2-shop-777518510",
+        "msite_enter_w2-shop-777518510"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.9616,
+      "radius": null,
+      "id": "w2site.w2-shop-777518510.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-777518510",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -477.504,
+      "z": 640.965,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-777518510.room_exit",
+      "kind": "exit",
+      "building": "osm-way-777518510",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -476.882,
+      "z": 641.546,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-777518510.counter",
+      "kind": "counter",
+      "building": "osm-way-777518510",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -478.468,
+      "z": 640.066,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-1279620585.door",
+      "kind": "entrance",
+      "building": "osm-way-1279620585",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -352.52,
+      "z": -114,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-1279620585",
+        "msite_sale_w2-shop-1279620585",
+        "msite_enter_w2-shop-1279620585"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.3716,
+      "radius": null,
+      "id": "w2site.w2-shop-1279620585.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1279620585",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -356.034,
+      "z": -110.874,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-1279620585.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1279620585",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -354.642,
+      "z": -111.952,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-1279620585.counter",
+      "kind": "counter",
+      "building": "osm-way-1279620585",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -358.753,
+      "z": -108.768,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-1274871822.door",
+      "kind": "entrance",
+      "building": "osm-way-1274871822",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1148.15,
+      "z": -779.6,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-1274871822",
+        "msite_sale_w2-shop-1274871822",
+        "msite_enter_w2-shop-1274871822"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.3516,
+      "radius": null,
+      "id": "w2site.w2-shop-1274871822.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274871822",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -1146.401,
+      "z": -774.453,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-1274871822.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274871822",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -1147.124,
+      "z": -776.424,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-1274871822.counter",
+      "kind": "counter",
+      "building": "osm-way-1274871822",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -1144.627,
+      "z": -769.618,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-1276246617.door",
+      "kind": "entrance",
+      "building": "osm-way-1276246617",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -818.09,
+      "z": -1121.68,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-1276246617",
+        "msite_sale_w2-shop-1276246617",
+        "msite_enter_w2-shop-1276246617"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 2.3716,
+      "radius": null,
+      "id": "w2site.w2-shop-1276246617.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1276246617",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -815.104,
+      "z": -1125.23,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-1276246617.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1276246617",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -816.377,
+      "z": -1123.917,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-1276246617.counter",
+      "kind": "counter",
+      "building": "osm-way-1276246617",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -812.597,
+      "z": -1127.815,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-777370954.door",
+      "kind": "entrance",
+      "building": "osm-way-777370954",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -301.42,
+      "z": -277.23,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-777370954",
+        "msite_sale_w2-shop-777370954",
+        "msite_enter_w2-shop-777370954"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 2.8116,
+      "radius": null,
+      "id": "w2site.w2-shop-777370954.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-777370954",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -301.174,
+      "z": -283.346,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-777370954.room_exit",
+      "kind": "exit",
+      "building": "osm-way-777370954",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -301.448,
+      "z": -282.546,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-777370954.counter",
+      "kind": "counter",
+      "building": "osm-way-777370954",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -300.751,
+      "z": -284.58,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-shop-777033950.door",
+      "kind": "entrance",
+      "building": "osm-way-777033950",
+      "label": "Corner shop",
+      "use": "shop",
+      "placement": "Wuse II (real OSM building)",
+      "x": -530.52,
+      "z": 351,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-shop-777033950",
+        "msite_sale_w2-shop-777033950",
+        "msite_enter_w2-shop-777033950"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 4.2116,
+      "radius": null,
+      "id": "w2site.w2-shop-777033950.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-777033950",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -534.424,
+      "z": 349.072,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-shop-777033950.room_exit",
+      "kind": "exit",
+      "building": "osm-way-777033950",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -533.47,
+      "z": 349.595,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-shop-777033950.counter",
+      "kind": "counter",
+      "building": "osm-way-777033950",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -536.066,
+      "z": 348.174,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-offices.door",
+      "kind": "entrance",
+      "building": "osm-way-896782651",
+      "label": "Office tower",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -184.27,
+      "z": 125.52,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-offices",
+        "msite_sale_w2-prop-offices",
+        "msite_enter_w2-prop-offices"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8116,
+      "radius": null,
+      "id": "w2site.w2-prop-offices.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-896782651",
+      "label": "Office tower",
+      "placement": "Wuse II room",
+      "x": -189.929,
+      "z": 121.374,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-offices.room_exit",
+      "kind": "exit",
+      "building": "osm-way-896782651",
+      "label": "Office tower",
+      "placement": "Wuse II room",
+      "x": -188.625,
+      "z": 123.02,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-hospital.door",
+      "kind": "entrance",
+      "building": "osm-way-1274879763",
+      "label": "Private hospital",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1544.45,
+      "z": -1043.84,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-hospital",
+        "msite_sale_w2-prop-hospital",
+        "msite_enter_w2-prop-hospital"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8716,
+      "radius": null,
+      "id": "w2site.w2-prop-hospital.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274879763",
+      "label": "Private hospital",
+      "placement": "Wuse II room",
+      "x": -1549.339,
+      "z": -1046.695,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-hospital.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274879763",
+      "label": "Private hospital",
+      "placement": "Wuse II room",
+      "x": -1547.938,
+      "z": -1045.13,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-nl-bank-01.door",
+      "kind": "entrance",
+      "building": "osm-way-1274844513",
+      "label": "Office building",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1535.94,
+      "z": -494.78,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-nl-bank-01",
+        "msite_sale_w2-prop-nl-bank-01",
+        "msite_enter_w2-prop-nl-bank-01"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 1.2316,
+      "radius": null,
+      "id": "w2site.w2-prop-nl-bank-01.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274844513",
+      "label": "Office building",
+      "placement": "Wuse II room",
+      "x": -1521.496,
+      "z": -494.416,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-nl-bank-01.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274844513",
+      "label": "Office building",
+      "placement": "Wuse II room",
+      "x": -1523.476,
+      "z": -495.114,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-villa.door",
+      "kind": "entrance",
+      "building": "osm-way-1274884083",
+      "label": "Villa",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -910.7,
+      "z": -1402.53,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-villa",
+        "msite_sale_w2-prop-villa",
+        "msite_enter_w2-prop-villa"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 4.3016,
+      "radius": null,
+      "id": "w2site.w2-prop-villa.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274884083",
+      "label": "Villa",
+      "placement": "Wuse II room",
+      "x": -915.367,
+      "z": -1404.146,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-villa.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274884083",
+      "label": "Villa",
+      "placement": "Wuse II room",
+      "x": -913.442,
+      "z": -1403.307,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-supermarket.door",
+      "kind": "entrance",
+      "building": "osm-way-1274839099",
+      "label": "Supermarket",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1380.65,
+      "z": -204.24,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-supermarket",
+        "msite_sale_w2-prop-supermarket",
+        "msite_enter_w2-prop-supermarket"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.9316,
+      "radius": null,
+      "id": "w2site.w2-prop-supermarket.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274839099",
+      "label": "Supermarket",
+      "placement": "Wuse II room",
+      "x": -1382.68,
+      "z": -199.685,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-supermarket.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274839099",
+      "label": "Supermarket",
+      "placement": "Wuse II room",
+      "x": -1381.957,
+      "z": -201.657,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-prop-supermarket.counter",
+      "kind": "counter",
+      "building": "osm-way-1274839099",
+      "label": "Supermarket: Till",
+      "placement": "Wuse II room",
+      "x": -1385.212,
+      "z": -192.785,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-clinic.door",
+      "kind": "entrance",
+      "building": "osm-way-780386354",
+      "label": "Clinic",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": 491.73,
+      "z": 269.82,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-clinic",
+        "msite_sale_w2-prop-clinic",
+        "msite_enter_w2-prop-clinic"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.6716,
+      "radius": null,
+      "id": "w2site.w2-prop-clinic.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-780386354",
+      "label": "Clinic",
+      "placement": "Wuse II room",
+      "x": 494.897,
+      "z": 273.595,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-clinic.room_exit",
+      "kind": "exit",
+      "building": "osm-way-780386354",
+      "label": "Clinic",
+      "placement": "Wuse II room",
+      "x": 494.159,
+      "z": 272.666,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-farmhouse.door",
+      "kind": "entrance",
+      "building": "osm-way-1274878662",
+      "label": "Farmhouse",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -864.91,
+      "z": -1072.54,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-farmhouse",
+        "msite_sale_w2-prop-farmhouse",
+        "msite_enter_w2-prop-farmhouse"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.6616,
+      "radius": null,
+      "id": "w2site.w2-prop-farmhouse.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274878662",
+      "label": "Farmhouse",
+      "placement": "Wuse II room",
+      "x": -866.164,
+      "z": -1067.336,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-farmhouse.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274878662",
+      "label": "Farmhouse",
+      "placement": "Wuse II room",
+      "x": -864.942,
+      "z": -1069.044,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-market.door",
+      "kind": "entrance",
+      "building": "osm-way-1280568199",
+      "label": "Grocery market",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": 248.92,
+      "z": -532.72,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-market",
+        "msite_sale_w2-prop-market",
+        "msite_enter_w2-prop-market"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.7416,
+      "radius": null,
+      "id": "w2site.w2-prop-market.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1280568199",
+      "label": "Grocery market",
+      "placement": "Wuse II room",
+      "x": 252.6,
+      "z": -528.474,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-market.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1280568199",
+      "label": "Grocery market",
+      "placement": "Wuse II room",
+      "x": 251.181,
+      "z": -530.023,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-prop-market.counter",
+      "kind": "counter",
+      "building": "osm-way-1280568199",
+      "label": "Grocery market: Till",
+      "placement": "Wuse II room",
+      "x": 256.078,
+      "z": -524.677,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-apartments.door",
+      "kind": "entrance",
+      "building": "osm-way-1279368710",
+      "label": "Apartment block",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -654.9,
+      "z": -217.54,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-apartments",
+        "msite_sale_w2-prop-apartments",
+        "msite_enter_w2-prop-apartments"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 2.7216,
+      "radius": null,
+      "id": "w2site.w2-prop-apartments.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1279368710",
+      "label": "Apartment block",
+      "placement": "Wuse II room",
+      "x": -654.556,
+      "z": -221.364,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-apartments.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1279368710",
+      "label": "Apartment block",
+      "placement": "Wuse II room",
+      "x": -654.803,
+      "z": -220.809,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-hearth.door",
+      "kind": "entrance",
+      "building": "osm-way-1274839062",
+      "label": "Family house",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1565.63,
+      "z": -361.32,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-hearth",
+        "msite_sale_w2-prop-hearth",
+        "msite_enter_w2-prop-hearth"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 1.1016,
+      "radius": null,
+      "id": "w2site.w2-prop-hearth.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1274839062",
+      "label": "Family house",
+      "placement": "Wuse II room",
+      "x": -1561.476,
+      "z": -359.17,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-hearth.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1274839062",
+      "label": "Family house",
+      "placement": "Wuse II room",
+      "x": -1563.349,
+      "z": -360.119,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-store.door",
+      "kind": "entrance",
+      "building": "osm-way-1279620611",
+      "label": "Mini mart",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -506.94,
+      "z": -41.17,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-store",
+        "msite_sale_w2-prop-store",
+        "msite_enter_w2-prop-store"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.9516,
+      "radius": null,
+      "id": "w2site.w2-prop-store.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1279620611",
+      "label": "Mini mart",
+      "placement": "Wuse II room",
+      "x": -509.964,
+      "z": -43.445,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-store.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1279620611",
+      "label": "Mini mart",
+      "placement": "Wuse II room",
+      "x": -509.517,
+      "z": -43.019,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-prop-store.counter",
+      "kind": "counter",
+      "building": "osm-way-1279620611",
+      "label": "Mini mart: Till",
+      "placement": "Wuse II room",
+      "x": -510.524,
+      "z": -43.978,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-corner-shop.door",
+      "kind": "entrance",
+      "building": "osm-way-1279645449",
+      "label": "Corner shop",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -252.35,
+      "z": -728.19,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-corner-shop",
+        "msite_sale_w2-prop-corner-shop",
+        "msite_enter_w2-prop-corner-shop"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 3.8216,
+      "radius": null,
+      "id": "w2site.w2-prop-corner-shop.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-1279645449",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -255.421,
+      "z": -731.671,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-corner-shop.room_exit",
+      "kind": "exit",
+      "building": "osm-way-1279645449",
+      "label": "Corner shop",
+      "placement": "Wuse II room",
+      "x": -254.212,
+      "z": -730.176,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.8,
+      "id": "w2site.w2-prop-corner-shop.counter",
+      "kind": "counter",
+      "building": "osm-way-1279645449",
+      "label": "Corner shop: Till",
+      "placement": "Wuse II room",
+      "x": -257.822,
+      "z": -734.64,
+      "interactions": [
+        "siteroom_counter"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-red-house.door",
+      "kind": "entrance",
+      "building": "osm-way-780392729",
+      "label": "Red brick house",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -47.53,
+      "z": 258.2,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-red-house",
+        "msite_sale_w2-prop-red-house",
+        "msite_enter_w2-prop-red-house"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.3216,
+      "radius": null,
+      "id": "w2site.w2-prop-red-house.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-780392729",
+      "label": "Red brick house",
+      "placement": "Wuse II room",
+      "x": -53.632,
+      "z": 261.827,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-red-house.room_exit",
+      "kind": "exit",
+      "building": "osm-way-780392729",
+      "label": "Red brick house",
+      "placement": "Wuse II room",
+      "x": -51.91,
+      "z": 260.626,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": null,
+      "id": "w2site.w2-prop-haven.door",
+      "kind": "entrance",
+      "building": "osm-way-802923736",
+      "label": "Modern house",
+      "use": "property",
+      "placement": "Wuse II (real OSM building)",
+      "x": -1012.37,
+      "z": -1392.32,
+      "nominal": "door point moved up to 8 m out from the walls at run time",
+      "interactions": [
+        "msite_w2-prop-haven",
+        "msite_sale_w2-prop-haven",
+        "msite_enter_w2-prop-haven"
+      ],
+      "source": "world/wuse2/modelSites.ts; world/wuse2/Wuse2ModelSites.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 5.7216,
+      "radius": null,
+      "id": "w2site.w2-prop-haven.room_entry",
+      "kind": "entrance-inside",
+      "building": "osm-way-802923736",
+      "label": "Modern house",
+      "placement": "Wuse II room",
+      "x": -1017.448,
+      "z": -1386.289,
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": null,
+      "radius": 1.6,
+      "id": "w2site.w2-prop-haven.room_exit",
+      "kind": "exit",
+      "building": "osm-way-802923736",
+      "label": "Modern house",
+      "placement": "Wuse II room",
+      "x": -1016.378,
+      "z": -1387.989,
+      "interactions": [
+        "siteroom_leave"
+      ],
+      "source": "world/wuse2/interiors/roomLayout.ts; world/wuse2/interiors/SiteRoom.tsx",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": 0.4,
+      "radius": 3.4,
+      "id": "w2venue.w2-nightclub",
+      "kind": "entrance",
+      "building": "w2-nightclub",
+      "label": "Wuse II VIP Lounge",
+      "placement": "Wuse II flagship venue (fictional business on a real OSM footprint)",
+      "x": -1670,
+      "z": -1100,
+      "interactions": [
+        "flagship_w2-nightclub"
+      ],
+      "source": "world/wuse2/flagshipVenues.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -0.5,
+      "radius": 3.4,
+      "id": "w2venue.w2-studio",
+      "kind": "entrance",
+      "building": "w2-studio",
+      "label": "NaijaBeats Recording Studio",
+      "placement": "Wuse II flagship venue (fictional business on a real OSM footprint)",
+      "x": -1565,
+      "z": -1250,
+      "interactions": [
+        "flagship_w2-studio"
+      ],
+      "source": "world/wuse2/flagshipVenues.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -1.1,
+      "radius": 3.4,
+      "id": "w2venue.w2-showroom",
+      "kind": "entrance",
+      "building": "w2-showroom",
+      "label": "Abuja Luxury Auto Showroom",
+      "placement": "Wuse II flagship venue (fictional business on a real OSM footprint)",
+      "x": -1400,
+      "z": -1310,
+      "interactions": [
+        "flagship_w2-showroom"
+      ],
+      "source": "world/wuse2/flagshipVenues.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -0.703,
+      "radius": 3.4,
+      "id": "w2venue.w2-towers",
+      "kind": "entrance",
+      "building": "osm-way-891293871",
+      "label": "Harmattan Towers",
+      "placement": "Wuse II flagship venue (fictional business on a real OSM footprint)",
+      "x": -1459.79,
+      "z": -869,
+      "interactions": [
+        "flagship_w2-towers"
+      ],
+      "source": "world/wuse2/flagshipVenues.ts",
+      "answersIn": "wuse-2"
+    },
+    {
+      "world": "wuse-2",
+      "level": "ground",
+      "y": null,
+      "yaw": -2.392,
+      "radius": 3.4,
+      "id": "w2venue.w2-vault",
+      "kind": "entrance",
+      "building": "osm-way-1274879768",
+      "label": "Irongate Bullion Vault",
+      "placement": "Wuse II flagship venue (fictional business on a real OSM footprint)",
+      "x": -1639.3,
+      "z": -902.56,
+      "interactions": [
+        "flagship_w2-vault"
+      ],
+      "source": "world/wuse2/flagshipVenues.ts",
+      "answersIn": "wuse-2"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "city_car",
+      "status": "accepted",
+      "category": "hatchback",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": -0.045,
+      "steering": {
+        "centre": [
+          0.315,
+          0.82,
+          0.33
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": null,
+      "footwell": null,
+      "roof": null,
+      "doorZ": null,
+      "rider": null,
+      "note": "No measured occupants: seats come from fleetSpec estimates"
+    },
+    {
+      "id": "bus_city",
+      "status": "accepted",
+      "category": "bus",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": -0.062,
+      "steering": {
+        "centre": [
+          0.55,
+          1.3,
+          4.42
+        ],
+        "axis": [
+          0,
+          -0.7,
+          0.71
+        ],
+        "radius": 0.22,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.59,
+            0.92,
+            3.8
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.78,
+            1.24,
+            1.65
+          ],
+          "floor": 0.86
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.7,
+            1.24,
+            -1.55
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.78,
+            1.24,
+            -1.55
+          ]
+        }
+      ],
+      "footwell": 0.58,
+      "roof": 2.55,
+      "doorZ": {
+        "front": 4.1,
+        "rear": 0.8
+      },
+      "rider": null
+    },
+    {
+      "id": "star_limo",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.21,
+          0.6
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.85,
+            -0.02
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.85,
+            -0.02
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.85,
+            -0.92
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.85,
+            -0.92
+          ]
+        }
+      ],
+      "footwell": 0.51,
+      "roof": 1.98,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "sport_porsche",
+      "status": "accepted",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.38,
+          0.78,
+          0.19
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.17,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.38,
+            0.42,
+            -0.43
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.38,
+            0.42,
+            -0.43
+          ]
+        }
+      ],
+      "footwell": 0.22,
+      "roof": 1.32,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "car_two",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.31,
+          0.62
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.95,
+            0
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.95,
+            0
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.95,
+            -0.9
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.95,
+            -0.9
+          ]
+        }
+      ],
+      "footwell": 0.61,
+      "roof": 2.07,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "police_one",
+      "status": "accepted",
+      "category": "police",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.37,
+          1.23,
+          0.55
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.37,
+            0.87,
+            -0.07
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.37,
+            0.87,
+            -0.07
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.87,
+            -0.97
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.87,
+            -0.97
+          ]
+        }
+      ],
+      "footwell": 0.53,
+      "roof": 1.96,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "patrol",
+      "status": "accepted",
+      "category": "police",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.43,
+          0.8,
+          0.38
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.43,
+            0.44,
+            -0.24
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.43,
+            0.44,
+            -0.24
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.36,
+            -1.04
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.36,
+            -1.04
+          ]
+        }
+      ],
+      "footwell": 0.24,
+      "roof": 1.34,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "police_two",
+      "status": "accepted",
+      "category": "police",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.43,
+          1.04,
+          0.78
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.43,
+            0.74,
+            0
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.43,
+            0.74,
+            0
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.4,
+            0.78,
+            -0.95
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.4,
+            0.78,
+            -0.95
+          ]
+        }
+      ],
+      "footwell": 0.46,
+      "roof": 1.69,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "bike_city",
+      "status": "accepted",
+      "category": "motorcycle",
+      "driveSide": "left-hand",
+      "doors": "none",
+      "cabin": "open",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0,
+          1.15,
+          0.57
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "radius": 0.33,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0,
+            0.88,
+            -0.45
+          ]
+        }
+      ],
+      "footwell": 0.33,
+      "roof": 2.2,
+      "doorZ": null,
+      "rider": {
+        "grips": [
+          [
+            0.33,
+            1.15,
+            0.57
+          ],
+          [
+            -0.33,
+            1.15,
+            0.57
+          ]
+        ],
+        "pegs": [
+          [
+            0.19,
+            0.33,
+            0.05
+          ],
+          [
+            -0.19,
+            0.33,
+            0.05
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bike_sport",
+      "status": "accepted",
+      "category": "motorcycle",
+      "driveSide": "left-hand",
+      "doors": "none",
+      "cabin": "open",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0,
+          1,
+          0.64
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "radius": 0.32,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0,
+            0.84,
+            -0.45
+          ]
+        }
+      ],
+      "footwell": 0.33,
+      "roof": 2.2,
+      "doorZ": null,
+      "rider": {
+        "grips": [
+          [
+            0.32,
+            1,
+            0.64
+          ],
+          [
+            -0.32,
+            1,
+            0.64
+          ]
+        ],
+        "pegs": [
+          [
+            0.18,
+            0.33,
+            -0.27
+          ],
+          [
+            -0.18,
+            0.33,
+            -0.27
+          ]
+        ]
+      }
+    },
+    {
+      "id": "city_jeep",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "partial",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.36,
+          1.42,
+          0.17
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.19,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.36,
+            1.06,
+            -0.45
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.36,
+            1.06,
+            -0.45
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            1.06,
+            -1.32
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            1.06,
+            -1.32
+          ]
+        }
+      ],
+      "footwell": 0.72,
+      "roof": 2.05,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "puch",
+      "status": "accepted",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.33,
+          0.77,
+          0.25
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.17,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.34,
+            0.37,
+            -0.45
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.34,
+            0.37,
+            -0.45
+          ]
+        }
+      ],
+      "footwell": 0.23,
+      "roof": 1.31,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "sport_gt",
+      "status": "accepted",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.39,
+          0.58,
+          0.42
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.17,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.39,
+            0.22,
+            -0.2
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.39,
+            0.22,
+            -0.2
+          ]
+        }
+      ],
+      "footwell": 0.13,
+      "roof": 1.12,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "car_4k",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.02,
+          0.38
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.66,
+            -1.14
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.66,
+            -1.14
+          ]
+        }
+      ],
+      "footwell": 0.32,
+      "roof": 1.61,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "car_d",
+      "status": "accepted",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "closed-shell",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.44,
+          1.02,
+          0.38
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": false
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.44,
+            0.66,
+            -0.24
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.66,
+            -1.14
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.66,
+            -1.14
+          ]
+        }
+      ],
+      "footwell": 0.32,
+      "roof": 1.61,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "eqs_580_2021",
+      "status": "pilot",
+      "category": "saloon",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.4,
+          0.98,
+          0.5
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.18,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.4,
+            0.53,
+            -0.1
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.4,
+            0.53,
+            -0.1
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.58,
+            -1
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.58,
+            -1
+          ]
+        }
+      ],
+      "footwell": 0.35,
+      "roof": 1.47,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "civic_type_r",
+      "status": "pilot",
+      "category": "hatchback",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.371,
+          0.902,
+          0.425
+        ],
+        "axis": [
+          0.001,
+          -0.569,
+          0.822
+        ],
+        "radius": 0.188,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.371,
+            0.43,
+            -0.13
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.371,
+            0.5,
+            -0.13
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.5,
+            -1
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.5,
+            -1
+          ]
+        }
+      ],
+      "footwell": 0.3,
+      "roof": 1.426,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "cullinan",
+      "status": "pilot",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.418,
+          1.213,
+          0.467
+        ],
+        "axis": [
+          0.002,
+          -0.422,
+          0.907
+        ],
+        "radius": 0.202,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.418,
+            0.79,
+            -0.16
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.418,
+            0.79,
+            -0.16
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.81,
+            -1.13
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.81,
+            -1.13
+          ]
+        }
+      ],
+      "footwell": 0.53,
+      "roof": 1.794,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "dawn_2016",
+      "status": "pilot",
+      "category": "sports",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.39,
+          0.997,
+          0.438
+        ],
+        "axis": [
+          0.039,
+          -0.436,
+          0.899
+        ],
+        "radius": 0.196,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.39,
+            0.46,
+            -0.12
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.39,
+            0.52,
+            -0.12
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.56,
+            -0.77
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.56,
+            -0.77
+          ]
+        }
+      ],
+      "footwell": 0.38,
+      "roof": 2.2,
+      "doorZ": null,
+      "rider": null
+    },
+    {
+      "id": "cybertruck",
+      "status": "pilot",
+      "category": "suv",
+      "driveSide": "left-hand",
+      "doors": "fused",
+      "cabin": "modelled",
+      "firstPerson": false,
+      "cabinCentreX": 0,
+      "steering": {
+        "centre": [
+          0.47,
+          1.22,
+          0.89
+        ],
+        "axis": [
+          0,
+          -0.42,
+          0.91
+        ],
+        "radius": 0.16,
+        "mesh": true
+      },
+      "seats": [
+        {
+          "id": "driver",
+          "local": [
+            0.47,
+            0.89,
+            0.33
+          ]
+        },
+        {
+          "id": "front_passenger",
+          "local": [
+            -0.47,
+            0.89,
+            0.33
+          ]
+        },
+        {
+          "id": "rear_left",
+          "local": [
+            0.36,
+            0.81,
+            -0.55
+          ]
+        },
+        {
+          "id": "rear_right",
+          "local": [
+            -0.36,
+            0.81,
+            -0.55
+          ]
+        }
+      ],
+      "footwell": 0.57,
+      "roof": 1.781,
+      "doorZ": null,
+      "rider": null
+    }
+  ],
+  "notOrNotYetIncluded": [
+    "Wuse II furnished interiors and the Estate app listings: merged into the main folder 22 Dec (uncommitted), not exported yet (register FND-19)",
+    "Wuse II shop copies (wuse2CopyPlan.ts): its extensionless import resolves only under Vite; next export",
+    "Room floor heights (y) of the Wuse II rooms: set at run time",
+    "Per-vehicle boarding and exit points: derived at run time from fleet specs (vehicleAdapter.ts exits)",
+    "Street NPC posts and taxi kerb points"
+  ]
+}

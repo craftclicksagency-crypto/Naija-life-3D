@@ -43,5 +43,5 @@ export default defineConfig({
       ? PREVIEW_CWD
         ? { command: `npx vite preview --port ${PORT} --strictPort`, cwd: PREVIEW_CWD, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000, env: { NAIJA_ACCOUNT_DB: ':memory:' } }
         : { command: `npm --workspace=apps/client run preview -- --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000, env: { NAIJA_ACCOUNT_DB: ':memory:' } }
-      : { command: `npm --workspace=apps/client run dev -- --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000, env: { NAIJA_ACCOUNT_DB: ':memory:', VITE_ENABLE_ACCOUNTS: 'true' } },
+      : { command: `npm --workspace=apps/client run dev -- --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000, env: { NAIJA_ACCOUNT_DB: ':memory:', VITE_ENABLE_ACCOUNTS: 'true', VITE_CACHE_DIR: `node_modules/.vite-test-${PORT}` } }, // own Vite cache: see vite.config.ts
 });

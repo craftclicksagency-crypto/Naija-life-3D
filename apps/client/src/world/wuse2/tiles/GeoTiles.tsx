@@ -19,6 +19,7 @@ import type { DistrictEnv } from '../geo/district';
 import type { XZ } from '../geo/buildingKit';
 import { distanceToTile, tileIndex, tileSides, type LoadedTile, type TileIndexEntry } from './tileData';
 import { keptNear, loadTile } from './tileCache';
+import { fctEntriesNear, fctIndex } from './fctTiles';
 import { mapData } from '../../mapDataLoader';
 import { inSlices } from '../../../engine/timeSlice';
 import { geoToWorld } from '@naija-life/shared';
@@ -29,6 +30,7 @@ import { arrival, tileAt, tileDrivable, tileStore } from './tileStore';
 import { onWuseLink } from '../../link/abujaLink';
 import { LANE_LINE, LANE_NAME, LANE_WIDTH } from '../../link/newDawnLane';
 import { communityGround, onCommunityStreet } from '../../community/communityPlan';
+import { KitBuildings } from '../kit/KitBuildings';
 import { TOWN_ALLOWED, TOWN_STREETS, onTownRoad, townGround } from '../../town/townPlan';
 
 /**
@@ -42,6 +44,9 @@ import { TOWN_ALLOWED, TOWN_STREETS, onTownRoad, townGround } from '../../town/t
  */
 const LOAD_M = 150;
 const UNLOAD_M = 320;
+/** FCT road-only sections (stage A1) are light (no buildings): more of them, so the land reaches further. */
+const FCT_LOAD_M = 450;
+const FCT_UNLOAD_M = 700;
 const LAYERS = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: false };
 const prefixOf = (id: string) => `tile_${id}_`;
 /** The posts and trunks of a section's roadside, as obstacles, a few per frame; gone with the section. */
@@ -88,9 +93,10 @@ const TileView: React.FC<{ t: LoadedTile }> = ({ t }) => {
       <group name={`geo-tile-${e.id}`}>
         <TileDrawing t={t} />
         {t.styled.length > 0 && <StyledBuildings buildings={t.styled} obstacles={t.obstacles} ids={t.ids} terrain={t.T} roads={t.grey.roads} detailIds={t.detailIds} groundY={t.groundY} roadDistance={t.roadDistance} onRoadSurface={t.onRoadSurface} roadLayers={t.layers} show evidence={false} nearDetail renderLabel={() => null} />}
+        {t.styled.length > 0 && <KitBuildings buildings={t.styled} groundY={t.groundY} roadDistance={t.roadDistance} onRoadSurface={t.onRoadSurface} colliderPrefix={`${prefixOf(e.id)}kit_`} />}
         {/* a road-only section (Wuse II Stage C.1) has no district plan yet; its OSM street features (signals, crossings) are drawn */}
         {e.files.plan && <GeoDistrict show evidence={false} layers={LAYERS} terrain={t.T} boutique={centre} onPlan={onPlan} buildVehicles={false} planUrl={e.base + e.files.plan} />}
-        <StreetFeatures url={`/geo/features/${e.id}.json`} area={e.id} groundY={t.ground} onCarriageway={poleBlocked} colliderPrefix={`${prefixOf(e.id)}sf_`} />
+        {!e.fct && <StreetFeatures url={`/geo/features/${e.id}.json`} area={e.id} groundY={t.ground} onCarriageway={poleBlocked} colliderPrefix={`${prefixOf(e.id)}sf_`} />}
       </group>
     </DisposeOnLeave>
   );
@@ -189,6 +195,7 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
   // streaming: near tiles in, far tiles out (the arrival point first, so a saved position has its ground)
   useEffect(() => {
     let live = true, first = true;
+    let held: { x: number; z: number } | null = null, heldUntil = 0;
     // one tile at a time, the nearest first: several at once stopped the game for seconds on a phone
     let turn: Promise<void> = Promise.resolve();
     /** The section joins the world: walked and driven on, drawn, on the map. */
@@ -233,21 +240,32 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
       markShadowsDirty();
     };
     const tick = async () => {
-      const index = await tileIndex();
+      const [built, fct] = await Promise.all([tileIndex(), fctIndex()]);
       if (!live) return;
-      const a = first ? arrival.get() : null;
-      const p = a ?? { x: localPlayerMotion.position.x, z: localPlayerMotion.position.z };
-      const wanted = index.filter((e) => distanceToTile(e, p.x, p.z) < LOAD_M && !tileStore.has(e.id) && !loading.current.has(e.id))
+      // the arrival point as it was when this streaming began: read after the awaits, a world unmounted meanwhile could
+      // take the next trip's point (App clears it once the player is placed)
+      const a = first ? at : null;
+      if (a) { held = { x: a.x, z: a.z }; heldUntil = Date.now() + 20_000; }
+      const me = { x: localPlayerMotion.position.x, z: localPlayerMotion.position.z };
+      // until the player is placed at the arrival point (a map pin, a journey's end), stream round that point, not round
+      // where they stood before: the sections there would be dropped again before they were stood on
+      if (held && (Math.hypot(me.x - held.x, me.z - held.z) < 60 || Date.now() > heldUntil)) held = null;
+      const p = a ?? held ?? me;
+      // Abuja build plan stage A1: the FCT's road-only sections round the player, wherever no section is built
+      const index = fct ? [...built, ...fctEntriesNear(fct, built, p.x, p.z, FCT_LOAD_M)] : built;
+      const wanted = index.filter((e) => distanceToTile(e, p.x, p.z) < (e.fct ? FCT_LOAD_M : LOAD_M) && !tileStore.has(e.id) && !loading.current.has(e.id))
         .sort((a, b) => distanceToTile(a, p.x, p.z) - distanceToTile(b, p.x, p.z));
       if (first) {
         first = false;
-        arrival.set(null);
-        await Promise.all(wanted.map(load));
+        // the player is placed once the sections next to them are in; the further FCT land streams in after
+        const near = wanted.filter((e) => distanceToTile(e, p.x, p.z) < LOAD_M);
+        const loads = wanted.map(load);
+        await Promise.all(loads.filter((_, i) => near.includes(wanted[i])));
         if (live) onInitial?.();
         return;
       }
       for (const e of wanted) void load(e);
-      for (const t of tileStore.list()) if (distanceToTile(t.entry, p.x, p.z) > UNLOAD_M) unload(t.entry.id);
+      for (const t of tileStore.list()) if (distanceToTile(t.entry, p.x, p.z) > (t.entry.fct ? FCT_UNLOAD_M : UNLOAD_M)) unload(t.entry.id);
     };
     void tick();
     const timer = setInterval(() => void tick(), 500);
@@ -257,7 +275,7 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
   return (
     <>
       <CoreRoadside />
-      <Roadside ids={['wuse-2', ...tileStore.list().map((t) => t.entry.id)]} />
+      <Roadside ids={['wuse-2', ...tileStore.list().filter((t) => !t.entry.fct).map((t) => t.entry.id)]} />
       {tileStore.list().map((t) => <TileView key={t.entry.id} t={t} />)}
     </>
   );

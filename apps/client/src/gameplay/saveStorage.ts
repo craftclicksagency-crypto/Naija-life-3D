@@ -38,6 +38,8 @@ export interface SaveV1 {
   underworld?: unknown;
   /** Companions, marriage & Family Dynasty. */
   romance?: unknown;
+  /** Property bought in the Estate app (added later in v1; absent = none owned). */
+  properties?: unknown;
   /** Day, clock and weather (added later in v1; absent = the first morning). */
   sky?: unknown;
   /** 2 = made since Abuja Estate stands in Wuse II; absent = older (world/link/movedCity.ts). */

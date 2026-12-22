@@ -56,7 +56,8 @@ export default defineConfig({
     command: `npm --workspace=apps/client run dev -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
-    env: { NAIJA_ACCOUNT_DB: ':memory:', VITE_ENABLE_ACCOUNTS: 'true' },
+    // own Vite cache, so other dev servers rebuilding theirs cannot break this run (vite.config.ts)
+    env: { NAIJA_ACCOUNT_DB: ':memory:', VITE_ENABLE_ACCOUNTS: 'true', VITE_CACHE_DIR: 'node_modules/.vite-test-mobile' },
     timeout: 120_000,
   },
 });

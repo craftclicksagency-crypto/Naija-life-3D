@@ -1,5 +1,8 @@
 import { CharacterAppearanceContext } from './character/CharacterAppearance';
+import { useHudArea } from './world/hudArea';
 import { EstateBus, BusPanel, busSavePoint } from './world/vehicles/EstateBus';
+import { estateFocus } from './gameplay/propertyOwnership';
+import { interiorSavePoint } from './world/wuse2/interiors/siteInterior';
 import { BUS_KEY } from './gameplay/busService';
 import { StreetCast } from './world/StreetNpcLayer';
 import { FamilyHud } from './screens/FamilyHud';
@@ -42,6 +45,8 @@ import { StreetLifeScene } from './world/streetlife/StreetLifeScene';
 import { ReferenceCamera } from './world/streetlife/ReferenceCamera';
 import { spawnPoint } from './world/streetlife/layout';
 import { COMMUNITY_NAME, COMMUNITY_START, inPlot } from './world/community/communityPlan';
+import { ROOM_REST, inSlumRoom, roomToWorld, roomYaw, slumRoomFloor } from './world/community/slumRoomPlan';
+import { ROOM_REST_SPOTS, homeRest } from './gameplay/homeRest';
 import { playerInCommunity } from './world/community/streetPoint';
 
 const STREET_SPAWN = spawnPoint();
@@ -53,6 +58,11 @@ const hudLocationLabel = (id: string) =>
   id === DEFAULT_DISTRICT ? 'Wuse II · Abuja Estate' : (districtById(id)?.displayName ?? 'Wuse II · Abuja Estate');
 /** A new player's start, in the Wuse II world (owner, 19 Dec 2026: every new user starts in the community). */
 const NEW_GAME = { location: 'wuse-2', point: COMMUNITY_START };
+/**
+ * A new game begins at home (Phase 02, journey step 02, 22 Dec 2026): in the rented room, waking on the mattress
+ * (world/community/slumRoomPlan.ts). Reset spawn still uses the street point in front of No. 12.
+ */
+const WAKE_POINT = (() => { const w = roomToWorld(ROOM_REST.mattress.stand.x, ROOM_REST.mattress.stand.z); return { x: w.x, y: COMMUNITY_START.y, z: w.z, yaw: roomYaw(Math.PI) }; })();
 const spawnOf = (id: string) => { const s = districtById(id)?.spawns[0]; return s ? { x: s.x, y: s.y, z: s.z } : STREET_SPAWN; };
 
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -78,6 +88,9 @@ import { BedroomPanel, StoragePanel } from './ui/HomePanels';
 import type { OpenPanel } from './gameplay/interactions';
 import { InteractionPrompt } from './ui/GameplayHUD';
 import { HousingNotices } from './ui/HousingNotices';
+import { ChapterCard, DialoguePanel } from './ui/DialoguePanel';
+import { FirstRunHints, firstRunHintsSeen } from './ui/FirstRunHints';
+import './engine/audio/uiSound'; // button taps everywhere (one page listener)
 import { theme } from './engine/audio/theme';
 import { economy, useEconomy } from './gameplay/demoEconomy';
 import { testRoute } from './world/streetlife/testRoute';
@@ -213,7 +226,13 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
 
   // ---- Location system (world registry): one location mounted at a time; Abuja Estate by default.
   const location = useActiveLocation();
+  // FCT road-only ground (stage A1): the real district name in the top bar (world/hudArea.ts)
+  const hudArea = useHudArea();
   const [travelTo, setTravelTo] = useState<string | null>(null);
+  /** Bumped to load the same area afresh at another spot (going to a map pin in the area one is in). */
+  const [worldVisit, setWorldVisit] = useState(0);
+  /** Where to put the player once that fresh load is ready (not before: its ground is not there yet). */
+  const pendingSpotRef = useRef<{ x: number; y: number; z: number; yaw?: number; snap?: boolean } | null>(null);
   /** Where the player is placed on the next reset: a saved position, else the location's spawn. */
   const [restorePoint, setRestorePoint] = useState<{ x: number; y: number; z: number; yaw?: number; snap?: boolean } | null>(null);
   // the last area change was by road (the estate's entrance): keep the view
@@ -412,7 +431,8 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
     const m = localPlayerMotion;
     const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(m.position.x, m.position.z) : NaN;
     const savedY = vehicleOccupancy.get().occupied && Number.isFinite(gy) ? gy : m.position.y;
-    const platform = busSavePoint();
+    // on the bus its platform; inside a Wuse II place, the spot by its door (never inside a closed room)
+    const platform = busSavePoint() ?? interiorSavePoint();
     const next = writeSave({
       location: activeLocation.get().id,
       player: { x: platform?.x ?? m.position.x, y: platform?.y ?? savedY, z: platform?.z ?? m.position.z, yaw: m.rotationY },
@@ -443,7 +463,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
   }, [activeScreen, saveNow]);
 
   /** Travel: save, unmount the current location, load the destination, then place the player. */
-  const travel = useCallback((to: string, point: { x: number; y: number; z: number; yaw?: number; snap?: boolean } | null = null, opts: { road?: boolean } = {}) => {
+  const travel = useCallback((to: string, point: { x: number; y: number; z: number; yaw?: number; snap?: boolean } | null = null, opts: { road?: boolean; reload?: boolean } = {}) => {
     if (!districtById(to)?.entry) return;
     roadTravelRef.current = !!opts.road;
     setRoadTravel(!!opts.road);
@@ -465,10 +485,16 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
     if (carried?.kind === 'taxi') { /* the ride goes on in the other area */ }
     else if (taxiService.get()?.trip.phase === 'riding' || taxiService.get()?.trip.phase === 'boarded') taxiService.abort("The ride couldn't be completed.");
     else taxiService.cancel();
-    setRestorePoint(point);
+    const reloadHere = !!opts.reload && to === activeLocation.get().id;
+    // going to another spot in the area one is in: the player stays put until the fresh load is ready (placed at once,
+    // they would fall where no ground is loaded yet, and could slide over the estate's entrance line)
+    if (reloadHere) pendingSpotRef.current = point;
+    else setRestorePoint(point);
     // Wuse II loads the expansion tiles around where the player will stand before placing them
+    // (it stays set until the player is placed: handleWorldReady clears it, as a world mounted during the trip reads it too)
     arrival.set(to === 'wuse-2' && point ? point : null);
-    if (to === activeLocation.get().id) return;
+    if (to === activeLocation.get().id && !opts.reload) { arrival.set(null); return; }
+    if (to === activeLocation.get().id) setWorldVisit((v) => v + 1);
     if (opts.road && taxiService.get()?.trip.phase === 'riding' && carried?.kind !== 'taxi') return; // a journey-screen ride handles its own arrival
     setTravelTo(to);
     activeLocation.set({ id: to, phase: 'loading' });
@@ -477,7 +503,11 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
   const handleWorldReady = useCallback(() => {
     // Resolve outdoor spawn / restored coordinates against the authoritative ground surface
     // while preserving valid indoor saves (e.g. Starter Home interior floor beneath a ceiling).
-    setRestorePoint((p) => {
+    const spot = pendingSpotRef.current;
+    pendingSpotRef.current = null;
+    arrival.set(null); // placed: the next streaming centres on the player
+    setRestorePoint((p0) => {
+      const p = spot ?? p0;
       if (!p || !physicsWorld.groundSampler) return p;
       const ground = physicsWorld.getGroundHeight(p.x, p.z);
       const ceil = physicsWorld.ceilingAt(p.x, p.z);
@@ -516,7 +546,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
   // Dev/test hook (automated QA): travel and read the location state.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    (window as unknown as { __naijaLocation: unknown }).__naijaLocation = { get: () => activeLocation.get(), travel: (to: string) => { const same = to === activeLocation.get().id; travel(to); if (same) setResetCounter((c) => c + 1); }, save: () => saveNow(), continue: () => handleContinue() };
+    (window as unknown as { __naijaLocation: unknown }).__naijaLocation = { get: () => activeLocation.get(), travel: (to: string, point?: { x: number; y: number; z: number; yaw?: number; snap?: boolean }) => { if (point) { travel(to, point, { reload: true }); return; } const same = to === activeLocation.get().id; travel(to); if (same) setResetCounter((c) => c + 1); }, save: () => saveNow(), continue: () => handleContinue() };
   });
   // Abuja Estate mounts synchronously: ready on the next frame.
   useEffect(() => {
@@ -620,6 +650,31 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
     }
     setAssetAttempt((a) => a + 1);
   }, []);
+
+  // A new game opens with the player waking on the mattress in their room, once the room is drawn
+  const wakeOnEntry = useRef(false);
+  const [showHints, setShowHints] = useState(false);
+  useEffect(() => {
+    if (activeScreen !== 'world' || !wakeOnEntry.current) return;
+    const started = performance.now();
+    let seen = false; // the player has been at the wake point (before the spawn lands, the position is still the old one)
+    const id = window.setInterval(() => {
+      const p = localPlayerMotion.position;
+      if (slumRoomFloor.y !== null && inSlumRoom(p.x, p.z)) {
+        wakeOnEntry.current = false;
+        window.clearInterval(id);
+        homeRest.request(ROOM_REST_SPOTS.find((r) => r.pose === 'lie')!);
+        if (!firstRunHintsSeen(account.id)) setShowHints(true);
+      } else {
+        // the room can take a while on a slow phone: keep waiting while the player is still where they woke; stop once
+        // they have walked off (or been moved), or after two minutes
+        const atWake = Math.hypot(p.x - WAKE_POINT.x, p.z - WAKE_POINT.z) < 1.5;
+        if (atWake) seen = true;
+        if ((seen && !atWake) || performance.now() - started > 120_000) { wakeOnEntry.current = false; window.clearInterval(id); }
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [activeScreen, account.id]);
 
   const handleEnterWorld = useCallback(() => {
     // Every entry starts at the spawn, on foot, with a clean input state.
@@ -763,9 +818,9 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
                 playActive: activeScreen === 'world',
               };
               return SyncWorld ? (
-                <SyncWorld {...worldProps} />
+                <SyncWorld key={'world-' + worldVisit} {...worldProps} />
               ) : (
-                <Suspense fallback={null}>
+                <Suspense key={'world-' + worldVisit} fallback={null}>
                   {React.createElement(WORLD_LOADERS[location.id], worldProps)}
                 </Suspense>
               );
@@ -777,7 +832,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
             {activeScreen === 'world' && location.id === DEFAULT_DISTRICT && <EstateBus paused={isMenuOpen} />}
             {activeScreen !== 'welcome' && activeScreen !== 'creator' && <LocalPlayer
               family={childPlayer}
-              key={assetAttempt}
+              key={'asset-' + assetAttempt}
               motion={localPlayerMotion}
               resetSignal={resetCounter}
               isPaused={isMenuOpen}
@@ -851,13 +906,14 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
                 setActiveScreen('welcome');
                 return;
               }
-              const next = writeSave({ location: NEW_GAME.location, player: NEW_GAME.point,
+              const next = writeSave({ location: NEW_GAME.location, player: WAKE_POINT,
                 displayName: newProfile.displayName, appearance: newProfile.appearance, roleTitle: newProfile.roleTitle }, account.id);
               if (next) {
                 setSaved(next);
                 syncSave(next);
               }
-              travel(NEW_GAME.location, { ...NEW_GAME.point, snap: true });
+              travel(NEW_GAME.location, { ...WAKE_POINT, snap: true });
+              wakeOnEntry.current = true;
               setResetCounter((c) => c + 1); // already in that world: move there now, so its ground loads
               setProfile(newProfile);
               setActiveScreen('world-entry');
@@ -917,7 +973,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
                 }}
                 isPhoneOpen={isPhoneOpen}
                 isChatOpen={isChatOpen}
-                locationLabel={hudLocationLabel(location.id)}
+                locationLabel={hudArea ?? hudLocationLabel(location.id)}
                 estateTools={location.id === DEFAULT_DISTRICT}
                 onOpenLocations={() => openMap()}
                 vehicleHud={<DrivingHUD touch={touchDevice} />}
@@ -948,7 +1004,7 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
                   handleResetPosition();
                 }}
                 onLeaveWorld={handleLeaveWorld}
-                locationLabel={hudLocationLabel(location.id)}
+                locationLabel={hudArea ?? hudLocationLabel(location.id)}
                 estateTools={location.id === DEFAULT_DISTRICT}
                 devTools={
                   import.meta.env.DEV
@@ -974,7 +1030,9 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
                     ? openMap(p.query ?? '')
                     : p?.kind === 'dealership'
                       ? handleOpenPhoneWithApp('dealership')
-                      : setShopPanel(p)
+                      : p?.kind === 'estate'
+                        ? (estateFocus.set(p.listingId), handleOpenPhoneWithApp('estate'))
+                        : setShopPanel(p)
                 }
               />)}</WithPlayer>
               {shopPanel?.kind === 'shelf' && <ShelfPanel shelfId={shopPanel.shelfId} onClose={() => setShopPanel(null)} />}
@@ -987,11 +1045,14 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
               {shopPanel?.kind === 'home_storage' && (
                 <WithPlayer>{(t) => <StoragePanel playerX={t.position.x} playerZ={t.position.z} where={shopPanel.where} onClose={() => setShopPanel(null)} />}</WithPlayer>
               )}
+              {shopPanel?.kind === 'dialogue' && <DialoguePanel dialogueId={shopPanel.dialogueId} onClose={() => setShopPanel(null)} />}
+              <ChapterCard enabled={!isMenuOpen && shopPanel === null} />
               {shopPanel?.kind === 'home_bedroom' && (
                 <BedroomPanel onClose={() => setShopPanel(null)} />
               )}
               <TaxiPanel />
-              <HousingNotices enabled={!isMenuOpen && shopPanel === null} />
+              <HousingNotices enabled={!isMenuOpen && shopPanel === null && !showHints} />
+              {showHints && !isMenuOpen && <FirstRunHints accountId={account.id} touch={touchDevice} onClose={() => setShowHints(false)} />}
               {shopPanel?.kind === 'service' && <ServicePanel placeId={shopPanel.placeId} onClose={() => setShopPanel(null)} onTravel={(to) => travel(to)} />}
               {shopPanel?.kind === 'landmark' && (
                 <Suspense fallback={<LoadingOverlay message="Loading this location" onBack={() => setShopPanel(null)} />}>
@@ -1085,7 +1146,8 @@ export const App: React.FC<AppProps> = ({ account, openingSave: storedSave, sync
         <TravelOverlay to={activeScreen === 'world' ? travelTo : null} road={roadTravel} />
         {activeScreen === 'world' && !childPlayer && isMapOpen && (
           <Suspense fallback={<LoadingOverlay message="Opening the map" onBack={() => setIsMapOpen(false)} />}>
-            <FullMap initialQuery={mapQuery} onClose={() => setIsMapOpen(false)} onGoToDistrict={(id) => { setIsMapOpen(false); travel(id); }} />
+            <FullMap initialQuery={mapQuery} onClose={() => setIsMapOpen(false)} onGoToDistrict={(id) => { setIsMapOpen(false); travel(id); }}
+              onGoTo={(t) => { setIsMapOpen(false); travel(t.districtId, { x: t.x, y: 0, z: t.z, snap: true }, { reload: true }); }} />
           </Suspense>
         )}
 

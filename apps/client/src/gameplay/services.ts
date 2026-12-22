@@ -1,5 +1,6 @@
 import { placeById, type ServiceHandler, type ServiceKind, type ServiceMenu, type ServiceOutcome } from '@naija-life/shared';
 import { SHOP_CATALOGUE, economy, findItem } from './demoEconomy';
+import { SITE_SERVICES, modelSiteById, siteLabel } from '../world/wuse2/modelSites';
 
 /**
  * Service handlers for places (interaction framework, packages/shared/src/services.ts). Every
@@ -25,7 +26,12 @@ const ESTATE_SERVICE_PLACES: Record<string, { name: string; services: ServiceKin
 };
 /** A place that offers services: the shared registry first, then the Estate's own. */
 export function servicePlace(placeId: string): { name: string | null; services: readonly ServiceKind[] } | null {
-  return placeById(placeId) ?? ESTATE_SERVICE_PLACES[placeId] ?? null;
+  return placeById(placeId) ?? ESTATE_SERVICE_PLACES[placeId] ?? siteService(placeId);
+}
+/** Wuse II's banks, hotels, clubs, market and corner shops on real OSM buildings (world/wuse2/modelSites.ts). */
+function siteService(placeId: string): { name: string; services: ServiceKind[] } | null {
+  const s = modelSiteById(placeId);
+  return s ? { name: siteLabel(s), services: SITE_SERVICES[s.kind] } : null;
 }
 const name = (placeId: string) => servicePlace(placeId)?.name ?? 'Place';
 const priced = (ids: string[]) => ids.map((id) => findItem(id)).filter(Boolean).map((i) => ({ id: `buy:${i!.id}`, label: i!.name, price: i!.price, itemId: i!.id }));
@@ -43,9 +49,12 @@ const STOCK: Record<string, string[]> = {
   'w2-market': ['garri', 'plantain_chips', 'puff_puff', 'meat_pie', 'water', 'zobo'],
   'w2-clinic': ['paracetamol', 'ors', 'first_aid'],
 };
+/** A place's stock: its own list, or (Wuse II's corner shops and market, modelSites.ts) the list of the same kind of shop. */
+const SITE_STOCK: Record<string, string | undefined> = { shop: 'estate-store', market: 'w2-market' };
+const stockOf = (p: string): string[] => STOCK[p] ?? STOCK[SITE_STOCK[modelSiteById(p)?.kind ?? ''] ?? ''] ?? [];
 const buy = (placeId: string, actionId: string): ServiceOutcome => {
   const itemId = actionId.replace(/^buy:/, '');
-  const r = economy.servicePurchase(placeId, name(placeId), { [itemId]: 1 }, STOCK[placeId] ?? []);
+  const r = economy.servicePurchase(placeId, name(placeId), { [itemId]: 1 }, stockOf(placeId));
   return r.ok ? { ok: true, message: `Bought ${r.value.lines[0].itemName} for ₦${r.value.total.toLocaleString()}. Balance ₦${r.value.balanceAfter.toLocaleString()}.` } : { ok: false, message: r.message };
 };
 
@@ -56,8 +65,8 @@ const notYet = (kind: ServiceKind, title: string): ServiceHandler => ({
 });
 
 export const SERVICE_HANDLERS: Record<ServiceKind, ServiceHandler> = {
-  shopping: { kind: 'shopping', menu: (p) => ({ kind: 'shopping', title: 'Buy', available: true, actions: priced(STOCK[p] ?? []) }), run: buy },
-  food: { kind: 'food', menu: (p) => ({ kind: 'food', title: 'Order', available: true, actions: priced(STOCK[p] ?? []) }), run: buy },
+  shopping: { kind: 'shopping', menu: (p) => ({ kind: 'shopping', title: 'Buy', available: true, actions: priced(stockOf(p)) }), run: buy },
+  food: { kind: 'food', menu: (p) => ({ kind: 'food', title: 'Order', available: true, actions: priced(stockOf(p)) }), run: buy },
   banking: {
     kind: 'banking',
     menu: () => ({ kind: 'banking', title: 'ATM', available: true, actions: [{ id: 'balance', label: 'Check balance' }, { id: 'statement', label: 'Mini statement' }] }),

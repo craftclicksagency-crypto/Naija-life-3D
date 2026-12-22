@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DEST_CATEGORIES, DISTRICTS, buildDestinations, decodePlaces, type RegistryPlace, districtById, inBBox, invMercY, labelPoint, locate, mercY, searchDestinations, statesForQuery, streetRoadPts, worldToGeo,
+  DEST_CATEGORIES, DISTRICTS, buildDestinations, geoToWorld, inBuiltArea, decodePlaces, type RegistryPlace, districtById, inBBox, invMercY, labelPoint, locate, mercY, searchDestinations, statesForQuery, streetRoadPts, worldToGeo,
   type DestCategory, type Destination, type FctData, type LonLat, type MapPolygon, type MappedRoads, type NationalData, type StatesDetail, type StreetData, type StreetRoad,
 } from '@naija-life/shared';
 import { mapData, type PlacesIndex, type StreetIndex } from '../../world/mapDataLoader';
@@ -10,6 +10,7 @@ import { useGuidance } from '../../world/navigation';
 import { localPlayerMotion } from '../../engine/playerMotion';
 import { useActiveLocation } from '../../world/activeLocation';
 import { CONNECTED_AREAS, isConnectedArea, playerAbuja, useAbujaNetwork, abujaNet } from '../../world/link/networkStore';
+import { fctGround, fctIndex, fctIndexNow } from '../../world/wuse2/tiles/fctTiles';
 import { estateGamePlaces } from '../../world/link/estatePlaces';
 import { FLAGSHIP_VENUES } from '../../world/wuse2/wuse2Places';
 import { estateStreetLine, estateSUToAbuja } from '../../world/link/abujaNetwork';
@@ -105,15 +106,18 @@ function roadRuns(r: StreetRoad, boxes: Box4[]) {
 }
 /** Carriageway width (m) drawn for a mapped-only road, by class (OSM has no widths here). */
 const MAPPED_W: Record<string, number> = { motorway: 10, trunk: 10, primary: 9, secondary: 8, tertiary: 7, residential: 5, unclassified: 5, service: 3.5 };
-const catIcon = (c: DestCategory) => DEST_CATEGORIES.find((x) => x.id === c)?.icon ?? '•';
+const catIcon = (c: DestCategory, id = '') => (id.startsWith('pin:') ? '📍' : DEST_CATEGORIES.find((x) => x.id === c)?.icon ?? '•');
 /** Map pin colour per category (the canvas draws dots; emoji are used in the lists). */
 const CAT_COLOUR: Partial<Record<DestCategory, string>> = { banks: '#10b981', health: '#3b82f6', hotels: '#8b5cf6', food: '#ef4444', recreation: '#06b6d4', shopping: '#f59e0b', work: '#64748b', public: '#eab308', 'landmark-minor': '#ec4899', 'landmark-major': '#ec4899' };
 const REACH_TEXT = { here: 'You can go here', playable: 'In another area', mapped: 'Not open to visit yet' } as const;
 const REACH_COLOUR = { here: '#00d67d', playable: '#fbbf24', mapped: '#94a3b8' } as const;
 
-interface Props { onClose: () => void; onGoToDistrict: (id: string) => void; initialQuery?: string }
+/** A spot to go to: an area, and where in it (its world frame). */
+/** `roadsOnly`: FCT ground with its OSM roads and no buildings yet (Abuja build plan stage A1, world/wuse2/tiles/fctTiles.ts). */
+export interface MapGoTarget { districtId: string; x: number; z: number; roadsOnly?: boolean }
+interface Props { onClose: () => void; onGoToDistrict: (id: string) => void; /** Go straight to the spot (travel there, or move within the area). */ onGoTo?: (t: MapGoTarget) => void; initialQuery?: string }
 
-export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery = '' }) => {
+export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, onGoTo, initialQuery = '' }) => {
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -122,6 +126,9 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const [viewTick, setViewTick] = useState(0); // re-render labels/LOD-dependent UI
   const [national, setNational] = useState<NationalData | null>(null);
   const [states, setStates] = useState<StatesDetail | null>(null);
+  // the FCT road data (stage A1): with it, any pin in the FCT can be gone to
+  const [fctReady, setFctReady] = useState(() => !!fctIndexNow());
+  useEffect(() => { let live = true; void fctIndex().then((i) => { if (live && i) setFctReady(true); }); return () => { live = false; }; }, []);
   const [fct, setFct] = useState<FctData | null>(null);
   const [streetIndex, setStreetIndex] = useState<StreetIndex | null>(null);
   const [streets, setStreets] = useState<Record<string, StreetData>>({});
@@ -239,6 +246,8 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const redraw = useRef(0);
   const invalidate = useCallback(() => { cancelAnimationFrame(redraw.current); redraw.current = requestAnimationFrame(() => { drawBase(); ensureLayers(); setViewTick((t) => t + 1); }); }, [ensureLayers]); // eslint-disable-line react-hooks/exhaustive-deps
   const flyTo = useCallback((lon: number, lat: number, ppd: number) => { view.current = { cx: lon, cy: mercY(lat), ppd: Math.max(MIN_PPD, Math.min(MAX_PPD, ppd)) }; invalidate(); }, [invalidate]);
+  // dev/test hook: centre the map on a spot (automated QA of map pins)
+  useEffect(() => { if (!import.meta.env?.DEV) return; (window as unknown as { __mapView?: unknown }).__mapView = { flyTo, worldToGeo }; }, [flyTo]);
   const zoomAt = useCallback((factor: number, sx?: number, sy?: number) => {
     const v = view.current, w = size.w, h = size.h;
     const px = sx ?? w / 2, py = sy ?? h / 2;
@@ -350,6 +359,10 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
             for (const a of roadRuns(r, boxes).inside) { poly(a); ctx.stroke(); }
           }
         }
+        // footpaths, steps and pedestrian ways (real OSM ways, WLD-24): thin, light and dashed; walked, never driven
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(241,236,222,0.85)';
+        for (const f of s.footpaths ?? []) { ctx.lineWidth = Math.max(1, Math.min(2.5, (f.width || 2) * pxPerM)); poly(line(f, streetRoadPts(f, worldToGeo))); ctx.stroke(); }
+        ctx.setLineDash([]);
         // the built sections (Wuse II Stage C.1: the window and every expansion tile), dashed
         ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,214,125,0.85)';
         for (const b of s.sections ?? [s.playable]) { const x0 = X(b[0]), x1 = X(b[2]), y0 = Y(mercY(b[3])), y1 = Y(mercY(b[1])); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); }
@@ -524,6 +537,45 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
     if (pointers.current.size < 2) gesture.current.pinch = null;
   };
   const onWheel = (e: React.WheelEvent) => { const p = local(e); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); };
+  /**
+   * A dropped pin. On built ground it can be gone to, put on the nearest road (never inside a building); elsewhere it
+   * only names where it is (map coverage is not playable 3D).
+   */
+  function pinAt(lon: number, lat: number): Destination {
+    const at = locate(lon, lat, { states: states?.states ?? national?.states, fct });
+    const area = at.district ? `${at.district.name}, Abuja` : at.council ? `${at.council.name}, FCT` : at.state?.name ?? '';
+    const built = Object.values(streets).find((st) => inBuiltArea(st, lon, lat)) ?? null;
+    let target: MapGoTarget | null = null;
+    let reach: Destination['reach'] = 'mapped';
+    if (built && playable.includes(built.districtId)) {
+      const w = geoToWorld({ lat, lon });
+      const road = network ? nearestEdge(network.graph, w.x, w.z, 120) : null;
+      let x = w.x, z = w.z;
+      if (road) {
+        // the closest point of that road's centreline
+        const pts = road.edge.points;
+        let bd = Infinity;
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
+          const u = Math.max(0, Math.min(1, ((w.x - a[0]) * dx + (w.z - a[1]) * dz) / L2));
+          const px = a[0] + dx * u, pz = a[1] + dz * u, d = Math.hypot(px - w.x, pz - w.z);
+          if (d < bd) { bd = d; x = px; z = pz; }
+        }
+      }
+      target = { districtId: built.districtId, x, z };
+      const linkedHere = isConnectedArea(loc.id) && isConnectedArea(built.districtId);
+      reach = geographic && (loc.id === built.districtId || linkedHere) ? 'here' : 'playable';
+    } else if (fctReady && playable.includes('wuse-2')) {
+      // Stage A1: FCT ground outside the built sections: its real roads and terrain are made when the player arrives
+      const w = geoToWorld({ lat, lon });
+      if (fctGround(w.x, w.z)) { target = { districtId: 'wuse-2', x: w.x, z: w.z, roadsOnly: true }; reach = 'playable'; }
+    }
+    const roadName = target && network ? nearestEdge(network.graph, target.x, target.z, 25)?.edge.name ?? null : null;
+    return {
+      id: `pin:${lat.toFixed(6)},${lon.toFixed(6)}`, name: roadName ? `Pin on ${roadName}` : 'Dropped pin', category: 'other', lat, lon, area,
+      reach, target, detail: `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E`,
+    };
+  }
   function pick(sx: number, sy: number) {
     const v = view.current;
     const lon = v.cx + (sx - size.w / 2) / v.ppd, lat = invMercY(v.cy - (sy - size.h / 2) / v.ppd);
@@ -538,7 +590,9 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
       const dd = Math.hypot(X(d.lon) - sx, Y(d.lat) - sy);
       if (dd < bd) { bd = dd; best = d; }
     }
-    if (!best && fct && v.ppd >= LOD.districts) {
+    // nothing there: a pin on the very spot (owner, 22 Dec 2026: "when I click every location it will locate me the place")
+    if (!best && v.ppd >= LOD.districts) best = pinAt(lon, lat);
+    else if (!best && fct && v.ppd >= LOD.districts * 0.5) {
       const at = locate(lon, lat, { fct });
       if (at.district) best = destinations.find((d) => d.id === `district:${at.district!.id}`) ?? null;
     }
@@ -628,6 +682,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
           style={{ position: 'absolute', left: 8, bottom: 'calc(24px + env(safe-area-inset-bottom))', zIndex: 2, padding: '6px 9px', borderRadius: 10, background: 'rgba(9,13,18,0.88)', color: '#e5e7eb', fontSize: 11, fontWeight: 600, lineHeight: 1.5, pointerEvents: 'none' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><span style={{ width: 22, height: 6, borderRadius: 3, background: '#4a5058', boxShadow: '0 0 0 2px #a8957a' }} />Drivable road</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><span style={{ width: 22, height: 0, borderTop: '2px dashed rgba(148,163,184,0.85)' }} />Mapped only · not built yet</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><span style={{ width: 22, height: 0, borderTop: '2px dotted rgba(241,236,222,0.9)' }} />Footpath</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><span style={{ width: 20, height: 9, border: '1.5px dashed rgba(0,214,125,0.85)', borderRadius: 2 }} />Built area</div>
         </div>
       )}
@@ -653,7 +708,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
       {selected && (
         <div data-testid="map-destination" style={{ position: 'absolute', zIndex: 4, left: 8, right: 8, bottom: 'calc(22px + env(safe-area-inset-bottom))', maxWidth: 460, maxHeight: '58%', overflowY: 'auto', borderRadius: 16, padding: 14, background: 'rgba(9,13,18,0.97)', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ fontSize: 24 }}>{catIcon(selected.category)}</span>
+            <span style={{ fontSize: 24 }}>{catIcon(selected.category, selected.id)}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 800, fontSize: 17 }}>{selected.name}</div>
               <div style={{ fontSize: 13, color: '#cbd5e1' }}>{selected.detail}{selected.area ? ` · ${selected.area}` : ''}</div>
@@ -664,16 +719,19 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
             <button type="button" aria-label="Close" onClick={() => { setSelected(null); setJourney(false); }} style={{ ...btn, minWidth: 40, minHeight: 40, fontSize: 14 }}>✕</button>
           </div>
           {selected.reach === 'here' && selected.target && !journey && (
-            <button type="button" className="btn-primary" style={{ marginTop: 12, width: '100%', minHeight: 46 }} onClick={() => setJourney(true)} data-testid="map-directions">Directions</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button type="button" className="btn-primary" style={{ flex: 1, minHeight: 46 }} onClick={() => setJourney(true)} data-testid="map-directions">Directions</button>
+              {onGoTo && <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: 46 }} onClick={() => onGoTo(selected.target!)} data-testid="map-go-here">Go there now</button>}
+            </div>
           )}
           {selected.reach === 'here' && selected.category === 'district' && <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 8 }}>You're in {selected.name}. Search for a place here to get directions.</div>}
           {selected.reach === 'playable' && selected.target && (
             <>
-              <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 8 }}>This place is in {districtById(selected.target.districtId)?.displayName}. Go there first, then get directions.</div>
-              <button type="button" className="btn-primary" style={{ marginTop: 10, width: '100%', minHeight: 46 }} onClick={() => onGoToDistrict(selected.target!.districtId)}>Go to {districtById(selected.target.districtId)?.displayName}</button>
+              <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 8 }}>{selected.target.roadsOnly ? 'Roads only: its real streets are here, its buildings are not built yet.' : <>This place is in {districtById(selected.target.districtId)?.displayName}.{onGoTo ? '' : ' Go there first, then get directions.'}</>}</div>
+              <button type="button" className="btn-primary" style={{ marginTop: 10, width: '100%', minHeight: 46 }} data-testid="map-go-here" onClick={() => (onGoTo ? onGoTo(selected.target!) : onGoToDistrict(selected.target!.districtId))}>{onGoTo ? 'Go there now' : selected.target.roadsOnly ? 'Go to Wuse II first' : `Go to ${districtById(selected.target.districtId)?.displayName}`}</button>
             </>
           )}
-          {selected.reach === 'mapped' && <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 8 }}>This part of Nigeria isn't open to visit yet, so journeys can't start here.</div>}
+          {selected.reach === 'mapped' && <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 8 }}>{selected.area.endsWith('Abuja') || selected.area.endsWith('FCT') ? "This part of Abuja isn't built in 3D yet. Its roads are being added." : "This part of Nigeria isn't open to visit yet, so journeys can't start here."}</div>}
           {journey && <JourneyPanel dest={selected} onStarted={onClose} />}
         </div>
       )}

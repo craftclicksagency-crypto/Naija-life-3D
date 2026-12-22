@@ -11,6 +11,8 @@ import {
   useEconomy,
 } from '../gameplay/demoEconomy';
 import { SHOP_STATIONS } from '../world/buildings/mamaChidi';
+import { usePaidAction } from '../gameplay/gameActions';
+import { ActionStatusLine } from './ActionStatus';
 
 /** Shared sheet chrome (bottom sheet on phones, dialog on larger screens). */
 export const Sheet: React.FC<{ title: string; subtitle: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, subtitle, onClose, children, wide }) => {
@@ -141,29 +143,23 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
   const econ = useEconomy();
   const lines = basketLines(econ);
   const total = basketTotal(econ);
-  const [submitting, setSubmitting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // UIX-10: waiting, refused or done, one request key per payment
+  const payment = usePaidAction<OrderReceipt>('shop');
+  const submitting = payment.pending;
 
-  const pay = () => {
-    if (submitting) return;
-    setSubmitting(true);
-    const r = economy.checkout(playerX, playerZ);
-    if (r.ok) {
-      setReceipt(r.value);
-      setError(null);
-    } else {
-      setError(r.message);
-    }
+  const pay = async () => {
+    const r = await payment.run(() => economy.checkout(playerX, playerZ));
+    if (!r) return; // already waiting for this payment
+    if (r.ok) setReceipt(r.value);
     setConfirming(false);
-    setSubmitting(false);
   };
 
   return (
     <Sheet title="🧾 Counter" subtitle={`${SHOP_NAME} · pay at the counter`} onClose={onClose}>
       {receipt ? (
-        <div className="shop-receipt" role="status">
+        <div className="shop-receipt" role="status" data-testid="action-done">
           <div style={{ fontWeight: 800, color: '#00d67d' }}>✓ Paid ₦{receipt.total.toLocaleString()}</div>
           {receipt.lines.map((l) => (
             <div key={l.itemId}>
@@ -211,21 +207,17 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
             <span>Wallet</span>
             <span>₦{econ.balance.toLocaleString()}</span>
           </div>
-          {error && (
-            <div role="alert" className="shop-error">
-              {error}
-            </div>
-          )}
+          <ActionStatusLine state={payment.state} waiting={`Paying ₦${total.toLocaleString()} to ${SHOP_NAME}…`} />
           {confirming ? (
             <div className="shop-buy" role="alertdialog">
               <div>
                 Pay <b>₦{total.toLocaleString()}</b> to {SHOP_NAME}?
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: 48 }} onClick={() => setConfirming(false)}>
+                <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: 48 }} disabled={submitting} onClick={() => setConfirming(false)}>
                   Back
                 </button>
-                <button type="button" className="btn-primary" style={{ flex: 1, minHeight: 48 }} disabled={submitting} onClick={pay}>
+                <button type="button" className="btn-primary" style={{ flex: 1, minHeight: 48 }} disabled={submitting} onClick={pay} data-testid="shop-confirm-pay">
                   {submitting ? 'Paying…' : 'Confirm & pay'}
                 </button>
               </div>
@@ -238,12 +230,12 @@ export const CheckoutPanel: React.FC<{ playerX: number; playerZ: number; onClose
                 style={{ flex: 1, minHeight: 48 }}
                 onClick={() => {
                   economy.clearBasket();
-                  setError(null);
+                  payment.next();
                 }}
               >
                 Empty basket
               </button>
-              <button type="button" className="btn-primary" style={{ flex: 1.4, minHeight: 48 }} onClick={() => { setError(null); setConfirming(true); }}>
+              <button type="button" className="btn-primary" style={{ flex: 1.4, minHeight: 48 }} onClick={() => { if (payment.state?.status === 'rejected') payment.next(); setConfirming(true); }}>
                 Pay ₦{total.toLocaleString()}
               </button>
             </div>

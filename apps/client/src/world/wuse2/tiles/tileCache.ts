@@ -26,7 +26,7 @@ export async function loadTile(e: TileIndexEntry, gone: () => boolean): Promise<
   if (have) return have;
   const { grey, roads } = await readTile(e);
   if (gone()) return null;
-  const t = deriveTile(e, grey, roads, wuse2GroundY);
+  const t = deriveTile(e, grey, roads, e.fct ? undefined : wuse2GroundY);
   await inSlices(prepareTile(t), gone);
   return gone() ? null : t;
 }

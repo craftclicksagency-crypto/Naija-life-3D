@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { enterWorld } from './helpers';
+import { enterWorld, hooks } from './helpers';
 
 test('Sprint 3: Clout, Cash Tip, NaijaGist, Citizen ID Pillars & Wardrobe Drip', async ({ page }) => {
   await enterWorld(page);
+  // the start now depends on the origin chosen (22 Dec 2026); this test is about tips and clout from the fixed
+  // starting economy (₦25,000, clout 100), so it sets that first, as 06-home does
+  await hooks(page, 'setup.resetEconomy');
 
   // 1. HUD shows starting Clout ⭐ 100 and Tip ₦1k button (a tip is handed over; naira is never sprayed)
   await expect(page.getByTestId('hud-clout')).toContainText('100');

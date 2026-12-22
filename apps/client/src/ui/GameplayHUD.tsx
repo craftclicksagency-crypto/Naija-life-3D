@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { tapProps } from './touchTap';
 import { localPlayerMotion } from '../engine/playerMotion';
-import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
+import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, needsNow, useEconomy } from '../gameplay/demoEconomy';
+import { NEEDS_CUE_BELOW } from '@naija-life/shared';
 import { Interactable, OpenPanel, nearbyInteractables } from '../gameplay/interactions';
 import { worldToStreet } from '../world/streetlife/layout';
 import { inCommunity, playerStreetPoint } from '../world/community/streetPoint';
 import { communityJobPoint } from '../world/community/jobPoint';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
+import { uiSound } from '../engine/audio/uiSound';
 import { RESTAURANT } from '../world/buildings/restaurant';
 
 interface Props {
@@ -39,6 +41,7 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
   const show = useCallback((ok: boolean, text: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast({ ok, text });
+    uiSound.play(ok ? 'ok' : 'err');
     toastTimer.current = setTimeout(() => setToast(null), 4500);
   }, []);
   useEffect(
@@ -150,6 +153,29 @@ export const BasketChip: React.FC = () => {
   return (
     <div className="glass-panel hud-basket" role="status">
       🧺 Basket: {count} item{count === 1 ? '' : 's'} · ₦{basketTotal(econ).toLocaleString()} <span style={{ color: '#f5a623' }}>unpaid · pay at the counter</span>
+    </div>
+  );
+};
+
+/**
+ * Needs cue (NED-10, UIX-08; 22 Dec 2026): says so only when hunger or energy runs low, in words and an icon, never by
+ * colour alone. Needs change on the real clock (shared/needs.ts), so it looks again every 30 s as well as on any change.
+ */
+export const NeedsCue: React.FC = () => {
+  const econ = useEconomy();
+  const [, tick] = useState(0);
+  useEffect(() => { const id = window.setInterval(() => tick((n) => n + 1), 30_000); return () => window.clearInterval(id); }, []);
+  const n = needsNow(econ);
+  const cues = [
+    n.hunger < NEEDS_CUE_BELOW.hunger && { id: 'hunger', icon: '🍲', text: 'Hungry', hint: 'eat something' },
+    n.energy < NEEDS_CUE_BELOW.energy && { id: 'energy', icon: '😴', text: 'Tired', hint: 'sleep at home tonight' },
+  ].filter(Boolean) as { id: string; icon: string; text: string; hint: string }[];
+  if (cues.length === 0) return null;
+  return (
+    <div className="glass-panel hud-needs" role="status" data-testid="needs-cue">
+      {cues.map((c) => (
+        <span key={c.id} data-testid={`needs-cue-${c.id}`}><span aria-hidden="true">{c.icon}</span> <b>{c.text}</b> · {c.hint}</span>
+      ))}
     </div>
   );
 };

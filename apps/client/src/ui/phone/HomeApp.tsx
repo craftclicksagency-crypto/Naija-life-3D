@@ -132,13 +132,17 @@ export const HomeApp: React.FC = () => {
         })}
       </div>
 
-      <div style={card}>
+      {PENDING_ACTIVITIES.length > 0 && <div style={card}>
         <span style={label}>Not available yet</span>
         {PENDING_ACTIVITIES.map((a) => (
           <span key={a.id} style={{ color: 'var(--color-text-muted)' }}>
             {a.label}: pending ({a.reason})
           </span>
         ))}
+      </div>}
+      <div style={card}>
+        <span style={label}>At home</span>
+        <span style={{ color: '#cbd5e1' }}>Sit on the chair or sofa, lie on the bed. At night (19:00 to 05:00), lie on your own bed and choose Sleep till morning: you wake at 06:30, rested.</span>
       </div>
     </div>
   );

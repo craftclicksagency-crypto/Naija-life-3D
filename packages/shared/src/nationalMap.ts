@@ -29,7 +29,7 @@ export function streetRoadPts(r: StreetRoad, toGeo: (x: number, z: number) => { 
 export interface StreetPoi { id: string; name: string; category: string; osm: string; lat: number; lon: number; x: number; z: number }
 /** Street-level map of a playable area (roads as driven in the game, OSM points of interest). */
 /** `sections` (Wuse II Stage C.1): every built 600 m section [west, south, east, north], the window first; `playable` is the window. */
-export interface StreetData { attribution: string; districtId: string; bbox: [number, number, number, number]; playable: [number, number, number, number]; sections?: [number, number, number, number][]; roads: StreetRoad[]; pois: StreetPoi[]; /** File (in geo/streets/) of the mapped-only roads around the district: in OSM, not built or drivable. */ mapped?: string }
+export interface StreetData { attribution: string; districtId: string; bbox: [number, number, number, number]; playable: [number, number, number, number]; sections?: [number, number, number, number][]; roads: StreetRoad[]; pois: StreetPoi[]; /** File (in geo/streets/) of the mapped-only roads around the district: in OSM, not built or drivable. */ mapped?: string; /** OpenStreetMap footpaths of the built sections (footway, path, steps, pedestrian; WLD-24): walking only. `joined`: meets the streets at shared OSM nodes (routed on); the rest are drawn only. */ footpaths?: (StreetRoad & { joined: boolean })[] }
 /** Roads mapped in OpenStreetMap around a district that the game has not built (drawn as "mapped only", never driven). */
 export interface MappedRoads { attribution: string; districtId: string; note: string; roads: { osmId: number; name: string | null; highway: string; pts: LonLat[] }[] }
 

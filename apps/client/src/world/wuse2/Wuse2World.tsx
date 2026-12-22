@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DisposeOnLeave } from '../DisposeOnLeave';
 import { MusicBillboard } from '../effects/MusicBillboard';
+import { RoadBillboards } from '../effects/RoadBillboards';
 import { StreetNpcLayer } from '../StreetNpcLayer';
 import { buildWuse2NpcSpecs } from './wuse2Npcs';
 import * as THREE from 'three';
@@ -11,10 +12,13 @@ import { districtMap, type MapRoad } from '../mapData';
 import { physicsWorld } from '../../engine/physics/collision';
 import { GeoRoads, prepareWuse2Roads } from './GeoRoads';
 import { StyledBuildings, prewarmWuse2BuildingsAsync } from './GeoBuildings';
+import { KitBuildings } from './kit/KitBuildings';
 import { Wuse2EstateCopies } from './Wuse2EstateCopies';
 import { CityGate } from '../link/CityGate';
 import { EstateInWuse } from '../link/EstateInWuse';
 import { WUSE2_COPY_IDS } from './wuse2CopyPlan';
+import { MODEL_SITE_IDS } from './modelSites';
+import { Wuse2ModelSites } from './Wuse2ModelSites';
 import { GeoStreetFurniture } from './GeoStreetFurniture';
 import { GeoVegetation, ajesaVegetationPlan } from './GeoVegetation';
 import { GeoDistrict } from './GeoDistrict';
@@ -27,7 +31,8 @@ import { SLUM_ROOM_NUMBER, inSlumRoom } from '../community/slumRoomPlan';
 import { SELF_ID, tenancyOf, useEconomy } from '../../gameplay/demoEconomy';
 import { AdzopeTown } from '../town/AdzopeTown';
 import { TOWN_ALLOWED, TOWN_NAME, inTown } from '../town/townPlan';
-import { arrival, tileStore } from './tiles/tileStore';
+import { arrival, tileAt, tileStore } from './tiles/tileStore';
+import { hudArea } from '../hudArea';
 import { keptNear } from './tiles/tileCache';
 import { useDistrictNameAt } from '../districtAt';
 import { useAbujaNetwork } from '../link/networkStore';
@@ -86,7 +91,7 @@ export interface Wuse2WorldProps {
 
 const DISTRICT = districtById('wuse-2')!;
 /** Styled OSM buildings, without those drawn by a copy of an uploaded building (wuse2CopyPlan.ts). */
-const STYLED_IDS = D.buildings.map((b) => b.osmId).filter((id) => !WUSE2_COPY_IDS.has(id));
+const STYLED_IDS = D.buildings.map((b) => b.osmId).filter((id) => !WUSE2_COPY_IDS.has(id) && !MODEL_SITE_IDS.has(id)); // (and a building model: modelSites.ts)
 const onCarriageway = (x: number, z: number) => onLayer('asphalt', x, z) || onLayer('markings', x, z);
 const LAYERS_ALL = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: VEHICLE_MODELS_ACTIVE }; // parked cars withheld with the models
 // shared cached models (also used in Abuja Estate): never disposed on leaving
@@ -385,6 +390,12 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
   const [tilesReady, setTilesReady] = useState(false);
   // out of Abuja Estate by road: the streets round it are already prepared, so they join at once
   const [streetsAtHand] = useState(() => { const p = arrival.get(); return !!p && keptNear(p.x, p.z, 150).length > 0; });
+  // arriving outside the first 600 m window (a map pin, a journey's end on an expansion section): that section's ground
+  // must be in before the player is placed, or they are held at the window's edge
+  const [arrivalNeedsTiles] = useState(() => {
+    const p = arrival.get(), b = DISTRICT.bounds;
+    return !!p && !!b && (p.x < b.min[0] || p.x > b.max[0] || p.z < b.min[1] || p.z > b.max[1]);
+  });
   const onTilesInitial = useCallback(() => setTilesReady(true), []);
   useEffect(() => {
     if (!prepared) return;
@@ -413,7 +424,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
     return addLamps(furnitureLamps(veg.furniture.p.lights));
   }, [base, mountStage]);
   // Base physics + Estate Link collision are ready immediately; expansion GeoTiles stream in the background.
-  useEffect(() => { if (base) onReady?.(); }, [base, onReady]);
+  useEffect(() => { if (base && (!arrivalNeedsTiles || tilesReady)) onReady?.(); }, [base, arrivalNeedsTiles, tilesReady, onReady]);
   useEffect(() => { if (base && tilesReady) onInitialViewReady?.(true); }, [base, tilesReady, onInitialViewReady]);
   // where traffic may pull out to pass a parked car: the asphalt
   useEffect(() => traffic.setCarriageway('wuse-2', onCarriageway), []);
@@ -434,7 +445,10 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       <GeoRoads groundY={groundY} show />
       {playActive && <LinkWatcher world="wuse" quality={quality} />}
       {mountStage >= 1 && (
+        <>
         <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={STYLED_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail={quality !== 'low'} renderLabel={() => null} />
+        <KitBuildings buildings={STYLED_BUILDINGS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} colliderPrefix="w2kit_" />
+        </>
       )}
       {mountStage >= 2 && (
         <>
@@ -448,6 +462,7 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       {base && VEHICLE_MODELS_ACTIVE && <Wuse2Cars />}
       {base && <Places onOpenService={() => undefined} />}
       {base && <Wuse2EstateCopies active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
+      {base && <Wuse2ModelSites active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
       {base && <CityGate active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
       {/* Abuja Estate at its place in the city, by Sani Abacha Way */}
       {base && <EstateInWuse active={playActive} quality={quality} shadows={shadows} focusRef={focusRef} />}
@@ -486,6 +501,8 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
           rotationY={-0.6}
         />
       </React.Suspense>
+      {/* roadside billboards on the main roads (game and owner adverts, placed by rule) */}
+      {base && mountStage >= 3 && <RoadBillboards />}
     </DisposeOnLeave>
   );
 };
@@ -497,13 +514,13 @@ export default Wuse2World;
  * the next district), the road you are on (OSM name, from the road network: Wuse II and the loaded tiles)
  * and speed while driving. Near the edge of what is loaded, it says what lies beyond.
  */
-export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boolean }> = ({ playerX, playerZ, driving }) => {
+// owner, 22 Dec 2026: the strip names the area and street only (the speed is on the speedometer, the way on the map)
+export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boolean }> = ({ playerX, playerZ }) => {
   const net = useAbujaNetwork();
   useSyncExternalStore(tileStore.subscribe, tileStore.version, tileStore.version);
   const near = nearestEdge(net?.graph ?? ROAD_GRAPH, playerX, playerZ, 25);
   const inWuse = playerX >= BOUNDS.min[0] && playerX <= BOUNDS.max[0] && playerZ >= BOUNDS.min[1] && playerZ <= BOUNDS.max[1];
   const road = onLink(playerX, playerZ) || (onMouth(playerX, playerZ) && !near) ? LINK_NAME : near?.edge.name ?? (near ? 'unnamed road' : null);
-  const compass = near ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((Math.atan2(near.dir[0], -near.dir[1]) * 180) / Math.PI + 360) % 360) / 45) % 8] : '';
   const districtName = useDistrictNameAt(playerX, playerZ);
   // New Dawn Community (H03) is fictional: its own name stands there, never a real district's
   const econ = useEconomy();
@@ -511,6 +528,11 @@ export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boo
     : inSlumRoom(playerX, playerZ) ? `${COMMUNITY_NAME} · Room ${SLUM_ROOM_NUMBER}${tenancyOf(econ, 'slum_room') ? ', your room' : ', to let'}`
     : communityPlaceName(playerX, playerZ, econ.home.ownerId === SELF_ID);
   const district = community ?? districtName ?? DISTRICT.displayName;
+  // FCT road-only ground (stage A1): the top bar names the real district there, not the area that was loaded
+  const onFct = !community && !!tileAt(playerX, playerZ)?.entry.fct;
+  const topLabel = onFct ? `${districtName ?? 'Abuja'} · roads only` : null;
+  useEffect(() => { hudArea.set(topLabel); }, [topLabel]);
+  useEffect(() => () => hudArea.set(null), []);
   // the edge of the loaded area (Wuse II and its loaded tiles): what lies beyond (unmapped today)
   const loaded = (x: number, z: number) => (x >= BOUNDS.min[0] && x <= BOUNDS.max[0] && z >= BOUNDS.min[1] && z <= BOUNDS.max[1]) || tileStore.list().some((t) => t.inside(x, z));
   const nearEdge = [[12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dz]) => !loaded(playerX + dx, playerZ + dz));
@@ -519,7 +541,7 @@ export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boo
   return (
     <div className="glass-panel" data-testid="wuse2-hud" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', padding: '4px 10px', fontSize: '0.72rem', color: '#e5e7eb', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
       {edge && <div data-testid="map-edge" style={{ color: '#fcd34d' }}>{edge}</div>}
-      <b data-testid="hud-district">{district}</b>{road && !community ? ` · ${road}` : ''}{driving ? ` · ${Math.round(Math.abs(drivingState.speed) * 3.6)} km/h${compass ? ` · road runs ${compass}` : ''}` : ''}
+      <b data-testid="hud-district">{district}</b>{road && !community ? ` · ${road}` : ''}
     </div>
   );
 };

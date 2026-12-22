@@ -5,6 +5,7 @@
  * Observation helpers are read-only. `setup.*` helpers change state and are only for
  * labelled test setup (never for movement acceptance).
  */
+import { actionTestTools } from '../gameplay/gameActions';
 import { sky } from '../engine/sky/sky';
 import * as THREE from 'three';
 import { worldToStreet, streetPoint } from '../world/streetlife/layout';
@@ -51,6 +52,8 @@ const hooks = {
   },
   /** The player's current horizontal speed (m/s) and animation state, from the live motion. */
   motion: () => ({ speed: Math.hypot(localPlayerMotion.velocity.x, localPlayerMotion.velocity.z), animation: localPlayerMotion.animation }),
+  /** The player's rest pose ('sit' | 'lie') or null, from the game's own motion (a test importing the module itself can get a separate copy). */
+  pose: () => localPlayerMotion.pose ?? null,
   /** What the player's movement sees from the touch controls (a stalled walk reports it). */
   inputState: () => ({ joystick: { ...inputManager.joystickVector }, touchActive: inputManager.isTouchActive, seated: localPlayerMotion.isSeated }),
   /** Camera forward/right on the ground plane (world), to steer the joystick toward a target. */
@@ -157,12 +160,12 @@ const hooks = {
     },
     /** SETUP ONLY: place the player at a world position (geographic districts, NL-WUSE2-TM). */
     placePlayerWorld: (x: number, y: number, z: number, yaw = 0) => {
-      const gy = physicsWorld.getGroundHeight(x, z);
+      const gy = physicsWorld.getPlayerGroundHeight(x, z, y); // the given height picks the floor in a club with floors above one another
       playerPlacement.request({ x, y: Number.isFinite(gy) ? gy : y, z, yaw });
     },
     /** SETUP ONLY: as placePlayerWorld, with the camera straight behind the player (screenshots of a view). */
     placePlayerWorldFacing: (x: number, y: number, z: number, yaw = 0) => {
-      const gy = physicsWorld.getGroundHeight(x, z);
+      const gy = physicsWorld.getPlayerGroundHeight(x, z, y); // the given height picks the floor in a club with floors above one another
       playerPlacement.requestWithCamera({ x, y: Number.isFinite(gy) ? gy : y, z, yaw });
     },
     /** SETUP ONLY: put a loaded car (placement key, e.g. an owned car's id) at a world pose, at rest (benchmarks). */
@@ -177,6 +180,10 @@ const hooks = {
       const c = streetPoint(RESTAURANT_COUNTER.s, RESTAURANT_COUNTER.u, 0);
       return economy.placeRestaurantOrder(c.x, c.z, 'takeaway', lines, `test-fixture-${Date.now()}-${Math.random()}`);
     },
+    /** SETUP ONLY: hold every paid action's answer this long, as a slow network would (UIX-10 pending-state tests). */
+    setActionDelay: (ms: number) => actionTestTools.setLocalDelay(ms),
+    /** SETUP ONLY: hunger and energy as if time had passed (needs tests); goes through the save reader like a loaded game. */
+    setNeeds: (hunger: number, energy: number) => economy.hydrate({ ...economy.get(), needs: { hunger, energy, asOf: Date.now() } }).ok,
     /** SETUP ONLY: rent or buy a home through the normal housing rules (it is charged from the wallet). */
     takeHome: (homeId: 'slum_room' | 'no12', tenure: 'rent' | 'own' = 'rent') => economy.takeHome(homeId, tenure, sky.now().day),
   },

@@ -31,6 +31,8 @@ export interface CharacterProfile {
   appearance: CharacterAppearance;
   isNpc: boolean;
   roleTitle?: string;
+  /** Chosen once for a new character (origins.ts); absent for characters made before 22 Dec 2026 and for children. */
+  originId?: import('./origins').OriginId;
 }
 
 export type CareerPillar = 'celebrity' | 'politician' | 'mogul' | 'cartel' | 'security';

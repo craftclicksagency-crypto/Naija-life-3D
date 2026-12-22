@@ -143,8 +143,51 @@ function leave() {
   }, 500);
 }
 
+/** Metres before the drop-off that a skipped ride is put down, to arrive at the kerb in the usual way. */
+const SKIP_LEFT_M = 30;
+let skipping = false;
 export const taxiDriver = {
   state: () => st,
+  /** Skipping ahead now (the ride card hides; the screen fades). */
+  skipping: () => skipping,
+  /**
+   * Skip the drive (owner, 22 Dec 2026: "when book a taxi make it i can skip, just to see me in the destination"): the car,
+   * with the passenger aboard, is put down on its route just before the drop-off, waits there until the ground around is
+   * loaded, then drives the last metres and arrives the usual way (the passenger gets out onto the pavement). The fare was
+   * paid once on boarding; skipping charges nothing more. Only within the area the car is in (a ride into the other area
+   * crosses the estate's entrance by road).
+   */
+  canSkip(): boolean {
+    if (st !== 'riding' || skipping || inTransit() || vehicleOccupancy.get().occupied?.instanceId !== TAXI_KEY) return false;
+    const a = aiDrive.status(TAXI_KEY), path = aiDrive.path(TAXI_KEY);
+    return !!a && !!path && a.status === 'driving' && a.length - a.s > SKIP_LEFT_M + 40;
+  },
+  skip(): boolean {
+    if (!taxiDriver.canSkip()) return false;
+    const path = aiDrive.path(TAXI_KEY)!;
+    // the point SKIP_LEFT_M before the end, and the rest of the path from there
+    let left = SKIP_LEFT_M, i = path.length - 1;
+    while (i > 0) { const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L >= left) break; left -= L; i--; }
+    if (i <= 0) return false;
+    const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = 1 - left / L;
+    const at: XZ = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    const rest: XZ[] = [at, ...path.slice(i)];
+    skipping = true;
+    aiDrive.stop(TAXI_KEY);
+    vehicleDriving.place(TAXI_KEY, at[0], at[1], yaw);
+    // the streets there stream in around the passenger (who sits in the car): put the car down again on the loaded ground
+    const t0 = performance.now();
+    const wait = setInterval(() => {
+      const loaded = physicsWorld.isInsideBounds(at[0], at[1], 4);
+      if (!loaded && performance.now() - t0 < 8000) return;
+      clearInterval(wait);
+      vehicleDriving.place(TAXI_KEY, at[0], at[1], yaw);
+      aiDrive.start(TAXI_KEY, rest);
+      setTimeout(() => { skipping = false; }, 600);
+    }, 250);
+    return true;
+  },
   /** Distance (m) from the taxi to its pickup while it approaches; null otherwise. */
   distanceToPickup(): number | null {
     const p = taxiCar.get();

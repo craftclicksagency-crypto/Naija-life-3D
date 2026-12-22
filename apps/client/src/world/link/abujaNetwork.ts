@@ -7,7 +7,9 @@
  * the street-map file). Pure (tests/geo/abuja-network.test.ts).
  */
 import { buildRoadGraph, type GraphEdge, type RoadGraph, type RoadIn } from '../wuse2/geo/roadGraph.ts';
-import { routeBetween, stationOf, type Route, type RouteMode } from '../wuse2/geo/routing.ts';
+import { OFF, routeBetween, stationOf, type Route, type RouteMode } from '../wuse2/geo/routing.ts';
+/** How far from a built road a place may be and still get a route (the rest is walked across the ground). */
+const FAR_SNAP_M = 400;
 import { clipRoads, type Box } from '../wuse2/geo/clipRoads.ts';
 import { laneOffsets, lanePath } from '../../gameplay/autoDrive.ts';
 import { atOnce, type Job } from '../../engine/timeSlice.ts';
@@ -98,6 +100,12 @@ export const fromAbuja = (area: AreaId, X: number, Z: number): XZ => (area === '
 export interface AbujaNetwork {
   graph: RoadGraph;
   /**
+   * The walking network: `graph` and the OpenStreetMap footpaths joined to it (footway, path, steps, pedestrian;
+   * WLD-24). Built on the first walking route. Only walking routes use it: driving, taxis, Auto Drive and traffic use
+   * `graph`, which has no footpaths.
+   */
+  walkGraph(): RoadGraph;
+  /**
    * `heading` (driving): the car's yaw at the start; the route then leaves the way it faces, never with a U-turn.
    * `areas`: the area each end is in, where known (the start defaults to the network's area hint, the loaded
    * area). Abuja Estate's walls stand close to real streets, so the nearest road can lie beyond one: an
@@ -135,6 +143,9 @@ export function surfacesOf(boxes: Box[]): Box[] {
  */
 export const buildAbujaNetwork = (wuseRoads: NetworkRoad[], playable: Box[], areaHint?: () => AreaId | null): AbujaNetwork => atOnce(abujaNetworkJob(wuseRoads, playable, areaHint));
 
+/** OpenStreetMap ways for walking only (WLD-24): in the walking graph, never in the drivable one. */
+export const FOOT_HIGHWAY = /^(footway|path|steps|pedestrian)$/;
+
 /** `clipRoads` a few roads at a time (it takes each road by itself), with a pause after each lot. */
 function* clipJob(roads: RoadIn[], boxes: Box[], extra: (x: number, z: number) => boolean): Job<RoadIn[]> {
   const out: RoadIn[] = [];
@@ -143,7 +154,9 @@ function* clipJob(roads: RoadIn[], boxes: Box[], extra: (x: number, z: number) =
 }
 /** The same as a job that may pause, for building it while the game runs. */
 export function* abujaNetworkJob(wuseRoads: NetworkRoad[], playable: Box[], areaHint?: () => AreaId | null): Job<AbujaNetwork> {
-  const osm: RoadIn[] = wuseRoads.filter((r) => r.xz?.length).map((r) => ({ osmId: r.osmId ?? 0, name: r.name, highway: r.highway, lanes: r.lanes ?? null, oneway: !!r.oneway, points: r.xz! }));
+  // footpaths (WLD-24) are kept out of the drivable graph; they join the walking graph only
+  const footIn: RoadIn[] = wuseRoads.filter((r) => r.xz?.length && FOOT_HIGHWAY.test(r.highway)).map((r) => ({ osmId: r.osmId ?? 0, name: r.name, highway: r.highway, lanes: 1, oneway: false, points: r.xz! }));
+  const osm: RoadIn[] = wuseRoads.filter((r) => r.xz?.length && !FOOT_HIGHWAY.test(r.highway)).map((r) => ({ osmId: r.osmId ?? 0, name: r.name, highway: r.highway, lanes: r.lanes ?? null, oneway: !!r.oneway, points: r.xz! }));
   // Abuja Estate stands on open ground in Wuse II (abujaLink.ts): no real street runs through it, only unnamed service
   // tracks, which end at its wall. Its entrance meets the real street at a shared node on that street's centreline.
   const roads = yield* clipJob(osm, surfacesOf(playable), () => false);
@@ -190,16 +203,39 @@ export function* abujaNetworkJob(wuseRoads: NetworkRoad[], playable: Box[], area
     const [x, z] = abujaToEstate(X, Z), st = worldToStreet(x, z);
     if (!inEstateRoadsInterior(st.s, st.u)) return area === 'abuja-estate' ? estateOrLink : area === 'wuse-2' ? (e) => !estateSide(e) : undefined;
     if (area === 'wuse-2') return (e) => !estateSide(e);
-    const d = new Map(estateEdges.map((e) => [e, stationOf(e.points, X, Z).d] as const));
-    const nearest = Math.min(...d.values());
-    return (e) => (d.get(e) ?? Infinity) <= nearest + 5;
+    const nearest = Math.min(...estateEdges.map((e) => stationOf(e.points, X, Z).d));
+    return (e) => estateIds.has(e.osmId) && stationOf(e.points, X, Z).d <= nearest + 5;
+  };
+  // the walking graph: the same roads and the footpaths inside the playable surface and outside the estate's walls, which
+  // join the streets at their shared OpenStreetMap nodes (built once, on the first walking route)
+  let walk: RoadGraph | null = null;
+  const walkGraph = () => {
+    if (walk) return walk;
+    const foot = clipRoads(clipRoads(footIn, surfacesOf(playable)), [], (x, z) => !inEstate(x, z));
+    if (!foot.length) return (walk = graph);
+    return (walk = buildRoadGraph([...open, ...foot], (id) => (id === LINK_ROAD_ID || id === ESTATE_STREET_ID ? 7 : widths.get(id) ?? 7)));
   };
   return {
     graph,
-    route: (ax, az, bx, bz, mode, heading, areas) => routeBetween(graph, ax, az, bx, bz, mode, 70, heading, {
-      a: snapBehindWalls(ax, az, areas?.a !== undefined ? areas.a : areaHint?.()),
-      b: snapBehindWalls(bx, bz, areas?.b),
-    }),
+    walkGraph,
+    route: (ax, az, bx, bz, mode, heading, areas) => {
+      const snap = { a: snapBehindWalls(ax, az, areas?.a !== undefined ? areas.a : areaHint?.()), b: snapBehindWalls(bx, bz, areas?.b) };
+      // a place on a street not built yet (road-only sections keep the main roads): the route runs to the nearest built road
+      // and the last stretch is on foot across the ground (owner, 22 Dec 2026: every place one can go to has a route)
+      const on = (g: RoadGraph, s: typeof snap) => routeBetween(g, ax, az, bx, bz, mode, 70, heading, s) ?? routeBetween(g, ax, az, bx, bz, mode, FAR_SNAP_M, heading, s);
+      if (mode !== 'walk') return on(graph, snap);
+      const wg = walkGraph(), viaFoot = on(wg, snap);
+      if (wg === graph) return viaFoot;
+      // (only a walk that starts or ends on a footpath can have a cheaper way from the streets)
+      const footEnd = (i?: number) => i !== undefined && FOOT_HIGHWAY.test(wg.edges[i].highway);
+      if (viaFoot && !footEnd(viaFoot.edgeAt[0]) && !footEnd(viaFoot.edgeAt[viaFoot.edgeAt.length - 1])) return viaFoot;
+      // a footpath near the place may join the streets only far round: the walk then starts and ends on a street instead (and
+      // crosses the ground), whichever costs less by the router's own rule (a metre off the network counts OFF metres)
+      const streetEnds = (f?: (e: GraphEdge) => boolean) => (e: GraphEdge) => !FOOT_HIGHWAY.test(e.highway) && (!f || f(e));
+      const viaStreets = on(wg, { a: streetEnds(snap.a), b: streetEnds(snap.b) });
+      const cost = (r: Route) => r.length + OFF * (r.startOffset + r.endOffset);
+      return !viaFoot || (viaStreets && cost(viaStreets) < cost(viaFoot)) ? viaStreets : viaFoot;
+    },
     lanePath: (r) => lanePath(r.points, laneOffsets(graph, r.edgeAt)),
   };
 }

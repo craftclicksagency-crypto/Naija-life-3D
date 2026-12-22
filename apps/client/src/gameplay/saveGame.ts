@@ -3,6 +3,7 @@ import type { CharacterAppearance } from '@naija-life/shared';
 import { economy } from './demoEconomy';
 import { dynamicPlacementList } from '../world/vehicles/vehiclePlacements';
 import { vehicleOwnership } from './vehicleOwnership';
+import { properties } from './propertyOwnership';
 import { naijaBeats } from './naijaBeats';
 import { government } from './government';
 import { missions } from './missions';
@@ -37,6 +38,7 @@ export function writeSave(input: {
     economy: economy.snapshot(),
     vehicles,
     owned: vehicleOwnership.snapshot(),
+    properties: properties.snapshot(),
     music: naijaBeats.snapshot(),
     government: government.snapshot(),
     missions: missions.snapshot(),
@@ -51,9 +53,10 @@ export function writeSave(input: {
 }
 
 /** Apply a validated save's economy; returns false (state unchanged) if the economy part is invalid. */
-export function applySaveEconomy(s: Pick<SaveV1, 'economy' | 'owned' | 'music' | 'government' | 'missions' | 'armory' | 'underworld' | 'romance' | 'sky'>): boolean {
+export function applySaveEconomy(s: Pick<SaveV1, 'economy' | 'owned' | 'properties' | 'music' | 'government' | 'missions' | 'armory' | 'underworld' | 'romance' | 'sky'>): boolean {
   if (!economy.hydrate(s.economy).ok) return false;
   vehicleOwnership.hydrate(s.owned);
+  properties.hydrate(s.properties);
   naijaBeats.hydrate(s.music);
   government.hydrate(s.government);
   missions.hydrate(s.missions);

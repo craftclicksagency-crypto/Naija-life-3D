@@ -1,6 +1,7 @@
 /**
- * Traffic signals (pure; tests/geo/traffic-signals.test.ts). Signal heads come only from OpenStreetMap
- * `highway=traffic_signals` nodes (public/geo/features, tools/geo/build-street-features.mjs); heads within
+ * Traffic signals (pure; tested in tests/geo/traffic.test.ts and tests/geo/auto-drive-signals.test.ts). Signal heads come from OpenStreetMap
+ * `highway=traffic_signals` nodes (public/geo/features, tools/geo/build-street-features.mjs), plus the game's own
+ * lights described below (negative osmNode); heads within
  * 60 m of each other form one junction, and each head controls the traffic on its road that passes it
  * heading into the junction (the OSM node stands on the carriageway at the approach).
  *

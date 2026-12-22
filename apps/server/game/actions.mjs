@@ -9,10 +9,17 @@
  *   GET  /api/game/taxi                  the player's taxi ride, its car and driver; closes a ride whose driver was lost
  *   POST /api/game/clock                 { minute }: the player's game time; rent falls due with it (ownership.mjs; M4)
  *   GET  /api/game/ownership             cars, homes, properties, the clock, and what is for sale (ownership.mjs; M4)
+ *   GET  /api/game/social                friends, requests, blocks, mutes, home shares, NPC relationships (social.mjs; M5)
+ *   GET  /api/game/players/<username>    another player's public card: public name only (social.mjs; M5)
+ *   GET  /api/game/activities            shared activities (shared.mjs; M5)
+ *   GET  /api/game/business              the tailor's business, its orders and the next offer (business.mjs; M5)
+ *   GET  /api/game/progress              achievements and the chosen path (achievements.mjs; M5)
  * The taxi (game/taxi, roadmap M3, docs/TAXI_SERVER_M3.md) runs only when the server is started with it (taxi option;
  * NAIJA_TAXI=on in index.mjs). Its actions are taxi.quote, taxi.request, taxi.board and taxi.cancel.
  * Ownership (roadmap M4, docs/OWNERSHIP_SERVER_M4.md): vehicle.buy, vehicle.park, home.rent, home.buy, home.pay,
  * home.leave, home.live and property.buy. With `release`, cars and listings whose rights are not cleared are not sold.
+ * M5 (docs/SOCIAL_BUSINESS_SERVER_M5.md): profile, friend, player (block, mute, report), npc, home sharing, activity,
+ * business, order and achievement actions; see M5_KINDS below.
  *
  * The action lifecycle (interface I-06):
  *  - the client makes a request key once per player intent, and sends the same key on every retry;
@@ -33,6 +40,10 @@ import { JOBS, MEALS, ORIGIN_BALANCE, ORIGIN_NAME } from './catalogue.mjs';
 import { EFFECTS, START, apply, catchUp, NEEDS } from './needs.mjs';
 import { Rejection, lockWallet, postWallet } from './wallet.mjs';
 import * as owning from './ownership.mjs';
+import * as social from './social.mjs';
+import * as shared from './shared.mjs';
+import * as business from './business.mjs';
+import * as achievements from './achievements.mjs';
 
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const json = (value) => JSON.stringify(value);
@@ -253,6 +264,44 @@ const PREPARE = {
   },
 };
 
+/** M5: social life, households, shared activities, the tailor's business and achievements. */
+const M5_KINDS = {
+  'profile.set': (tx, id, p) => social.setProfile(tx, id, p),
+  'friend.invite': (tx, id, p) => social.inviteFriend(tx, id, p),
+  'friend.answer': (tx, id, p) => social.answerRequest(tx, id, p),
+  'friend.cancel': (tx, id, p) => social.cancelRequest(tx, id, p),
+  'friend.remove': (tx, id, p) => social.unfriend(tx, id, p),
+  'player.block': (tx, id, p) => social.block(tx, id, p),
+  'player.unblock': (tx, id, p) => social.unblock(tx, id, p),
+  'player.mute': (tx, id, p) => social.mute(tx, id, p, true),
+  'player.unmute': (tx, id, p) => social.mute(tx, id, p, false),
+  'player.report': (tx, id, p) => social.report(tx, id, p),
+  'npc.answer': (tx, id, p) => social.answerNpc(tx, id, p),
+  'home.share': (tx, id, p) => social.shareHome(tx, id, p),
+  'home.share_answer': (tx, id, p) => social.answerShare(tx, id, p),
+  'home.share_update': (tx, id, p) => social.updateShare(tx, id, p),
+  'home.share_end': (tx, id, p) => social.endShare(tx, id, p),
+  'home.help_rent': (tx, id, p, actionId) => social.helpRent(tx, id, p, actionId),
+  'activity.invite': (tx, id, p) => shared.invite(tx, id, p),
+  'activity.answer': (tx, id, p) => shared.answer(tx, id, p),
+  'activity.collect': (tx, id, p) => shared.collect(tx, id, p),
+  'activity.deliver': (tx, id, p) => shared.deliver(tx, id, p),
+  'activity.leave': (tx, id, p) => shared.leave(tx, id, p),
+  'business.open': (tx, id) => business.open(tx, id),
+  'business.fabric': (tx, id, p, actionId) => business.buyFabric(tx, id, p, actionId),
+  'business.hire': (tx, id) => business.hire(tx, id),
+  'business.dismiss': (tx, id) => business.dismiss(tx, id),
+  'order.take': (tx, id) => business.takeOrder(tx, id),
+  'order.deliver': (tx, id, p) => business.deliverOrder(tx, id, p),
+  'order.cancel': (tx, id, p) => business.cancelOrder(tx, id, p),
+  'achievement.choose': (tx, id, p) => achievements.choose(tx, id, p),
+  'achievement.clear': (tx, id) => achievements.clearChoice(tx, id),
+};
+for (const [kind, work] of Object.entries(M5_KINDS)) {
+  if (Object.hasOwn(KINDS, kind)) throw new Error('Duplicate game action ' + kind);
+  KINDS[kind] = work;
+}
+
 /** Wallet, origin, needs and the active job, as the client should show them. */
 async function gameState(db, id) {
   return db.transaction(async (tx) => {
@@ -288,6 +337,18 @@ async function runAction(db, accountId, body, ctx) {
     prepared = await PREPARE[kind](db, accountId, params, ctx);
   }
 
+  // Two players' actions can wait on each other (one helps the other's rent while the other helps theirs); PostgreSQL
+  // then aborts one with a deadlock. Nothing of it was kept, so it runs again (at most twice more).
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await runOnce(db, accountId, { requestKey, kind, params, expected, fingerprint, prepared }, ctx);
+    } catch (error) {
+      if (error?.code !== '40P01' || attempt >= 3) throw error;
+    }
+  }
+}
+
+function runOnce(db, accountId, { requestKey, kind, params, expected, fingerprint, prepared }, ctx) {
   return db.transaction(async (tx) => {
     // one action at a time per player: a retry racing its original waits here, then finds the stored answer
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + accountId]);
@@ -338,7 +399,7 @@ async function taxiState(db, id, taxi) {
 }
 
 /**
- * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-016.
+ * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-017.
  * `taxi`, if given ({ worker?: boolean, liveWorld? }), runs the server taxi; `worker` also drives its cars here.
  * `release`: a release build. Cars and listings whose rights are not cleared are neither sold nor brought out.
  */
@@ -382,6 +443,18 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
       send(res, 200, await locked(row.id, (tx) => owning.reportClock(tx, row.id, minute)));
     } else if (req.method === 'GET' && pathname === '/api/game/ownership') {
       send(res, 200, await locked(row.id, (tx) => owning.ownershipState(tx, row.id, ctx)));
+    } else if (req.method === 'GET' && pathname === '/api/game/social') {
+      send(res, 200, await locked(row.id, (tx) => social.socialState(tx, row.id)));
+    } else if (req.method === 'GET' && pathname.startsWith('/api/game/players/')) {
+      const username = decodeURIComponent(pathname.slice('/api/game/players/'.length));
+      if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) throw new RequestError(404, 'No player by that name.');
+      send(res, 200, await db.transaction((tx) => social.publicCard(tx, row.id, username)));
+    } else if (req.method === 'GET' && pathname === '/api/game/activities') {
+      send(res, 200, { activities: await locked(row.id, (tx) => shared.activities(tx, row.id)) });
+    } else if (req.method === 'GET' && pathname === '/api/game/business') {
+      send(res, 200, await locked(row.id, (tx) => business.businessState(tx, row.id)));
+    } else if (req.method === 'GET' && pathname === '/api/game/progress') {
+      send(res, 200, { achievements: await locked(row.id, (tx) => achievements.progress(tx, row.id)) });
     } else if (req.method === 'POST' && pathname === '/api/game/actions') {
       if (taxi && !ctx.taxi) await taxi.rides.catch(() => {}).then(() => new Promise(setImmediate));
       const response = await runAction(db, row.id, await readBody(req, 8192), ctx);

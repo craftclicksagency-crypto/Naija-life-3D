@@ -15,23 +15,24 @@ export const TILES = {
   // stood here (no OSM data; the real Central Business District is elsewhere and is map-only).
   'wuse2-s1': { id: 'wuse2-s1', name: 'Wuse II south of the benchmark (Ahmadu Bello Way, Monrovia Street)', offset: [0, 1], districtId: 'wuse-2' },
   // Wuse II Stage C.1 (road network first): the 14 core squares of the Stage A plan (docs/abuja/wuse2-master-plan-stage-a.md
-  // §4), ROAD-ONLY: OSM roads, terrain and imagery; their OSM buildings are deferred (counted, not drawn) until the
-  // network is complete and rendering capacity is measured. Names come from the longest named OSM roads in each square
+  // §4), first ROAD-ONLY (their OSM buildings counted, not drawn) until the
+  // network is complete and rendering capacity is measured. From 21 Dec 2026 (owner: finish Wuse II) they draw their OSM
+  // buildings like e1 and s1; the connector squares below stay road-only. Names come from the longest named OSM roads in each square
   // (tools/geo/road-connectivity.ts); id wuse2-sq<x>_<z> is the square's offset from the benchmark window.
-  'wuse2-sq-1_1': { id: 'wuse2-sq-1_1', name: 'Wuse II section [-1,1] (Aminu Kano Crescent, Nairobi Street)', offset: [-1, 1], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq-1_2': { id: 'wuse2-sq-1_2', name: 'Wuse II section [-1,2] (Sani Abacha Way, Kashim Ibrahim Way)', offset: [-1, 2], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq0_2': { id: 'wuse2-sq0_2', name: 'Wuse II section [0,2] (Aminu Kano Crescent, Lingu Crescent)', offset: [0, 2], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq1_1': { id: 'wuse2-sq1_1', name: 'Wuse II section [1,1] (Aminu Kano Crescent, Ahmadu Bello Way)', offset: [1, 1], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq1_2': { id: 'wuse2-sq1_2', name: 'Wuse II section [1,2] (Adetokunbo Ademola Crescent, Agadez Crescent)', offset: [1, 2], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq2_0': { id: 'wuse2-sq2_0', name: 'Wuse II section [2,0] (Kumasi Crescent, Aguiyi Ironsi Street)', offset: [2, 0], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq2_1': { id: 'wuse2-sq2_1', name: 'Wuse II section [2,1] (Adetokunbo Ademola Crescent, Atabara Street)', offset: [2, 1], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq2_2': { id: 'wuse2-sq2_2', name: 'Wuse II section [2,2] (Ahmadu Bello Way, Ibrahim Babangida Way)', offset: [2, 2], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq2_3': { id: 'wuse2-sq2_3', name: 'Wuse II section [2,3] (Sani Abacha Way, Sefadu Street)', offset: [2, 3], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq3_1': { id: 'wuse2-sq3_1', name: 'Wuse II section [3,1] (Ibrahim Babangida Way, Adetokunbo Ademola Crescent)', offset: [3, 1], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq3_2': { id: 'wuse2-sq3_2', name: 'Wuse II section [3,2] (Ahmadu Bello Way, Blantyre Street)', offset: [3, 2], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq3_3': { id: 'wuse2-sq3_3', name: 'Wuse II section [3,3] (Sani Abacha Way, Ladi Kwali Street)', offset: [3, 3], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq4_2': { id: 'wuse2-sq4_2', name: 'Wuse II section [4,2] (Adetokunbo Ademola Crescent, Lobito Crescent)', offset: [4, 2], districtId: 'wuse-2', roadsOnly: true },
-  'wuse2-sq4_3': { id: 'wuse2-sq4_3', name: 'Wuse II section [4,3] (Ahmadu Bello Way, Abogo Largema Avenue)', offset: [4, 3], districtId: 'wuse-2', roadsOnly: true },
+  'wuse2-sq-1_1': { id: 'wuse2-sq-1_1', name: 'Wuse II section [-1,1] (Aminu Kano Crescent, Nairobi Street)', offset: [-1, 1], districtId: 'wuse-2' },
+  'wuse2-sq-1_2': { id: 'wuse2-sq-1_2', name: 'Wuse II section [-1,2] (Sani Abacha Way, Kashim Ibrahim Way)', offset: [-1, 2], districtId: 'wuse-2' },
+  'wuse2-sq0_2': { id: 'wuse2-sq0_2', name: 'Wuse II section [0,2] (Aminu Kano Crescent, Lingu Crescent)', offset: [0, 2], districtId: 'wuse-2' },
+  'wuse2-sq1_1': { id: 'wuse2-sq1_1', name: 'Wuse II section [1,1] (Aminu Kano Crescent, Ahmadu Bello Way)', offset: [1, 1], districtId: 'wuse-2' },
+  'wuse2-sq1_2': { id: 'wuse2-sq1_2', name: 'Wuse II section [1,2] (Adetokunbo Ademola Crescent, Agadez Crescent)', offset: [1, 2], districtId: 'wuse-2' },
+  'wuse2-sq2_0': { id: 'wuse2-sq2_0', name: 'Wuse II section [2,0] (Kumasi Crescent, Aguiyi Ironsi Street)', offset: [2, 0], districtId: 'wuse-2' },
+  'wuse2-sq2_1': { id: 'wuse2-sq2_1', name: 'Wuse II section [2,1] (Adetokunbo Ademola Crescent, Atabara Street)', offset: [2, 1], districtId: 'wuse-2' },
+  'wuse2-sq2_2': { id: 'wuse2-sq2_2', name: 'Wuse II section [2,2] (Ahmadu Bello Way, Ibrahim Babangida Way)', offset: [2, 2], districtId: 'wuse-2' },
+  'wuse2-sq2_3': { id: 'wuse2-sq2_3', name: 'Wuse II section [2,3] (Sani Abacha Way, Sefadu Street)', offset: [2, 3], districtId: 'wuse-2' },
+  'wuse2-sq3_1': { id: 'wuse2-sq3_1', name: 'Wuse II section [3,1] (Ibrahim Babangida Way, Adetokunbo Ademola Crescent)', offset: [3, 1], districtId: 'wuse-2' },
+  'wuse2-sq3_2': { id: 'wuse2-sq3_2', name: 'Wuse II section [3,2] (Ahmadu Bello Way, Blantyre Street)', offset: [3, 2], districtId: 'wuse-2' },
+  'wuse2-sq3_3': { id: 'wuse2-sq3_3', name: 'Wuse II section [3,3] (Sani Abacha Way, Ladi Kwali Street)', offset: [3, 3], districtId: 'wuse-2' },
+  'wuse2-sq4_2': { id: 'wuse2-sq4_2', name: 'Wuse II section [4,2] (Adetokunbo Ademola Crescent, Lobito Crescent)', offset: [4, 2], districtId: 'wuse-2' },
+  'wuse2-sq4_3': { id: 'wuse2-sq4_3', name: 'Wuse II section [4,3] (Ahmadu Bello Way, Abogo Largema Avenue)', offset: [4, 3], districtId: 'wuse-2' },
   // Wuse II Stage C.2: five CONNECTOR squares outside the 17 sections (C.1 report §3), road-only, holding only the roads
   // needed to join Wuse II to its arterials and expressways (build-benchmark.mjs: arterial classes, ways mostly inside the
   // Wuse II boundary, and the ways on an OSM connection listed in data/geo/connector-ways.json). [2,-1] and [-1,3] lie

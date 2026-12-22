@@ -36,11 +36,21 @@ const TEST_APP_MODE = 'android-perf';
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
+  // Test servers set their own cache folder (VITE_CACHE_DIR): several dev servers sharing node_modules/.vite rebuild it
+  // under each other ("Re-optimizing dependencies because vite config has changed"), and a page loading modules at that
+  // moment fails ("The game could not load."). Unset, the default folder is used as before.
+  ...(process.env.VITE_CACHE_DIR ? { cacheDir: process.env.VITE_CACHE_DIR } : {}),
   define: {
     // the owner's town model is only on the owner's machine (world/town/townPlan.ts)
     __TOWN_MODEL__: JSON.stringify(fs.existsSync(path.resolve(__dirname, 'public/models/dev-only/adzope-town.json'))),
     // likewise the model of New Dawn's rooms (world/community/shanty.ts)
     __SLUM_KIT__: JSON.stringify(fs.existsSync(path.resolve(__dirname, 'public/models/dev-only/slum-kit.glb'))),
+    // the owner's building models from Sketchfab exports (the market, the hotel, the penthouse) are only on the owner's machine too: the ids of
+    // those present (world/wuse2/modelSites.ts; build-market-el-naija.mjs, build-naijalyfe-hotel.mjs, build-naijalyfe-penthouse.mjs)
+    __DEV_ONLY_BUILDINGS__: JSON.stringify((() => { const d = path.resolve(__dirname, 'public/models/dev-only/buildings'); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.glb') && fs.existsSync(path.join(d, 'hq', f))).map((f) => f.slice(0, -4)) : []; })()),
+    // and the owner's club interiors (Sketchfab exports): the ids with a model and its walking grid (world/wuse2/interiors/
+    // modelInteriors.ts; build-club-interiors.mjs)
+    __DEV_ONLY_INTERIORS__: JSON.stringify((() => { const d = path.resolve(__dirname, 'public/models/dev-only/interiors'); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.nav.json') && fs.existsSync(path.join(d, f.replace('.nav.json', '.glb')))).map((f) => f.slice(0, -9)) : []; })()),
     __RELEASE_CLEARED_VEHICLES__: JSON.stringify(releaseCleared),
   },
   plugins: [

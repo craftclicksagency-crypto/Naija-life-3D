@@ -54,6 +54,17 @@
 .studio-looks [aria-pressed=true] {border-color:var(--pick);box-shadow:0 0 0 1px #0008}
 .studio-detail {font-size:14px;line-height:1.4;color:#d7dee6}
 .studio-note {margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+/* Origin cards (Phase 02, 22 Dec 2026): one column, full width; the chosen one has the studio's gold edge */
+.studio-origins {display:grid;gap:8px;margin:10px 0 14px}
+.studio-origins button {display:flex;flex-direction:column;gap:4px;padding:10px 12px;min-height:44px;text-align:left;border:2px solid transparent;border-radius:6px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--tile-edge);color:#d7dee6;font:inherit}
+.studio-origins [aria-checked=true] {border-color:var(--pick);color:#fff}
+.origin-head {display:flex;align-items:baseline;gap:6px;font-size:14px}
+.origin-head strong {flex:1;min-width:0}
+.origin-money {font-weight:800;color:var(--pick);white-space:nowrap}
+.origin-story {font-size:12.5px;line-height:1.35;color:var(--muted)}
+.origin-line {font-size:12.5px;line-height:1.3}
+.origin-line.plus {color:#7fd49a}
+.origin-line.minus {color:#f0a58c}
 .studio-tones {display:flex;gap:4px}
 .studio-tones button {flex:1;min-width:0;height:44px;border:3px solid transparent;border-radius:2px;background:var(--tile);font-weight:700;font-size:13px}
 .studio-tones [aria-pressed=true] {border-color:var(--pick)}

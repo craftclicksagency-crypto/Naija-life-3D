@@ -12,8 +12,9 @@ import {
 } from '../gameplay/demoEconomy';
 import { RESTAURANT_MENU } from '../world/buildings/restaurant';
 import { Sheet } from './ShopPanels';
+import { usePaidAction } from '../gameplay/gameActions';
+import { ActionStatusLine } from './ActionStatus';
 
-const newOrderKey = () => `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 const parseQty = (v: string) => (v === '' ? 0 : Number(v));
 const validQty = (v: string) => {
   const n = parseQty(v);
@@ -34,11 +35,11 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
   const [fulfilment, setFulfilment] = useState<Fulfilment>('takeaway');
   const [qty, setQty] = useState<Record<string, string>>({});
   const [step, setStep] = useState<'menu' | 'review' | 'done'>('menu');
-  const [orderKey, setOrderKey] = useState(newOrderKey);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const inFlight = useRef(false);
+  // UIX-10: waiting, refused or done; the request key is the order's key, so a repeat never pays twice
+  const payment = usePaidAction<OrderReceipt>('ord');
+  const submitting = payment.pending;
+  const clearRefusal = () => { if (payment.state?.status === 'rejected') payment.next(); };
 
   const lines = RESTAURANT_MENU.map((item) => ({ item, raw: qty[item.id] ?? '' }))
     .filter(({ raw }) => validQty(raw) && parseQty(raw) > 0)
@@ -49,12 +50,12 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
   const dineInBlocked = fulfilment === 'dine_in' && !!dineIn;
 
   const setItem = (id: string, v: string) => {
-    setError(null);
+    clearRefusal();
     setQty((q) => ({ ...q, [id]: v }));
   };
   // Functional update: rapid taps each count (no stale quantity between renders).
   const step1 = (id: string, d: number) => {
-    setError(null);
+    clearRefusal();
     setQty((q) => {
       const cur = q[id] ?? '';
       const n = validQty(cur) ? parseQty(cur) : 0;
@@ -62,27 +63,19 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
     });
   };
 
-  const pay = () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setSubmitting(true);
-    const r = economy.placeRestaurantOrder(playerX, playerZ, fulfilment, Object.fromEntries(lines.map((l) => [l.item.id, l.quantity])), orderKey);
-    setSubmitting(false);
-    setTimeout(() => (inFlight.current = false), 400);
-    if (r.ok) {
+  const pay = async () => {
+    const order = Object.fromEntries(lines.map((l) => [l.item.id, l.quantity]));
+    const r = await payment.run((key) => economy.placeRestaurantOrder(playerX, playerZ, fulfilment, order, key));
+    if (r?.ok) {
       setReceipt(r.value);
       setStep('done');
-      setError(null);
-    } else {
-      setError(r.message);
     }
   };
 
   const startNew = () => {
     setQty({});
     setReceipt(null);
-    setError(null);
-    setOrderKey(newOrderKey());
+    payment.next();
     setStep('menu');
   };
 
@@ -180,16 +173,12 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
             <strong>No refunds:</strong> the kitchen starts cooking as soon as you pay, so paid orders can&apos;t be cancelled or refunded.
             {fulfilment === 'dine_in' ? ' Uneaten dine-in food is packed into your Bag if you leave.' : ''}
           </div>
-          {error && (
-            <div className="shop-error" role="alert">
-              {error}
-            </div>
-          )}
+          <ActionStatusLine state={payment.state} waiting={`Paying ₦${total.toLocaleString()} to ${RESTAURANT_NAME}…`} />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: 44 }} onClick={() => setStep('menu')} disabled={submitting}>
+            <button type="button" className="btn-secondary" style={{ flex: 1, minHeight: 44 }} onClick={() => { clearRefusal(); setStep('menu'); }} disabled={submitting}>
               ← Change order
             </button>
-            <button type="button" className="btn-primary" style={{ flex: 2, minHeight: 44 }} onClick={pay} disabled={submitting}>
+            <button type="button" className="btn-primary" style={{ flex: 2, minHeight: 44 }} onClick={pay} disabled={submitting} data-testid="restaurant-confirm-pay">
               {submitting ? 'Paying…' : `Confirm & pay ₦${total.toLocaleString()}`}
             </button>
           </div>
@@ -199,7 +188,7 @@ export const RestaurantOrderPanel: React.FC<{ playerX: number; playerZ: number; 
 
       {step === 'done' && receipt && (
         <>
-          <div className="shop-receipt" role="status">
+          <div className="shop-receipt" role="status" data-testid="action-done">
             <div style={{ fontWeight: 700 }}>✓ Paid ₦{receipt.total.toLocaleString()} · receipt {receipt.receiptId}</div>
             <div>{receipt.lines.map((l) => `${l.quantity} × ${l.itemName}`).join(', ')}</div>
             <div style={{ marginTop: 4 }}>

@@ -8,9 +8,11 @@ import { playerPlacement } from '../engine/playerPlacement';
 import { localPlayerMotion } from '../engine/playerMotion';
 import { playerEvents } from '../engine/playerEvents';
 import { abujaNet, areaAt, fromAbuja, isConnectedArea, playerAbuja, toAbuja, type AreaId } from '../world/link/networkStore';
+import { estateSUToAbuja } from '../world/link/abujaNetwork';
 import { abujaYawToEstate, estateYawToAbuja } from '../world/link/abujaLink';
 import { placementById } from '../world/vehicles/vehiclePlacements';
 import { planAutoDrive, pullOver } from './autoDrivePlan';
+import { ESTATE_ZEBRAS, crossingsWorld, endClearOfCrossings, type Crossing } from './crossingStops';
 import { economy } from './demoEconomy';
 import { quoteTrip, taxi, type TaxiTripState, type TaxiWallet } from './taxiTrip';
 import { vehicleOwnership } from './vehicleOwnership';
@@ -103,7 +105,8 @@ export function startWalk(o: JourneyOptions) {
  * lane, but only while the player is seated in their drivable car (otherwise it says so).
  */
 export function startCarJourney(o: JourneyOptions, mode: 'self' | 'auto'): { ok: boolean; message: string } {
-  if (!o.car.ok || !o.taxi.ok) return { ok: false, message: o.car.ok ? 'No road route from here.' : o.car.message };
+  // Within 25 m journeyOptions says "You're already here." (taxi.reason); say that, not "no road route".
+  if (!o.car.ok || !o.taxi.ok) return { ok: false, message: o.car.ok ? (!o.taxi.ok && o.taxi.reason === "You're already here." ? o.taxi.reason : 'No road route from here.') : o.car.message };
   const route = o.taxi.route;
   const a = arrivalPoint(route, o.to);
   waypoint.set({ districtId: o.to.area, x: a.x, z: a.z, label: o.dest.name });
@@ -126,6 +129,10 @@ export function startCarJourney(o: JourneyOptions, mode: 'self' | 'auto'): { ok:
   return started ? { ok: true, message: `Auto drive to ${o.dest.name}.${plan.note ? ` ${plan.note}` : ''} Steer or brake to take over.` } : { ok: false, message: autoDrive.refusal() || "Auto drive can't start here." };
 }
 
+/** The pedestrian crossings in the Abuja frame: Abuja Estate's two zebras and the OSM crossings of the loaded Wuse II areas. */
+const ESTATE_ZEBRA_POINTS: Crossing[] = ESTATE_ZEBRAS.s.map((s) => { const [x, z] = estateSUToAbuja([s, ESTATE_ZEBRAS.u]); return { x, z, half: ESTATE_ZEBRAS.half }; });
+const crossingsAbuja = (): Crossing[] => [...ESTATE_ZEBRA_POINTS, ...crossingsWorld.all()];
+
 /**
  * Auto drive's plan from a car's pose (loaded area's coordinates) to an Abuja-frame point on the road:
  * planned in the Abuja frame, returned in the area's (the lane, the turn's heading). The lane ends pulled
@@ -143,8 +150,8 @@ function planFromCar(net: NonNullable<ReturnType<typeof abujaNet.get>>, here: Ar
     car: { x: X, z: Z, yaw: yawA }, spec, env,
     route: (x, z, heading) => net.route(x, z, end[0], end[1], 'drive', heading),
     // pulled over at the end, except in a lane too narrow to leave room (a 4 m car-park aisle): there the
-    // car stays on its line, so it can drive away again
-    lane: (r) => { const L = net.lanePath(r as Parameters<typeof net.lanePath>[0]); const last = net.graph.edges[(r as { edgeAt: number[] }).edgeAt.at(-1) ?? -1]; return last && last.widthM >= 6 ? pullOver(L, spec, env) : L; },
+    // car stays on its line, so it can drive away again; it stops short of a pedestrian crossing, never on one
+    lane: (r) => { const L = endClearOfCrossings(net.lanePath(r as Parameters<typeof net.lanePath>[0]), crossingsAbuja(), spec.length / 2); const last = net.graph.edges[(r as { edgeAt: number[] }).edgeAt.at(-1) ?? -1]; return last && last.widthM >= 6 ? pullOver(L, spec, env) : L; },
   });
   if (plan.kind === 'refuse') return plan;
   const lane = plan.lane.map(([x, z]) => toArea(x, z));

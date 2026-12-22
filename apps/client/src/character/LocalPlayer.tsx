@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ActionIdentifier, AnimationState, SeatAnchor } from '@naija-life/shared';
@@ -78,6 +78,8 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   const lastSafeRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
   const safeTimerRef = useRef(0);
   const stuckTimeRef = useRef(0);
+  /** Until when (ms) a freshly placed player is kept on the ground instead of falling to it. */
+  const landingUntilRef = useRef(0);
   const stuckOriginRef = useRef(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
   const stuckNotifiedRef = useRef(false);
 
@@ -95,6 +97,11 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
   // Sitting or lying on the home's furniture (gameplay/homeRest.ts), and the gesture being shown: poses made in code
   const restRef = useRef<{ spot: RestSpot; seat: SeatAnchor; stand: { x: number; y: number; z: number }; firstPerson: boolean } | null>(null);
   const gestureRef = useRef<Gesture>('wave');
+  // While a gesture plays the view swings round to the front of the figure (from behind, or in first person where the
+  // body is not drawn, it cannot be seen); `yaw` is where the camera looked before, put back afterwards
+  const gestureViewRef = useRef<{ yaw: number; held: boolean } | null>(null);
+  // leaving the walking player mid-pose (a scene change) must not leave the view held in third person
+  useEffect(() => () => { if (gestureViewRef.current?.held || restRef.current?.firstPerson) cameraMode.release(); }, []);
   const playbackRateRef = useRef(1.0);
 
   // Bench seat anchors from Wuse 2 street configuration (only when the character can sit)
@@ -150,13 +157,14 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     if (inputManager.resetRequested || (resetSignal !== undefined && resetSignal !== lastResetSignalRef.current)) {
       let spawnY = spawn.y;
       if (physicsWorld.groundSampler) {
-        const ground = physicsWorld.getGroundHeight(spawn.x, spawn.z);
+        const ground = physicsWorld.getPlayerGroundHeight(spawn.x, spawn.z, spawn.y);
         const ceil = physicsWorld.ceilingAt(spawn.x, spawn.z);
         const isValidIndoor = Number.isFinite(ceil) && spawnY >= ground - 0.2 && spawnY <= ceil;
         if (!isValidIndoor) spawnY = ground;
       }
       posRef.current.set(spawn.x, spawnY, spawn.z);
       lastSafeRef.current.set(spawn.x, spawnY, spawn.z);
+      landingUntilRef.current = performance.now() + 2500;
       if (stuckNotifiedRef.current) playerEvents.emit({ type: 'unstuck' });
       stuckNotifiedRef.current = false;
       velRef.current.set(0, 0, 0);
@@ -173,7 +181,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     // 1b. Vehicles. Getting out: place the character once at the safe spot chosen by the store.
     const exitPlacement = vehicleOccupancy.takePlacement() ?? playerPlacement.take();
     if (exitPlacement) {
-      const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(exitPlacement.x, exitPlacement.z) : NaN;
+      const gy = physicsWorld.groundSampler ? physicsWorld.getPlayerGroundHeight(exitPlacement.x, exitPlacement.z, exitPlacement.y) : NaN;
       const groundedY = Number.isFinite(gy) ? gy : exitPlacement.y;
       posRef.current.set(exitPlacement.x, groundedY, exitPlacement.z);
       lastSafeRef.current.copy(posRef.current);
@@ -183,6 +191,9 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       stuckTimeRef.current = 0;
       stuckOriginRef.current.copy(posRef.current);
       stateMachineRef.current.forceState('idle');
+      // moved away while sitting or lying (reset, travel): the rest is over, never put back beside the furniture
+      if (restRef.current) { if (restRef.current.firstPerson) cameraMode.release(); restRef.current = null; }
+      if (gestureViewRef.current) { if (gestureViewRef.current.held) cameraMode.release(); gestureViewRef.current = null; }
     }
     // Seated: no walking, no physics (the car's collider would push the player out). The
     // standing character is parked at the seat (the seated one is drawn in the car:
@@ -246,9 +257,9 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
         restSeat = { id: 'home:' + restReq.id, position: w.seat, rotationY: w.yaw, label: restReq.label };
         // seen from the room (first person would look at the back of one's own head, or from the heels when lying):
         // the view swings round to the front of the figure, and goes back to first person on getting up
-        const firstPerson = cameraMode.get() === 'first';
+        // a held view is not saved: closing the game while seated still comes back in first person
+        const firstPerson = (restRef.current?.firstPerson ?? false) || cameraMode.hold();
         restRef.current = { spot: restReq, seat: restSeat, stand: w.stand, firstPerson };
-        if (firstPerson) cameraMode.set('third');
         playerPlacement.faceCamera(w.yaw + Math.PI - 0.55);
         autoWalk.cancel();
       }
@@ -271,6 +282,11 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
     if (requestedAction && GESTURES.includes(requestedAction)) {
       gestureRef.current = requestedAction as Gesture;
       requestedAction = 'wave';
+      if (!gestureViewRef.current && !stateMachineRef.current.getIsSeated()) {
+        camera.getWorldDirection(camForward);
+        gestureViewRef.current = { yaw: Math.atan2(camForward.x, camForward.z), held: cameraMode.hold() };
+      }
+      if (gestureViewRef.current) playerPlacement.faceCamera(rotationYRef.current + Math.PI - 0.55);
     }
 
     // 5. Check if movement is currently allowed by state machine
@@ -361,9 +377,11 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       // Never snap or recover against the fallback y=0 when no world groundSampler is registered yet.
       const hasGround = Boolean(physicsWorld.groundSampler);
       if (hasGround) {
-        const groundElevation = physicsWorld.getGroundHeight(pos.x, pos.z);
+        const groundElevation = physicsWorld.getPlayerGroundHeight(pos.x, pos.z, pos.y);
         const stepDiff = pos.y - groundElevation;
-        if (stepDiff > 0.35) {
+        // just put down (a map pin, a load): the ground under the spot may still be settling as its section streams in
+        if (stepDiff > 0.35 && performance.now() < landingUntilRef.current) { pos.y = groundElevation; currentVel.y = 0; isGroundedRef.current = true; }
+        else if (stepDiff > 0.35) {
           currentVel.y -= GRAVITY * delta;
           pos.y += currentVel.y * delta;
           if (pos.y <= groundElevation) {
@@ -385,7 +403,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
       // Recovery: restore the last safe position if the state is ever invalid
       // (non-finite, fell below the walking surface, or escaped the safe bounds).
-      const ground = hasGround ? physicsWorld.getGroundHeight(pos.x, pos.z) : pos.y;
+      const ground = hasGround ? physicsWorld.getPlayerGroundHeight(pos.x, pos.z, pos.y) : pos.y;
       const invalid = !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z);
       const fell = !invalid && hasGround && pos.y < ground - 1.5;
       const outside = !invalid && hasGround && !physicsWorld.isInsideBounds(pos.x, pos.z, 1.0);
@@ -455,9 +473,19 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
         currentVel.set(0, 0, 0);
       } else if (!smOutput.isSeated) {
         pos.set(rest.stand.x, rest.stand.y, rest.stand.z);
-        if (rest.firstPerson) cameraMode.set('first');
+        if (rest.firstPerson) cameraMode.release();
         restRef.current = null;
       }
+    }
+    // the gesture is over (or walked out of): the view goes back to where it looked before, and to first person if it was
+    const gv = gestureViewRef.current;
+    if (gv && smOutput.currentState !== 'wave') {
+      // back to the view from before, so the stick still means the way the player was going: an instant cut when
+      // standing still, a quick swing when walking on out of the gesture (no jump while moving)
+      if (hasMoveIntent) playerPlacement.swingCamera(gv.yaw);
+      else playerPlacement.faceCamera(gv.yaw);
+      if (gv.held) cameraMode.release();
+      gestureViewRef.current = null;
     }
     homeRest.setResting(restRef.current && smOutput.isSeated ? restRef.current.spot : null);
     motion.pose = restRef.current && smOutput.isSeated ? restRef.current.spot.pose : smOutput.currentState === 'wave' ? gestureRef.current : null;
@@ -536,7 +564,7 @@ const ContactShadow: React.FC<{ motion: CharacterMotion }> = React.memo(({ motio
     const m = meshRef.current;
     if (!m) return;
     const p = motion.position;
-    const gy = physicsWorld.groundSampler ? physicsWorld.getGroundHeight(p.x, p.z) : NaN;
+    const gy = physicsWorld.groundSampler ? physicsWorld.getPlayerGroundHeight(p.x, p.z, p.y) : NaN;
     const ground = Number.isFinite(gy) ? gy : p.y;
     m.position.set(p.x, ground + 0.015, p.z);
     m.visible = !motion.isSeated && Math.max(0, p.y - ground) < 1.5;

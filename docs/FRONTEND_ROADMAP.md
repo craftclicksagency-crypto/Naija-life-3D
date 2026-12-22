@@ -23,6 +23,10 @@ On 16 Dec the owner decided to finish the design system and then follow the phas
 On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) and road work (Phase 05) had run ahead: once F08.2-B.2
 (`police_one`, `sport_gt`, `city_car`) is finished, work returns to the Phase 01 gate, then Phase 02. F08.2-B.2 was finished the same day and the Phase 01 gate is the current work.
 
+On 22 Dec the owner said to continue with the plan: the work is Phase 02, wake up at home. A new game now wakes the player on the mattress in Room 7 (their rented room in New Dawn), with first-run hints, and "Sleep till morning" works at night. It is tested in the browser; the real-phone check is still open, so the boxes below stay unticked.
+
+On 22 Dec the owner's integration brief added milestones M0–M6 from the Master Life Simulation Design, the Sulex Development Roadmap and the Crusher Development Roadmap. They are mapped onto these phases in §0 below; nothing in this checklist was removed or renumbered. In the new scheme the current work is the end of **M0 (Foundation)** and the start of **M1 (First day)**, which is the same Phase 02 work. Every feature, with its status checked against the code, is in `docs/NAIJA_LIFE_MASTER_FEATURE_REGISTER.md`; status summary in `docs/CURRENT_DEVELOPMENT_STATUS.md`.
+
 ### Player journey: definition of complete (§4.1)
 
 - [ ] 01 Create a character: character models, outfits, customisation *(phase 02)*
@@ -87,16 +91,20 @@ On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) an
 
 - [ ] **First (owner, 19 Dec 2026):** the slum, New Dawn Community, is where every new player starts. The community itself is built (H03); still open: the new-game start, a first job that can be finished there, and its houses in phone builds
 - [ ] Origin selection screen (5 cards), sending `originId`; balance comes from the server
+  - *22 Dec 2026: built on the creator's last step (Profile), not as an extra screen: five cards (Hustler, Graduate, Family Provider, Returning Citizen, Connected Citizen), Hustler chosen unless the player picks another. Starting money is the owner's "Spread" choice (₦15,000 / ₦25,000 / ₦20,000 / ₦60,000 / ₦100,000); each origin also sets starting clout and street heat, and its advantage and challenge lines state only those numbers (`packages/shared/src/origins.ts`). `originId` is on the character profile and in the save (`economy.origin`); the wallet history names it ("Starting money · Hustler"). Children and edited characters keep their start. Evidence: probe `.local/evidence/housing-2026-12-22/origin.spec.ts` 2 of 2 (desktop and phone: Connected Citizen gives ₦100,000, clout 100, heat 15, kept in the save); shots `origin-*.png`. **Still open: the server does not set the balance yet.** The in-game wallet is local, and the account server still credits its own ₦25,000 at sign-up; when Crusher's server takes over the wallet it should use the same table. Real-phone check open.*
 - [ ] Character creation polish: lighting, rotate and inspect, phone framing, outfit choice
 - [ ] Character creation in the §10.1 layout: model on the left, option swatches on the right, name field, Randomise, Continue. *Pulled forward by the owner on 14 Dec; built and screenshot-checked at 4 sizes; waiting on the full regression and a real-phone check.*
 - [ ] Wardrobe presentation in the home (ownership stays Crusher's)
 - [ ] Wardrobe in the §10.2 layout: model on the left, equipped-slot column, item grid with category tabs on the right. *Built 14 Dec (`wardrobe/WardrobeScreen.tsx`), opened from the phone's Wardrobe and Clothes Shop apps: tap previews on the real character, Wear / Buy / Put on confirm through the existing economy calls; Fila, Shades and Chain toggles are back. Flow and layout audit pass at 640×360, 812×375 and 390×844. Still open: real-phone check; accessory tiles use emoji until the capture script renders them; no "Space" footer until Crusher's inventory gives a capacity; Sprint 3 test still expects the removed "Senator suit".*
 - [ ] Starter home No. 12: exterior, furniture, doors; no floating or misaligned objects
 - [ ] Arrival-in-Abuja and wake-up-at-home opening, with no new loading screen
+  - *22 Dec 2026: wake-up built. A new game travels straight to the rented room (Room 7, `world/community/slumRoomPlan.ts`) and lays the player on the mattress once the room is drawn (`App.tsx`, `wakeOnEntry`), with no new loading screen. "Get up" stands them on the floor. At night (19:00 to 05:00) "Sleep till morning" on a bed or the mattress moves the clock to 06:30 the next day (`gameplay/interactions.ts`, `sky.passTo`). Reset spawn still uses the street point. Evidence: `tests/perf/new-dawn-start.spec.ts` 3 of 3 (desktop, phone, landscape phone); sleep probe 2 of 2 (`.local/evidence/housing-2026-12-22/sleep.spec.ts`, shots `sleep-*.png`). Still open: the Arrival-in-Abuja part (camera move through the gate), and a real-phone check.*
   - *16 Dec 2026: the owner's Abuja City Gate model is ready for it (Meshy AI Pro, owner's rights; `models/landmarks/{hq/,}abuja-city-gate.glb`, 250k and 40k triangles). Later the same day the owner changed this: the gate now stands in the playable world, over the Estate Link Road in place of the plain arch (`world/link/LinkGate.tsx`; screenshots `test-results/ui-shots/png/gate-*.png`). The opening can still drive in through it. Its coat of arms needs a review before release (`docs/asset-register.md`).*
   - *19 Dec 2026 (owner): the gate moved to the road from New Dawn Community, at the edge of Wuse II (`docs/abuja/one-city-and-roadside.md`).*
 - [ ] Onboarding hints (skippable, shown once)
+  - *22 Dec 2026: built (`ui/FirstRunHints.tsx`): a "Welcome to New Dawn" card on the first wake-up, with Move, Do things and Phone lines, for keyboard or touch. It closes with "Got it" and is shown once per account. Checked in the browser on desktop and phone sizes; real-phone check open.*
 - [ ] UI button and notification sounds, licences recorded
+  - *22 Dec 2026: built (`engine/audio/uiSound.ts`), made in code, so original with nothing to license; recorded in `docs/asset-register.md`. A soft tap on every button (one page listener; pedals, steering arrows, wheel, horn and the walking stick stay silent), a "done" or "problem" cue with gameplay messages, and a chime for housing notices, the new-neighbour card and the welcome card. Uses the game's volume and mute. Evidence: probe `.local/evidence/housing-2026-12-22/uisound.spec.ts`, 4 of 4 (desktop and phone; it counts the notes started, since sound cannot be heard in a test). Still open: a listen on the real phone for level and feel.*
 - [ ] Screenshots: desktop, portrait phone, landscape phone
 - [x] Casual everyday "Hustler" look chosen for male and female (reuse `street_guy` / garments before new models). *15 Dec: the owner's Young Hustler models, male (`young_hustler`) and female (`woman_hustler`), as looks in character creation and as street NPCs (Kayode, and Nkechi, first named Ngozi until the audit found a Wuse II resident with that name). Evidence: `looks/young_hustler.webp`, `looks/woman_hustler.webp`, `ngozi-desktop-1600x720-2.png`.*
 - [ ] Emerald Grace and Regal Ankara Grace optimised enough to be selectable on a phone
@@ -273,6 +281,234 @@ Plan: `docs/abuja/h01/master-plan.md`. Crusher: `docs/abuja/h01/crusher-handoff.
 
 ---
 
+## 0. Integrated milestones M0–M6 (added 22 Dec 2026)
+
+This section maps the owner's 22 Dec milestones onto the existing plan. It adds to the plan and changes nothing in it:
+the phase numbers, ticks, evidence and defects above stay as they were.
+
+Companion documents:
+
+| Document | What it holds |
+|---|---|
+| `docs/NAIJA_LIFE_MASTER_FEATURE_REGISTER.md` | 263 features with IDs, status, owner, milestone, assets, acceptance and evidence |
+| `docs/HISTORICAL_FEATURE_RECONCILIATION.md` | Where each older item went |
+| `docs/SULEX_CRUSHER_INTEGRATION_PLAN.md` | Interfaces I-01 to I-16; conflicts K1–K16; Crusher's tasks (§3a) |
+| `docs/ASSET_PRODUCTION_CHECKLIST.md` | Assets per milestone (A0.x to A6.x) |
+| `docs/MILESTONE_ACCEPTANCE_CHECKLIST.md` | Review checks per milestone (MAC) |
+| `docs/CURRENT_DEVELOPMENT_STATUS.md` | Where things stand, S7 baseline, blockers |
+
+**PROPOSED** items in the 22 Dec documents need the owner's approval before work starts (register decision D1).
+
+### 0.1 How the schemes line up
+
+| Milestone | Existing stages it covers | Crusher's matching work |
+|---|---|---|
+| **M0 Foundation** | Phase 01; H01, H04, H06; property P0; account and save work | Steps 1–2 (schema, auth cutover); Crusher M0 |
+| **M1 First day** | Phase 02; Phase 03 first shift and money; H03, H05; property P1; journey 01–06 | Step 3 (save v2), action lifecycle, needs, one wallet writer; Crusher M1 |
+| **M2 Education** | New (master design); the hostel was VT 03 | Crusher M2 (education records) |
+| **M3 City life and transport** | Phase 04 ride-hailing and traffic; Phase 05; Phase 07 residents; Abuja A1–A2 | DB-05C.3–C.5; NPC scheduler; multi-level roads; Crusher M3 |
+| **M4 Ownership** | Phase 04 dealership and garage; H07; property P2–P6; journey 07 | Property and fleet records; rentals and parking (owner decision); Crusher M4 |
+| **M5 Expansion** | Phase 06 career packages; Phase 07 daily life; Abuja A3–A7; journey 08 | Work, social, family, business, shared events; Crusher M5 |
+| **M6 Quality and release** | Phase 08 (each release); F08.x | Load and stability tests; joint S7 session; Crusher M6 |
+
+### 0.2 Order of work
+
+Work runs M0 → M1, then M3 and M4 alongside each other. M2 starts only once the owner approves education. M5 comes next.
+M6 runs before every release.
+
+The existing rule still applies: finish the current phase gate before starting new systems.
+
+### 0.3 Stage by stage
+
+Each milestone below lists:
+
+- **Objective**
+- **Progress:** from the register, 22 Dec
+- **Remaining tasks:** Sulex
+- **Assets:** rows in `ASSET_PRODUCTION_CHECKLIST.md`
+- **Main files**
+- **Needs from Crusher:** interface IDs
+- **Tests**
+- **Done when**
+
+#### M0 Foundation
+
+- **Objective:** know exactly what exists and is cleared. Keep every save and asset. Hand Crusher stable IDs.
+- **Progress:** 22 rows: 12 verified, 5 built but unverified, 2 partial, 1 planned, 1 blocked, 1 awaiting approval (recounted
+  22 Dec evening). Pre-work, inventory, licence gate, APK and age gate done. Phase 01 gate still open.
+- **Remaining tasks:**
+  1. Per-ID scene inventory (FND-12): first version generated 22 Dec (`docs/assets/scene-inventory.md`); owner per file
+     and triangles open.
+  2. Export interaction IDs, entrances, seat anchors and safe spawns (FND-13): v1 exported 22 Dec
+     (`docs/handover-crusher/anchors/`); check in play.
+  3. Dec18 interiors and Estate app: merged into the main folder 22 Dec (FND-19); build and in-game check open.
+  4. Re-run the old-save test (FND-07).
+  5. Send the Auto Drive fault and handoff to Crusher (Phase 01 items).
+- **Assets:** A0.1–A0.7 (sources for restricted models; replacements where not cleared).
+- **Main files:** `world/vehicles/vehicleRigs.ts`, `gameplay/interactions.ts`, `engine/playerPlacement.ts`,
+  `assets/licences/vehicles.json`, `docs/asset-register.md`.
+- **Needs from Crusher:**
+  - I-01 account and save contract;
+  - reconciliation of the three histories (K13);
+  - the switch decision on step 2.
+- **Tests:** `release:check-licences`, `moved-city.test.ts`, build, type-check, mobile 01.
+- **Done when:** the MAC M0 boxes are ticked and the Phase 01 gate is ticked.
+
+#### M1 First day
+
+- **Objective:** a new player wakes in New Dawn, works, eats, earns, spends, gets home and sleeps. It must survive a
+  reload, on a phone, with touch controls.
+- **Progress:** 59 rows: 15 verified, 13 built but unverified, 11 partial, 9 planned, 10 proposed, 1 blocked (recounted 22 Dec evening,
+  after Crusher's M1 server work).
+  - Wake-up, sleep, origins, hints, UI sounds and housing built 22 Dec (uncommitted).
+  - Shops and wallet verified.
+- **Remaining tasks:**
+  1. S7 run of the current Phase 02 build (gate: launch to front door under 3 minutes).
+  2. Arrival-through-the-gate camera.
+  3. First job finishable in New Dawn (CAR-02).
+  4. `DialoguePanel` and chapter card (CAR-16, UIX-07).
+  5. Needs cues, if approved (NED-10, UIX-08).
+  6. Pending, rejected and done states on paid actions (UIX-10).
+  7. Fix the S7 emote "seen from outside" failures (ANM-03).
+- **Assets:** A1.1–A1.14 (New Dawn job point, washing point, everyday clips, portraits).
+- **Main files:** `App.tsx`, `ui/FirstRunHints.tsx`, `gameplay/housing.ts`, `gameplay/interactions.ts`,
+  `world/community/*`, `ui/GameplayHUD.tsx`, `ui/phone/nextStep.ts`.
+- **Needs from Crusher:**
+  - I-05 needs;
+  - I-06 action lifecycle;
+  - I-07 story state;
+  - salary payout;
+  - save v2.
+- **Tests:**
+  - `tests/perf/new-dawn-start.spec.ts`: the landscape rerun is open;
+  - mobile specs 01–05;
+  - the S7 evidence pack.
+- **Done when:**
+  - the MAC M1 boxes are ticked;
+  - journey steps 01–06 are ticked above;
+  - the Phase 02 and Phase 03 gates are ticked.
+
+#### M2 Education (all PROPOSED; start only after approval)
+
+- **Objective:** three equal openings (study, work or apprenticeship, never enrol), plus leaving and returning to study,
+  without penalty.
+- **Progress:** 16 rows: 14 proposed, 2 planned. No code.
+- **Remaining tasks:**
+  1. Opening-choice screen.
+  2. Fictional campus pilot (one hall, one lecture room).
+  3. Timetable and results screens.
+  4. Apprenticeship workshop (tailor).
+  5. "I left university" start.
+- **Assets:** A2.1–A2.13.
+- **Main files:** new `ui/education/*`; `screens/CharacterCreationScreen.tsx` (opening choice).
+- **Needs from Crusher:** I-08 education records. Conflict K12 (the "Graduate" origin) must be settled first.
+- **Tests:** MAC M2. Both starts are recorded on a small screen.
+- **Done when:** the MAC M2 boxes are ticked.
+
+#### M3 City life and transport
+
+- **Objective:** residents with daily lives, buses and taxis from the server, traffic that behaves, and roads that join
+  without gaps.
+- **Progress:** 40 rows: 14 verified, 6 built but unverified, 5 partial, 1 in progress, 8 planned, 4 proposed, 2 blocked.
+  Wuse II roads, the Estate Link and ride-hailing verified.
+- **Remaining tasks:**
+  1. Phase 04 kerb markers and driver look.
+  2. Phase 05 frontages and placeholder buildings.
+  3. Test FCT tap-to-go and billboards in play (WLD-12, WLD-13).
+  4. Role idles and service points (NPC-14).
+  5. Bridges once Crusher's multi-level engine exists (WLD-15).
+- **Assets:** A3.1–A3.12.
+- **Main files:** `gameplay/taxiDriver.ts`, `ui/map/*`, `world/wuse2/*`, `world/effects/*`, `world/link/*`.
+- **Needs from Crusher:**
+  - I-09 NPC scheduler;
+  - I-10 ride snapshots (DB-05C.3–C.5);
+  - I-15 multi-level roads;
+  - the lane-aware exit.
+- **Tests:**
+  - taxi specs;
+  - geo tests (the Auto Drive 0.855 m fault is open);
+  - S7 ride recording.
+- **Done when:**
+  - the MAC M3 boxes are ticked;
+  - the Phase 04 and Phase 05 gates are ticked;
+  - the Market Square scenario only once it is in the road graph (K14).
+
+#### M4 Ownership
+
+- **Objective:** rent, buy, move into and furnish a home; buy, park and drive your own car. Every receipt is right after
+  a restart.
+- **Progress:** 29 rows: 2 verified, 6 built but unverified, 5 partial, 8 planned, 4 proposed, 1 blocked, 3 awaiting
+  approval. Rent and buy rules built on the client.
+- **Remaining tasks:**
+  1. Fix "get into a bought W201" and the bike stop on the S7 (TRN-05, TRN-07).
+  2. Dealership in the §10.3 layout.
+  3. Estate app and furnished flats into the main tree (HSG-04, HSG-05).
+  4. Furniture placement UI (HSG-07).
+  5. Garage states.
+- **Assets:** A4.1–A4.9.
+- **Main files:** `ui/phone/DealershipApp.tsx`, `GarageApp.tsx`, `HomeApp.tsx`, `gameplay/housing.ts`,
+  `gameplay/vehicleDriving.ts`, `world/buildings/starterHome.ts`.
+- **Needs from Crusher:**
+  - I-11 fleet and ownership;
+  - I-12 property and lease;
+  - decisions K15 (rentals) and K16 (housing exclusivity).
+- **Tests:** MAC M4, including the two-player checks.
+- **Done when:** the MAC M4 boxes are ticked and journey step 07 is ticked.
+
+#### M5 Expansion
+
+- **Objective:**
+  - careers as chapters;
+  - social life, family, businesses (tailor first) and legacy;
+  - more of Abuja, built on real OSM data.
+- **Progress:** 71 rows (including one M5+): 2 verified, 6 built but unverified, 15 partial, 22 planned, 26 proposed.
+- **Remaining tasks:**
+  1. The Phase 06 packages above.
+  2. Phase 07 NPC variety and daily-activity clips.
+  3. Social and business screens, once approved.
+  4. Abuja stages A3–A7, **map coverage first; playable 3D only where built**.
+- **Assets:** A5.1–A5.7.
+- **Main files:** `ui/phone/*`, `gameplay/romanceCore.ts`, `gameplay/missionsCore.ts`, new business and social modules.
+- **Needs from Crusher:**
+  - I-13 social;
+  - I-14 business;
+  - I-16 shared events.
+- **Tests:** MAC M5.
+- **Done when:** the MAC M5 boxes are ticked and journey step 08 is ticked.
+
+#### M6 Quality and release (before every release)
+
+- **Objective:** a repeatable S7 baseline, a 30-minute session with no crash, a build under 150 MB, and the graphics
+  standard kept.
+- **Progress:** 25 rows: 1 built but unverified, 12 partial, 1 in progress, 11 planned. The 18–21 Dec S7 figures are in
+  `CURRENT_DEVELOPMENT_STATUS.md` §6. Do not measure against the PDF's 7.9 s (K5).
+- **Remaining tasks:**
+  1. Phase 08 list above.
+  2. LODs for the last 6 city vehicles.
+  3. KTX2 after a device test.
+  4. GPU memory growth per trip.
+  5. Driving measured on the low profile.
+- **Assets:** A6.1–A6.6.
+- **Main files:** `engine/*`, `world/vehicles/*`, `tools/asset-pipeline/*`, `capacitor.config.*`.
+- **Needs from Crusher:** load tests with 1, 5, 10 and 20 clients, and the joint S7 session.
+- **Tests:**
+  - full regression with exact counts;
+  - the S7 evidence pack;
+  - `build:release`.
+- **Done when:** the MAC M6 boxes are ticked, the Phase 08 gate is ticked, and the owner and Crusher accept.
+
+### 0.4 Performance rule for every new feature
+
+Every feature in the register's M1–M5 rows must show three things before it is accepted:
+
+- its S7 cost;
+- its loading plan (on demand, not at start);
+- its fallback on the low profile.
+
+Never remove gameplay or lower the 21 Dec graphics standard to gain speed. Offer any trade-off to the owner as an option.
+
+---
+
 ## 1. The decision
 
 The two task lists contain 735 checklist items (447 in the master list and 288 in the execution list).
@@ -344,7 +580,7 @@ These items are **deferred, not deleted**. Each one goes back on the board after
 | ~~Weather and rain (F02)~~ | Built on 19 December 2026 at the owner's request (`docs/DAY_NIGHT_WEATHER.md`) |
 | F12 store screenshots, trailer, cosmetics, purchases | These come after the slice is accepted. |
 | F13 multiplayer | Waits on Crusher's network layer |
-| New districts or tiles | Task F07: "Do not expand the city before completing the playable areas." |
+| ~~New districts or tiles~~ | Task F07: "Do not expand the city before completing the playable areas." **Waived by the owner on 22 December 2026** (answer: "Yes, waive F07") to build the whole of Abuja: see `docs/abuja/abuja-build-plan.md`. Each area still passes its own gate there. |
 
 ---
 

@@ -1,0 +1,124 @@
+{
+  "generated": "2026-12-21T11:57:40.687Z",
+  "crs": "EPSG:32632 (native grid of the rasters)",
+  "window": {
+    "originE": 330837.5,
+    "originN": 1004176,
+    "sizeM": 603
+  },
+  "shiftConvention": "move \"from\" by (east, north) metres to best match \"to\"",
+  "rasterShiftSearch": [
+    {
+      "from": "OSM (all)",
+      "to": "Open Buildings 2.5D 2023",
+      "shiftEastM": -3,
+      "shiftNorthM": -0.5,
+      "iouAtBest": 0.342,
+      "iouAtZero": 0.315,
+      "iouDropAt1m": 0.003
+    },
+    {
+      "from": "OSM (all)",
+      "to": "Microsoft ML 2026",
+      "shiftEastM": 0,
+      "shiftNorthM": 0,
+      "iouAtBest": 0.394,
+      "iouAtZero": 0.394,
+      "iouDropAt1m": 0.019
+    },
+    {
+      "from": "OSM hand-traced",
+      "to": "Microsoft ML 2026",
+      "shiftEastM": 0,
+      "shiftNorthM": 0,
+      "iouAtBest": 0.381,
+      "iouAtZero": 0.381,
+      "iouDropAt1m": 0.018
+    },
+    {
+      "from": "OSM Microsoft-imported",
+      "to": "Microsoft ML 2026",
+      "shiftEastM": 0,
+      "shiftNorthM": 0,
+      "iouAtBest": 0.013,
+      "iouAtZero": 0.013,
+      "iouDropAt1m": 0
+    },
+    {
+      "from": "Microsoft ML 2026",
+      "to": "Open Buildings 2.5D 2023",
+      "shiftEastM": -4,
+      "shiftNorthM": -0.5,
+      "iouAtBest": 0.679,
+      "iouAtZero": 0.549,
+      "iouDropAt1m": 0.007
+    },
+    {
+      "from": "OSM hand-traced",
+      "to": "Open Buildings 2.5D 2023",
+      "shiftEastM": -3,
+      "shiftNorthM": -0.5,
+      "iouAtBest": 0.331,
+      "iouAtZero": 0.307,
+      "iouDropAt1m": 0.003
+    }
+  ],
+  "buildingMatches": [
+    {
+      "group": "all OSM ↔ MS",
+      "pairs": 119,
+      "medianEastM": 0.01,
+      "medianNorthM": 0.01,
+      "ci95EastM": [
+        0,
+        0.01
+      ],
+      "ci95NorthM": [
+        0,
+        0.03
+      ],
+      "medianAbsDeviationM": 0.08
+    },
+    {
+      "group": "hand-traced OSM ↔ MS",
+      "pairs": 116,
+      "medianEastM": 0.01,
+      "medianNorthM": 0.02,
+      "ci95EastM": [
+        0,
+        0.02
+      ],
+      "ci95NorthM": [
+        0,
+        0.03
+      ],
+      "medianAbsDeviationM": 0.09
+    },
+    {
+      "group": "MS-imported OSM ↔ MS",
+      "pairs": 3,
+      "medianEastM": 0,
+      "medianNorthM": 0,
+      "ci95EastM": null,
+      "ci95NorthM": null,
+      "medianAbsDeviationM": 0
+    }
+  ],
+  "coverage": {
+    "areaM2": {
+      "OSM (all)": 49536,
+      "OSM hand-traced": 47874,
+      "OSM Microsoft-imported": 1662,
+      "Microsoft ML 2026": 98513,
+      "Open Buildings 2.5D 2023": 90326
+    },
+    "msAreaNotInOsmM2": 56112,
+    "osmAreaNotInMsM2": 7135,
+    "footprintCounts": {
+      "osm": 153,
+      "osmHandTraced": 150,
+      "osmMicrosoftImport": 3,
+      "microsoft2026": 384
+    }
+  }
+}

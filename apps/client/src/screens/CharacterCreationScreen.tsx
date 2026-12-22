@@ -4,11 +4,15 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Shadow } from '@react-three/drei';
 import {
   CAREER_PILLARS,
+  DEFAULT_ORIGIN,
+  ORIGINS,
+  ORIGIN_ORDER,
   roleTitleForPillar,
   type BodyTypeId,
   type CareerPillar,
   type CharacterLikeness,
   type CharacterProfile,
+  type OriginId,
 } from '@naija-life/shared';
 import { GltfCharacter } from '../character/GltfCharacter';
 import { BODY_TYPES } from '../character/bodyTypes';
@@ -50,6 +54,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
   const content = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => { if (content.current) content.current.scrollTop = 0; }, [tab]);
   const [pillar, setPillar] = useState<CareerPillar>(editing ? economy.get().pillar : 'celebrity');
+  const [origin, setOrigin] = useState<OriginId>(DEFAULT_ORIGIN);
   const [likeness, setLikeness] = useState<CharacterLikeness>(editing?.appearance.likeness ?? { mode: 'preset', status: 'none' });
   // A saved character keeps its side of the child/adult line: an adult save switched to a child look would carry
   // adult progress (weapons, romance, marriage) into a child's game. A child account only ever sees child looks.
@@ -113,6 +118,9 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
       setTab(steps[step + 1]);
       return;
     }
+    // a new adult character starts with the chosen origin's money, clout and heat (before the role title, which reads clout)
+    const chooseOrigin = !restricted && !editing;
+    if (chooseOrigin) economy.startOrigin(origin);
     const dynamicRole = restricted ? 'Explorer' : economy.setPillar(pillar);
     // Without a generated likeness the preset model is used, and any photo is discarded here.
     const savedLikeness: CharacterLikeness = !restricted && resolvedAssetId !== 'red_rider' && likeness.status === 'generated'
@@ -143,6 +151,7 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
         starterOutfitId: starterId,
       },
       isNpc: false,
+      ...(chooseOrigin ? { originId: origin } : editing?.originId ? { originId: editing.originId } : {}),
       roleTitle: dynamicRole || roleTitleForPillar(pillar, economy.get().clout),
     });
   };
@@ -279,6 +288,23 @@ export const CharacterCreationScreen: React.FC<CharacterCreationScreenProps> = (
               <button type="button" aria-label="Random name" onClick={() => setName(randomCitizenName(bodyTypeId, name))}><span aria-hidden="true">&#x2684;</span></button>
             </div>
             <p className="studio-note">Leave it empty to play as {starterName}.</p>
+            {!restricted && !editing && <>
+              <h3 className="studio-label">Origin</h3>
+              <p className="studio-note">Where you are coming from. Everyone starts in a rented room in New Dawn.</p>
+              <div className="studio-origins" role="radiogroup" aria-label="Origin">
+                {ORIGIN_ORDER.map((id) => {
+                  const o = ORIGINS[id];
+                  return (
+                    <button type="button" key={id} role="radio" aria-checked={origin === id} data-testid={'origin-' + id} onClick={() => setOrigin(id)}>
+                      <span className="origin-head"><span aria-hidden="true">{o.badge}</span> <strong>{o.name}</strong><span className="origin-money">₦{o.balance.toLocaleString('en-NG')}</span></span>
+                      <span className="origin-story">{o.story}</span>
+                      <span className="origin-line plus">＋ {o.advantage}</span>
+                      <span className="origin-line minus">－ {o.challenge}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>}
             {!restricted && !editing && <p className="studio-detail">You start with your character&apos;s original clothes. Buy individual pieces in Clothes Shop and wear them from Wardrobe.</p>}
           </>}
         </div>

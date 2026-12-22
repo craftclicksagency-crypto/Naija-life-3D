@@ -35,11 +35,21 @@ test('the 17 planned sections and the 21 connector squares are built; the new on
   for (const t of index.filter((x) => x.id.startsWith('wuse2-sq'))) {
     const grey = read(`apps/client/public/geo/tiles/${t.id}/tile.json`);
     const conn = CONNECTORS.some(([ox, oz]) => t.offset[0] === ox && t.offset[1] === oz);
-    assert.equal(t.roadsOnly, true);
     assert.equal(!!t.connector, conn, `${t.id}: connector flag`);
-    assert.equal(grey.buildings.length, 0, `${t.id}: no building drawn yet`);
-    assert.ok(conn ? grey.deferredBuildings >= 0 : grey.deferredBuildings > 0, `${t.id}: its OSM buildings are counted`);
-    assert.equal(t.files.plan, undefined, `${t.id}: no district plan (decoration deferred)`);
+    if (conn) {
+      // connector squares: road corridors only
+      assert.equal(t.roadsOnly, true);
+      assert.equal(grey.buildings.length, 0, `${t.id}: no building drawn yet`);
+      assert.ok(grey.deferredBuildings >= 0, `${t.id}: its OSM buildings are counted`);
+      assert.equal(t.files.plan, undefined, `${t.id}: no district plan (decoration deferred)`);
+    } else {
+      // the 14 planned squares draw their OSM buildings and district plan since 21 Dec 2026 (owner: "finish with wuse 2");
+      // their roads and junctions are unchanged (the road rule stays: build-benchmark.mjs SQUARE_ROADS)
+      assert.ok(!t.roadsOnly, `${t.id}: buildings drawn`);
+      assert.ok(grey.buildings.length > 0, `${t.id}: its OSM buildings are drawn`);
+      assert.equal(grey.deferredBuildings, undefined, `${t.id}: none deferred`);
+      assert.ok(t.files.plan, `${t.id}: district plan`);
+    }
   }
   assert.equal(read('apps/client/public/geo/tiles/wuse2-s1/tile.json').buildings.length, 136);
   assert.equal(read('apps/client/public/geo/tiles/wuse2-e1/tile.json').buildings.length, 247);

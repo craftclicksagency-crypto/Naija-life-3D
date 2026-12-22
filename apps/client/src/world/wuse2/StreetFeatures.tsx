@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { physicsWorld } from '../../engine/physics/collision';
 import { signalsWorld } from '../../gameplay/signalsWorld';
+import { OSM_CROSSING_HALF, crossingsWorld } from '../../gameplay/crossingStops';
 import type { Aspect, SignalHead, SignalJunction } from '../../gameplay/trafficSignals';
 import { poleAt } from './polePlacement';
 import { roadsideOf } from './roadside/roadsideData';
@@ -47,6 +48,9 @@ export const StreetFeatures: React.FC<{ url: string; area: string; groundY: (x: 
   // the signalised junctions of this file (working signals; dropped with the area or tile)
   const junctions = useMemo(() => (features ? signalsWorld.register(url, features.filter((f) => f.kind === 'signals') as never) : []), [features, url]);
   useEffect(() => () => signalsWorld.unregister(url), [url]);
+  // its OSM pedestrian crossings (Auto Drive stops short of them: gameplay/crossingStops.ts)
+  useEffect(() => { if (features) crossingsWorld.register(url, features.filter((f) => f.kind === 'crossing').map((f) => ({ x: f.world[0], z: f.world[1], half: OSM_CROSSING_HALF }))); }, [features, url]);
+  useEffect(() => () => crossingsWorld.unregister(url), [url]);
   const placed = useMemo(() => (features ?? []).filter((f) => f.kind === 'signals' || f.kind === 'bus_stop').map((f) => {
     const p = f.pole ?? poleAt(f, onCarriageway);
     const dir = f.road?.dir ?? [0, 1];

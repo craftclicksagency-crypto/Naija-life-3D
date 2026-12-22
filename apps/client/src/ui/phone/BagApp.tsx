@@ -1,10 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { economy, findItem, inventoryList, useEconomy } from '../../gameplay/demoEconomy';
+import { economy, findItem, inventoryList, needsNow, useEconomy } from '../../gameplay/demoEconomy';
 
 /** Basic inventory: food/drink (eat or drink one at a time) and the delivery parcel while carried. */
 export const BagApp: React.FC = () => {
   const econ = useEconomy();
   const items = inventoryList(econ);
+  const needs = needsNow(econ);
   const lastReceipt = econ.receipts[0];
   const lastOutfit = econ.outfitReceipts[0];
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -26,6 +27,8 @@ export const BagApp: React.FC = () => {
       <div style={{ marginBottom: 8 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00d67d' }}>Bag</h3>
         <p style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Saved with your game</p>
+        {/* hunger and energy (UIX-08), where food is eaten; out of 100 */}
+        <p style={{ fontSize: '0.72rem', marginTop: 4 }} data-testid="bag-needs">🍲 Hunger {needs.hunger}/100 · 😴 Energy {needs.energy}/100</p>
       </div>
       {msg && (
         <div style={{ fontSize: '0.72rem', color: msg.ok ? '#00d67d' : '#fca5a5', marginBottom: 6 }} role="status">
@@ -49,7 +52,7 @@ export const BagApp: React.FC = () => {
               <span style={{ flex: 1, minWidth: 0 }}>{it.name}</span>
               <span style={{ fontWeight: 800, color: '#00d67d' }}>× {it.quantity}</span>
               {food && (
-                <button type="button" className="btn-secondary" style={{ minHeight: 44, minWidth: 64, fontSize: '0.72rem' }} onClick={() => consume(it.itemId)}>
+                <button type="button" className="btn-secondary" style={{ minHeight: 44, minWidth: 64, fontSize: '0.72rem' }} data-testid={`bag-use-${it.itemId}`} onClick={() => consume(it.itemId)}>
                   {food.category === 'drink' ? 'Drink' : food.category === 'medicine' ? 'Use' : 'Eat'}
                 </button>
               )}

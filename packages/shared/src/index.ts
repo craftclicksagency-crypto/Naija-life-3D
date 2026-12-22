@@ -12,3 +12,5 @@ export * from './streaming';
 export * from './transport';
 export * from './nationalMap';
 export * from './destinations';
+export * from './origins';
+export * from './needs';

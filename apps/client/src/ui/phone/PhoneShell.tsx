@@ -20,6 +20,7 @@ import { TravelApp } from './TravelApp';
 import { RidesApp } from './RidesApp';
 import { GarageApp } from './GarageApp';
 import { DealershipApp } from './DealershipApp';
+import { EstateApp } from './EstateApp';
 import { GistApp } from './GistApp';
 import { NaijaBeatsApp } from './NaijaBeatsApp';
 import { AsoRockApp } from './AsoRockApp';
@@ -89,6 +90,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
     { id: 'profile', name: 'Citizen ID', icon: '👤', color: '#059669' },
     { id: 'garage', name: 'My Cars', icon: '🚗', color: '#475569' },
     { id: 'dealer', name: 'Car Dealer', icon: '🚘', color: '#0f766e' },
+    { id: 'estate', name: 'Estate', icon: '🏡', color: '#15803d' },
     { id: 'travel', name: 'Travel', icon: '✈️', color: '#0891b2' },
     { id: 'beats', name: 'NaijaBeats', icon: '🎵', color: '#10b981' },
     { id: 'asorock', name: 'Aso Rock', icon: '🏛️', color: '#047857' },
@@ -201,6 +203,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
             {activeApp === 'locations' && <LocationsApp here={here} onGoTo={onGoToDistrict} onOpenMap={onOpenMap} />}
             {activeApp === 'garage' && <GarageApp districtId={here.districtId} onOpenMap={() => onOpenMap()} onOpenDealer={() => setActiveApp('dealer')} />}
             {activeApp === 'dealer' && <DealershipApp onDone={() => setActiveApp('garage')} />}
+            {activeApp === 'estate' && <EstateApp here={here} onOpenMap={() => onOpenMap()} />}
             {activeApp === 'travel' && <TravelApp onOpenLocations={() => setActiveApp('locations')} />}
             {activeApp === 'rides' && <RidesApp onOpenMap={onOpenMap} />}
           </div>

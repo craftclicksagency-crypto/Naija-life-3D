@@ -2,9 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { taxiService, useTaxi } from '../../gameplay/localTransport';
 import { taxiDriver } from '../../gameplay/taxiDriver';
 import { taxiCar } from '../../gameplay/taxiCar';
-import { aiDrive } from '../../gameplay/vehicleDriving';
 import { useVehicleOccupancy, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
-import { boarding } from '../../gameplay/boarding';
 import { useEconomy } from '../../gameplay/demoEconomy';
 
 /**
@@ -48,19 +46,13 @@ export const TaxiPanel: React.FC = () => {
   const who = s.ride ? `${s.ride.model} · ${s.ride.plate} · driver ${s.ride.driver}` : null;
   const tx = econ.transactions.find((t) => t.id === `taxi:${trip.id}`);
   if (trip.phase === 'riding' && s.driven) {
-    const a = aiDrive.status('taxi');
-    const gettingIn = boarding.entering() || !a || a.status !== 'driving' && a.length - a.s > 3 && !taxiCar.exitAllowed();
-    const left = a && !gettingIn ? Math.max(0, Math.round(a.length - a.s)) : null;
+    // owner, 22 Dec 2026: no ride card (the map shows the way); a button to skip to the destination instead
+    const skippable = taxiDriver.canSkip();
+    if (taxiDriver.skipping()) return <div data-testid="taxi-riding" className="taxi-skip-fade" aria-live="polite" style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(4,8,12,0.88)', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800 }}>Arriving at {trip.destination.label}…</div>;
+    if (!skippable) return <div data-testid="taxi-riding" style={{ display: 'none' }} />;
     return (
-      <div className="glass-panel ui-interactive" role="status" ref={panelRef} data-testid="taxi-riding" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: panelBottom, zIndex: 30, width: 'min(380px, calc(100vw - 24px))', padding: 12, color: '#fff' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 26 }}>🚗</span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 800 }}>{gettingIn ? 'Getting in…' : `On the way to ${trip.destination.label}`}</div>
-            <div style={{ fontSize: 13, color: '#cbd5e1' }}>{gettingIn ? `To ${trip.destination.label}` : left != null ? `${left >= 1000 ? (left / 1000).toFixed(1) + ' km' : left + ' m'} to go` : 'Driving'} · paid {fare}</div>
-            {who && <div style={{ fontSize: 12, color: '#94a3b8' }} data-testid="ride-identity">{who}</div>}
-          </div>
-        </div>
+      <div className="ui-interactive" ref={panelRef} data-testid="taxi-riding" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: panelBottom, zIndex: 30 }}>
+        <button type="button" className="btn-primary" style={{ minHeight: 46, padding: '0 20px', borderRadius: 999 }} onClick={() => taxiDriver.skip()} data-testid="taxi-skip">Skip ride ⏭</button>
       </div>
     );
   }

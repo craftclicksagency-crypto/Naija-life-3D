@@ -18,6 +18,8 @@ import { liftedGround } from '../../link/estatePad.ts';
 import { LANE_TILE, withLane, type LanePatch } from '../../link/newDawnLane.ts';
 import { MOUTH_FILE, MOUTH_TILE } from '../../link/estateMouth.ts';
 import { TOWN_ALLOWED, TOWN_DATA, TOWN_TILE, townPad, type TownData } from '../../town/townPlan.ts';
+import { buildFctTile } from './fctTiles.ts';
+import { MODEL_SITE_IDS, sitePadFor } from '../modelSites.ts';
 
 export interface TileIndexEntry {
   id: string; name: string; districtId: string; offset: [number, number];
@@ -35,6 +37,8 @@ export interface TileIndexEntry {
   roadsOnly?: boolean;
   /** Stage C.2 connector square: only the roads joining Wuse II to its arterials (the rest stay mapped-only). */
   connector?: boolean;
+  /** Abuja build plan stage A1: a FCT section made in the game from the FCT road and terrain data (fctTiles.ts). */
+  fct?: boolean;
 }
 /** The sides of a tile (from the index, or for an older index from its offset next to the window). */
 export function tileSides(e: TileIndexEntry): Record<'w' | 'e' | 'n' | 's', 'window' | 'tile' | 'edge'> {
@@ -65,6 +69,8 @@ export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: Tile
   // Abuja Estate's plot and its entrance are levelled (estatePad.ts; every other point keeps its own terrain)
   const terrainY = makeGroundY(T);
   const ownGroundY = grey.town ? (x: number, z: number) => townPad(x, z, terrainY(x, z)) : (x: number, z: number) => liftedGround(x, z, terrainY(x, z));
+  // a flat building model's levelled ground (modelSites.ts: Wuse Market), round the ground above
+  const sitePad = sitePadFor(entry.id), baseGroundY = sitePad ? (x: number, z: number) => sitePad(x, z, ownGroundY(x, z)) : ownGroundY;
   const layers = roadData.layers;
   const onLayer = makeLayerTest(layers);
   const onAnyLayer = (x: number, z: number) => SURFACE_ORDER.some((l) => onLayer(l, x, z));
@@ -76,7 +82,7 @@ export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: Tile
   const inSeam = (x: number, z: number) => !inside(x, z) && x >= seam.min[0] && x <= seam.max[0] && z >= seam.min[1] && z <= seam.max[1];
   // Only that strip takes Wuse II's terrain. Surface points are rounded, so some lie a few mm outside the other sides too:
   // there the tile's own edge height holds (Wuse II's grid, clamped, can be tens of metres off and draws a wall of road).
-  const groundY = (x: number, z: number) => (neighbourGroundY && inSeam(x, z) ? neighbourGroundY(x, z) : ownGroundY(x, z));
+  const groundY = (x: number, z: number) => (neighbourGroundY && inSeam(x, z) ? neighbourGroundY(x, z) : baseGroundY(x, z));
   /** Walking surface: the layer surface where there is one, else the terrain (as wuse2Ground). */
   const ground = (x: number, z: number) => {
     const g = groundY(x, z);
@@ -95,8 +101,9 @@ export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: Tile
     roadDistance: makeRoadDistance(grey.roads),
     onRoadSurface: makeRoadSurfaceTest(layers),
     styled,
-    ids: grey.buildings.map((bd) => bd.osmId),
-    detailIds: grey.buildings.filter((bd) => bd.height != null).map((bd) => bd.osmId),
+    // without the buildings a model stands on (modelSites.ts); their colliders (obstacles) stay
+    ids: grey.buildings.map((bd) => bd.osmId).filter((id) => !MODEL_SITE_IDS.has(id)),
+    detailIds: grey.buildings.filter((bd) => bd.height != null && !MODEL_SITE_IDS.has(bd.osmId)).map((bd) => bd.osmId),
     obstacles: grey.buildings.map((bd) => bd.footprint),
   };
 }
@@ -115,6 +122,7 @@ export async function fetchTile(e: TileIndexEntry, neighbourGroundY?: (x: number
 }
 /** The tile's files, read and checked (the game does this in tile.worker.ts: they are megabytes of text). */
 export async function fetchTileFiles(e: TileIndexEntry): Promise<{ grey: TileGrey; roads: TileRoads }> {
+  if (e.fct) return buildFctTile(e);
   const [grey, roads] = await Promise.all([
     fetch(e.base + e.files.grey).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileGrey>; }),
     fetch(e.base + e.files.roads).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileRoads>; }),

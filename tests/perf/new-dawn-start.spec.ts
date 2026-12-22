@@ -22,6 +22,8 @@ test('a new player starts in New Dawn and finishes the first job there', async (
   fs.mkdirSync(dir, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+  // console errors are printed (not failed on), so a load failure after the reload shows its cause in the log
+  page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', proj, m.text().slice(0, 300)); });
   const shot = (name: string) => page.screenshot({ path: `${dir}/${proj}-${name}.png`, timeout: 60_000 }).catch((e) => console.log('no screenshot', name, String(e).slice(0, 80)));
   const press = async (b: ReturnType<Page['locator']>) => (touch ? b.tap() : b.click());
   const where = () => page.evaluate(() => { const w = window as unknown as W, p = w.__playerPos; return { loc: w.__naijaLocation.get().id as string, x: p.x as number, y: p.y as number, z: p.z as number, ground: w.__physics.getGroundHeight(p.x, p.z) as number }; });
@@ -42,12 +44,32 @@ test('a new player starts in New Dawn and finishes the first job there', async (
   await press(page.getByRole('button', { name: /Enter World/ }));
   await page.waitForFunction(() => { const w = window as unknown as W; return w.__naijaTest?.ready() && w.__naijaLocation?.get().phase === 'ready'; }, null, { timeout: 120_000 });
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__naijaTest.perf.countByPrefix('new-dawn-community').objects), { timeout: 60_000 }).toBe(1);
+  // a new game wakes at home (Phase 02, 22 Dec 2026): lying on the mattress in the rented room, with the first-run hints
+  const room = await page.evaluate(async () => {
+    const p = await import('/src/world/community/slumRoomPlan.ts' as string);
+    const w = (x: number, z: number) => p.roomToWorld(x, z);
+    return { inside: w(0, 1.2), door: w(0, p.SLUM_ROOM.hz + 1.6), floor: p.slumRoomFloor.y as number | null };
+  });
+  await expect.poll(async () => hooks<string | null>(page, 'pose'), { timeout: 30_000 }).toBe('lie');
   const start = await where();
   expect(start.loc).toBe('wuse-2');
-  expect(Math.hypot(start.x - (X0 + 109.5), start.z - (Z0 + 64)), 'in front of home').toBeLessThan(1.5);
-  expect(Math.abs(start.y - start.ground), 'standing on the ground').toBeLessThan(0.1);
+  expect(await page.evaluate(async ([x, z]) => (await import('/src/world/community/slumRoomPlan.ts' as string)).inSlumRoom(x, z), [start.x, start.z]), 'waking in the room').toBe(true);
   await expect(page.getByTestId('hud-district')).toContainText('New Dawn Community');
+  await expect(page.getByTestId('first-run-hints')).toBeVisible();
+  // no origin was picked, so the default (Hustler, shared/origins.ts) set the start: wallet, clout and the wallet history
+  // read through the game's own hook: a test's import() of the module can get a separate, untouched copy
+  const startEcon = await hooks<{ origin?: string; balance: number; clout: number; streetHeat: number; transactions: { description: string; amount: number }[] }>(page, 'economy');
+  expect({ origin: startEcon.origin, balance: startEcon.balance, clout: startEcon.clout, heat: startEcon.streetHeat, tx: startEcon.transactions.map((t: { description: string; amount: number }) => [t.description, t.amount]) })
+    .toEqual({ origin: 'hustler', balance: 15000, clout: 150, heat: 0, tx: [['Starting money · Hustler', 15000]] });
   await page.waitForTimeout(4000); // models arrive
+  await shot('2-wake');
+  await press(page.getByTestId('first-run-hints-close'));
+  await expect(page.getByTestId('first-run-hints')).toHaveCount(0);
+  await press(page.locator('[data-testid^="interact-home_getup_room-mattress"]'));
+  await expect.poll(async () => hooks<string | null>(page, 'pose'), { timeout: 10_000 }).toBe(null);
+  await page.waitForTimeout(1500);
+  const up = await where();
+  expect(Math.abs(up.y - up.ground), 'standing on the room floor').toBeLessThan(0.1);
   await shot('2-start');
 
   const driver = touch ? await TouchDriver.create(page, browserName) : null;
@@ -91,7 +113,8 @@ test('a new player starts in New Dawn and finishes the first job there', async (
   if (await page.getByRole('button', { name: 'Accept job' }).or(page.getByText('Cancel job…')).first().isVisible().catch(() => false)) await page.keyboard.press('Escape');
   await expect(page.locator('.hud-job')).toContainText("Mama Chidi's shop");
 
-  // ---- collect it at the counter, carry it to the desk
+  // ---- out of the room by its doorway, then collect the parcel at the counter and carry it to the desk
+  await walk([[room.inside.x, room.inside.z], [room.door.x, room.door.z]], 0.4);
   await walk([plot(112, 62), plot(112, 38.8)], 0.8);
   await walk([inB(SHOP, -4.4, 1.8), inB(SHOP, -2.2, 1.75), inB(SHOP, -0.75, 1.35), inB(SHOP, -0.85, -0.6), inB(SHOP, -0.85, -2.3)], 0.4);
   await shot('4-counter');
@@ -125,7 +148,7 @@ test('a new player starts in New Dawn and finishes the first job there', async (
   await page.waitForTimeout(2000);
   const back = await where();
   expect(back.loc).toBe('wuse-2');
-  expect(Math.hypot(back.x - left.x, back.z - left.z)).toBeLessThan(1.5);
+  expect(Math.hypot(back.x - left.x, back.z - left.z), `back where they saved: left ${JSON.stringify(left)}, back ${JSON.stringify(back)}`).toBeLessThan(1.5);
   expect((await econ(page)).balance).toBe(before.balance + 3500);
 
   // ---- Reset spawn returns to the community, not to Ajesa Street

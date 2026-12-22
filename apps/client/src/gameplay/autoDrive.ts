@@ -39,6 +39,7 @@ export interface AutoDriveOptions {
   blockedTimeout: number; // seconds blocked before handing back control
   maxDeviation: number; // metres off the lane before giving up
   passAfter?: number; // seconds stopped behind an obstacle before passing it (Infinity: never pass)
+  settleSpeed?: number; // m/s at most while still lining up with the lane after a turn (default: junction)
   /**
    * For fast driving: plan every bend, and how far to look, from the distance the car needs to slow down at this rate
    * (m/s²). Without it the car looks 30 m ahead for bends, which is enough up to about 15 m/s.
@@ -53,7 +54,7 @@ export interface AutoDriveOptions {
 }
 /** Nobody sits in a taxi that stands behind a car which is not going anywhere (owner's journey test, 19 Dec 2026: over two minutes). */
 const TAXI_STANDSTILL = { back: [8, 22], giveUp: 45 };
-export const AUTO_DRIVE_DEFAULTS: AutoDriveOptions = { cruise: 15.0, junction: 5.5, lateralAccel: 3.2, stopGap: 2.8, sensorRange: 30, blockedTimeout: 20, maxDeviation: 4, passAfter: 2.5 };
+export const AUTO_DRIVE_DEFAULTS: AutoDriveOptions = { cruise: 15.0, junction: 5.5, lateralAccel: 3.2, stopGap: 2.8, sensorRange: 30, blockedTimeout: 20, maxDeviation: 4, passAfter: 2.5, settleSpeed: 3 };
 /** The taxi on its way to the player, and leaving: town speed (50 km/h). */
 export const TAXI_PICKUP: AutoDriveOptions = { cruise: 14, junction: 4, lateralAccel: 2.4, stopGap: 3, sensorRange: 60, blockedTimeout: 12, maxDeviation: 5, passAfter: 3, brakeAhead: 4, standstill: TAXI_STANDSTILL };
 /** The taxi with the player aboard: up to 79 km/h on open road (owner, 19 Dec 2026: "very fast"), slowing in time for bends, queues and red lights. */
@@ -300,7 +301,10 @@ export class AutoDriver {
     const h = this.at(this.s).dir;
     const headingErr = Math.abs(wrap(Math.atan2(h[0], h[1]) - car.yaw));
     const settle = Math.max(0, Math.min(1, 1 - headingErr / 0.35 - dev / 1.2));
-    target = Math.min(target, this.opts.junction + (this.opts.cruise - this.opts.junction) * Math.max(settle, this.pass ? 0.4 : 0));
+    // until it has settled: no faster than `settleSpeed` where set (Auto Drive: at junction speed the pursuit overshoots the
+    // lane coming out of a turn into a gentle bend, TRN-13)
+    const floor = Math.min(this.opts.junction, this.opts.settleSpeed ?? this.opts.junction);
+    target = Math.min(target, floor + (this.opts.cruise - floor) * Math.max(settle, this.pass ? 0.4 : 0));
     if (this.pass) target = Math.min(target, 3); // passing slowly (and close to the line)
     const nose = this.spec.length / 2;
     // how far it looks: the whole range, or as far as it needs to stop from this speed (and to speed up safely)

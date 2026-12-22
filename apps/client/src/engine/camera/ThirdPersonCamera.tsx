@@ -111,6 +111,13 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1
     const { yawDelta, pitchDelta, zoomDelta } = inputManager.consumeCameraDelta();
 
     spherical.yaw -= yawDelta;
+    // an eased turn (playerPlacement.swingCamera): dragging the view, or a vehicle, ends it
+    const swingTo = playerPlacement.cameraSwing();
+    if (swingTo !== null) {
+      const err = Math.atan2(Math.sin(swingTo - Math.PI - spherical.yaw), Math.cos(swingTo - Math.PI - spherical.yaw));
+      if (vehicleView || yawDelta !== 0 || Math.abs(err) < 0.01) playerPlacement.endCameraSwing();
+      else spherical.yaw += err * (1 - Math.exp(-10 * delta));
+    }
     // Chase view while driving: the camera eases round behind the car (ahead of it when reversing, to
     // see where it goes), more firmly the faster it goes; looking around pauses this for a moment.
     const now = performance.now();

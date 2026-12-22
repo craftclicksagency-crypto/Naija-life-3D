@@ -639,7 +639,9 @@ html, body, #root {
   .hud-brand-name { display: none; }
   .hud-sky { margin-left: 0; font-size: 1em; }
   .hud-brand-title { font-size: 0.86rem; }
-  .hud-location { max-width: 96px; }
+  /* room for the place's first letters and the whole clout (the S7 at 360 px cut 100 to 10) */
+  .hud-location { max-width: min(132px, 36vw); }
+  .hud-pill { gap: 6px; }
   .hud-wallet { padding: 2px 8px; }
   .hud-wallet-amount { font-size: 0.8rem; }
 }
@@ -719,7 +721,7 @@ html, body, #root {
 }
 .housing-notices .housing-toast { position: static; transform: none; max-width: 100%; border-radius: 14px; }
 .neighbour-card {
-  position: absolute; left: calc(var(--safe-left, 0px) + 12px); top: calc(var(--safe-top, 0px) + 120px);
+  position: absolute; left: calc(var(--safe-left, 0px) + 12px); top: calc(var(--safe-top, 0px) + 150px);
   width: min(290px, calc(100vw - 24px)); padding: 12px 14px; z-index: 43;
   display: flex; flex-direction: column; gap: 6px; color: #fff; font-size: 0.8rem;
 }
@@ -731,6 +733,15 @@ html, body, #root {
 .neighbour-ask { font-weight: 700; }
 .neighbour-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .neighbour-actions button { min-height: 44px; font-size: 0.8rem; }
+/* First-run hints (FirstRunHints.tsx): centred, above the controls */
+.first-run-hints {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 44;
+  width: min(340px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 8px; color: #fff; font-size: 0.8rem; line-height: 1.4;
+}
+.first-run-hints p, .first-run-hints ul { margin: 0; }
+.first-run-hints ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.first-run-hints button { min-height: 44px; }
 
 .hud-job {
   display: flex;
@@ -814,6 +825,10 @@ html, body, #root {
   .interact-dock { bottom: calc(var(--safe-bottom) + 14px); }
   .gameplay-toast { bottom: calc(var(--safe-bottom) + 90px); }
   .sheet-panel { width: min(560px, 100%); }
+}
+.hud-needs {
+  width: 100%; padding: 8px 10px; font-size: 0.7rem; color: #e2e8f0;
+  display: flex; flex-direction: column; gap: 2px; border: 1px solid rgba(245, 166, 35, 0.6);
 }
 .hud-basket {
   width: 100%;
@@ -1216,7 +1231,7 @@ button.outfit-card { cursor: pointer; min-height: 44px; }
     content: ''; position: absolute; inset: 7px 0; z-index: -1; border-radius: 999px;
     background: rgba(9, 13, 18, 0.78); border: 1px solid rgba(255, 255, 255, 0.12);
   }
-  .hud-right-stack .hud-route, .hud-right-stack .hud-job, .hud-right-stack .hud-basket { font-size: 0.62rem; }
+  .hud-right-stack .hud-route, .hud-right-stack .hud-job, .hud-right-stack .hud-basket, .hud-right-stack .hud-needs { font-size: 0.62rem; }
   .hud-route-head { font-size: 0.62rem; }
 
   /* Prompts sit between the joystick (left ~114 px) and the action buttons (right ~212 px) */
@@ -1440,3 +1455,48 @@ body.has-bus-panel .interact-dock { bottom: calc(var(--safe-bottom) + 110px); }
    A blurred panel over the game makes the GPU copy and blur the 3D picture again on every frame. */
 html.low-end *, html.low-end *::before, html.low-end *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.low-end .glass-panel { background: rgba(12, 18, 26, 0.94); }
+
+/* Talking to people (DialoguePanel.tsx): a bottom panel, so the world and the speaker's place stay in view */
+.dialogue-backdrop {
+  position: absolute; inset: 0; z-index: 85; display: flex; align-items: flex-end; justify-content: center;
+  background: linear-gradient(to top, rgba(4, 7, 10, 0.6), rgba(4, 7, 10, 0) 55%);
+  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
+}
+.dialogue-panel {
+  width: min(520px, 100%); max-height: 70%; overflow-y: auto; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 8px; color: #fff; font-size: 0.86rem; line-height: 1.45;
+}
+.dialogue-head { display: flex; align-items: center; gap: 10px; }
+.dialogue-portrait {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(245, 166, 35, 0.18); border: 1px solid rgba(245, 166, 35, 0.7); color: #f5a623; font-weight: 800;
+}
+.dialogue-speaker { font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.dialogue-place { font-size: 0.68rem; color: #f5a623; }
+.dialogue-line { margin: 0; }
+.dialogue-result { margin: 0; font-size: 0.76rem; border-radius: 10px; padding: 6px 10px; }
+.dialogue-result.ok { background: rgba(0, 214, 125, 0.12); border: 1px solid #00d67d; }
+.dialogue-result.err { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.6); color: #fecaca; }
+.dialogue-replies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.dialogue-replies button { min-height: 44px; flex: 1 1 140px; justify-content: center; }
+
+/* Chapter card (DialoguePanel.tsx ChapterCard) */
+.chapter-card {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 44;
+  width: min(340px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 8px; color: #fff; font-size: 0.82rem; line-height: 1.4; text-align: center;
+  border: 1px solid rgba(245, 166, 35, 0.6);
+}
+.chapter-card p { margin: 0; }
+.chapter-kicker { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #f5a623; }
+.chapter-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; }
+.chapter-next { color: #94a3b8; }
+.chapter-card button { min-height: 44px; }
+
+/* Paid-action states (ui/ActionStatus.tsx, UIX-10) */
+.action-status { border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; display: flex; align-items: center; gap: 8px; }
+.action-status.pending { background: rgba(245, 166, 35, 0.12); border: 1px solid rgba(245, 166, 35, 0.6); color: #fde68a; }
+.action-status.rejected { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.6); color: #fecaca; }
+.action-spinner { width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; border: 2px solid rgba(245, 166, 35, 0.35); border-top-color: #f5a623; animation: action-spin 0.8s linear infinite; }
+@keyframes action-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .action-spinner { animation: none; } }

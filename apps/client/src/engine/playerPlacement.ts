@@ -13,6 +13,8 @@ export interface PlayerPlacement {
 let pending: PlayerPlacement | null = null;
 /** Camera heading to snap to after a placement (a few frames, so it lands after the player has moved). */
 let cameraYaw: { yaw: number; frames: number } | null = null;
+/** Heading the camera is easing round to (a quick swing, not a cut), until it gets there or the player looks round. */
+let swingYaw: number | null = null;
 
 export const playerPlacement = {
   request(p: PlayerPlacement) {
@@ -26,6 +28,17 @@ export const playerPlacement = {
   /** Swing the camera round to look along `yaw` (from behind that heading), without moving the player. */
   faceCamera(yaw: number) {
     cameraYaw = { yaw, frames: 3 };
+    swingYaw = null;
+  },
+  /** Ease the camera round to look along `yaw` in about a third of a second (walking on out of an emote, say). */
+  swingCamera(yaw: number) {
+    swingYaw = yaw;
+    cameraYaw = null;
+  },
+  /** ThirdPersonCamera: the heading being eased to, if any. */
+  cameraSwing: (): number | null => swingYaw,
+  endCameraSwing() {
+    swingYaw = null;
   },
   /** ThirdPersonCamera: the heading to snap behind this frame, if any. */
   takeCameraYaw(): number | null {

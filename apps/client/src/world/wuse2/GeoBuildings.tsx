@@ -16,7 +16,10 @@ import type { GridLayer } from './geo/layerGrid';
 import { surfaceLayersOnly, type TerrainGrid } from './geo/siteFns';
 import { atOnce, inSlices, type Job } from '../../engine/timeSlice';
 import { followDaylight, nightUniform } from '../../engine/sky/nightLights';
-import { T as WUSE2_TERRAIN } from './wuse2Data';
+import { T as WUSE2_TERRAIN, BOUTIQUE_ID } from './wuse2Data';
+import { siteInterior } from './interiors/siteInterior';
+import { kitWallTops } from './geo/kitWallTops';
+import { kitDresses } from './kit/KitBuildings';
 
 /**
  * GEO-3B.2 styled buildings for the geographic grey-box (dev viewer only).
@@ -800,7 +803,8 @@ function* buildStyled(args: BuildArgs): Job<BaseBuiltCache> {
     if (isDetail && !cellIndex.has(cellKey)) cellIndex.set(cellKey, cellIndex.size);
     const v0 = isDetail ? chunk!.arrays.position.length / 3 : 0;
     if (isDetail && chunk) for (const [x, z] of f0) { chunk.min = [Math.min(chunk.min[0], x), Math.min(chunk.min[1], z)]; chunk.max = [Math.max(chunk.max[0], x), Math.max(chunk.max[1], z)]; }
-    const m = isGlb ? buildMassing(b, opt, emptyMesh(), emptyMesh()) : buildMassing(b, opt, isDetail ? chunk!.arrays : walls, roofs);
+    // WLD-20: unknown-height footprints are drawn by kit/KitBuildings.tsx; the item, colliders and labels stay here
+    const m = isGlb || kitDresses(b) ? buildMassing(b, opt, emptyMesh(), emptyMesh()) : buildMassing(b, opt, isDetail ? chunk!.arrays : walls, roofs);
     if (isDetail) for (let k = v0; k < chunk!.arrays.position.length / 3; k++) chunk!.cells.push(cellIndex.get(cellKey)!);
     if (isDetail) {
       const d = emptyDetail();
@@ -1191,14 +1195,22 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
     L.distance = d;
     const near = L.near ? d < GLB_FAR : d < GLB_NEAR;
     if (near !== L.near) { L.near = near; markShadowsDirtySoon(); }
-    // Visibility is owned here (not a React prop), so re-renders never reset it.
-    glbNearRef.current.visible = near; glbFarRef.current.visible = !near;
+    // Visibility is owned here (not a React prop), so re-renders never reset it. Inside the boutique's own room (Emab Plaza,
+    // interiors/SiteRoom.tsx) the building is hidden, as a model building is: its window recesses reach into the room.
+    const inside = siteInterior.get()?.siteId === `w2-shop-${BOUTIQUE_ID}`;
+    glbNearRef.current.visible = near && !inside; glbFarRef.current.visible = !near && !inside;
   });
 
 
   useEffect(() => { markShadowsDirty(); }, [show, nearDetail, built]);
+  // the wall tops of the buildings drawn here, for the rooms inside them (geo/kitWallTops.ts)
+  useEffect(() => {
+    const ids = built.items.filter((i) => !i.isGlb).map(({ m }) => { kitWallTops.set(m.osmId, { floor0: m.floor0, eave: m.eave }); return m.osmId; });
+    return () => ids.forEach((id) => kitWallTops.delete(id));
+  }, [built]);
 
   // ---- near-detail cells, built by a worker on demand
+  const roofsRef = useRef<THREE.Mesh>(null);
   const nearRoot = useMemo(() => new THREE.Group(), []);
   const workerRef = useRef<Worker | null>(null);
   const pendingRef = useRef(0);
@@ -1260,6 +1272,10 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
   useFrame(({ camera }) => {
     const now = performance.now();
     const px = camera.position.x, pz = camera.position.z;
+    const inRoom = !!siteInterior.get();
+    // roofs reach 0.7 m past their walls (eaves), so a neighbour's can hang into a place's room (interiors/SiteRoom.tsx) where two
+    // buildings touch; nothing outside can be seen from a room, so they are hidden while the player is in one
+    if (roofsRef.current && roofsRef.current.visible === inRoom) { roofsRef.current.visible = !inRoom; markShadowsDirtySoon(); }
     let ready = 0, visible = 0, bVis = 0, tris = 0;
     for (const c of built.cells.values()) {
       // Distance from the camera to the cell's bounding box (no per-frame allocations here).
@@ -1278,6 +1294,10 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
         const vis = nearDetail && show && c.near;
         if (vis !== c.group.visible) markShadowsDirtySoon();
         c.group.visible = vis;
+        // the rooms seen through the windows (box interiors behind the glass) reach a few metres into the building: inside a
+        // place's room (interiors/SiteRoom.tsx, in the building) they would stand in it, and the street cannot be seen from there
+        const behind = c.group.children[2];
+        if (behind && behind.visible === inRoom) behind.visible = !inRoom;
         if (c.group.visible) { visible++; bVis += c.ids.length; tris += c.triangles; }
         lodInfo.current.lastBuildMs = Math.max(lodInfo.current.lastBuildMs, c.buildMs);
       }
@@ -1373,7 +1393,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
       {/* Drawn before the walls (renderOrder -1): the trim lies on wall faces, so the early depth test
           then skips the wall pixels it covers instead of shading them twice (measured: plaza view 52 → 59 fps class). */}
       {built.trimChunks.map((ch, i) => <mesh key={i} ref={(o) => { trimRefs.current[i] = o; }} name={ch.name} geometry={ch.geometry} material={trimShader === 'lite' ? materials.trimLite : materials.wall} visible={ch.near} castShadow receiveShadow renderOrder={-1} />)}
-      <mesh name="kit-roofs" geometry={built.roofs} material={materials.roof} castShadow receiveShadow />
+      <mesh ref={roofsRef} name="kit-roofs" geometry={built.roofs} material={materials.roof} castShadow receiveShadow />
       <primitive object={nearRoot} />
       {glbBuilt && (['near', 'far'] as const).map((lod) => {
         const g = glbBuilt[lod];

@@ -139,6 +139,8 @@ export class PhysicsWorld {
   public groundSampler: ((x: number, z: number) => number) | null = null;
   /** Optional lowest camera height at (x, z) (terrain worlds); null = the original fixed 0.4 m. */
   public cameraFloor: ((x: number, z: number) => number) | null = null;
+  /** The local player's ground where an interior has floors above one another (null: not there; see getPlayerGroundHeight). */
+  public playerGround: ((x: number, z: number, y: number) => number | null) | null = null;
 
   // ---- grid colliders (geographic worlds)
   private grid = new Map<number, number[]>();
@@ -147,6 +149,16 @@ export class PhysicsWorld {
   private gridSeen = new Uint32Array(0);
   private gridStamp = 0;
   private _c = { x: 0, z: 0 };
+
+  /** Take out the grid colliders whose id matches exactly (a building while the player is in its room); put back with restoreColliders. */
+  public takeColliders(match: (id: string) => boolean): GridCollider[] {
+    const out: GridCollider[] = [];
+    for (let i = 0; i < this.gridColliders.length; i++) { const c = this.gridColliders[i]; if (c && match(c.id)) { out.push(c); this.gridColliders[i] = null; } }
+    return out;
+  }
+  public restoreColliders(cs: GridCollider[]) {
+    for (const c of cs) this.addGrid(c);
+  }
 
   private addGrid(c: GridCollider) {
     const idx = this.gridColliders.length;
@@ -620,6 +632,15 @@ export class PhysicsWorld {
     }
 
     return { collided: hasCollided, colliderLabel: hitLabel };
+  }
+
+  /**
+   * Sample the ground height under (x, z)
+   * Handles sidewalks (raised 0.18m) and curbs
+   */
+  public getPlayerGroundHeight(x: number, z: number, y: number): number {
+    const g = this.playerGround?.(x, z, y);
+    return g ?? this.getGroundHeight(x, z);
   }
 
   /**

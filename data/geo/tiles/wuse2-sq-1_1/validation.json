@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17T14:27:09.899Z",
+  "generated": "2026-12-21T12:04:30.662Z",
   "grid": "NL-WUSE2-TM",
   "referenceElevation": 494.94,
   "roads": {
@@ -65,26 +65,156 @@
     "Monrovia Street": false
   },
   "directionChecks": [],
-  "alignment": null,
+  "alignment": {
+    "source": "data/geo/alignment.json (tools/geo/align.mjs)",
+    "rasterShiftSearch": [
+      {
+        "from": "OSM (all)",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -3,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.315,
+        "iouAtBest": 0.342
+      },
+      {
+        "from": "OSM (all)",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.394,
+        "iouAtBest": 0.394
+      },
+      {
+        "from": "OSM hand-traced",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.381,
+        "iouAtBest": 0.381
+      },
+      {
+        "from": "OSM Microsoft-imported",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.013,
+        "iouAtBest": 0.013
+      },
+      {
+        "from": "Microsoft ML 2026",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -4,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.549,
+        "iouAtBest": 0.679
+      },
+      {
+        "from": "OSM hand-traced",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -3,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.307,
+        "iouAtBest": 0.331
+      }
+    ],
+    "buildingMatches": [
+      {
+        "group": "all OSM ↔ MS",
+        "pairs": 119,
+        "medianEastM": 0.01,
+        "medianNorthM": 0.01,
+        "ci95EastM": [
+          0,
+          0.01
+        ],
+        "ci95NorthM": [
+          0,
+          0.03
+        ],
+        "medianAbsDeviationM": 0.08
+      },
+      {
+        "group": "hand-traced OSM ↔ MS",
+        "pairs": 116,
+        "medianEastM": 0.01,
+        "medianNorthM": 0.02,
+        "ci95EastM": [
+          0,
+          0.02
+        ],
+        "ci95NorthM": [
+          0,
+          0.03
+        ],
+        "medianAbsDeviationM": 0.09
+      },
+      {
+        "group": "MS-imported OSM ↔ MS",
+        "pairs": 3,
+        "medianEastM": 0,
+        "medianNorthM": 0,
+        "ci95EastM": null,
+        "ci95NorthM": null,
+        "medianAbsDeviationM": 0
+      }
+    ],
+    "heightRasterShiftApplied": {
+      "shiftEastM": -3,
+      "shiftNorthM": -0.5,
+      "applied": true
+    }
+  },
   "roadCorridor": {
     "samples": 839,
     "onMicrosoftBuildingPct": 0,
-    "minDistanceToMicrosoftBuildingVertexM": null
+    "minDistanceToMicrosoftBuildingVertexM": 17.3
   },
   "buildings": {
-    "inWindow": 0,
-    "deferredRoadOnly": 153,
-    "footprintVerified": 0,
-    "confirmedByMicrosoftHandTracedOnly": 0,
-    "confirmedByHeightRaster": 0,
+    "inWindow": 153,
+    "deferredRoadOnly": 0,
+    "footprintVerified": 132,
+    "confirmedByMicrosoftHandTracedOnly": 76,
+    "confirmedByHeightRaster": 113,
     "heightFrom": {
       "osmHeight": 0,
-      "osmLevels": 0,
-      "openBuildings": 0,
-      "unknown": 0
+      "osmLevels": 3,
+      "openBuildings": 127,
+      "unknown": 23
     },
-    "levelsVsModel": [],
-    "coverage": null
+    "levelsVsModel": [
+      {
+        "osmId": 1291331237,
+        "levels": 3,
+        "estimate": 8.5
+      },
+      {
+        "osmId": 1291331238,
+        "levels": 4,
+        "estimate": 11
+      },
+      {
+        "osmId": 1291331241,
+        "levels": 2,
+        "estimate": 6.5
+      }
+    ],
+    "coverage": {
+      "areaM2": {
+        "OSM (all)": 49536,
+        "OSM hand-traced": 47874,
+        "OSM Microsoft-imported": 1662,
+        "Microsoft ML 2026": 98513,
+        "Open Buildings 2.5D 2023": 90326
+      },
+      "msAreaNotInOsmM2": 56112,
+      "osmAreaNotInMsM2": 7135,
+      "footprintCounts": {
+        "osm": 153,
+        "osmHandTraced": 150,
+        "osmMicrosoftImport": 3,
+        "microsoft2026": 384
+      }
+    }
   },
   "terrain": {
     "gridStepM": 30,

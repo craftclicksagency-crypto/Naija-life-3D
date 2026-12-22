@@ -7,6 +7,8 @@ import { HOME_REST_SPOTS, ROOM_REST_SPOTS, homeRest } from './homeRest';
 import { ROOM_STATIONS, roomToWorld, slumRoomFloor } from '../world/community/slumRoomPlan';
 import type { HomeId } from './housing';
 import { inputManager } from '../engine/input/InputManager';
+import { sky } from '../engine/sky/sky';
+import { romance } from './romance';
 import { DELIVERY_JOB, EconomyState, SELF_ID, activeDineIn, basketCount, economy, housingOf, tenancyOf } from './demoEconomy';
 import { ENTERABLE_VEHICLES, accessPointsWorld, vehicleOccupancy } from './vehicleOccupancy';
 import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
@@ -33,8 +35,12 @@ export type OpenPanel =
   | { kind: 'service'; placeId: string }
   /** Flagship Wuse II venue panel (LandmarkPanel.tsx). */
   | { kind: 'landmark'; venueId: string }
+  /** A property's listing in the Estate app (its door, while it is for sale). */
+  | { kind: 'estate'; listingId: string }
   /** Luxury Auto Showroom direct Dealership shortcut. */
   | { kind: 'dealership' }
+  /** Talking to someone (ui/DialoguePanel.tsx). */
+  | { kind: 'dialogue'; dialogueId: 'mama-chidi' }
   /** The full-screen map (e.g. the taxi rank: book a taxi there). */
   | { kind: 'map'; query?: string };
 export interface InteractionOutcome {
@@ -133,6 +139,18 @@ for (const shelf of SHOP_STATIONS.shelves) {
     run: () => ({ open: { kind: 'shelf', shelfId: shelf.id } }),
   });
 }
+// Mama Chidi at her counter: the first-day conversation and the first job (CAR-02, CAR-16). Hidden while the job's own
+// "Collect parcel" step is the thing to do there, so the two buttons never crowd the counter.
+registerInteractable({
+  id: 'talk_mama_chidi',
+  label: () => 'Talk to Mama Chidi',
+  icon: '💬',
+  ...toStreet(MAMA_CHIDI, SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z),
+  radius: SHOP_STATIONS.counter.radius,
+  priority: 8,
+  available: (e) => e.job?.state !== 'accepted',
+  run: () => ({ open: { kind: 'dialogue', dialogueId: 'mama-chidi' } }),
+});
 registerInteractable({
   id: 'shop_counter',
   label: (e) => (basketCount(e) > 0 ? `Pay at counter (${basketCount(e)})` : 'Counter'),
@@ -263,6 +281,29 @@ for (const spot of ROOM_REST_SPOTS) {
     s: 0, u: 0, radius: 2.2, priority: 9, location: 'wuse-2', at: roomPoint(spot.seat),
     available: () => homeRest.resting() === spot,
     run: () => { inputManager.triggerAction('stand'); return {}; },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sleep (Phase 02, 22 Dec 2026): lying on your own mattress or bed at night, sleep till 06:30. The game clock moves
+// on (rent falls due as it would), and you wake rested.
+// ---------------------------------------------------------------------------
+export const WAKE_MINUTE = 6 * 60 + 30;
+const night = () => { const h = sky.now().hour; return h >= 19 || h < 5; };
+function sleepRun(): InteractionOutcome {
+  const minutes = sky.passTo(WAKE_MINUTE);
+  romance.restAndSleep();
+  economy.sleep(minutes / 60);
+  return { toast: { ok: true, text: `😴 You slept till ${sky.now().time} on day ${sky.now().day}. Rested.` } };
+}
+for (const spot of [...HOME_REST_SPOTS, ...ROOM_REST_SPOTS].filter((s) => s.pose === 'lie')) {
+  const room = spot.home === 'slum_room';
+  registerInteractable({
+    id: 'home_sleep_' + spot.id, label: () => 'Sleep till morning', icon: '😴',
+    ...(room ? { s: 0, u: 0, location: 'wuse-2', at: roomPoint(spot.seat) } : toStreet(STARTER_HOME, spot.seat.x, spot.seat.z)),
+    radius: 2.2, priority: 8,
+    available: (e) => homeRest.resting() === spot && night() && (room ? !!tenancyOf(e, 'slum_room') : e.home.ownerId === SELF_ID),
+    run: sleepRun,
   });
 }
 

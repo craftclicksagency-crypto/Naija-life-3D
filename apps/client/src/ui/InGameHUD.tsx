@@ -8,7 +8,7 @@ import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world
 import { COMMUNITY_NAME } from '../world/community/communityPlan';
 import { inCommunity } from '../world/community/streetPoint';
 import { playerEvents } from '../engine/playerEvents';
-import { BasketChip, JobTracker } from './GameplayHUD';
+import { BasketChip, JobTracker, NeedsCue } from './GameplayHUD';
 import { SkyChip } from './SkyChip';
 import { useEconomy } from '../gameplay/demoEconomy';
 import { triggerCashTip } from '../gameplay/cashTip';
@@ -40,6 +40,8 @@ interface InGameHUDProps {
 }
 
 /** The top bar's amount: exact up to ₦9,999,999, then short (₦250.0M, ₦1.2B) so it fits a 360 px phone. The wallet shows the exact amount. */
+/** A count short enough for a phone's top bar: 9,999 in full, then 12.3k, 4.5M. */
+export const hudCount = (n: number) => n < 10_000 ? n.toLocaleString() : n < 1e6 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : `${(Math.floor(n / 1e5) / 10).toFixed(1)}M`;
 export const hudNaira = (n: number) => n < 10_000_000 ? `₦${n.toLocaleString()}` : n < 1e9 ? `₦${(Math.floor(n / 1e5) / 10).toFixed(1)}M` : `₦${(Math.floor(n / 1e8) / 10).toFixed(1)}B`;
 
 /**
@@ -116,11 +118,11 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           </span>
           <span className="hud-location" title={`${citizenName} · ${area}`}>
             <span className="hud-place">📍 {area}{place ? ` · ${place}` : ''}</span>
-            <span data-testid="hud-clout" style={{ marginLeft: 8, color: '#fcd34d', fontWeight: 700 }}>
-              ⭐ {econ.clout}
+            <span data-testid="hud-clout" title={`Clout ${econ.clout.toLocaleString()}`} style={{ marginLeft: 5, color: '#fcd34d', fontWeight: 700 }}>
+              ⭐ {hudCount(econ.clout)}
             </span>
             {econ.streetHeat > 0 && (
-              <span data-testid="hud-heat" style={{ marginLeft: 6, color: '#fb7185', fontWeight: 700 }}>
+              <span data-testid="hud-heat" style={{ marginLeft: 5, color: '#fb7185', fontWeight: 700 }}>
                 🔥 {econ.streetHeat}%
               </span>
             )}
@@ -203,6 +205,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         )}
         {(estateTools || newDawn) && <BasketChip />}
         {(estateTools || newDawn) && <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />}
+        <NeedsCue />
         </>}
         {/* Shown in a car too: the convoy's warnings (slowing, regroup) come while you drive. */}
         {activeOp && (() => {

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17T14:27:12.623Z",
+  "generated": "2026-12-21T12:05:30.048Z",
   "grid": "NL-WUSE2-TM",
   "referenceElevation": 494.94,
   "roads": {
@@ -134,26 +134,146 @@
       "oppositeOnRight": 0
     }
   ],
-  "alignment": null,
+  "alignment": {
+    "source": "data/geo/alignment.json (tools/geo/align.mjs)",
+    "rasterShiftSearch": [
+      {
+        "from": "OSM (all)",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -2.5,
+        "shiftNorthM": -1,
+        "iouAtZero": 0.499,
+        "iouAtBest": 0.544
+      },
+      {
+        "from": "OSM (all)",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.71,
+        "iouAtBest": 0.71
+      },
+      {
+        "from": "OSM hand-traced",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0.5,
+        "shiftNorthM": -1.5,
+        "iouAtZero": 0.386,
+        "iouAtBest": 0.394
+      },
+      {
+        "from": "OSM Microsoft-imported",
+        "to": "Microsoft ML 2026",
+        "shiftEastM": 0,
+        "shiftNorthM": 0,
+        "iouAtZero": 0.347,
+        "iouAtBest": 0.347
+      },
+      {
+        "from": "Microsoft ML 2026",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -2.5,
+        "shiftNorthM": -0.5,
+        "iouAtZero": 0.592,
+        "iouAtBest": 0.655
+      },
+      {
+        "from": "OSM hand-traced",
+        "to": "Open Buildings 2.5D 2023",
+        "shiftEastM": -1.5,
+        "shiftNorthM": -2.5,
+        "iouAtZero": 0.324,
+        "iouAtBest": 0.358
+      }
+    ],
+    "buildingMatches": [
+      {
+        "group": "all OSM ↔ MS",
+        "pairs": 233,
+        "medianEastM": 0,
+        "medianNorthM": -0.03,
+        "ci95EastM": [
+          0,
+          0.01
+        ],
+        "ci95NorthM": [
+          -0.06,
+          -0.01
+        ],
+        "medianAbsDeviationM": 0.29
+      },
+      {
+        "group": "hand-traced OSM ↔ MS",
+        "pairs": 106,
+        "medianEastM": 0.24,
+        "medianNorthM": -0.85,
+        "ci95EastM": [
+          -0.05,
+          0.59
+        ],
+        "ci95NorthM": [
+          -1.9,
+          -0.62
+        ],
+        "medianAbsDeviationM": 1.84
+      },
+      {
+        "group": "MS-imported OSM ↔ MS",
+        "pairs": 127,
+        "medianEastM": 0,
+        "medianNorthM": 0.01,
+        "ci95EastM": [
+          0,
+          0.01
+        ],
+        "ci95NorthM": [
+          -0.01,
+          0.02
+        ],
+        "medianAbsDeviationM": 0.05
+      }
+    ],
+    "heightRasterShiftApplied": {
+      "shiftEastM": -2.5,
+      "shiftNorthM": -1,
+      "applied": true
+    }
+  },
   "roadCorridor": {
     "samples": 162,
     "onMicrosoftBuildingPct": 0,
-    "minDistanceToMicrosoftBuildingVertexM": null
+    "minDistanceToMicrosoftBuildingVertexM": 17.9
   },
   "buildings": {
-    "inWindow": 0,
-    "deferredRoadOnly": 271,
-    "footprintVerified": 0,
-    "confirmedByMicrosoftHandTracedOnly": 0,
-    "confirmedByHeightRaster": 0,
+    "inWindow": 271,
+    "deferredRoadOnly": 0,
+    "footprintVerified": 222,
+    "confirmedByMicrosoftHandTracedOnly": 45,
+    "confirmedByHeightRaster": 212,
     "heightFrom": {
-      "osmHeight": 0,
+      "osmHeight": 3,
       "osmLevels": 0,
-      "openBuildings": 0,
-      "unknown": 0
+      "openBuildings": 219,
+      "unknown": 49
     },
     "levelsVsModel": [],
-    "coverage": null
+    "coverage": {
+      "areaM2": {
+        "OSM (all)": 64352,
+        "OSM hand-traced": 36965,
+        "OSM Microsoft-imported": 27387,
+        "Microsoft ML 2026": 76376,
+        "Open Buildings 2.5D 2023": 72175
+      },
+      "msAreaNotInOsmM2": 17900,
+      "osmAreaNotInMsM2": 5876,
+      "footprintCounts": {
+        "osm": 271,
+        "osmHandTraced": 139,
+        "osmMicrosoftImport": 132,
+        "microsoft2026": 348
+      }
+    }
   },
   "terrain": {
     "gridStepM": 30,
