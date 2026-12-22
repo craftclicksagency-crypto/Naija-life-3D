@@ -28,7 +28,10 @@ async function accountStore() {
   const { createPostgresAccountHandler, pgDatabase } = await import('./accountsPostgres.mjs');
   let pg;
   try { pg = (await import('pg')).default; } catch { throw new Error('The pg package is not installed; it is needed for NAIJA_ACCOUNT_STORE=postgres.'); }
-  const db = pgDatabase(new pg.Pool({ connectionString: process.env.DATABASE_URL }));
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  // a dropped idle connection (database restart, network) is replaced on the next query; unhandled, it would end the server
+  pool.on('error', (error) => console.error('Database connection lost', error.code ?? error.message));
+  const db = pgDatabase(pool);
   const accounts = createPostgresAccountHandler({ db, allowedOrigins, starterAllowance });
   // the first day's server authority: wallet, origin, needs, the parcel job (game/actions.mjs, roadmap M1)
   const { createGameHandler } = await import('./game/actions.mjs');

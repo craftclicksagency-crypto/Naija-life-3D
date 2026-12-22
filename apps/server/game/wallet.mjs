@@ -18,9 +18,12 @@ export class Rejection extends Error {
   }
 }
 
-/** Locks the account's wallet for the rest of the transaction and returns it. */
+/**
+ * Locks the account's wallet for the rest of the transaction and returns it. NO KEY: the account's id never changes, so
+ * another player may still write a row that refers to this account (a mute, a report) without waiting for the wallet.
+ */
 export async function lockWallet(tx, accountId) {
-  const { rows: [row] } = await tx.query('SELECT wallet, wallet_revision FROM accounts WHERE id = $1 FOR UPDATE', [accountId]);
+  const { rows: [row] } = await tx.query('SELECT wallet, wallet_revision FROM accounts WHERE id = $1 FOR NO KEY UPDATE', [accountId]);
   if (!row) throw new Error('No such account.');
   return { balance: Number(row.wallet), revision: Number(row.wallet_revision) };
 }

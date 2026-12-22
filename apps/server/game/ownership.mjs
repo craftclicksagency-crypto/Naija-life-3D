@@ -17,7 +17,7 @@ import { CAR_PRICES, GAME_MINUTES_PER_REAL_MINUTE, GOVERNMENT_VEHICLES, GRACE_DA
 export const MAX_REAL_MINUTES = 10;
 const json = (value) => JSON.stringify(value);
 
-async function receipt(tx, accountId, transactionId, body) {
+export async function receipt(tx, accountId, transactionId, body) {
   const receiptId = 'rcpt_' + randomUUID();
   await tx.query('INSERT INTO purchase_receipts(receipt_id, account_id, transaction_id, receipt) VALUES ($1, $2, $3, $4::jsonb)',
     [receiptId, accountId, transactionId, json({ receiptId, ...body })]);

@@ -13,11 +13,14 @@
  *    every invitation both ways;
  *  - sharing a home grants each permission explicitly; all are off by default.
  * Every function runs inside a game action's transaction (actions.mjs), after the actor's lock. Work that changes two
- * players takes the pair's lock as well (`lockPair`).
+ * players runs with both players' locks held (locks.mjs).
  */
 import { randomUUID } from 'node:crypto';
 import { RequestError } from '../accounts.mjs';
-import { Rejection, lockWallet, postWallet } from './wallet.mjs';
+import { HOMES } from './ownershipCatalogue.mjs';
+import { receipt } from './ownership.mjs';
+import { requireLocks } from './locks.mjs';
+import { Rejection, postWallet } from './wallet.mjs';
 import { NEIGHBOUR_ROSTER } from '../../client/src/gameplay/housing.ts';
 import { COMPANIONS } from '../../client/src/gameplay/romanceCore.ts';
 
@@ -32,12 +35,6 @@ export const NPCS = Object.freeze(Object.fromEntries([
 const text = (params, key) => (typeof params[key] === 'string' ? params[key] : '');
 export const ageCategory = (age) => (Number.isInteger(age) ? (age >= ADULT_AGE ? 'adult' : 'minor') : 'unknown');
 const sameAgeGroup = (a, b) => ageCategory(a) === ageCategory(b);
-
-/** The other player's lock, ordered with the actor's, for changes to both (advisory, released at commit). */
-export async function lockPair(tx, a, b) {
-  const [x, y] = [a, b].sort();
-  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['pair:' + x + ':' + y]);
-}
 
 async function profile(tx, accountId) {
   const { rows: [p] } = await tx.query(`SELECT a.id, a.username, a.age, coalesce(p.family_safe, false) AS family_safe,
@@ -94,7 +91,7 @@ export async function setProfile(tx, id, params) {
 export async function inviteFriend(tx, id, params) {
   const me = await profile(tx, id);
   const other = await otherPlayer(tx, id, params);
-  await lockPair(tx, id, other.id);
+  requireLocks(tx, id, other.id);
   await mayInvite(tx, me, other);
   if (await areFriends(tx, id, other.id)) throw new Rejection('already_friends', 'You are already friends.');
   const { rows: [open] } = await tx.query(`SELECT request_id, from_id FROM player_friend_requests WHERE status = 'pending'
@@ -112,7 +109,7 @@ export async function answerRequest(tx, id, params) {
   if (typeof params.accept !== 'boolean') throw new RequestError(400, 'Answer a friend request with accept true or false.');
   const { rows: [r] } = await tx.query(`SELECT * FROM player_friend_requests WHERE request_id = $1 AND to_id = $2`, [requestId, id]);
   if (!r) throw new Rejection('no_such_request', 'That friend request is not for you.');
-  await lockPair(tx, id, r.from_id);
+  requireLocks(tx, id, r.from_id);
   const { rows: [fresh] } = await tx.query('SELECT status FROM player_friend_requests WHERE request_id = $1 FOR UPDATE', [requestId]);
   if (fresh.status !== 'pending') throw new Rejection('request_closed', 'That friend request is no longer open.');
   if (params.accept) await mayInvite(tx, await profile(tx, id), await profile(tx, r.from_id));
@@ -128,7 +125,7 @@ export async function cancelRequest(tx, id, params) {
   const requestId = text(params, 'requestId');
   const { rows: [r] } = await tx.query(`SELECT to_id FROM player_friend_requests WHERE request_id = $1 AND from_id = $2`, [requestId, id]);
   if (!r) throw new Rejection('no_such_request', 'That friend request is not yours.');
-  await lockPair(tx, id, r.to_id);
+  requireLocks(tx, id, r.to_id);
   const { rowCount } = await tx.query(`UPDATE player_friend_requests SET status = 'cancelled', decided_at = clock_timestamp()
     WHERE request_id = $1 AND status = 'pending'`, [requestId]);
   if (!rowCount) throw new Rejection('request_closed', 'That friend request is no longer open.');
@@ -149,7 +146,7 @@ async function separate(tx, a, b) {
 
 export async function unfriend(tx, id, params) {
   const other = await otherPlayer(tx, id, params);
-  await lockPair(tx, id, other.id);
+  requireLocks(tx, id, other.id);
   if (!(await areFriends(tx, id, other.id))) throw new Rejection('not_friends', 'You are not friends.');
   await separate(tx, id, other.id);
   return { username: other.username, friends: false };
@@ -157,7 +154,7 @@ export async function unfriend(tx, id, params) {
 
 export async function block(tx, id, params) {
   const other = await otherPlayer(tx, id, params);
-  await lockPair(tx, id, other.id);
+  requireLocks(tx, id, other.id);
   await tx.query('INSERT INTO player_blocks(account_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, other.id]);
   await separate(tx, id, other.id);
   return { username: other.username, blocked: true };
@@ -244,7 +241,7 @@ export async function shareHome(tx, id, params) {
   const permissions = permissionsOf(params);
   const me = await profile(tx, id);
   const other = await otherPlayer(tx, id, params);
-  await lockPair(tx, id, other.id);
+  requireLocks(tx, id, other.id);
   if (!(await tx.query('SELECT 1 FROM player_homes WHERE account_id = $1 AND home_id = $2', [id, homeId])).rows.length) {
     throw new Rejection('not_your_home', 'You can only share a home you rent or own.');
   }
@@ -267,7 +264,7 @@ export async function answerShare(tx, id, params) {
   const s = await share(tx, text(params, 'shareId'));
   if (!s || s.guest_id !== id) throw new Rejection('no_such_share', 'That invitation is not for you.');
   if (typeof params.accept !== 'boolean') throw new RequestError(400, 'Answer with accept true or false.');
-  await lockPair(tx, id, s.owner_id);
+  requireLocks(tx, id, s.owner_id);
   if (s.status !== 'invited') throw new Rejection('share_closed', 'That invitation is no longer open.');
   if (!params.accept) {
     await tx.query('DELETE FROM home_shares WHERE share_id = $1', [s.share_id]);
@@ -281,6 +278,7 @@ export async function answerShare(tx, id, params) {
 export async function updateShare(tx, id, params) {
   const s = await share(tx, text(params, 'shareId'));
   if (!s || s.owner_id !== id) throw new Rejection('not_owner', 'Only the home\'s owner changes its permissions.');
+  requireLocks(tx, id, s.guest_id); // a permission taken away applies to every payment after it
   const p = permissionsOf(params);
   await tx.query(`UPDATE home_shares SET can_enter = $2, can_decorate = $3, can_pay_rent = $4, updated_at = clock_timestamp() WHERE share_id = $1`,
     [s.share_id, p.enter, p.decorate, p.payRent]);
@@ -291,6 +289,7 @@ export async function updateShare(tx, id, params) {
 export async function endShare(tx, id, params) {
   const s = await share(tx, text(params, 'shareId'));
   if (!s || (s.owner_id !== id && s.guest_id !== id)) throw new Rejection('no_such_share', 'That share is not yours.');
+  requireLocks(tx, s.owner_id, s.guest_id);
   await tx.query('DELETE FROM home_shares WHERE share_id = $1', [s.share_id]);
   return { shareId: s.share_id, ended: true, by: s.owner_id === id ? 'owner' : 'guest' };
 }
@@ -304,23 +303,38 @@ export async function accessTo(tx, id, ownerId, homeId) {
 
 /**
  * A guest with the rent permission puts money towards the owner's rent: it moves from the guest's wallet to the
- * owner's in one action (two ledger entries with ids from this action), and the owner's next rent step can use it.
+ * owner's in one action (two ledger entries with ids from this action, and a receipt for each), and the owner's next
+ * rent step can use it. All the help given towards one week's rent never comes to more than that week's rent: each
+ * entry records the tenancy and the day the rent is due, and what is left is counted from them.
  */
 export async function helpRent(tx, id, params, actionId) {
+  const amount = params.amount;
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1_000_000) throw new RequestError(400, 'Help with a whole amount of naira, ₦100 or more.');
   const s = await share(tx, text(params, 'shareId'));
   if (!s || s.guest_id !== id || s.status !== 'active') throw new Rejection('no_such_share', 'You are not living in that home.');
+  requireLocks(tx, id, s.owner_id);
   if (!s.can_pay_rent) throw new Rejection('no_permission', 'The owner has not allowed you to help with the rent.');
-  const amount = params.amount;
-  if (!Number.isSafeInteger(amount) || amount < 100 || amount > 1_000_000) throw new RequestError(400, 'Help with ₦100 to ₦1,000,000.');
-  await lockPair(tx, id, s.owner_id);
-  const { rows: [home] } = await tx.query(`SELECT tenure FROM player_homes WHERE account_id = $1 AND home_id = $2`, [s.owner_id, s.home_id]);
+  const { rows: [home] } = await tx.query(`SELECT tenure, tenancy, paid_through FROM player_homes WHERE account_id = $1 AND home_id = $2`, [s.owner_id, s.home_id]);
   if (home?.tenure !== 'rent') throw new Rejection('no_rent', 'That home has no rent to pay.');
-  // both wallets, in a fixed order (the guest's is already locked by the action)
-  for (const who of [id, s.owner_id].sort()) await lockWallet(tx, who);
+  const { weeklyRent, name } = HOMES[s.home_id];
+  const dueDay = home.paid_through + 1;
+  // money in only: the owner's own help to someone else can carry the same name (every starter home's tenancy is alike)
+  const { rows: [{ given }] } = await tx.query(`SELECT coalesce(sum(amount), 0)::bigint AS given FROM wallet_transactions
+    WHERE account_id = $1 AND amount > 0 AND metadata->>'rentHelp' = $2`, [s.owner_id, home.tenancy + ':d' + dueDay]);
+  const remaining = weeklyRent - Number(given);
+  if (amount > remaining) {
+    throw new Rejection('rent_overpaid', remaining > 0 ? `Only ₦${remaining} of this rent is left to pay.` : 'This rent is already covered.',
+      { remaining, weeklyRent, dueDay });
+  }
+  if (amount < Math.min(100, remaining)) throw new RequestError(400, 'Help with ₦100 or more.');
   const [me, owner] = [await profile(tx, id), await profile(tx, s.owner_id)];
-  await postWallet(tx, id, { id: `tx_${actionId}_out`, amount: -amount, description: 'Rent help for ' + owner.username, metadata: { shareId: s.share_id } });
-  await postWallet(tx, s.owner_id, { id: `tx_${actionId}_in`, amount, description: 'Rent help from ' + me.username, metadata: { shareId: s.share_id } });
-  return { shareId: s.share_id, amount, to: owner.username };
+  const metadata = { shareId: s.share_id, homeId: s.home_id, dueDay, rentHelp: home.tenancy + ':d' + dueDay };
+  const paid = await postWallet(tx, id, { id: `tx_${actionId}_out`, amount: -amount, description: 'Rent help for ' + owner.username, metadata });
+  const got = await postWallet(tx, s.owner_id, { id: `tx_${actionId}_in`, amount, description: 'Rent help from ' + me.username, metadata });
+  const body = { kind: 'rent_help', homeId: s.home_id, name, amount, dueDay, from: me.username, to: owner.username };
+  const receiptId = await receipt(tx, id, paid.transactionId, body);
+  await receipt(tx, s.owner_id, got.transactionId, body);
+  return { shareId: s.share_id, amount, to: owner.username, dueDay, remaining: remaining - amount, receiptId };
 }
 
 // ---- what a player sees ----

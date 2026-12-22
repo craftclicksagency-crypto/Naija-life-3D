@@ -23,8 +23,8 @@
  *
  * The action lifecycle (interface I-06):
  *  - the client makes a request key once per player intent, and sends the same key on every retry;
- *  - the server runs the action and stores its outcome in one transaction, under a per-player lock, so the action
- *    applies at most once. A retry gets the stored answer (`replayed: true`); the same key with a different request is
+ *  - the server runs the action and stores its outcome in one transaction, under a per-player lock (both players' locks
+ *    for an action between two; locks.mjs), so the action applies at most once. A retry gets the stored answer (`replayed: true`); the same key with a different request is
  *    refused (409 request_key_reused);
  *  - outcomes are `succeeded` (200) or `rejected` (422, with a reason: not enough money, already done...). Both are kept;
  *  - `pending` is the client's state until an answer arrives. With no answer, GET /api/game/actions/<key> says whether
@@ -44,6 +44,7 @@ import * as social from './social.mjs';
 import * as shared from './shared.mjs';
 import * as business from './business.mjs';
 import * as achievements from './achievements.mjs';
+import { PartnerChanged, lockForAction, lockPlayers } from './locks.mjs';
 
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const json = (value) => JSON.stringify(value);
@@ -249,7 +250,6 @@ const KINDS = {
     });
   },
 };
-export const ACTION_KINDS = Object.freeze(Object.keys(KINDS));
 
 /**
  * Slow, read-only work done before an action's transaction, so no lock or connection is held during it (Crusher's
@@ -301,6 +301,8 @@ for (const [kind, work] of Object.entries(M5_KINDS)) {
   if (Object.hasOwn(KINDS, kind)) throw new Error('Duplicate game action ' + kind);
   KINDS[kind] = work;
 }
+/** Every action this server knows. */
+export const ACTION_KINDS = Object.freeze(Object.keys(KINDS));
 
 /** Wallet, origin, needs and the active job, as the client should show them. */
 async function gameState(db, id) {
@@ -337,13 +339,16 @@ async function runAction(db, accountId, body, ctx) {
     prepared = await PREPARE[kind](db, accountId, params, ctx);
   }
 
-  // Two players' actions can wait on each other (one helps the other's rent while the other helps theirs); PostgreSQL
-  // then aborts one with a deadlock. Nothing of it was kept, so it runs again (at most twice more).
+  // locks.mjs keeps two players' actions from ever waiting on each other in a circle. Should PostgreSQL still abort one
+  // (40P01), or should the other player have appeared after the locks were taken, nothing of it was kept: it is logged
+  // and runs again after a short random wait, at most three times more.
   for (let attempt = 1; ; attempt++) {
     try {
       return await runOnce(db, accountId, { requestKey, kind, params, expected, fingerprint, prepared }, ctx);
     } catch (error) {
-      if (error?.code !== '40P01' || attempt >= 3) throw error;
+      if ((error?.code !== '40P01' && !(error instanceof PartnerChanged)) || attempt >= 4) throw error;
+      console.warn('Game action run again', kind, error.code ?? 'partner changed');
+      await new Promise((done) => setTimeout(done, attempt * 20 + Math.random() * 60));
     }
   }
 }
@@ -351,7 +356,7 @@ async function runAction(db, accountId, body, ctx) {
 function runOnce(db, accountId, { requestKey, kind, params, expected, fingerprint, prepared }, ctx) {
   return db.transaction(async (tx) => {
     // one action at a time per player: a retry racing its original waits here, then finds the stored answer
-    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + accountId]);
+    await lockForAction(tx, accountId, kind, params);
     const { rows: [stored] } = await tx.query(`SELECT fingerprint, response FROM game_actions WHERE account_id = $1 AND request_key = $2`,
       [accountId, requestKey]);
     if (stored) {
@@ -407,7 +412,7 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
   const taxi = taxiOptions ? { ...taxiOptions, rides: import('./taxi/rides.mjs') } : null;
   const ctx = { taxi: null, release: release === true };
   const locked = (id, work) => db.transaction(async (tx) => {
-    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + id]);
+    await lockPlayers(tx, [id]);
     return work(tx);
   });
   let stopWorker = () => {};
@@ -434,7 +439,7 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
       const input = await readBody(req, 1024);
       const { reportPosition } = await import('./position.mjs');
       send(res, 200, await db.transaction(async (tx) => {
-        await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + row.id]);
+        await lockPlayers(tx, [row.id]);
         return reportPosition(tx, row.id, input);
       }));
     } else if (req.method === 'POST' && pathname === '/api/game/clock') {

@@ -9,7 +9,8 @@ import { randomUUID } from 'node:crypto';
 import { RequestError } from '../accounts.mjs';
 import { JOBS } from './catalogue.mjs';
 import { Rejection, postWallet } from './wallet.mjs';
-import { areFriends, lockPair, mayInvite } from './social.mjs';
+import { requireLocks } from './locks.mjs';
+import { areFriends, mayInvite } from './social.mjs';
 
 export const INVITE_MINUTES = 10;
 export const ACTIVITIES = Object.freeze({
@@ -31,7 +32,7 @@ async function activityFor(tx, id, params) {
   if (!m) throw new Rejection('no_such_activity', 'That activity is not yours.');
   const { rows: members } = await tx.query('SELECT account_id FROM shared_activity_members WHERE activity_id = $1', [activityId]);
   const other = members.find((x) => x.account_id !== id)?.account_id;
-  if (other) await lockPair(tx, id, other);
+  if (other) requireLocks(tx, id, other);
   await expire(tx, activityId);
   const { rows: [a] } = await tx.query('SELECT * FROM shared_activities WHERE activity_id = $1 FOR UPDATE', [activityId]);
   const { rows: [me] } = await tx.query('SELECT * FROM shared_activity_members WHERE activity_id = $1 AND account_id = $2 FOR UPDATE', [activityId, id]);
@@ -59,7 +60,7 @@ export async function invite(tx, id, params) {
   const username = text(params, 'username');
   const { rows: [row] } = await tx.query('SELECT id FROM accounts WHERE lower(username) = lower($1) AND deleted_at IS NULL', [username]);
   if (!row || row.id === id) throw new Rejection('no_such_player', 'There is no other player with that name.');
-  await lockPair(tx, id, row.id);
+  requireLocks(tx, id, row.id);
   const [me, other] = [await profileOf(tx, id), await profileOf(tx, row.id)];
   await mayInvite(tx, me, other);
   if (!(await areFriends(tx, id, other.id))) throw new Rejection('not_friends', 'Invite friends to an activity.');

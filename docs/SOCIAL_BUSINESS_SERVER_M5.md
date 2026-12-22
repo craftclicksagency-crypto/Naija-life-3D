@@ -10,7 +10,8 @@ This is Crusher's side of MAC M5:
 - the master design's progression path.
 
 It uses the M1 action framework. Every change is a game action (`POST /api/game/actions`), stored once per request
-key and run under the player's lock. Work touching two players also takes the pair's lock.
+key and run under the player's lock. Work touching two players takes both
+players' locks first, in a fixed order (`apps/server/game/locks.mjs`, INT-01).
 
 ## Privacy and safety rules
 
@@ -64,10 +65,11 @@ The neighbours and companions are the game's own lists, read from `housing.ts` a
   owner can change them.
 - The guest accepts or declines. The guest can leave and the owner can revoke at any time.
 - A share ends by itself when the owner leaves the home or is moved out.
-- **Help with rent.** A guest with that permission moves money to the owner (₦100 to ₦1,000,000) in one action: two
-  ledger entries with ids from the action. The owner's next rent step can use it.
-- **Deadlocks.** If two players help each other at the same moment, PostgreSQL may report a deadlock. Nothing is kept,
-  and the action runs again, at most twice more.
+- **Help with rent.** A guest with that permission moves money to the owner in one action: two ledger entries with ids
+  from the action, and a receipt for each player. The owner's next rent step can use it. All the help for one week
+  never comes to more than that week's rent (`rent_overpaid`, INT-01). The least is ₦100, or what is left if smaller.
+- **Two players at once.** Both players' locks are taken before anything else, so two players helping each other wait
+  their turn and cannot deadlock (INT-01; docs/BACKEND_STABILISATION_INT01.md).
 
 ## The parcel run for two
 

@@ -15,7 +15,7 @@ and the live server does not switch it on.
 - **Live account store.** `apps/server/index.mjs` defaults to **SQLite** (`accounts.mjs`).
   - The PostgreSQL store, and with it every `/api/game` route, starts only with `NAIJA_ACCOUNT_STORE=postgres` plus
     `DATABASE_URL`.
-  - The `pg` package is not a project dependency (approval pending), so that mode cannot start from a normal install.
+  - `pg` is a declared dependency since INT-01, so that mode starts from a normal install. It is still not switched on.
 - **Paid actions.** `apps/client/src/gameplay/gameActions.ts` (uncommitted, another session) gives shop and restaurant
   screens the pending, refused and done states with a request key. The action still runs on the device. Its own note
   says the transport is to be swapped for `/api/game/actions`.
@@ -48,7 +48,7 @@ and the live server does not switch it on.
 | Item | State on 22 Dec 2026 | Evidence | Remaining |
 |---|---|---|---|
 | Migrations 013–017 | Built; apply in order over existing players with every row unchanged | `migration-chain.test.mjs` (PGlite and PG16) | Run once on a copy of real data before any cutover |
-| PG account store (M0) | Built and tested, not switched | `auth-cutover.test.mjs` | `pg` dependency, store switch (D2), real-data rehearsal |
+| PG account store (M0) | Built and tested, not switched | `auth-cutover.test.mjs` | Store switch (D2), real-data rehearsal |
 | Game authority (M1) | Built and tested | `game-authority.test.mjs` | Client transport; recurring salary (C1) |
 | Server taxi (M3) | Built and tested, off by default | `taxi/*.test.mjs` | Client wiring; red-light queue rule; planning cost |
 | Ownership (M4) | Built and tested | `ownership.test.mjs` | Client wiring; owned-home "Move out" in client; rentals (K15) |
@@ -57,6 +57,8 @@ and the live server does not switch it on.
 | DB-07 operations, DB-08 release | Not started in this work | — | As in the tracker |
 
 ## 4. What Sulex needs to wire (frontend integration requirements)
+
+Requests, answers and refusals for each: `docs/API_INTEGRATION_CONTRACT.md` (INT-01).
 
 1. **Transport.** In `gameActions.ts`, add the server transport: `POST /api/game/actions {requestKey, kind, params,
    expectedWalletRevision?}`.
@@ -108,8 +110,9 @@ and the live server does not switch it on.
   - `wallet.mjs` is the only wallet writer; a static test enforces this.
   - Every ledger id is fixed by what it records (`tx_rent_<tenancy>_d<day>`, `tx_shared_<activity>_<account>`,
     `tx_order_<order>`), so retries cannot pay twice.
-  - Two-player work takes the pair lock.
-  - PostgreSQL deadlocks retry the action at most twice more.
+  - Two-player work takes both players' locks first, in a fixed order (`game/locks.mjs`, INT-01). A new action that
+    changes another player's things must be added to `PARTNER` there, or it is refused at run time.
+  - A deadlock would be logged and retried, but none should happen.
 - **Decisions for Crusher.**
   - **The red-light queue counted as a jam after 8 s (M3).** A queue of cars stopped at a red light is treated as a jam
     once it has waited 8 seconds. This is Crusher's design; confirm or change it.
@@ -121,7 +124,7 @@ and the live server does not switch it on.
 ## 6. Not connected, in one list
 
 Nothing on the PostgreSQL side reaches players until all three of these happen:
-1. the `pg` dependency is approved;
+1. the `pg` dependency is declared (done in INT-01);
 2. the store is switched (D2) after a real-data rehearsal;
 3. Sulex wires the transport and screens.
 
