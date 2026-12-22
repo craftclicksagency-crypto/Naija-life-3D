@@ -1,0 +1,140 @@
+{
+ "note": "Original fittings made in code by the project (tools/asset-pipeline/build-fixtures.mjs); no third-party rights. Size: x, y, z in metres.",
+ "assets": [
+  {
+   "id": "market_canopy",
+   "name": "market canopy",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    2.72,
+    2.39,
+    1.62
+   ],
+   "kb": 25
+  },
+  {
+   "id": "hospital_bed",
+   "name": "hospital bed",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.94,
+    1.03,
+    2.08
+   ],
+   "kb": 41
+  },
+  {
+   "id": "privacy_screen",
+   "name": "privacy screen",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    1.85,
+    1.83,
+    0.45
+   ],
+   "kb": 12
+  },
+  {
+   "id": "toilet",
+   "name": "toilet",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.42,
+    0.83,
+    0.68
+   ],
+   "kb": 26
+  },
+  {
+   "id": "washbasin",
+   "name": "washbasin",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.56,
+    1.02,
+    0.45
+   ],
+   "kb": 32
+  },
+  {
+   "id": "shower",
+   "name": "shower",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.91,
+    1.98,
+    0.91
+   ],
+   "kb": 28
+  },
+  {
+   "id": "fridge",
+   "name": "fridge",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.68,
+    1.82,
+    0.68
+   ],
+   "kb": 13
+  },
+  {
+   "id": "kitchen_sink",
+   "name": "kitchen sink",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.82,
+    1.21,
+    0.62
+   ],
+   "kb": 23
+  },
+  {
+   "id": "kitchen_counter",
+   "name": "kitchen counter",
+   "authors": [
+    "Naija Life 3D project (made in code)"
+   ],
+   "licence": "original, owned by the project",
+   "source": "tools/asset-pipeline/build-fixtures.mjs",
+   "size": [
+    0.82,
+    0.88,
+    0.62
+   ],
+   "kb": 9
+  }
+ ]
+}

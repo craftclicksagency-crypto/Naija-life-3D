@@ -1,0 +1,540 @@
+{
+ "note": "Poly Haven assets, CC0 1.0 (public domain dedication). Made by tools/asset-pipeline/build-furniture.mjs. Size: x, y, z in metres.",
+ "assets": [
+  {
+   "id": "armchair_01",
+   "name": "Arm Chair 01",
+   "authors": [
+    "Kirill Sannikov"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/ArmChair_01",
+   "size": [
+    0.85,
+    1.07,
+    0.77
+   ],
+   "kb": 245,
+   "triangles": 5626
+  },
+  {
+   "id": "cashregister_01",
+   "name": "Cash Register 01",
+   "authors": [
+    "Joe Seabuhr"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/CashRegister_01",
+   "size": [
+    0.6,
+    0.62,
+    0.62
+   ],
+   "kb": 461,
+   "triangles": 9927
+  },
+  {
+   "id": "classicnightstand_01",
+   "name": "Classic Nightstand 01",
+   "authors": [
+    "Kirill Sannikov"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/ClassicNightstand_01",
+   "size": [
+    0.57,
+    0.7,
+    0.42
+   ],
+   "kb": 120,
+   "triangles": 2002
+  },
+  {
+   "id": "gothicbed_01",
+   "name": "Gothic Bed 01",
+   "authors": [
+    "Kirill Sannikov"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/GothicBed_01",
+   "size": [
+    1.49,
+    1.53,
+    2.04
+   ],
+   "kb": 740,
+   "triangles": 18745
+  },
+  {
+   "id": "shelf_01",
+   "name": "Shelf 01",
+   "authors": [
+    "Gabriel Radić"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/Shelf_01",
+   "size": [
+    1,
+    2.08,
+    0.26
+   ],
+   "kb": 97,
+   "triangles": 182
+  },
+  {
+   "id": "sofa_01",
+   "name": "Sofa 01",
+   "authors": [
+    "Kirill Sannikov"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/Sofa_01",
+   "size": [
+    1.57,
+    0.8,
+    0.66
+   ],
+   "kb": 168,
+   "triangles": 4101
+  },
+  {
+   "id": "woodentable_01",
+   "name": "Wooden Table 01",
+   "authors": [
+    "Ethan Place"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/WoodenTable_01",
+   "size": [
+    1.8,
+    0.55,
+    0.66
+   ],
+   "kb": 125,
+   "triangles": 952
+  },
+  {
+   "id": "bananas",
+   "name": "Bananas",
+   "authors": [
+    "Alexander Shulha"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/bananas",
+   "size": [
+    0.6,
+    0.18,
+    0.24
+   ],
+   "kb": 126,
+   "triangles": 2342,
+   "modified": "simplified to about 5 % of its triangles"
+  },
+  {
+   "id": "bar_chair_round_01",
+   "name": "Bar Chair Round 01",
+   "authors": [
+    "Dairon Sanchez"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/bar_chair_round_01",
+   "size": [
+    0.48,
+    0.75,
+    0.49
+   ],
+   "kb": 1088,
+   "triangles": 14373
+  },
+  {
+   "id": "coffee_table_round_01",
+   "name": "Coffee Table Round 01",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/coffee_table_round_01",
+   "size": [
+    1.3,
+    0.49,
+    1.3
+   ],
+   "kb": 187,
+   "triangles": 4044
+  },
+  {
+   "id": "dining_table",
+   "name": "Dining Table",
+   "authors": [
+    "Aron Łyczek"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/dining_table",
+   "size": [
+    2.26,
+    0.88,
+    1.39
+   ],
+   "kb": 135,
+   "triangles": 1048
+  },
+  {
+   "id": "electric_stove",
+   "name": "Electric Stove",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/electric_stove",
+   "size": [
+    0.5,
+    0.86,
+    0.65
+   ],
+   "kb": 528,
+   "triangles": 13914
+  },
+  {
+   "id": "food_apple_01",
+   "name": "Food Apple 01",
+   "authors": [
+    "Oliver Harries"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/food_apple_01",
+   "size": [
+    0.1,
+    0.09,
+    0.1
+   ],
+   "kb": 75,
+   "triangles": 700,
+   "modified": "simplified to about 10 % of its triangles"
+  },
+  {
+   "id": "hanging_picture_frame_01",
+   "name": "Hanging Picture Frame 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/hanging_picture_frame_01",
+   "size": [
+    0.59,
+    0.84,
+    0.02
+   ],
+   "kb": 116,
+   "triangles": 2586
+  },
+  {
+   "id": "medical_box",
+   "name": "Medical Box",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/medical_box",
+   "size": [
+    0.53,
+    0.1,
+    0.35
+   ],
+   "kb": 216,
+   "triangles": 3718
+  },
+  {
+   "id": "metal_office_desk",
+   "name": "Metal Office Desk",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/metal_office_desk",
+   "size": [
+    2,
+    0.79,
+    0.95
+   ],
+   "kb": 285,
+   "triangles": 6898
+  },
+  {
+   "id": "mid_century_lounge_chair",
+   "name": "Mid Century Lounge Chair",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+   "size": [
+    1.01,
+    1.17,
+    1.19
+   ],
+   "kb": 247,
+   "triangles": 6148
+  },
+  {
+   "id": "modern_arm_chair_01",
+   "name": "Modern Arm Chair 01",
+   "authors": [
+    "Vibrant Nordic"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/modern_arm_chair_01",
+   "size": [
+    0.82,
+    1.02,
+    0.99
+   ],
+   "kb": 325,
+   "triangles": 8916
+  },
+  {
+   "id": "modern_ceiling_lamp_01",
+   "name": "Modern Ceiling Lamp 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+   "size": [
+    0.43,
+    0.95,
+    0.43
+   ],
+   "kb": 189,
+   "triangles": 5602
+  },
+  {
+   "id": "modern_coffee_table_01",
+   "name": "Modern Coffee Table 01",
+   "authors": [
+    "Amin"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/modern_coffee_table_01",
+   "size": [
+    0.6,
+    0.39,
+    1.2
+   ],
+   "kb": 187,
+   "triangles": 4504
+  },
+  {
+   "id": "ornate_mirror_01",
+   "name": "Ornate Mirror 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/ornate_mirror_01",
+   "size": [
+    0.49,
+    0.74,
+    0.03
+   ],
+   "kb": 417,
+   "triangles": 14246
+  },
+  {
+   "id": "painted_wooden_nightstand",
+   "name": "Painted Wooden Nightstand",
+   "authors": [
+    "Kirill Sannikov"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/painted_wooden_nightstand",
+   "size": [
+    0.5,
+    0.62,
+    0.51
+   ],
+   "kb": 100,
+   "triangles": 470
+  },
+  {
+   "id": "painted_wooden_table",
+   "name": "Painted Wooden Table",
+   "authors": [
+    "Kirill Sannikov"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/painted_wooden_table",
+   "size": [
+    2.41,
+    0.96,
+    1.14
+   ],
+   "kb": 73,
+   "triangles": 600
+  },
+  {
+   "id": "planter_box_01",
+   "name": "Planter Box 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/planter_box_01",
+   "size": [
+    0.91,
+    0.42,
+    0.41
+   ],
+   "kb": 343,
+   "triangles": 8094
+  },
+  {
+   "id": "plastic_monobloc_chair_01",
+   "name": "Plastic Monobloc Chair 01",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+   "size": [
+    0.64,
+    0.88,
+    0.63
+   ],
+   "kb": 222,
+   "triangles": 3356
+  },
+  {
+   "id": "pot_enamel_01",
+   "name": "Pot Enamel 01",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/pot_enamel_01",
+   "size": [
+    0.26,
+    0.18,
+    0.18
+   ],
+   "kb": 314,
+   "triangles": 11416
+  },
+  {
+   "id": "sweet_potato",
+   "name": "Sweet Potato",
+   "authors": [
+    "Jan Martens"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/sweet_potato",
+   "size": [
+    0.06,
+    0.1,
+    0.06
+   ],
+   "kb": 70,
+   "triangles": 816,
+   "modified": "simplified to about 40 % of its triangles"
+  },
+  {
+   "id": "vintage_electric_kettle",
+   "name": "Vintage Electric Kettle",
+   "authors": [
+    "SV Garip"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/vintage_electric_kettle",
+   "size": [
+    0.32,
+    0.3,
+    0.25
+   ],
+   "kb": 517,
+   "triangles": 14838
+  },
+  {
+   "id": "wheelchair_01",
+   "name": "Wheelchair 01",
+   "authors": [
+    "Garreth Dean"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wheelchair_01",
+   "size": [
+    0.82,
+    1.1,
+    1.09
+   ],
+   "kb": 328,
+   "triangles": 6021,
+   "modified": "simplified to about 15 % of its triangles"
+  },
+  {
+   "id": "wicker_basket_01",
+   "name": "Wicker Basket 01",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wicker_basket_01",
+   "size": [
+    0.38,
+    0.12,
+    0.29
+   ],
+   "kb": 268,
+   "triangles": 4444,
+   "modified": "simplified to about 20 % of its triangles"
+  },
+  {
+   "id": "wooden_crate_01",
+   "name": "Wooden Crate 01",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wooden_crate_01",
+   "size": [
+    0.83,
+    0.35,
+    0.41
+   ],
+   "kb": 277,
+   "triangles": 6576
+  },
+  {
+   "id": "wooden_stool_01",
+   "name": "Wooden Stool 01",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wooden_stool_01",
+   "size": [
+    0.42,
+    0.44,
+    0.44
+   ],
+   "kb": 243,
+   "triangles": 4378,
+   "modified": "simplified to about 40 % of its triangles"
+  },
+  {
+   "id": "yellow_onion",
+   "name": "Yellow Onion",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/yellow_onion",
+   "size": [
+    0.07,
+    0.09,
+    0.07
+   ],
+   "kb": 84,
+   "triangles": 652,
+   "modified": "simplified to about 12 % of its triangles"
+  }
+ ]
+}

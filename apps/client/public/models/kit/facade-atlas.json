@@ -1,0 +1,70 @@
+{
+ "note": "Facade kit 1 faces (Meshy, owner account, 22 Dec 2026), rendered head-on by tools/asset-pipeline/build-facade-kit.mjs. Slot i is column i % 4, row floor(i / 4), from the top left.",
+ "grid": 4,
+ "slots": [
+  {
+   "id": "wall-plaster",
+   "slot": 0
+  },
+  {
+   "id": "wall-block-painted",
+   "slot": 1
+  },
+  {
+   "id": "wall-tile-clad",
+   "slot": 2
+  },
+  {
+   "id": "wall-window-barred",
+   "slot": 3
+  },
+  {
+   "id": "wall-window-louvre",
+   "slot": 4
+  },
+  {
+   "id": "wall-window-sliding",
+   "slot": 5
+  },
+  {
+   "id": "wall-door-steel",
+   "slot": 6
+  },
+  {
+   "id": "wall-shopfront",
+   "slot": 7
+  },
+  {
+   "id": "bay-glass",
+   "slot": 8
+  },
+  {
+   "id": "bay-awning",
+   "slot": 9
+  },
+  {
+   "id": "fence-block",
+   "slot": 10
+  },
+  {
+   "id": "fence-razor",
+   "slot": 11
+  },
+  {
+   "id": "parapet-deco",
+   "slot": 12
+  },
+  {
+   "id": "roof-hip-aluminium",
+   "slot": 13
+  },
+  {
+   "id": "roof-gable-red",
+   "slot": 14
+  },
+  {
+   "id": "roof-flat-parapet",
+   "slot": 15
+  }
+ ]
+}

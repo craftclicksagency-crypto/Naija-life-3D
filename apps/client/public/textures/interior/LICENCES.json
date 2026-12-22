@@ -1,0 +1,50 @@
+{
+ "note": "Poly Haven textures, CC0 1.0 (public domain dedication). Made by tools/asset-pipeline/build-interior-textures.mjs. tileMetres: the width one repeat shows.",
+ "textures": [
+  {
+   "id": "laminate_floor_02",
+   "name": "Laminate Floor 02",
+   "authors": [
+    "Dario Barresi",
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/laminate_floor_02",
+   "tileMetres": 1.7,
+   "kb": 18
+  },
+  {
+   "id": "wood_floor",
+   "name": "Wood Floor",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wood_floor",
+   "tileMetres": 1.7,
+   "kb": 20
+  },
+  {
+   "id": "floor_tiles_06",
+   "name": "Floor Tiles 06",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/floor_tiles_06",
+   "tileMetres": 3,
+   "kb": 21
+  },
+  {
+   "id": "painted_plaster_wall",
+   "name": "Painted Plaster Wall",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0 1.0",
+   "source": "https://polyhaven.com/a/painted_plaster_wall",
+   "tileMetres": 2,
+   "kb": 11
+  }
+ ]
+}
