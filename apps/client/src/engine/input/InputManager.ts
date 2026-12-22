@@ -1,4 +1,4 @@
-import { MovementInput, ActionIdentifier } from '@naija-life/shared';
+import type { MovementInput, ActionIdentifier } from '@naija-life/shared';
 
 export class InputManager {
   // Keyboard state
@@ -7,6 +7,10 @@ export class InputManager {
   // Virtual Joystick state (-1 to 1)
   public joystickVector = { x: 0, y: 0 };
   public isTouchActive = false;
+  /** On-screen steering (-1 left to 1 right) and pedals while driving (steeringWheel.ts, ui/DrivingControls.tsx). */
+  public wheel = { steer: 0, gas: false, brake: false };
+  /** Counts clearAllInputs(), so a finger still on the stick knows its push was dropped (touchStick.ts). */
+  public clears = 0;
 
   // Touch Camera drag delta (consumed each frame)
   public cameraTouchDelta = { x: 0, y: 0 };
@@ -109,9 +113,11 @@ export class InputManager {
   };
 
   public clearAllInputs() {
+    this.clears++;
     this.keys = {};
     this.joystickVector = { x: 0, y: 0 };
     this.isTouchActive = false;
+    this.wheel = { steer: 0, gas: false, brake: false };
     this.cameraTouchDelta = { x: 0, y: 0 };
     this.cameraMouseDelta = { x: 0, y: 0 };
     this.isMouseDown = false;
@@ -178,6 +184,8 @@ export class InputManager {
         // Ignore tiny thumb drift and soften small corrections near centre.
         const turn = Math.max(0, (Math.abs(moveX) - 0.07) / 0.93);
         moveX = Math.sign(moveX) * turn * (0.58 + 0.42 * turn);
+        // A thumb pushed sideways is rarely level: without this, hard steering also braked the car.
+        moveZ = Math.sign(moveZ) * Math.max(0, (Math.abs(moveZ) - 0.2) / 0.8);
       } else {
         // A short dead zone keeps the player still at rest. Reach full pace before the edge.
         const magnitude = Math.hypot(x, y);
@@ -186,6 +194,12 @@ export class InputManager {
         moveX *= scale;
         moveZ *= scale;
       }
+    }
+
+    // On-screen wheel and pedals; the keyboard still works for whichever of them is not touched.
+    if (driving) {
+      if (this.wheel.steer !== 0) moveX = this.wheel.steer;
+      if (this.wheel.gas || this.wheel.brake) moveZ = this.pedals();
     }
 
     // 3. Sprint modifier
@@ -207,6 +221,13 @@ export class InputManager {
       sequence: this.sequence,
       timestamp: performance.now(),
     };
+  }
+
+  /** Pedals held now, on screen or on the keyboard: 1 gas, -1 brake / reverse. With both on-screen pedals down the brake wins. */
+  public pedals(): number {
+    if (this.wheel.brake) return -1;
+    if (this.wheel.gas) return 1;
+    return (this.keys['w'] || this.keys['arrowup'] ? 1 : 0) - (this.keys['s'] || this.keys['arrowdown'] ? 1 : 0);
   }
 
   /**

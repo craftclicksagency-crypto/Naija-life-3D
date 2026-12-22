@@ -12,13 +12,14 @@ import { useActiveLocation } from '../../world/activeLocation';
 import { CONNECTED_AREAS, isConnectedArea, playerAbuja, useAbujaNetwork, abujaNet } from '../../world/link/networkStore';
 import { estateGamePlaces } from '../../world/link/estatePlaces';
 import { FLAGSHIP_VENUES } from '../../world/wuse2/wuse2Places';
-import { ESTATE_STREET_ID, LINK_ROAD_ID, estateStreetLine, estateSUToAbuja } from '../../world/link/abujaNetwork';
+import { estateStreetLine, estateSUToAbuja } from '../../world/link/abujaNetwork';
 import { LANE_LINE, LANE_NAME, LANE_WIDTH } from '../../world/link/newDawnLane';
 import { COMMUNITY_NAME, PLOT } from '../../world/community/communityPlan';
-import { GROUNDS, estateNetworkRoads, inEstateGrounds } from '../../world/streetlife/estateRoads';
-import { LINK_CENTRELINE, T as GATE_T, abujaToEstate, estateToAbuja, estateYawToAbuja, onLink, pastGate } from '../../world/link/abujaLink';
-import { nearestEdge, type RoadGraph } from '../../world/wuse2/geo/roadGraph';
-import { PLAYABLE, streetPoint, worldToStreet } from '../../world/streetlife/layout';
+import { TOWN_ALLOWED, TOWN_CENTRE, TOWN_NAME, TOWN_STREETS } from '../../world/town/townPlan';
+import { GROUNDS, estateNetworkRoads } from '../../world/streetlife/estateRoads';
+import { LINK_CENTRELINE, estateToAbuja, estateYawToAbuja } from '../../world/link/abujaLink';
+import { nearestEdge } from '../../world/wuse2/geo/roadGraph';
+import { streetPoint } from '../../world/streetlife/layout';
 import { locationName } from '../Minimap';
 import { JourneyPanel } from './JourneyPanel';
 import { journeyOptions } from '../../gameplay/localTransport';
@@ -116,8 +117,6 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  /** Abuja Estate's inset (Wuse II Stage B): the fictional estate is drawn here, never over real streets. */
-  const insetRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const view = useRef<View>({ ...NIGERIA });
   const [viewTick, setViewTick] = useState(0); // re-render labels/LOD-dependent UI
@@ -147,10 +146,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const dmap = useDistrictMap();
   const wp = useWaypoint();
   const guide = useGuidance();
-  const guideSide = useMemo(() => (guide ? estateSideOf(guide.points, abujaNet.get()?.graph ?? null) : null), [guide]);
-  const wpInEstate = useMemo(() => !!wp && estateSideOf([[wp.x, wp.z]], abujaNet.get()?.graph ?? null)[0], [wp]);
-  // Abuja Estate (fictional) and Wuse II are joined by the Estate Link: both have a map position
-  // (the estate's is its artistic placement, drawn and labelled as fictional)
+  // Abuja Estate stands in Wuse II, on the ground east of Sani Abacha Way: it is drawn where it stands, with its own roads
   const geographic = isConnectedArea(loc.id);
   const inEstate = loc.id === 'abuja-estate';
   const network = useAbujaNetwork();
@@ -158,7 +154,6 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   // route preview for the selected destination (distance along the road, time, line on the map)
   const preview = useMemo(() => (selected && network ? journeyOptions(selected) : null), [selected, network]);
   const previewRoute = preview && (preview.walk.ok ? preview.walk.route : preview.taxi.ok ? preview.taxi.route : null);
-  const previewSide = useMemo(() => (previewRoute ? estateSideOf(previewRoute.points, network?.graph ?? null) : null), [previewRoute, network]);
 
   // --- data: national at once; the rest when the view needs it -----------------------------------
   useEffect(() => {
@@ -210,17 +205,14 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const player = useCallback((): { lon: number; lat: number; bearing: number } | null => {
     const pa = playerAbuja();
     if (!pa) return null;
-    // Abuja Estate is shown in its inset: on the main map the player in it is at its gate (where it joins Wuse II)
-    const g = inEstate ? worldToGeo(GATE_T[0], GATE_T[1]) : worldToGeo(pa[0], pa[1]);
+    const g = worldToGeo(pa[0], pa[1]);
     const yaw = inEstate ? estateYawToAbuja(localPlayerMotion.rotationY) : localPlayerMotion.rotationY;
     return { lon: g.lon, lat: g.lat, bearing: Math.PI - yaw };
   }, [inEstate]);
   const here = useMemo(() => {
     const p = player();
     if (!p) return null;
-    const at = locate(p.lon, p.lat, { states: (states ?? national)?.states, fct });
-    // the estate's placement overlaps real OSM districts: never name them as where the player is
-    return { p, at: inEstate ? { ...at, council: null, district: null } : at };
+    return { p, at: locate(p.lon, p.lat, { states: (states ?? national)?.states, fct }) };
   }, [player, states, national, fct, viewTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- destinations ---------------------------------------------------------------------------
@@ -233,12 +225,10 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
       const g = worldToGeo(v.x, v.z);
       return { id: v.id, name: v.name, category: v.category, districtId: 'wuse-2', x: v.x, z: v.z, lat: g.lat, lon: g.lon, detail: v.note };
     });
-    const gate = worldToGeo(GATE_T[0], GATE_T[1]);
     const gamePlaces = [
       ...dmapMarkers,
       ...flagshipPlaces,
-      // the estate's places keep their game position (journeys); their map position is the estate's gate
-      ...estateGamePlaces().map((g) => ({ ...g, lat: gate.lat, lon: gate.lon })),
+      ...estateGamePlaces(),
     ];
     const places = [...landmarks, ...Object.values(statePlaces).flat()];
     return buildDestinations({ national, states, fct, streets: Object.values(streets), gamePlaces, places, playable, hereDistrict: geographic ? loc.id : null, connected: CONNECTED_AREAS, districtIdOf: regOf });
@@ -260,7 +250,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const centreOnPlayer = useCallback(() => {
     const p = player();
     if (p) flyTo(p.lon, p.lat, 60_000);
-    else flyTo(7.49, 9.06, 3_000); // a fictional area has no map position: show Abuja
+    else flyTo(7.49, 9.06, 3_000); // no map position: show Abuja
   }, [player, flyTo]);
   // development / QA hook: move the view
   useEffect(() => {
@@ -282,7 +272,6 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   }, []);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   useEffect(() => { for (const c of [base.current, over.current]) if (c) { c.width = size.w * dpr; c.height = size.h * dpr; } invalidate(); }, [size, dpr, invalidate]);
-  useEffect(() => { const c = insetRef.current; if (c) { c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); } });
   useEffect(() => { invalidate(); }, [national, states, fct, streets, mappedRoads, selected, invalidate, destinations]);
 
   // --- drawing ---------------------------------------------------------------------------------
@@ -367,31 +356,29 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
         ctx.setLineDash([]);
       }
     }
-    // The Estate Link's Wuse II side (fictional, dashed amber) to the estate's gate. Wuse II Stage B: Abuja Estate itself
-    // is fictional and its placement lies over real Wuse II streets, so it is drawn in the inset, never here.
+    // the game's own ground on the real map: Abuja Estate with its roads, where it stands, and New Dawn Community with its lane
     if (v.ppd >= LOD.districts * 0.7) {
       const pts = (ll: LonLat[]) => { ctx.beginPath(); ll.forEach(([lon, lat], i) => { const x = X(lon), y = Y(mercY(lat)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); };
-      const fx = fictional();
+      const own = ownGround();
       const pxPerM = v.ppd / (M_PER_DEG * Math.cos((invMercY(v.cy) * Math.PI) / 180));
-      pts(fx.linkWuse); ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(2, 12 * pxPerM); ctx.strokeStyle = '#a8957a'; ctx.stroke();
-      ctx.lineWidth = Math.max(1.4, 7 * pxPerM); ctx.strokeStyle = '#4a5058'; ctx.stroke();
-      pts(fx.linkWuse); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
-      // H02: the access lane to New Dawn Community's plot, fictional and drawn the same way
-      // H03: New Dawn Community's plot, fictional
-      pts(fx.community); ctx.closePath(); ctx.fillStyle = 'rgba(245,166,35,0.16)'; ctx.fill(); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
-      if (v.ppd >= LOD.streets) label(`${COMMUNITY_NAME} (fictional)`, X((fx.community[0][0] + fx.community[2][0]) / 2), Y(mercY((fx.community[0][1] + fx.community[2][1]) / 2)), '700 12px system-ui', '#fbbf24', 2);
-      pts(fx.lane);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      pts(own.estate.outline); ctx.closePath(); ctx.fillStyle = 'rgba(85,117,54,0.6)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(214,200,160,0.8)'; ctx.stroke();
+      for (const pass of [0, 1]) for (const r of own.estate.roads) { pts(r.line); ctx.lineWidth = Math.max(pass ? 1.4 : 2.4, (r.width + (pass ? 0 : 4)) * pxPerM); ctx.strokeStyle = pass ? '#4a5058' : '#a8957a'; ctx.stroke(); }
+      label('Abuja Estate', X(own.estate.centre[0]), Y(mercY(own.estate.centre[1])), '700 12px system-ui', '#fde68a');
+      if (v.ppd >= LOD.streetLabels) for (const r of own.estate.roads) if (r.name) { const m = r.line[Math.floor(r.line.length / 2)]; label(r.name, X(m[0]), Y(mercY(m[1])), '600 10px system-ui', '#e7f5ea', 2); }
+      // the town at Adzope Crescent
+      if (own.town) {
+        for (const pass of [0, 1]) for (const r of own.town.roads) { pts(r.line); ctx.lineWidth = Math.max(pass ? 1.4 : 2.4, (r.width + (pass ? 0 : 3)) * pxPerM); ctx.strokeStyle = pass ? '#8a6a4c' : '#c9a37c'; ctx.stroke(); }
+        if (v.ppd >= LOD.streets) label(TOWN_NAME, X(own.town.centre[0]), Y(mercY(own.town.centre[1])), '700 12px system-ui', '#fde68a', 2);
+      }
+      // H03: New Dawn Community's plot and its access lane (H02), fictional
+      pts(own.community); ctx.closePath(); ctx.fillStyle = 'rgba(245,166,35,0.16)'; ctx.fill(); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
+      if (v.ppd >= LOD.streets) label(`${COMMUNITY_NAME} (fictional)`, X((own.community[0][0] + own.community[2][0]) / 2), Y(mercY((own.community[0][1] + own.community[2][1]) / 2)), '700 12px system-ui', '#fbbf24', 2);
+      pts(own.lane);
       ctx.lineWidth = Math.max(2, (LANE_WIDTH + 5) * pxPerM); ctx.strokeStyle = '#a8957a'; ctx.stroke();
       ctx.lineWidth = Math.max(1.4, LANE_WIDTH * pxPerM); ctx.strokeStyle = '#4a5058'; ctx.stroke();
       ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.stroke(); ctx.setLineDash([]);
-      // the gate: an amber badge where the estate (inset) joins the real street map
-      const gx = X(fx.gate[0]), gy = Y(mercY(fx.gate[1])), r = 8;
-      ctx.beginPath(); ctx.roundRect(gx - r, gy - r, 2 * r, 2 * r, 4); ctx.fillStyle = '#f5a623'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0b1118'; ctx.stroke();
-      ctx.fillStyle = '#0b1118'; ctx.font = '800 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('AE', gx, gy + 0.5);
-      label('Abuja Estate (fictional) · see inset', gx, gy - 18, '700 12px system-ui', '#fbbf24');
-      if (v.ppd >= LOD.streets) label(`${LANE_NAME} (fictional)`, X(fx.lane[1][0]), Y(mercY(fx.lane[1][1])) + 14, '600 11px system-ui', '#fcd34d', 2);
-      if (v.ppd >= LOD.streets) label('Estate Link Road (fictional)', X(fx.linkMid[0]), Y(mercY(fx.linkMid[1])), '600 11px system-ui', '#fcd34d', 2);
+      if (v.ppd >= LOD.streets) label(`${LANE_NAME} (fictional)`, X(own.lane[1][0]), Y(mercY(own.lane[1][1])) + 14, '600 11px system-ui', '#fcd34d', 2);
     }
     if (fct && v.ppd >= LOD.districts * 1.3) for (const d of fct.districts) { if (!visible(d.bbox)) continue; const [lon, lat] = labelPoint(d); label(d.name, X(lon), Y(mercY(lat)), '700 12px system-ui', '#e7f5ea'); }
     if (v.ppd >= LOD.streetLabels) {
@@ -456,7 +443,6 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
     if (v.ppd >= LOD.pois) {
       for (const d of destinations) {
         if (!d.id.startsWith('poi:') && !d.id.startsWith('game:')) continue;
-        if (d.target?.districtId === 'abuja-estate') continue; // in the inset
         if (!inBBox(vb, d.lon, d.lat)) continue;
         const x = X(d.lon), y = Y(mercY(d.lat));
         ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fillStyle = CAT_COLOUR[d.category] ?? '#9ca3af'; ctx.fill();
@@ -477,20 +463,12 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         const X = (lon: number) => (lon - v.cx) * v.ppd + w / 2, Y = (lat: number) => (v.cy - mercY(lat)) * v.ppd + h / 2;
-        // the parts of a route in the estate go to the inset; on the main map they end at the gate
-        const runs = (pts: [number, number][], side: boolean[] | null, estate: boolean) => {
-          const out: [number, number][][] = [];
-          let cur: [number, number][] = [];
-          pts.forEach((q, i) => { if (!!side?.[i] === estate) cur.push(q); else { if (cur.length) { if (!estate) cur.push(GATE_T as [number, number]); out.push(cur); } cur = estate ? [] : [GATE_T as [number, number]]; } });
-          if (cur.length > 1) out.push(cur);
-          return out;
-        };
         if (guide && (inEstate || (dmap && guide.districtId === dmap.districtId) || isConnectedArea(guide.districtId))) {
           ctx.beginPath();
-          for (const run of runs(guide.points, guideSide, false)) run.forEach(([x, z], i) => { const g = worldToGeo(x, z); if (i) ctx.lineTo(X(g.lon), Y(g.lat)); else ctx.moveTo(X(g.lon), Y(g.lat)); });
+          guide.points.forEach(([x, z], i) => { const g = worldToGeo(x, z); if (i) ctx.lineTo(X(g.lon), Y(g.lat)); else ctx.moveTo(X(g.lon), Y(g.lat)); });
           ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(59,130,246,0.92)'; ctx.stroke();
         }
-        if (wp && !wpInEstate) {
+        if (wp) {
           const g = worldToGeo(wp.x, wp.z), x = X(g.lon), y = Y(g.lat);
           ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 9, y - 12, x - 9, y - 22, x, y - 22); ctx.bezierCurveTo(x + 9, y - 22, x + 9, y - 12, x, y);
           ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -499,21 +477,11 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
         const pr = previewRoute;
         if (pr && !guide) {
           ctx.beginPath();
-          for (const run of runs(pr.points, previewSide, false)) run.forEach(([x, z], i) => { const g = worldToGeo(x, z); if (i) ctx.lineTo(X(g.lon), Y(g.lat)); else ctx.moveTo(X(g.lon), Y(g.lat)); });
+          pr.points.forEach(([x, z], i) => { const g = worldToGeo(x, z); if (i) ctx.lineTo(X(g.lon), Y(g.lat)); else ctx.moveTo(X(g.lon), Y(g.lat)); });
           ctx.setLineDash([8, 6]); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(59,130,246,0.85)'; ctx.stroke(); ctx.setLineDash([]);
         }
-        drawInset(insetRef.current, {
-          dpr, player: inEstate ? playerAbuja() : null, bearing: inEstate ? Math.PI - estateYawToAbuja(localPlayerMotion.rotationY) : 0,
-          places: destinations.filter((d) => d.target?.districtId === 'abuja-estate'), selectedId: selected?.id ?? null,
-          routes: [...(guide ? runs(guide.points, guideSide, true) : []), ...(pr && !guide ? runs(pr.points, previewSide, true) : [])],
-          waypoint: wp && wpInEstate ? [wp.x, wp.z] : null,
-        });
         const p = player();
-        if (p && inEstate) {
-          // in the estate: a pulse at its gate on the main map (the inset shows where)
-          const x = X(p.lon), y = Y(p.lat), t = performance.now() / 1000;
-          ctx.beginPath(); ctx.arc(x, y, 14 + 4 * Math.sin(t * 3), 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,214,125,0.85)'; ctx.stroke();
-        } else if (p) {
+        if (p) {
           const x = X(p.lon), y = Y(p.lat), t = performance.now() / 1000;
           ctx.beginPath(); ctx.arc(x, y, 12 + 4 * Math.sin(t * 3), 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,214,125,0.22)'; ctx.fill();
           ctx.save(); ctx.translate(x, y); ctx.rotate(p.bearing);
@@ -525,7 +493,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [size, dpr, player, guide, wp, selected, dmap, preview, previewRoute, previewSide, guideSide, wpInEstate, inEstate, destinations]);
+  }, [size, dpr, player, guide, wp, selected, dmap, preview, previewRoute, inEstate]);
 
   // --- input: drag, wheel, pinch, tap ---------------------------------------------------------
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -556,25 +524,13 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
     if (pointers.current.size < 2) gesture.current.pinch = null;
   };
   const onWheel = (e: React.WheelEvent) => { const p = local(e); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); };
-  /** A tap on the inset: the nearest estate place (within 18 px). */
-  const pickInset = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
-    const pr = insetProjection(r.width, r.height);
-    let best: Destination | null = null, bd = 18;
-    for (const d of destinations) {
-      if (d.target?.districtId !== 'abuja-estate') continue;
-      const [x, y] = pr(d.target.x, d.target.z), dd = Math.hypot(x - sx, y - sy);
-      if (dd < bd) { bd = dd; best = d; }
-    }
-    if (best) { setSelected(best); setJourney(false); }
-  };
   function pick(sx: number, sy: number) {
     const v = view.current;
     const lon = v.cx + (sx - size.w / 2) / v.ppd, lat = invMercY(v.cy - (sy - size.h / 2) / v.ppd);
     const X = (lo: number) => (lo - v.cx) * v.ppd + size.w / 2, Y = (la: number) => (v.cy - mercY(la)) * v.ppd + size.h / 2;
     let best: Destination | null = null, bd = 16;
     for (const d of destinations) {
-      if (d.category === 'district' || d.target?.districtId === 'abuja-estate') continue;
+      if (d.category === 'district') continue;
       if ((d.id.startsWith('poi:') || d.id.startsWith('game:')) && v.ppd < LOD.pois) continue;
       if (d.id.startsWith('place-osm:') && v.ppd < (d.category.startsWith('landmark') || d.category === 'transport' ? LOD.statesDetail * 0.6 : PLACE_DOTS)) continue;
       if (d.category === 'neighbourhood' && v.ppd < LOD.places) continue;
@@ -620,7 +576,7 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   const whereText = !geographic
     ? 'Nigeria'
     : inEstate
-      ? ppd < LOD.councils ? 'Federal Capital Territory' : ppd < LOD.streets ? 'Abuja Estate (fictional), Wuse II · see inset' : `${road} · Abuja Estate (fictional), Wuse II`
+      ? ppd < LOD.councils ? 'Federal Capital Territory' : ppd < LOD.streets ? 'Abuja Estate, Wuse II' : `${road} · Abuja Estate, Wuse II`
       : ppd < LOD.councils
       ? here?.at.state?.name ?? 'Nigeria'
       : ppd < LOD.streets
@@ -628,16 +584,6 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
         : `${road ?? 'Off-road'} · ${here?.at.district?.name ?? ''}`;
   void viewTick;
 
-  // the inset: when the view shows Abuja at district zoom or closer, or the player is in the estate
-  const narrow = size.w < 560;
-  const insetW = narrow ? 150 : 200, insetH = narrow ? 170 : 230;
-  const gateVisible = (() => { const g = worldToGeo(GATE_T[0], GATE_T[1]); return inBBox(viewBBox(view.current, size), g.lon, g.lat); })();
-  const estateSel = selected?.target?.districtId === 'abuja-estate';
-  // narrow screens: hidden behind search results; with a place's sheet open, shown above it (top left) only for an
-  // estate place on a screen tall enough for both
-  const insetTop = narrow && !!selected;
-  const showInset = geographic && (inEstate || (ppd >= LOD.districts * 0.7 && gateVisible) || estateSel)
-    && !(narrow && (query.trim() || category)) && !(insetTop && !(estateSel && size.h >= 680));
   const btn: React.CSSProperties = { minWidth: 44, minHeight: 44, borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(9,13,18,0.88)', color: '#fff', fontWeight: 800, fontSize: 18, cursor: 'pointer' };
   return (
     <div className="ui-interactive" role="dialog" aria-modal="true" aria-label="Map" data-testid="full-map"
@@ -685,17 +631,6 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}><span style={{ width: 20, height: 9, border: '1.5px dashed rgba(0,214,125,0.85)', borderRadius: 2 }} />Built area</div>
         </div>
       )}
-      {showInset && (
-        <div data-testid="map-estate-inset" aria-label="Abuja Estate inset map (fictional neighbourhood)"
-          style={{ position: 'absolute', ...(insetTop ? { left: 8, top: 'calc(148px + env(safe-area-inset-top))' } : { right: 8, bottom: 'calc(24px + env(safe-area-inset-bottom))' }), zIndex: 3, width: insetW, borderRadius: 12, overflow: 'hidden', border: '1.5px dashed rgba(245,166,35,0.95)', background: 'rgba(9,13,18,0.92)' }}>
-          <div style={{ padding: '5px 8px 3px', fontSize: 11, fontWeight: 800, color: '#fbbf24', lineHeight: 1.2 }}>
-            Abuja Estate <span style={{ fontWeight: 600, color: '#fcd34d' }}>· fictional, in Wuse II</span>
-            <div style={{ fontSize: 9.5, fontWeight: 600, color: '#cbd5e1' }}>Inset, not at its map position · joins Wuse II at the gate</div>
-          </div>
-          <canvas ref={insetRef} onPointerUp={pickInset} style={{ display: 'block', width: insetW, height: insetH, cursor: 'pointer' }} data-testid="map-estate-inset-canvas" />
-        </div>
-      )}
-
       {/* search results */}
       {(query.trim() || category) && !selected && (
         <div data-testid="map-results" style={{ position: 'absolute', zIndex: 4, left: 8, right: 8, top: 'calc(104px + env(safe-area-inset-top))', maxWidth: 460, maxHeight: '55%', overflowY: 'auto', borderRadius: 14, background: 'rgba(9,13,18,0.96)', border: '1px solid rgba(255,255,255,0.1)' }}>
@@ -746,85 +681,29 @@ export const FullMap: React.FC<Props> = ({ onClose, onGoToDistrict, initialQuery
   );
 };
 
-/** Abuja Estate's outline, the Estate Link and the estate street (fictional placement), computed once: the link's Wuse II side
- * and the gate for the main map, the rest (Abuja frame metres) for the inset. */
-type XZ = [number, number];
-let fictionalCache: { outline: LonLat[]; link: LonLat[]; street: LonLat[]; roads: LonLat[][]; centre: LonLat; linkMid: LonLat; linkWuse: LonLat[]; gate: LonLat; lane: LonLat[]; community: LonLat[];
-  xz: { outline: XZ[]; roads: XZ[][]; box: [number, number, number, number] } } | null = null;
-function fictional() {
-  if (fictionalCache) return fictionalCache;
-  const ll = (X: number, Z: number): LonLat => { const g = worldToGeo(X, Z); return [g.lon, g.lat]; };
-  // the estate's perimeter wall (Phase 1 Stage B: the grounds around the street and its own roads)
-  const side = (u: number) => { const out: LonLat[] = []; for (let s = GROUNDS.sMin; s <= GROUNDS.sMax + 0.01; s += (GROUNDS.sMax - GROUNDS.sMin) / 60) { const p = streetPoint(s, u); out.push(ll(...estateToAbuja(p.x, p.z))); } return out; };
-  const outline = [...side(GROUNDS.uMin), ...side(GROUNDS.uMax).reverse()];
-  const roads = estateNetworkRoads().map((r) => r.points.map((su) => ll(...estateSUToAbuja(su))));
-  const link = LINK_CENTRELINE.map(([X, Z]) => ll(X, Z));
-  const street = estateStreetLine(6).map(([X, Z]) => ll(X, Z));
-  const c = streetPoint((PLAYABLE.sMin + PLAYABLE.sMax) / 2, 0);
-  // the inset: the estate's grounds, its street and roads, and its side of the link from the gate
-  const sideXZ = (u: number) => { const out: XZ[] = []; for (let s = GROUNDS.sMin; s <= GROUNDS.sMax + 0.01; s += (GROUNDS.sMax - GROUNDS.sMin) / 60) { const q = streetPoint(s, u); out.push(estateToAbuja(q.x, q.z)); } return out; };
-  const outlineXZ = [...sideXZ(GROUNDS.uMin), ...sideXZ(GROUNDS.uMax).reverse()];
-  const roadsXZ: XZ[][] = [LINK_CENTRELINE.slice(1) as XZ[], estateStreetLine(6) as XZ[], ...estateNetworkRoads().map((r) => r.points.map((su) => estateSUToAbuja(su) as XZ))];
-  const all = [...outlineXZ, ...roadsXZ.flat()];
-  const box: [number, number, number, number] = [Math.min(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[0])), Math.max(...all.map((q) => q[1]))];
-  const linkWuse = LINK_CENTRELINE.slice(0, 2).map(([X, Z]) => ll(X, Z));
-  fictionalCache = { outline, link, street, roads, centre: ll(...estateToAbuja(c.x, c.z)), linkMid: ll((LINK_CENTRELINE[0][0] + LINK_CENTRELINE[1][0]) / 2, (LINK_CENTRELINE[0][1] + LINK_CENTRELINE[1][1]) / 2), linkWuse, gate: ll(GATE_T[0], GATE_T[1]), lane: LANE_LINE.map(([X, Z]) => ll(X, Z)), community: [ll(PLOT.x0, PLOT.z0), ll(PLOT.x1, PLOT.z0), ll(PLOT.x1, PLOT.z1), ll(PLOT.x0, PLOT.z1)], xz: { outline: outlineXZ, roads: roadsXZ, box } };
-  return fictionalCache;
-}
-
-/** Inset projection (north up, as the map): Abuja frame metres → inset pixels, the estate fitted with a margin. */
-function insetProjection(w: number, h: number) {
-  const [x0, z0, x1, z1] = fictional().xz.box, m = 10;
-  const s = Math.min((w - 2 * m) / (x1 - x0), (h - 2 * m) / (z1 - z0));
-  const ox = (w - (x1 - x0) * s) / 2, oz = (h - (z1 - z0) * s) / 2;
-  return (X: number, Z: number): XZ => [ox + (X - x0) * s, oz + (Z - z0) * s];
-}
-interface InsetState { dpr: number; player: [number, number] | null; bearing: number; places: Destination[]; selectedId: string | null; routes: [number, number][][]; waypoint: [number, number] | null }
-function drawInset(c: HTMLCanvasElement | null, st: InsetState) {
-  if (!c || !c.width) return;
-  const ctx = c.getContext('2d')!;
-  const w = c.width / st.dpr, h = c.height / st.dpr;
-  ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-  ctx.fillStyle = '#16232c'; ctx.fillRect(0, 0, w, h);
-  const P = insetProjection(w, h), fx = fictional();
-  const path = (pts: XZ[]) => { ctx.beginPath(); pts.forEach((q, i) => { const [x, y] = P(q[0], q[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); };
-  path(fx.xz.outline); ctx.closePath(); ctx.fillStyle = 'rgba(85,117,54,0.55)'; ctx.fill(); ctx.setLineDash([5, 3]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(245,166,35,0.9)'; ctx.stroke(); ctx.setLineDash([]);
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const r of fx.xz.roads) { path(r); ctx.lineWidth = 4.5; ctx.strokeStyle = '#a8957a'; ctx.stroke(); ctx.lineWidth = 2.8; ctx.strokeStyle = '#4a5058'; ctx.stroke(); }
-  // the gate, where the link leaves for Wuse II
-  const [gx, gy] = P(GATE_T[0], GATE_T[1]);
-  ctx.beginPath(); ctx.roundRect(gx - 6, gy - 6, 12, 12, 3); ctx.fillStyle = '#f5a623'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#0b1118'; ctx.stroke();
-  ctx.font = '700 9px system-ui'; ctx.fillStyle = '#fcd34d'; ctx.textAlign = gx > w / 2 ? 'right' : 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('to Wuse II', gx + (gx > w / 2 ? -9 : 9), gy);
-  for (const r of st.routes) { path(r as XZ[]); ctx.setLineDash([5, 4]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(59,130,246,0.95)'; ctx.stroke(); ctx.setLineDash([]); }
-  for (const d of st.places) {
-    const [x, y] = P(d.target!.x, d.target!.z);
-    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = CAT_COLOUR[d.category] ?? '#9ca3af'; ctx.fill();
-    ctx.lineWidth = d.id === st.selectedId ? 2.5 : 1.2; ctx.strokeStyle = d.id === st.selectedId ? '#ffffff' : 'rgba(8,14,18,0.9)'; ctx.stroke();
-  }
-  if (st.waypoint) { const [x, y] = P(st.waypoint[0], st.waypoint[1]); ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = '#ef4444'; ctx.fill(); }
-  if (st.player) {
-    const [x, y] = P(st.player[0], st.player[1]);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(st.bearing);
-    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5, 5); ctx.lineTo(0, 2.5); ctx.lineTo(-5, 5); ctx.closePath();
-    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#00a862'; ctx.stroke(); ctx.restore();
-  }
-}
-/**
- * Which points of a route (Abuja frame) are in Abuja Estate: past the gate on the link, or inside the estate's grounds
- * and not on a real Wuse II street (its placement lies over real streets; the nearest road edge decides).
- */
-const estateRoadIds = new Set<number>([LINK_ROAD_ID, ESTATE_STREET_ID]);
-function estateSideOf(points: [number, number][], g: RoadGraph | null): boolean[] {
-  if (estateRoadIds.size === 2) for (const r of estateNetworkRoads()) estateRoadIds.add(r.networkId);
-  return points.map(([X, Z]) => {
-    if (onLink(X, Z)) return pastGate(X, Z);
-    const [x, z] = abujaToEstate(X, Z), st = worldToStreet(x, z);
-    const inside = inEstateGrounds(st.s, st.u) || (st.s >= PLAYABLE.sMin - 1 && st.s <= PLAYABLE.sMax && st.u >= PLAYABLE.uMin && st.u <= PLAYABLE.uMax);
-    if (!inside) return false;
-    const e = g ? nearestEdge(g, X, Z, 3) : null;
-    return !e || estateRoadIds.has(e.edge.osmId);
-  });
+/** Abuja Estate (its walls and roads, where it stands in Wuse II) and New Dawn Community's plot and lane, as map lines, computed once. */
+interface OwnGround { estate: { outline: LonLat[]; centre: LonLat; roads: { name: string | null; width: number; line: LonLat[] }[] }; community: LonLat[]; lane: LonLat[]; town: { centre: LonLat; roads: { width: number; line: LonLat[] }[] } | null }
+let ownGroundCache: OwnGround | null = null;
+function ownGround(): OwnGround {
+  if (ownGroundCache) return ownGroundCache;
+  const ll = ([X, Z]: readonly [number, number]): LonLat => { const g = worldToGeo(X, Z); return [g.lon, g.lat]; };
+  const at = (s: number, u: number) => { const p = streetPoint(s, u); return ll(estateToAbuja(p.x, p.z)); };
+  const side = (u: number) => Array.from({ length: 61 }, (_, i) => at(GROUNDS.sMin + ((GROUNDS.sMax - GROUNDS.sMin) * i) / 60, u));
+  ownGroundCache = {
+    estate: {
+      outline: [...side(GROUNDS.uMin), ...side(GROUNDS.uMax).reverse()],
+      centre: at((GROUNDS.sMin + GROUNDS.sMax) / 2, (GROUNDS.uMin + GROUNDS.uMax) / 2),
+      roads: [
+        { name: null, width: 7, line: LINK_CENTRELINE.map(ll) },
+        { name: null, width: 7, line: estateStreetLine(6).map(ll) },
+        ...estateNetworkRoads().map((r) => ({ name: r.name, width: r.width, line: r.points.map((su) => ll(estateSUToAbuja(su))) })),
+      ],
+    },
+    lane: LANE_LINE.map(ll),
+    town: TOWN_ALLOWED ? { centre: ll(TOWN_CENTRE), roads: TOWN_STREETS.map((r) => ({ width: r.width, line: r.line.map(ll) })) } : null,
+    community: ([[PLOT.x0, PLOT.z0], [PLOT.x1, PLOT.z0], [PLOT.x1, PLOT.z1], [PLOT.x0, PLOT.z1]] as [number, number][]).map(ll),
+  };
+  return ownGroundCache;
 }
 
 function viewBBox(v: View, size: { w: number; h: number }): [number, number, number, number] {

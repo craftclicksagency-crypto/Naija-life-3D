@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { advanceCreator, ensureTestAccount, startCharacterCreation } from '../character-creation';
+import { advanceCreator, ensureTestAccount, startCharacterCreation, startIn } from '../character-creation';
 import { TouchDriver, centre, econ, hooks, player, sum } from '../mobile/helpers';
 
 /**
@@ -42,7 +42,7 @@ test('a new player walks in, enters the home and uses both shops', async ({ page
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 240_000 });
   await page.getByRole('button', { name: /Enter World/ }).click();
   type W = Record<string, any>;
@@ -137,7 +137,11 @@ test('a new player walks in, enters the home and uses both shops', async ({ page
   check('kitchen: two zobo in the bag, paid', ate.inventory.r_zobo === 2 && ate.balance < bought.balance, { before: bought.balance, after: ate.balance });
   await walk([inB(KITCHEN, -3.8, -2.4), inB(KITCHEN, -6, -2.4)], 0.4);
 
-  // ---- home
+  // ---- home: since 22 Dec 2026 a new player rents the slum room, so No. 12 is rented first (SETUP: the housing rules, charged)
+  if ((await econ(page)).home.ownerId === '') {
+    const r = await page.evaluate(() => (window as unknown as { __naijaTest: { setup: { takeHome: (h: string, t: string) => { ok: boolean } } } }).__naijaTest.setup.takeHome('no12', 'rent'));
+    check('home: rented through the housing rules', r.ok, r);
+  }
   await walk([inB(HOME, -6, -1.4)], 0.5);
   await shot('6-home-front');
   await walk([inB(HOME, -4.2, -1.4), inB(HOME, -3.2, -0.6)], 0.35);

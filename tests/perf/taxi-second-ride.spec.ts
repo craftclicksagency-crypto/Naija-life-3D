@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -22,10 +22,11 @@ test('a taxi booked straight after another still sets off and reaches the player
   await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   await page.getByRole('button', { name: /Enter World/ }).click({ timeout: 240_000 });
   await page.waitForFunction(() => (window as W).__naijaTest?.ready() && (window as W).__naijaLocation?.get().phase === 'ready', null, { timeout: 240_000 });
-  await page.waitForTimeout(3000);
+  // the road network loads after the world: wait for it, not for a fixed time (3 s was too short on a slow computer)
+  await page.waitForFunction((d) => !!(window as W).__taxi.journeyOptions({ id: 'qa-spar', name: 'Spar', reach: 'here', target: { districtId: 'wuse-2', x: d[0], z: d[1] } }), DEST, { timeout: 60_000 });
 
   const bal0 = await page.evaluate(() => (window as W).__naijaTest.economy().balance);
   for (const ride of [1, 2]) {

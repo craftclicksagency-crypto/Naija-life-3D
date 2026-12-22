@@ -7,13 +7,14 @@ import { useSyncExternalStore } from 'react';
  *
  * Sounds are synthesised in code (no audio files, nothing to license).
  */
-export interface SoundSettings { volume: number; muted: boolean }
+/** music: the theme on the title, character and arrival screens (the car radio has its own switch). */
+export interface SoundSettings { volume: number; muted: boolean; music: boolean }
 const KEY = 'naija.sound.v1';
 const read = (): SoundSettings => {
-  try { const j = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (j && typeof j.volume === 'number') return { volume: Math.max(0, Math.min(1, j.volume)), muted: !!j.muted }; } catch { /* default */ }
-  return { volume: 0.7, muted: false };
+  try { const j = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (j && typeof j.volume === 'number') return { volume: Math.max(0, Math.min(1, j.volume)), muted: !!j.muted, music: j.music !== false }; } catch { /* default */ }
+  return { volume: 0.7, muted: false, music: true };
 };
-let settings: SoundSettings = typeof localStorage !== 'undefined' ? read() : { volume: 0.7, muted: false };
+let settings: SoundSettings = typeof localStorage !== 'undefined' ? read() : { volume: 0.7, muted: false, music: true };
 const listeners = new Set<() => void>();
 
 let ctx: AudioContext | null = null;

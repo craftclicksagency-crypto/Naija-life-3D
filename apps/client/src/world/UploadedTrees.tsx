@@ -1,7 +1,9 @@
-﻿import { Suspense, useEffect, useMemo, useRef } from 'react';
-import { useFrame, useLoader } from '@react-three/fiber';
+﻿import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { markShadowsDirtySoon } from './wuse2/geo/shadowDirty';
+import { uploadInTurn } from '../engine/scene/warmScene';
+import { followDaylight } from '../engine/sky/nightLights';
 
 const models = ['urban', 'palm', 'pine', 'conifer'] as const;
 export type TreeModel = typeof models[number];
@@ -13,7 +15,7 @@ export interface TreeSite {
 
 // Matching the 3x3 depth atlas from tools/asset-pipeline/bake-trees.mjs.
 // The central slices carry the trunk. The outer slices give the canopy depth.
-function treeGeometry(near: boolean, palm: boolean) {
+export function treeGeometry(near: boolean, palm: boolean) {
   const pos: number[] = [], uv: number[] = [], indices: number[] = [];
   function plane(axis: number, row: number, col: number, offset: number) {
     const start = pos.length / 3;
@@ -41,6 +43,8 @@ function treeGeometry(near: boolean, palm: boolean) {
 
 function TreeBatch({ model, sites }: { model: TreeModel; sites: TreeSite[] }) {
   const map = useLoader(THREE.TextureLoader, '/models/trees/'+model+'.webp');
+  const gl = useThree((s) => s.gl);
+  const [uploaded, setUploaded] = useState(false); // drawn once its picture is on the GPU
   const batches = useMemo(() => {
     map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map, side:THREE.DoubleSide, alphaTest:.35, toneMapped:false });
@@ -56,6 +60,12 @@ function TreeBatch({ model, sites }: { model: TreeModel; sites: TreeSite[] }) {
       .scale(new THREE.Vector3().setScalar(t.height)).setPosition(t.x,t.y-.015,t.z));
     return { meshes, material, matrices };
   },[sites,map,model]);
+  useEffect(() => {
+    let here = true; map.colorSpace = THREE.SRGBColorSpace;
+    void uploadInTurn(gl,map).then(() => { if (here) { setUploaded(true); markShadowsDirtySoon(); } });
+    return () => { here = false; };
+  },[gl,map]);
+  useEffect(() => followDaylight(batches.material),[batches]);
   useEffect(() => () => {
     batches.meshes.forEach(m => { m.dispose(); m.geometry.dispose(); });
     batches.material.dispose();
@@ -77,7 +87,7 @@ function TreeBatch({ model, sites }: { model: TreeModel; sites: TreeSite[] }) {
     near.instanceMatrix.needsUpdate = far.instanceMatrix.needsUpdate = true;
     markShadowsDirtySoon();
   });
-  return <>{batches.meshes.map(m => <primitive key={m.name} object={m} />)}</>;
+  return <>{batches.meshes.map(m => <primitive key={m.name} object={m} visible={uploaded} />)}</>;
 }
 
 export function UploadedTrees({ sites }: { sites: TreeSite[] }) {

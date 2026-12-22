@@ -37,9 +37,21 @@ export async function ensureTestAccount(page: Page) {
 
 export async function startCharacterCreation(page: Page) {
   await ensureTestAccount(page);
-  await page.getByRole('button', { name: /^(Play|New game)$/ }).click();
+  const open = page.getByRole('button', { name: /^(Play|New game)$/ });
+  await open.waitFor({ state: 'visible', timeout: 120_000 }); // the first load on a dev server is slow
+  await open.click();
   const confirm = page.getByRole('button', { name: 'Start new game', exact: true });
   if (await confirm.isVisible()) await confirm.click();
+}
+
+/**
+ * Test setup on the arrival screen: start somewhere other than New Dawn Community, where every new game starts. Uses the
+ * game's own travel, through the development hook.
+ */
+export async function startIn(page: Page, location: 'abuja-estate' | 'wuse-2') {
+  await page.locator('.enter-city').waitFor();
+  await page.evaluate((to) => (window as unknown as { __naijaLocation: { travel: (to: string) => void } }).__naijaLocation.travel(to), location);
+  await page.waitForFunction((to) => (window as unknown as { __naijaLocation: { get: () => { id: string } } }).__naijaLocation.get().id === to, location);
 }
 
 export async function advanceCreator(page: Page, count = 3) {

@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -162,7 +162,7 @@ test(`Perf+Visual (${LABEL}): prod Low-preset baseline — playable, cold Wuse I
     await startWebm();
     await startFrameProbe(page);
     await page.keyboard.down('KeyW');
-    await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+    await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
     await page.waitForTimeout(1500);
     await page.keyboard.up('KeyW');
     crossingMetrics = await stopFrameProbe(page);
@@ -173,8 +173,8 @@ test(`Perf+Visual (${LABEL}): prod Low-preset baseline — playable, cold Wuse I
     await page.getByRole('button', { name: 'Pause menu' }).click();
     await startWebm();
     await startFrameProbe(page);
-    await page.locator('[data-location="wuse-2"]').click();
-    await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+    await startIn(page, 'wuse-2');
+    await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
     await page.waitForTimeout(2000);
     crossingMetrics = await stopFrameProbe(page);
     videoPath = await stopWebm(`test-results/pass-${LABEL}-crossing.webm`);

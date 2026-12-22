@@ -20,7 +20,7 @@ export function settleOnGround(p: VehiclePlacement, f: VehicleModelSpec | null |
 }
 import { eyeLocal, interactionOf, vehicleOccupancy } from './vehicleOccupancy';
 import { SALOON, stepCar, type CarSpec, type CarState } from './carPhysics';
-import { AutoDriver, type AutoDriveActivity, type AutoDriveStatus } from './autoDrive';
+import { AutoDriver, TAXI_PICKUP, TAXI_RIDE, type AutoDriveActivity, type AutoDriveStatus } from './autoDrive';
 import { TurnDriver } from './turnManeuver';
 import { signalsWorld } from './signalsWorld';
 
@@ -37,11 +37,13 @@ type XZ = [number, number];
  */
 let areaDrivable: (x: number, z: number) => boolean = () => true;
 let drivableOwner: string | null = null;
+let beyond: ((x: number, z: number) => boolean) | null = null;
 let extraDrivable: ((x: number, z: number) => boolean) | null = null;
 const drivable = (x: number, z: number) => areaDrivable(x, z) || (!!extraDrivable && extraDrivable(x, z));
 /** Set by the active world (Wuse II: road layers, driveways, forecourts; Abuja Estate: its street and the link). */
 export function setDrivableArea(fn: ((x: number, z: number) => boolean) | null, owner: string | null = null) {
   areaDrivable = fn ?? (() => true);
+  beyond = null;
   drivableOwner = fn ? owner : null;
 }
 /** Clear the drivable area only if the caller still owns it (safe across synchronous world handoffs). */
@@ -49,11 +51,29 @@ export function clearDrivableArea(owner: string) {
   if (drivableOwner === owner) {
     areaDrivable = () => true;
     drivableOwner = null;
+    beyond = null;
   }
 }
+/**
+ * Ground that belongs to the neighbouring area, just past the line where the player is handed over to it. The loaded area
+ * knows nothing there, so a car driving itself does not take it for an obstacle or the end of the road.
+ */
+export function setBeyondArea(fn: ((x: number, z: number) => boolean) | null) { beyond = fn; }
 /** Roads of loaded expansion tiles (world/wuse2/tiles), drivable as well as the area's own. */
 export function setExtraDrivable(fn: ((x: number, z: number) => boolean) | null) { extraDrivable = fn; }
 export const isDrivable = (x: number, z: number) => drivable(x, z);
+/**
+ * A car wedged between the two edges of a narrow road mouth (parked across it) has no way out on the surface alone: auto
+ * drive may then creep over the verge by this much, at walking pace, until it is back on its way. Colliders still hold it.
+ */
+const VERGE = 1.2; // metres
+const VERGE_SPEED = 2; // m/s
+const VERGE_FOR = 8; // metres of progress
+const nearRoad = (x: number, z: number) => {
+  if (drivable(x, z)) return true;
+  for (let k = 0; k < 8; k++) if (drivable(x + Math.cos((k * Math.PI) / 4) * VERGE, z + Math.sin((k * Math.PI) / 4) * VERGE)) return true;
+  return false;
+};
 
 interface Sim {
   car: CarState;
@@ -74,6 +94,8 @@ interface Sim {
   backup: { t: number; steer: number } | null;
   backups: number;
   edgeFor: number;
+  /** Creeping over the verge, since this station of the lane (VERGE); null when it keeps to the road. */
+  verge: number | null;
   lastBlocked: boolean;
   lastSteer: number;
 }
@@ -91,7 +113,7 @@ export function carSpecOf(type: string): CarSpec {
 function simFor(p: VehiclePlacement): Sim {
   let s = sims.get(p.key);
   if (!s) {
-    s = { car: { x: p.world!.x, z: p.world!.z, yaw: p.world!.yaw, speed: 0, steer: 0 }, spec: carSpecOf(p.type), auto: null, ai: false, turn: null, replan: null, replans: 0, note: '', stuckFor: 0, backup: null, backups: 0, edgeFor: 0, lastBlocked: false, lastSteer: 0 };
+    s = { car: { x: p.world!.x, z: p.world!.z, yaw: p.world!.yaw, speed: 0, steer: 0 }, spec: carSpecOf(p.type), auto: null, ai: false, turn: null, replan: null, replans: 0, note: '', stuckFor: 0, backup: null, backups: 0, edgeFor: 0, verge: null, lastBlocked: false, lastSteer: 0 };
     sims.set(p.key, s);
   }
   return s;
@@ -104,7 +126,7 @@ const autoChanged = () => { autoVersion++; autoListeners.forEach((l) => l()); };
 /** Is the lane point (x, z) free for car `key`: no collider, and not where the player stands outside it. */
 function freeFor(key: string, y: number, width: number) {
   return (x: number, z: number) => {
-    if (!physicsWorld.withoutDynamic(`fleet_${key}`, () => physicsWorld.isSpaceFree(x, y, z, width / 2, 1.4))) return false;
+    if (!beyond?.(x, z) && !physicsWorld.withoutDynamic(`fleet_${key}`, () => physicsWorld.isSpaceFree(x, y, z, width / 2, 1.4))) return false;
     const occ = vehicleOccupancy.get().occupied;
     if (occ?.instanceId !== key) { const m = localPlayerMotion.position; if (Math.hypot(m.x - x, m.z - z) < width / 2 + 0.6) return false; }
     return true;
@@ -123,7 +145,7 @@ function advance(p: VehiclePlacement, s: Sim, control: { throttle: number; steer
   // the car's own collider follows it (FleetVehicles setCollider); skipped while it is stepped
   physicsWorld.ignoreDynamic = `fleet_${p.key}`;
   const res = stepCar(s.car, control, delta, s.spec, {
-    drivable,
+    drivable: s.auto && s.verge !== null ? nearRoad : drivable,
     resolve: (q, r) => {
       _p.set(q.x, p.world!.y, q.z);
       const hit = physicsWorld.resolveObstacleCollision(_p, r, 1.4).collided;
@@ -182,8 +204,11 @@ function autoControl(p: VehiclePlacement, s: Sim, delta: number, paused: boolean
   }
   if (!paused && a.status === 'driving' && s.lastBlocked && Math.abs(s.car.speed) < 0.1) {
     if ((s.edgeFor += delta) > 0.8 && s.backups < 3) { s.backups++; s.edgeFor = 0; s.backup = { t: 1.8, steer: -Math.sign(s.lastSteer) }; a.resetStall(); return { throttle: -0.6, steer: s.backup.steer }; }
+    // backing up has not helped: over the verge
+    if (s.edgeFor > 0.8 && s.verge === null) { s.verge = a.s; s.edgeFor = 0; a.resetStall(); }
   } else s.edgeFor = 0;
-  if (!paused && a.status === 'driving') { const c = a.update(s.car, delta, { isFree: freeFor(p.key, p.world!.y, s.spec.width), onRoad: drivable, stopLine: signalsWorld.stopLineAhead, soft: softFor(p.key, s.spec.width) }); s.lastSteer = c.steer; return c; }
+  if (s.verge !== null && (a.status !== 'driving' || (a.s > s.verge + VERGE_FOR && drivable(s.car.x, s.car.z)))) { s.verge = null; s.backups = 0; }
+  if (!paused && a.status === 'driving') { const c = a.update(s.car, delta, { isFree: freeFor(p.key, p.world!.y, s.spec.width), onRoad: (x, z) => (s.verge !== null ? nearRoad(x, z) : drivable(x, z)) || !!beyond?.(x, z), stopLine: signalsWorld.stopLineAhead, soft: softFor(p.key, s.spec.width) }); s.lastSteer = c.steer; return s.verge !== null && s.car.speed > VERGE_SPEED ? { ...c, throttle: Math.min(c.throttle, -0.2) } : c; }
   return { throttle: s.car.speed > 0.2 ? -1 : s.car.speed < -0.2 ? 1 : 0, steer: 0 };
 }
 
@@ -216,7 +241,7 @@ export const autoDrive = {
     s.turn = turning ? new TurnDriver(s.spec, opts.turn!.targetYaw, opts.turn!.side, { onRoad: drivable, isFree: freeFor(p.key, p.world.y, 0.5) }) : null;
     s.replan = opts.replan ?? null;
     s.replans = 0;
-    s.backup = null; s.backups = 0; s.edgeFor = 0;
+    s.backup = null; s.backups = 0; s.edgeFor = 0; s.verge = null;
     s.note = opts.note ?? '';
     lastAuto = null;
     autoChanged();
@@ -241,15 +266,15 @@ function playerSim() {
 
 /** Cars that drive themselves (the taxi). */
 export const aiDrive = {
-  /** Drive placement `key` along a lane path; replaces any earlier plan. */
+  /** Drive placement `key` along a lane path; replaces any earlier plan. Fast with the player aboard. */
   start(key: string, path: XZ[], startS = 0): boolean {
     const p = placementById(key);
     if (!p?.world || path.length < 2) return false;
     const s = simFor(p);
     s.ai = true;
-    s.backup = null; s.backups = 0; s.edgeFor = 0;
+    s.backup = null; s.backups = 0; s.edgeFor = 0; s.verge = null;
     if (startS === 0) path = fromCar(path, s.car);
-    s.auto = new AutoDriver(path, s.spec, { cruise: 7.5, junction: 3, lateralAccel: 1.3, stopGap: 3, sensorRange: 25, blockedTimeout: 12, maxDeviation: 5, passAfter: 3 });
+    s.auto = new AutoDriver(path, s.spec, vehicleOccupancy.get().occupied?.instanceId === key ? TAXI_RIDE : TAXI_PICKUP);
     s.auto.s = startS;
     return true;
   },
@@ -288,7 +313,7 @@ export const vehicleDriving = {
       if (!s.ai && s.replan && s.replans < 2 && (s.auto.status === 'off-route' || s.auto.stalled) && Math.abs(s.car.speed) < 0.5) {
         const path = s.replan();
         s.replans++;
-        if (path && path.length > 1) { s.auto = new AutoDriver(fromCar(path, s.car), s.spec); s.note = 'Back on course: a new route from here.'; }
+        if (path && path.length > 1) { s.verge = null; s.auto = new AutoDriver(fromCar(path, s.car), s.spec); s.note = 'Back on course: a new route from here.'; }
       }
       // stopped: the driver has the controls (the outcome stays readable for a few seconds)
       if (!s.ai && s.auto.status !== 'driving' && Math.abs(s.car.speed) <= 0.05) { lastAuto = { status: s.auto.status, message: s.auto.message, progress: s.auto.length ? s.auto.s / s.auto.length : 0, at: performance.now() }; s.auto = null; }

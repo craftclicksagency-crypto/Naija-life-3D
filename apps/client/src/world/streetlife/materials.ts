@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { seededRandom } from './layout';
+import { atOnce, type Job } from '../../engine/timeSlice';
+import { glowAtNight, wetWithRain } from '../../engine/sky/nightLights';
 
 /**
  * Procedural textures and shared materials for the Wuse 2 Street Life scene.
@@ -27,8 +29,12 @@ function finish(c: HTMLCanvasElement, metresX: number, metresY: number, srgb = t
   return t;
 }
 
-function speckle(ctx: Ctx, w: number, h: number, count: number, rand: () => number, colors: string[], maxR = 1.6) {
+function* speckle(ctx: Ctx, w: number, h: number, count: number, rand: () => number, colors: string[], maxR = 1.6): Job {
   for (let i = 0; i < count; i++) {
+    if (i && i % 500 === 0) {
+      // another drawing may be made while this one waits, but on its own canvas
+      yield;
+    }
     ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
     ctx.globalAlpha = 0.15 + rand() * 0.35;
     ctx.beginPath();
@@ -39,12 +45,12 @@ function speckle(ctx: Ctx, w: number, h: number, count: number, rand: () => numb
 }
 
 /** Medium-grey asphalt with fine aggregate and faint wheel-track darkening. Tile 4 × 4 m. */
-function asphaltTexture() {
+function* asphaltTexture(): Job<THREE.CanvasTexture> {
   const [c, ctx] = canvas(1024, 1024);
   const r = seededRandom(11);
   ctx.fillStyle = '#282b30';
   ctx.fillRect(0, 0, 1024, 1024);
-  speckle(ctx, 1024, 1024, 26000, r, ['#1f2227', '#353940', '#23262b', '#41464e', '#1a1d21'], 1.4);
+  yield* speckle(ctx, 1024, 1024, 26000, r, ['#1f2227', '#353940', '#23262b', '#41464e', '#1a1d21'], 1.4);
   // Patchy tonal variation
   for (let i = 0; i < 40; i++) {
     ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.035)';
@@ -59,7 +65,7 @@ function asphaltTexture() {
  * Large rectangular sandstone-tone slabs (0.9 m across × 0.6 m along, staggered),
  * as on the reference's left sidewalk. Tile 3.6 × 3.6 m.
  */
-function slabTexture(seed: number, base: [number, number, number], slabAcross = 0.9, slabAlong = 0.6) {
+function* slabTexture(seed: number, base: [number, number, number], slabAcross = 0.9, slabAlong = 0.6): Job<THREE.CanvasTexture> {
   // Tile = whole numbers of slabs on both axes, so repeats never leave a seam.
   const cols = Math.max(2, Math.round(3.6 / slabAcross));
   // Even row count keeps the half-slab stagger continuous across tile repeats.
@@ -85,8 +91,9 @@ function slabTexture(seed: number, base: [number, number, number], slabAcross = 
       ctx.beginPath();
       ctx.rect(x0, y0, slabAcross * px, slabAlong * px);
       ctx.clip();
-      speckle(ctx, size, size, 500, r, ['rgba(80,60,40,0.4)', 'rgba(255,240,220,0.4)'], 2.2);
+      yield* speckle(ctx, size, size, 500, r, ['rgba(80,60,40,0.4)', 'rgba(255,240,220,0.4)'], 2.2);
       ctx.restore();
+      yield; // the painting above pauses every 500 dots, so never within one slab
     }
   }
   // Joints
@@ -110,12 +117,12 @@ function slabTexture(seed: number, base: [number, number, number], slabAcross = 
 }
 
 /** Smooth cream plaster with faint weathering streaks. Tile 3 × 3 m. */
-function plasterTexture(seed: number, base: string, streak = 'rgba(120,100,70,0.05)') {
+function* plasterTexture(seed: number, base: string, streak = 'rgba(120,100,70,0.05)'): Job<THREE.CanvasTexture> {
   const [c, ctx] = canvas(512, 512);
   const r = seededRandom(seed);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 512, 512);
-  speckle(ctx, 512, 512, 5000, r, ['rgba(0,0,0,0.25)', 'rgba(255,255,255,0.3)'], 1.2);
+  yield* speckle(ctx, 512, 512, 5000, r, ['rgba(0,0,0,0.25)', 'rgba(255,255,255,0.3)'], 1.2);
   for (let i = 0; i < 30; i++) {
     ctx.fillStyle = streak;
     ctx.fillRect(r() * 512, r() * 200, 2 + r() * 10, 60 + r() * 300);
@@ -138,7 +145,7 @@ function claddingTexture() {
 }
 
 /** Grey stacked stone (reference: pier between storefronts). Tile 2 × 2 m. */
-function stoneTexture() {
+function* stoneTexture(): Job<THREE.CanvasTexture> {
   const [c, ctx] = canvas(512, 512);
   const r = seededRandom(23);
   ctx.fillStyle = '#6d6a66';
@@ -156,7 +163,7 @@ function stoneTexture() {
     }
     y += h;
   }
-  speckle(ctx, 512, 512, 3000, r, ['rgba(0,0,0,0.4)', 'rgba(255,255,255,0.3)'], 1.5);
+  yield* speckle(ctx, 512, 512, 3000, r, ['rgba(0,0,0,0.4)', 'rgba(255,255,255,0.3)'], 1.5);
   return finish(c, 2, 2);
 }
 
@@ -180,12 +187,12 @@ function brickTexture() {
 }
 
 /** Pale concrete paving for the drainage channel strip and parking apron. Tile 2.4 × 2.4 m. */
-function concreteTexture(seed: number, base: string, joint = 1.2) {
+function* concreteTexture(seed: number, base: string, joint = 1.2): Job<THREE.CanvasTexture> {
   const [c, ctx] = canvas(512, 512);
   const r = seededRandom(seed);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 512, 512);
-  speckle(ctx, 512, 512, 6000, r, ['rgba(0,0,0,0.3)', 'rgba(255,255,255,0.35)'], 1.3);
+  yield* speckle(ctx, 512, 512, 6000, r, ['rgba(0,0,0,0.3)', 'rgba(255,255,255,0.35)'], 1.3);
   ctx.strokeStyle = 'rgba(60,55,50,0.45)';
   ctx.lineWidth = 2;
   const step = (512 / 2.4) * joint;
@@ -215,7 +222,7 @@ function grateTexture() {
  * Leaf-cluster atlas (alpha): 2×2 cells of small pinnate leaves, used on crossed
  * cards to build irregular canopies (no spheres).
  */
-function leafAtlas(seed: number, palette: string[]) {
+function* leafAtlas(seed: number, palette: string[]): Job<THREE.CanvasTexture> {
   const size = 512;
   const [c, ctx] = canvas(size, size);
   const r = seededRandom(seed);
@@ -233,6 +240,7 @@ function leafAtlas(seed: number, palette: string[]) {
       ctx.stroke();
     }
     // Leaves: many small ellipses in a ragged blob
+    yield;
     const count = 420;
     for (let i = 0; i < count; i++) {
       const ang = r() * Math.PI * 2;
@@ -380,12 +388,13 @@ function windowAtlas() {
 }
 
 /** Ground cover / planting bed: soil with low leafy plants. Tile 2 × 2 m. */
-function plantingTexture() {
+function* plantingTexture(): Job<THREE.CanvasTexture> {
   const [c, ctx] = canvas(512, 512);
   const r = seededRandom(57);
   ctx.fillStyle = '#5a4433';
   ctx.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 2600; i++) {
+    if (i % 500 === 499) yield;
     const hue = 80 + r() * 50;
     ctx.fillStyle = `hsl(${hue},${35 + r() * 30}%,${18 + r() * 22}%)`;
     ctx.beginPath();
@@ -399,21 +408,44 @@ function plantingTexture() {
 class StreetLifeMaterials {
   private cache = new Map<string, THREE.Material>();
 
-  private get<T extends THREE.Material>(key: string, make: () => T): T {
-    let m = this.cache.get(key) as T | undefined;
-    if (!m) {
-      m = make();
-      this.cache.set(key, m);
-    }
+  /** Set while `prepare` asks for one material: `get` then hands over its job instead of running it. */
+  private asked: { key: string; job: Job<THREE.Material> } | null | undefined;
+
+  private get<T extends THREE.Material>(key: string, make: () => T | Job<T>, ready?: (m: T) => void): T {
+    const kept = this.cache.get(key) as T | undefined;
+    if (kept) { ready?.(kept); return kept; } // told again: `prepare` fills the cache without it
+    const made = make();
+    const job = made instanceof THREE.Material ? null : made;
+    if (this.asked !== undefined && job) { this.asked = { key, job }; return null as never; }
+    const m = job ? atOnce(job) : (made as T);
+    this.cache.set(key, m);
+    ready?.(m);
     return m;
   }
 
-  asphalt = () => this.get('asphalt', () => new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.78, envMapIntensity: 0.45 }));
+  /** Makes the materials whose pictures take long to draw, with pauses. Whoever needs one sooner still gets it at once. */
+  *prepare(): Job {
+    for (const make of [this.asphalt, this.slabsLeft, this.slabsRight, this.channel, this.apron, this.planting, this.plasterCream, this.plasterWarm, this.plasterWhite,
+      this.plasterGrey, this.pillar, this.stone, this.planterConcrete, this.leavesShade, this.leavesAcacia, this.leavesShrub, this.leavesTopiary]) {
+      this.asked = null;
+      make();
+      const asked = this.asked as { key: string; job: Job<THREE.Material> } | null;
+      this.asked = undefined;
+      if (asked) {
+        const m = yield* asked.job;
+        if (this.cache.has(asked.key)) { (m as THREE.MeshStandardMaterial).map?.dispose(); m.dispose(); } // made by someone else meanwhile
+        else this.cache.set(asked.key, m);
+      }
+      yield;
+    }
+  }
+
+  asphalt = () => this.get('asphalt', function* () { return new THREE.MeshStandardMaterial({ map: yield* asphaltTexture(), roughness: 0.78, envMapIntensity: 0.45 }); }, wetWithRain);
   // Reference slabs ≈ 0.6 m across × 0.5 m along, staggered, warm sandstone tone.
-  slabsLeft = () => this.get('slabsLeft', () => new THREE.MeshStandardMaterial({ map: slabTexture(3, [200, 176, 146], 0.6, 0.5), roughness: 0.85 }));
-  slabsRight = () => this.get('slabsRight', () => new THREE.MeshStandardMaterial({ map: slabTexture(5, [188, 166, 140], 0.6, 0.6), roughness: 0.88 }));
-  channel = () => this.get('channel', () => new THREE.MeshStandardMaterial({ map: concreteTexture(7, '#b9ab98', 0.6), roughness: 0.9 }));
-  apron = () => this.get('apron', () => new THREE.MeshStandardMaterial({ map: concreteTexture(9, '#a49a8e', 1.2), roughness: 0.92 }));
+  slabsLeft = () => this.get('slabsLeft', function* () { return new THREE.MeshStandardMaterial({ map: yield* slabTexture(3, [200, 176, 146], 0.6, 0.5), roughness: 0.85 }); });
+  slabsRight = () => this.get('slabsRight', function* () { return new THREE.MeshStandardMaterial({ map: yield* slabTexture(5, [188, 166, 140], 0.6, 0.6), roughness: 0.88 }); });
+  channel = () => this.get('channel', function* () { return new THREE.MeshStandardMaterial({ map: yield* concreteTexture(7, '#b9ab98', 0.6), roughness: 0.9 }); });
+  apron = () => this.get('apron', function* () { return new THREE.MeshStandardMaterial({ map: yield* concreteTexture(9, '#a49a8e', 1.2), roughness: 0.92 }); });
   kerbStone = () => this.get('kerbStone', () => new THREE.MeshStandardMaterial({ color: '#b3a998', roughness: 0.8 }));
   edgeBand = () => this.get('edgeBand', () => new THREE.MeshStandardMaterial({ color: '#d8ccb6', roughness: 0.8 }));
   gutter = () => this.get('gutter', () => new THREE.MeshStandardMaterial({ color: '#4f4d4a', roughness: 0.95 }));
@@ -422,13 +454,13 @@ class StreetLifeMaterials {
   roadPaint = () => this.get('roadPaint', () => new THREE.MeshStandardMaterial({ color: '#efeeea', roughness: 0.6 }));
   drainInner = () => this.get('drainInner', () => new THREE.MeshStandardMaterial({ color: '#6c655c', roughness: 0.95 }));
   grate = () => this.get('grate', () => new THREE.MeshStandardMaterial({ map: grateTexture(), roughness: 0.55, metalness: 0.6 }));
-  plasterCream = () => this.get('plasterCream', () => new THREE.MeshStandardMaterial({ map: plasterTexture(13, '#e0d2b8'), roughness: 0.9 }));
-  plasterWarm = () => this.get('plasterWarm', () => new THREE.MeshStandardMaterial({ map: plasterTexture(17, '#d8c3a2'), roughness: 0.9 }));
-  plasterWhite = () => this.get('plasterWhite', () => new THREE.MeshStandardMaterial({ map: plasterTexture(19, '#ece6db'), roughness: 0.88 }));
-  plasterGrey = () => this.get('plasterGrey', () => new THREE.MeshStandardMaterial({ map: plasterTexture(21, '#c9c4bb'), roughness: 0.9 }));
-  pillar = () => this.get('pillar', () => new THREE.MeshStandardMaterial({ map: plasterTexture(29, '#d9ccb4'), roughness: 0.85 }));
+  plasterCream = () => this.get('plasterCream', function* () { return new THREE.MeshStandardMaterial({ map: yield* plasterTexture(13, '#e0d2b8'), roughness: 0.9 }); });
+  plasterWarm = () => this.get('plasterWarm', function* () { return new THREE.MeshStandardMaterial({ map: yield* plasterTexture(17, '#d8c3a2'), roughness: 0.9 }); });
+  plasterWhite = () => this.get('plasterWhite', function* () { return new THREE.MeshStandardMaterial({ map: yield* plasterTexture(19, '#ece6db'), roughness: 0.88 }); });
+  plasterGrey = () => this.get('plasterGrey', function* () { return new THREE.MeshStandardMaterial({ map: yield* plasterTexture(21, '#c9c4bb'), roughness: 0.9 }); });
+  pillar = () => this.get('pillar', function* () { return new THREE.MeshStandardMaterial({ map: yield* plasterTexture(29, '#d9ccb4'), roughness: 0.85 }); });
   cladding = () => this.get('cladding', () => new THREE.MeshStandardMaterial({ map: claddingTexture(), roughness: 0.6, metalness: 0.2 }));
-  stone = () => this.get('stone', () => new THREE.MeshStandardMaterial({ map: stoneTexture(), roughness: 0.95 }));
+  stone = () => this.get('stone', function* () { return new THREE.MeshStandardMaterial({ map: yield* stoneTexture(), roughness: 0.95 }); });
   brick = () => this.get('brick', () => new THREE.MeshStandardMaterial({ map: brickTexture(), roughness: 0.9 }));
   timber = () => this.get('timber', () => new THREE.MeshStandardMaterial({ color: '#9a6a43', roughness: 0.7 }));
   darkTrim = () => this.get('darkTrim', () => new THREE.MeshStandardMaterial({ color: '#2f3033', roughness: 0.5, metalness: 0.4 }));
@@ -440,53 +472,57 @@ class StreetLifeMaterials {
   bark = () => this.get('bark', () => new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 0.95 }));
   palmTrunk = () => this.get('palmTrunk', () => new THREE.MeshStandardMaterial({ color: '#8d7b62', roughness: 0.95 }));
   leavesShade = () =>
-    this.get('leavesShade', () =>
-      new THREE.MeshStandardMaterial({
-        map: leafAtlas(61, ['#3f5f2a', '#4d6e2f', '#5d7d36', '#6f8c3e', '#2f4a22', '#8a9a4a']),
+    this.get('leavesShade', function* () {
+      return new THREE.MeshStandardMaterial({
+        map: yield* leafAtlas(61, ['#3f5f2a', '#4d6e2f', '#5d7d36', '#6f8c3e', '#2f4a22', '#8a9a4a']),
         alphaTest: 0.5,
         side: THREE.DoubleSide,
         roughness: 0.85,
-      })
+      });
+    }
     );
   leavesAcacia = () =>
-    this.get('leavesAcacia', () =>
-      new THREE.MeshStandardMaterial({
-        map: leafAtlas(67, ['#55702c', '#647f33', '#728d3a', '#4a6427', '#859c45']),
+    this.get('leavesAcacia', function* () {
+      return new THREE.MeshStandardMaterial({
+        map: yield* leafAtlas(67, ['#55702c', '#647f33', '#728d3a', '#4a6427', '#859c45']),
         alphaTest: 0.5,
         side: THREE.DoubleSide,
         roughness: 0.85,
-      })
+      });
+    }
     );
   leavesShrub = () =>
-    this.get('leavesShrub', () =>
-      new THREE.MeshStandardMaterial({
-        map: leafAtlas(71, ['#355a24', '#43692b', '#2b4a1e', '#507a32', '#6a8a3c', '#b26a3a']),
+    this.get('leavesShrub', function* () {
+      return new THREE.MeshStandardMaterial({
+        map: yield* leafAtlas(71, ['#355a24', '#43692b', '#2b4a1e', '#507a32', '#6a8a3c', '#b26a3a']),
         alphaTest: 0.5,
         side: THREE.DoubleSide,
         roughness: 0.9,
-      })
+      });
+    }
     );
   leavesTopiary = () =>
-    this.get('leavesTopiary', () =>
-      new THREE.MeshStandardMaterial({
-        map: leafAtlas(73, ['#2d4f22', '#3a5f2a', '#24411c', '#46703a']),
+    this.get('leavesTopiary', function* () {
+      return new THREE.MeshStandardMaterial({
+        map: yield* leafAtlas(73, ['#2d4f22', '#3a5f2a', '#24411c', '#46703a']),
         alphaTest: 0.5,
         side: THREE.DoubleSide,
         roughness: 0.9,
-      })
+      });
+    }
     );
   frond = () =>
     this.get('frond', () =>
       new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
     );
-  planting = () => this.get('planting', () => new THREE.MeshStandardMaterial({ map: plantingTexture(), roughness: 1 }));
-  planterConcrete = () => this.get('planterConcrete', () => new THREE.MeshStandardMaterial({ map: plasterTexture(37, '#cfc6b8'), roughness: 0.92 }));
+  planting = () => this.get('planting', function* () { return new THREE.MeshStandardMaterial({ map: yield* plantingTexture(), roughness: 1 }); });
+  planterConcrete = () => this.get('planterConcrete', function* () { return new THREE.MeshStandardMaterial({ map: yield* plasterTexture(37, '#cfc6b8'), roughness: 0.92 }); });
   planterGrey = () => this.get('planterGrey', () => new THREE.MeshStandardMaterial({ color: '#8f8c87', roughness: 0.9 }));
   storefront = (variant: number) =>
     this.get(`storefront${variant}`, () =>
       new THREE.MeshStandardMaterial({ map: storefrontTexture(80 + variant), roughness: 0.15, metalness: 0.1, emissive: '#3a2a16', emissiveIntensity: 0.6 })
     );
-  windows = () => this.get('windows', () => new THREE.MeshStandardMaterial({ map: windowAtlas(), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.25 }));
+  windows = () => this.get('windows', () => { const map = windowAtlas(); return new THREE.MeshStandardMaterial({ map, roughness: 0.12, metalness: 0.35, envMapIntensity: 1.25, emissive: '#ffb765', emissiveMap: map, emissiveIntensity: 0 }); }, (m) => glowAtNight(m, 0.8));
   signBand = () => this.get('signBand', () => new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.5 }));
 }
 

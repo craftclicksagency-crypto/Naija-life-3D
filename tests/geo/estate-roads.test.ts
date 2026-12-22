@@ -23,7 +23,8 @@ const S = JSON.parse(fs.readFileSync(new URL('../../apps/client/public/geo/stree
 const D = JSON.parse(fs.readFileSync(new URL('../../apps/client/src/world/wuse2/geo/wuse2-benchmark.json', import.meta.url), 'utf8'));
 const TER = D.terrain;
 const BOUNDS = { min: [TER.origin[0], TER.origin[1]] as [number, number], max: [TER.origin[0] + TER.step * (TER.size - 1), TER.origin[1] + TER.step * (TER.heights.length / TER.size - 1)] as [number, number] };
-const net = buildAbujaNetwork(S.roads, [BOUNDS]);
+const SECTIONS = JSON.parse(fs.readFileSync(new URL('../../apps/client/public/geo/tiles/index.json', import.meta.url), 'utf8')).tiles.map((t: { bounds: typeof BOUNDS }) => t.bounds) as (typeof BOUNDS)[];
+const net = buildAbujaNetwork(S.roads, [BOUNDS, ...SECTIONS]);
 const nodeAt = (su: SU) => { const p = estateSUToAbuja(su); return net.graph.nodes.find((q) => Math.hypot(q.x - p[0], q.z - p[1]) < 1e-6); };
 
 test('the street frame runs on straight past the curve, and maps back exactly', () => {
@@ -72,7 +73,7 @@ test('every new road is drivable along its centreline; the roundabout island is 
 
 test('the network joins the new roads at shared vertices; the ring is one way, anticlockwise on the map', () => {
   const names = (su: SU) => nodeAt(su)!.edges.map((e) => net.graph.edges[e].name);
-  assert.ok(names(J1).includes('Back Lane') && names(J1).filter((n) => n === 'Estate Link Road').length === 2, 'J1 on the link');
+  assert.ok(names(J1).includes('Back Lane') && names(J1).filter((n) => n === 'Abuja Estate Road').length === 2, 'J1 on the entrance road');
   assert.ok(names(J2).includes('Clinic Road') && names(J2).filter((n) => n === 'Abuja Estate main street').length === 2, 'J2 on the main street');
   assert.deepEqual(names(J3).sort(), ['Clinic Road', 'East Gate Road', 'Service Road', 'Service Road']);
   for (const [k, road] of [['south', 'Abuja Estate main street'], ['right', 'Service Road'], ['north', 'North Gate Road'], ['left', 'Back Lane']] as const) {
@@ -94,7 +95,7 @@ test('the network joins the new roads at shared vertices; the ring is one way, a
 
 test('every road end is reachable by car from the estate street and from Wuse II', () => {
   const wuseSpawn: [number, number] = [-1802.25, -1020.27];
-  const ends: [string, SU][] = [['north stub', [350, R1.u]], ['east stub', [J3[0], 98]], ['Service Road turning circle', [72, 56]], ['Back Lane', [R1.s, -30]]];
+  const ends: [string, SU][] = [['north stub', [350, R1.u]], ['east stub', [J3[0], 75]], ['Service Road turning circle', [72, 56]], ['Back Lane', [R1.s, -30]]];
   for (const [name, su] of ends) {
     const b = estateSUToAbuja(su), a = estateSUToAbuja([3.5, J2[1]]);
     const r1 = net.route(a[0], a[1], b[0], b[1], 'drive'), r2 = net.route(wuseSpawn[0], wuseSpawn[1], b[0], b[1], 'drive');
@@ -113,7 +114,7 @@ test('every road end is reachable by car from the estate street and from Wuse II
   for (const s of [100, 150, 200]) {
     const a = estateSUToAbuja([s, -38]), b = estateSUToAbuja([-60, -1.19]);
     const r = net.route(a[0], a[1], b[0], b[1], 'drive')!;
-    assert.deepEqual([...new Set(r.streets)], ['Back Lane', 'Estate Link Road'], `from the Back Lane at s ${s}: ${r.streets}`);
+    assert.deepEqual([...new Set(r.streets)], ['Back Lane', 'Abuja Estate Road'], `from the Back Lane at s ${s}: ${r.streets}`);
   }
 });
 

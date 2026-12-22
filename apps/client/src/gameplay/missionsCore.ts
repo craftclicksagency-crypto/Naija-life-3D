@@ -290,7 +290,7 @@ export function seededFactionMissions(): MissionSpec[] {
         {
           id: 'fac_pol_escort_convoy',
           kind: 'escort_convoy',
-          label: 'Escort Candidate across the Estate Link to Aminu Kano Crescent',
+          label: 'Escort the Candidate to Aminu Kano Crescent',
           placeId: 'aminu-kano',
           radius: 24,
           requireInVehicle: true,

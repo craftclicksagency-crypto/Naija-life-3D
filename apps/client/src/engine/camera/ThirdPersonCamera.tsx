@@ -173,7 +173,12 @@ const ThirdPersonCameraImpl: React.FC<ThirdPersonCameraProps> = ({ bodyScale = 1
 
     // 2. Smoothly follow the player (chest height ~1.3 m) or the occupied vehicle
     if (vehicleView) targetOffset.set(vehicleView.target.x, vehicleView.target.y, vehicleView.target.z);
-    else targetOffset.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
+    else if (localPlayerMotion.pose === 'sit') targetOffset.set(targetPosition.x, targetPosition.y + 0.5, targetPosition.z); // seated at home: the chest, above the seat
+    else if (localPlayerMotion.pose === 'lie') {
+      // lying at home (the position is the heels): the middle of the body
+      const yaw = localPlayerMotion.rotationY;
+      targetOffset.set(targetPosition.x - Math.sin(yaw) * 0.85, targetPosition.y + 0.3, targetPosition.z - Math.cos(yaw) * 0.85);
+    } else targetOffset.set(targetPosition.x, targetPosition.y + 1.3, targetPosition.z);
 
     // Frame-rate-independent exponential damping (tighter in vehicles to eliminate rubber-band shake)
     const followRate = vehicleView ? 24 : 16;

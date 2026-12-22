@@ -205,12 +205,54 @@ export function createFoliageTexture(): THREE.CanvasTexture {
  * Singleton Material Library (reused across all scene meshes for batching efficiency)
  */
 class EnvironmentMaterialManager {
-  public asphaltMaterial: THREE.MeshStandardMaterial;
-  public paverMaterial: THREE.MeshStandardMaterial;
-  public drainGrateMaterial: THREE.MeshStandardMaterial;
-  public commercialPanelMaterial: THREE.MeshStandardMaterial;
-  public barkMaterial: THREE.MeshStandardMaterial;
-  public foliageMaterial: THREE.MeshStandardMaterial;
+  /** Materials with a drawn texture: made when first asked for, so starting the game does not wait for them. */
+  private made: Record<string, THREE.MeshStandardMaterial> = {};
+  private once(name: string, make: () => THREE.MeshStandardMaterial) {
+    return (this.made[name] ??= make());
+  }
+  get asphaltMaterial() {
+    return this.once('asphaltMaterial', () => new THREE.MeshStandardMaterial({
+      map: createAsphaltTexture(),
+      roughness: 0.92,
+      metalness: 0.05,
+    }));
+  }
+  get paverMaterial() {
+    return this.once('paverMaterial', () => new THREE.MeshStandardMaterial({
+      map: createPaverTexture(),
+      roughness: 0.86,
+      metalness: 0.05,
+    }));
+  }
+  get drainGrateMaterial() {
+    return this.once('drainGrateMaterial', () => new THREE.MeshStandardMaterial({
+      map: createDrainGrateTexture(),
+      roughness: 0.65,
+      metalness: 0.75,
+    }));
+  }
+  get commercialPanelMaterial() {
+    return this.once('commercialPanelMaterial', () => new THREE.MeshStandardMaterial({
+      map: createPanelTexture(),
+      roughness: 0.45,
+      metalness: 0.35,
+    }));
+  }
+  get barkMaterial() {
+    return this.once('barkMaterial', () => new THREE.MeshStandardMaterial({
+      map: createBarkTexture(),
+      roughness: 0.88,
+    }));
+  }
+  get foliageMaterial() {
+    return this.once('foliageMaterial', () => new THREE.MeshStandardMaterial({
+      map: createFoliageTexture(),
+      roughness: 0.78,
+      // Slightly brighter mid-green so canopy reads well in full daylight
+      color: '#3d9443',
+    }));
+  }
+
 
   // Architectural Materials
   public residentialPlasterMat: THREE.MeshStandardMaterial;
@@ -233,36 +275,12 @@ class EnvironmentMaterialManager {
 
   constructor() {
     // Road & Pavement
-    this.asphaltMaterial = new THREE.MeshStandardMaterial({
-      map: createAsphaltTexture(),
-      roughness: 0.92,
-      metalness: 0.05,
-    });
-
-    this.paverMaterial = new THREE.MeshStandardMaterial({
-      map: createPaverTexture(),
-      roughness: 0.86,
-      metalness: 0.05,
-    });
-
-    this.drainGrateMaterial = new THREE.MeshStandardMaterial({
-      map: createDrainGrateTexture(),
-      roughness: 0.65,
-      metalness: 0.75,
-    });
-
     this.drainConcreteMat = new THREE.MeshStandardMaterial({
       color: '#474d56',
       roughness: 0.92,
     });
 
     // Commercial Cladding
-    this.commercialPanelMaterial = new THREE.MeshStandardMaterial({
-      map: createPanelTexture(),
-      roughness: 0.45,
-      metalness: 0.35,
-    });
-
     // Residential Architecture
     this.residentialPlasterMat = new THREE.MeshStandardMaterial({
       color: '#ebe5dc', // Warm off-white limestone plaster from reference
@@ -327,17 +345,6 @@ class EnvironmentMaterialManager {
     });
 
     // Vegetation
-    this.barkMaterial = new THREE.MeshStandardMaterial({
-      map: createBarkTexture(),
-      roughness: 0.88,
-    });
-
-    this.foliageMaterial = new THREE.MeshStandardMaterial({
-      map: createFoliageTexture(),
-      roughness: 0.78,
-      // Slightly brighter mid-green so canopy reads well in full daylight
-      color: '#3d9443',
-    });
   }
 }
 

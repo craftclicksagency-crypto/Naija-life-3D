@@ -3,12 +3,17 @@ import { toStreet } from '../world/buildings/enterable';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { RESTAURANT, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 import { HOME_STATIONS, STARTER_HOME } from '../world/buildings/starterHome';
-import { DELIVERY_JOB, EconomyState, SELF_ID, activeDineIn, basketCount, economy } from './demoEconomy';
+import { HOME_REST_SPOTS, ROOM_REST_SPOTS, homeRest } from './homeRest';
+import { ROOM_STATIONS, roomToWorld, slumRoomFloor } from '../world/community/slumRoomPlan';
+import type { HomeId } from './housing';
+import { inputManager } from '../engine/input/InputManager';
+import { DELIVERY_JOB, EconomyState, SELF_ID, activeDineIn, basketCount, economy, housingOf, tenancyOf } from './demoEconomy';
 import { ENTERABLE_VEHICLES, accessPointsWorld, vehicleOccupancy } from './vehicleOccupancy';
 import { VEHICLE_MODELS_ACTIVE } from '../world/vehicles/vehicleAvailability';
 import { placementById } from '../world/vehicles/vehiclePlacements';
 import { activeLocationId } from '../world/activeLocation';
-import { inCommunityBuilding, playerStreetPoint } from '../world/community/streetPoint';
+import { inCommunityBuilding, playerInCommunity, playerStreetPoint } from '../world/community/streetPoint';
+import { PARCEL_DESK_POINT } from '../world/community/communityPlan';
 
 /**
  * Reusable proximity interactions. Anything in the world (job points, shop
@@ -22,7 +27,7 @@ export type OpenPanel =
   | { kind: 'checkout' }
   | { kind: 'restaurant_order' }
   | { kind: 'restaurant_table' }
-  | { kind: 'home_storage' }
+  | { kind: 'home_storage'; where?: HomeId }
   | { kind: 'home_bedroom' }
   /** A place's service menu (places and interaction framework, gameplay/services.ts). */
   | { kind: 'service'; placeId: string }
@@ -93,10 +98,10 @@ registerInteractable({
   available: (e) => e.job?.state === 'accepted',
   run: (x, z) => {
     const r = economy.collectParcel(x, z);
-    return { toast: { ok: r.ok, text: r.ok ? '📦 Parcel collected. Deliver it to the plaza courier desk.' : r.message } };
+    return { toast: { ok: r.ok, text: r.ok ? `📦 Parcel collected. Deliver it to the ${playerInCommunity() ? 'parcel desk down the street' : 'plaza courier desk'}.` : r.message } };
   },
 });
-registerInteractable({
+const deliverParcel: Interactable = {
   id: 'job_deliver',
   label: () => 'Deliver parcel',
   icon: '📦',
@@ -109,7 +114,10 @@ registerInteractable({
     const r = economy.deliverParcel(x, z);
     return { toast: { ok: r.ok, text: r.ok ? `✓ Delivered! ₦${r.value.amount.toLocaleString()} wage paid (receipt in Wallet).` : r.message } };
   },
-});
+};
+registerInteractable(deliverParcel);
+// New Dawn Community's parcel desk: the same job and the same single payment
+registerInteractable({ ...deliverParcel, id: 'job_deliver_new_dawn', location: 'wuse-2', at: () => [PARCEL_DESK_POINT.x, PARCEL_DESK_POINT.z] });
 
 // ---------------------------------------------------------------------------
 // Mama Chidi's shop stations (shelves and counter)
@@ -200,6 +208,63 @@ registerInteractable({
   available: (e) => e.home.ownerId === SELF_ID,
   run: () => ({ open: { kind: 'home_bedroom' } }),
 });
+
+// Starter home furniture: sit on the sofa or at the table, lie on the bed (poses made in code: gameplay/homeRest.ts)
+for (const spot of HOME_REST_SPOTS) {
+  registerInteractable({
+    id: 'home_rest_' + spot.id,
+    label: () => spot.label,
+    icon: spot.icon,
+    ...toStreet(STARTER_HOME, spot.stand.x, spot.stand.z),
+    radius: 1.0,
+    priority: 6,
+    available: (e) => e.home.ownerId === SELF_ID && homeRest.resting() === null,
+    run: () => { homeRest.request(spot); return {}; },
+  });
+  registerInteractable({
+    id: 'home_getup_' + spot.id,
+    label: () => (spot.pose === 'lie' ? 'Get up' : 'Stand up'),
+    icon: '🧍',
+    ...toStreet(STARTER_HOME, spot.seat.x, spot.seat.z),
+    radius: 2.0,
+    priority: 9,
+    available: () => homeRest.resting() === spot,
+    run: () => { inputManager.triggerAction('stand'); return {}; },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The rented room in New Dawn's slum (world/community/slumRoomPlan.ts): bulb, trunk, chair and mattress.
+// Usable while the player rents or owns it, and only where it is drawn (its floor is known).
+// ---------------------------------------------------------------------------
+const roomPoint = (p: { x: number; z: number }) => (): [number, number] => { const w = roomToWorld(p.x, p.z); return [w.x, w.z]; };
+const roomHeld = (e: EconomyState) => slumRoomFloor.y !== null && !!tenancyOf(e, 'slum_room');
+registerInteractable({
+  id: 'room_light', label: () => (housingOf(economy.get()).roomLight ? 'Turn the bulb off' : 'Turn the bulb on'), icon: '💡',
+  s: 0, u: 0, radius: 1.2, priority: 3, location: 'wuse-2', at: roomPoint(ROOM_STATIONS.lightSwitch),
+  available: roomHeld,
+  run: (x, z) => { const r = economy.toggleRoomLight(x, z); return { toast: { ok: r.ok, text: r.ok ? (r.value ? '💡 Bulb on.' : 'Bulb off.') : r.message } }; },
+});
+registerInteractable({
+  id: 'room_trunk', label: () => 'Open the trunk', icon: '🧳',
+  s: 0, u: 0, radius: 1.3, priority: 5, location: 'wuse-2', at: roomPoint(ROOM_STATIONS.trunk),
+  available: roomHeld,
+  run: () => ({ open: { kind: 'home_storage', where: 'slum_room' } }),
+});
+for (const spot of ROOM_REST_SPOTS) {
+  registerInteractable({
+    id: 'home_rest_' + spot.id, label: () => spot.label, icon: spot.icon,
+    s: 0, u: 0, radius: 1.0, priority: 6, location: 'wuse-2', at: roomPoint(spot.stand),
+    available: (e) => roomHeld(e) && homeRest.resting() === null,
+    run: () => { homeRest.request(spot); return {}; },
+  });
+  registerInteractable({
+    id: 'home_getup_' + spot.id, label: () => (spot.pose === 'lie' ? 'Get up' : 'Stand up'), icon: '🧍',
+    s: 0, u: 0, radius: 2.2, priority: 9, location: 'wuse-2', at: roomPoint(spot.seat),
+    available: () => homeRest.resting() === spot,
+    run: () => { inputManager.triggerAction('stand'); return {}; },
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Vehicles: enter at the driver's door, exit while seated (configured instances only)

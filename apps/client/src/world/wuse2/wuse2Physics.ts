@@ -8,6 +8,7 @@
  * Kerbs (≤ 0.18 m) stay steps, as in Abuja Estate (0.25 m step tolerance).
  */
 import { physicsWorld } from '../../engine/physics/collision';
+import { atOnce, type Job } from '../../engine/timeSlice';
 import { buildMassing, emptyMesh, PLACEHOLDER_HEIGHT, type XZ } from './geo/buildingKit';
 import type { DistrictEnv } from './geo/district';
 import type { StreetFurniturePlan } from './geo/streetFurniture';
@@ -18,23 +19,26 @@ import { BOUNDS, D, groundY, roadDistance, wuse2Ground } from './wuse2Data';
 
 const trunkRadius = (t: { height: number; trunkScale: number }) => Math.max(0.18, (0.035 * t.height + 0.06) * t.trunkScale * 1.15);
 
-let cachedBuildingPrisms: Array<{ id: string; poly: [number, number][]; minY: number; maxY: number }> | null = null;
+type Prism = { id: string; poly: [number, number][]; minY: number; maxY: number };
+let cachedBuildingPrisms: Prism[] | null = null;
 
 /** Pre-compute the 193 Wuse II building collider prisms so Gate T crossing registers them in <1 ms. */
-export function ensureWuse2BuildingPrisms() {
+export function* prepareWuse2BuildingPrisms(): Job<Prism[]> {
   if (cachedBuildingPrisms) return cachedBuildingPrisms;
   const opt = { groundY, roadDistance };
-  cachedBuildingPrisms = D.buildings.map((b) => {
+  const out: Prism[] = [];
+  for (const b of D.buildings) {
     const m = buildMassing(b, opt, emptyMesh(), emptyMesh());
     const top = b.height == null ? PLACEHOLDER_HEIGHT : m.top;
-    return {
+    out.push({
       id: `w2b_${b.osmId}`,
       poly: b.footprint.map((p) => [p[0], p[1]] as [number, number]),
       minY: m.floor0 - 3,
       maxY: m.floor0 + top + 1,
-    };
-  });
-  return cachedBuildingPrisms;
+    });
+    yield;
+  }
+  return (cachedBuildingPrisms ??= out);
 }
 
 /** Base world: ground, bounds, camera floor and building prisms. Returns counts. */
@@ -43,20 +47,21 @@ export function registerWuse2Base() {
   physicsWorld.groundSampler = wuse2Ground;
   physicsWorld.cameraFloor = (x, z) => groundY(x, z) + 0.45;
   physicsWorld.worldBounds = { minX: BOUNDS.min[0] + 2, maxX: BOUNDS.max[0] - 2, minZ: BOUNDS.min[1] + 2, maxZ: BOUNDS.max[1] - 2 };
-  const prisms = ensureWuse2BuildingPrisms();
+  const prisms = atOnce(prepareWuse2BuildingPrisms());
   for (const p of prisms) {
     physicsWorld.addPolygon(p.id, p.poly, p.minY, p.maxY, 'Building');
   }
   return { buildings: prisms.length };
 }
 
-/** An expansion tile's building prisms (ids `<prefix>b<osm>`, removed with the prefix when it unloads). */
-export function registerTileBuildings(prefix: string, buildings: (typeof D)['buildings'], groundAt: (x: number, z: number) => number, roadDist: typeof roadDistance) {
+/** An expansion tile's building prisms (ids `<prefix>b<osm>`, removed with the prefix when it unloads), a few at a time. */
+export function* registerTileBuildings(prefix: string, buildings: (typeof D)['buildings'], groundAt: (x: number, z: number) => number, roadDist: typeof roadDistance): Job {
   const opt = { groundY: groundAt, roadDistance: roadDist };
   for (const b of buildings) {
     const m = buildMassing(b, opt, emptyMesh(), emptyMesh());
     const top = b.height == null ? PLACEHOLDER_HEIGHT : m.top;
     physicsWorld.addPolygon(`${prefix}b${b.osmId}`, b.footprint.map((p) => [p[0], p[1]] as [number, number]), m.floor0 - 3, m.floor0 + top + 1, 'Building');
+    yield;
   }
 }
 

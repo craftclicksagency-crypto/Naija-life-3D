@@ -1,5 +1,8 @@
 # H01: Abuja Estate relocation and starter community master plan
 
+> **19 December 2026:** the owner chose to keep the estate whole and stand it beside Sani Abacha Way, as one city with Wuse II.
+> That is built ([one-city-and-roadside.md](../one-city-and-roadside.md)). Plans below for moving its buildings one by one are not in use.
+
 Status: **location and stage H02 approved by the owner** (18 December 2026). H03 and later stages each need their own approval. No building, road, save or game file had been changed when this plan was written.
 
 | Document | What it holds |
@@ -118,7 +121,7 @@ Each stage stops for approval. The estate stays playable until the last one.
 ## 7. Decisions needed
 
 1. **Location: approved** (18 December 2026), the Herbert Macaulay Way plot, outside Wuse II with continuous road access.
-2. **Project rule 3** says the original Abuja Estate must not be removed. H06 takes it off the active map and keeps its files. Do you approve changing that rule?
+2. **Project rule 3** says the original Abuja Estate must not be removed. H06 takes it off the active map and keeps its files. Do you approve changing that rule? *Owner, 19 December 2026: yes, the rule is changed.*
 3. **Capital Offices and the hospital:** hold the offices in the library, and accept the hospital at 83%?
 4. **Shanty model:** where did "Ghetto slum.glb" come from, and what is its licence? It cannot ship until that is recorded. *Owner, 18 December 2026: development use only until the licence is verified.*
 5. **Name:** the owner's proposed name is **New Dawn Community** (18 December 2026). It is fictional. The project's downloaded OpenStreetMap place and street data holds no "New Dawn"; that data does not cover every settlement in Nigeria.

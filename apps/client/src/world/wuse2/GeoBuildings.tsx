@@ -5,14 +5,18 @@ import { buildMassing, classify, emptyMesh, offsetRing, orient, signedArea, ARCH
 import licences from './geo/textures/LICENCES.json';
 import { DETAIL, buildNearDetail, emptyDetail } from './geo/buildingDetail';
 import { FAMILIES, familyAllowed, familyOpeningsGlsl } from './geo/familyPresets';
-import { assembleGlbFacade, parseGlb, type GlbFacadeReport } from './geo/glbFacade';
-import { emptySimple, type SimpleMesh } from './geo/meshOps';
+import type { GlbFacadeReport } from './geo/glbFacade';
 import glbUrl from './geo/models/niger-life-building-001.glb?url';
 import { DOORS } from './geo/variation';
 
 import { markShadowsDirty, markShadowsDirtySoon } from './geo/shadowDirty';
 import { rec } from './geo/frameRecorder';
-import type { TerrainGrid } from './geo/siteFns';
+import { lowEnd } from '../../engine/deviceProfile';
+import type { GridLayer } from './geo/layerGrid';
+import { surfaceLayersOnly, type TerrainGrid } from './geo/siteFns';
+import { atOnce, inSlices, type Job } from '../../engine/timeSlice';
+import { followDaylight, nightUniform } from '../../engine/sky/nightLights';
+import { T as WUSE2_TERRAIN } from './wuse2Data';
 
 /**
  * GEO-3B.2 styled buildings for the geographic grey-box (dev viewer only).
@@ -66,9 +70,10 @@ let sharedFacadeArrays: Promise<FacadeArrays> | null = null;
 /** Static procedural facade DataArrayTextures (~19.2 MB total), loaded once and shared across all tiles. */
 function getFacadeArrays(): Promise<FacadeArrays> {
   sharedFacadeArrays ??= Promise.all([
-    loadArray('diff', 512, true, 4),
-    loadArray('nor', 512, false, 2),
-    loadArray('rough', 256, false, 1),
+    // low-end phones: half size (a quarter of the memory and of the main-thread copying)
+    loadArray('diff', lowEnd ? 256 : 512, true, lowEnd ? 1 : 4),
+    loadArray('nor', lowEnd ? 128 : 512, false, lowEnd ? 1 : 2),
+    loadArray('rough', lowEnd ? 64 : 256, false, 1),
   ]).then(([alb, nor, rgh]) => {
     for (const { tex } of [alb, nor, rgh]) tex.userData.shared = true;
     return { alb, nor, rgh };
@@ -87,11 +92,11 @@ const LOD_GLSL = '';
 
 const COMMON = /* glsl */ `
 uniform sampler2DArray uAlb; uniform sampler2DArray uNor; uniform sampler2DArray uRgh;
-uniform sampler2D uLayerInfo; uniform float uEvidence; uniform float uTexReady;
+uniform sampler2D uLayerInfo; uniform float uEvidence; uniform float uTexReady; uniform float uNight;
 // uLayerInfo texel (layer, 0): mean colour (rgb, linear) and real-world tile size in metres (a).
 vec4 layerInfo(float layer) { return texelFetch(uLayerInfo, ivec2(int(layer + 0.5), 0), 0); }
 varying vec2 vKUv; varying vec2 vKUv2; flat varying vec4 vP1; flat varying vec4 vP2; flat varying vec3 vTint; flat varying vec3 vTrim; varying vec4 vTanV; varying vec3 vKN; varying vec3 vKWorld;
-vec3 kAlb; float kRough; float kMetal; vec3 kTn;
+vec3 kAlb; float kRough; float kMetal; vec3 kTn; vec3 kLit = vec3(0.0);
 float kDist; // camera distance of this pixel (m): beyond 150 m textures are already mip-averaged
 const vec3 EV_EST = vec3(0.79, 0.60, 0.18), EV_TYP = vec3(0.23, 0.51, 0.77), EV_ART = vec3(0.55, 0.36, 0.96), EV_UNK = vec3(0.86, 0.15, 0.15);
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -341,6 +346,12 @@ void kitShade0() {
         float door = boxAA(q, vec2(-dw * 0.5, sill), vec2(dw * 0.5, sill + min(2.3, head - sill - 0.3)));
         fill = mix(fill, vTrim * 0.6, (door - boxAA(q, vec2(-dw * 0.5 + 0.05, sill), vec2(dw * 0.5 - 0.05, sill + min(2.3, head - sill - 0.3) - 0.05))) * 0.8);
       }
+      // After dark about half the rooms have a light on, shops and lobbies most of theirs; the rest stay dark glass.
+      if (uNight > 0.01 && (kindO < 0.5 || kindO > 1.5) && fillRough < 0.5) {
+        float room = hash2(vec2(bi * 3.1 + sI * 0.37, si * 7.7 + seed * 91.0));
+        float on = step(room, kindO < 0.5 ? 0.42 : (kindO < 2.5 || kindO > 3.5 ? 0.85 : 0.5));
+        kLit = mix(vec3(1.0, 0.62, 0.28), vec3(0.85, 0.92, 1.0), step(0.78, fract(room * 37.0))) * on * inner * uNight * (0.3 + 0.35 * hgt) * (kindO < 0.5 ? 0.8 : 1.0);
+      }
       vec3 framedC = mix(frameC, fill, inner);
       kAlb = mix(kAlb, framedC, outer);
       kRough = mix(kRough, mix(0.45, fillRough, inner), outer);
@@ -533,6 +544,7 @@ vKWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
       .replace('#include <common>', `#include <common>\n${COMMON}\n${frag}`)
       .replace('#include <map_fragment>', 'kDist = distance(cameraPosition, vKWorld);\nkitShade();\ndiffuseColor.rgb = kAlb;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRough;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += kLit;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMetal;')
       .replace('#include <normal_fragment_maps>', `{
   vec3 T = normalize(vTanV.xyz); T = normalize(T - normal * dot(normal, T));
@@ -566,17 +578,6 @@ function toGeometry(a: MeshArrays) {
   g.setAttribute('aP2', new THREE.Float32BufferAttribute(a.p2, 4));
   g.setAttribute('aTint', new THREE.Float32BufferAttribute(a.tint, 3));
   g.setAttribute('aTrim', new THREE.Float32BufferAttribute(a.trim, 3));
-  g.setIndex(a.index);
-  g.computeBoundingSphere();
-  return g;
-}
-
-
-function simpleGeometry(a: SimpleMesh) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(a.normal, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(a.color, 3));
   g.setIndex(a.index);
   g.computeBoundingSphere();
   return g;
@@ -620,7 +621,7 @@ export interface StyledBuildingsProps {
   terrain: TerrainGrid;
   roads: { points: XZ[] }[];
   /** GEO-3A road surface layers and the matching point test (ground-level detail stays off them). */
-  roadLayers: Record<string, { pos: number[]; idx: number[] }>;
+  roadLayers: Record<string, GridLayer>;
   onRoadSurface: (x: number, z: number) => boolean;
 }
 
@@ -750,7 +751,6 @@ function fromPacked(p: Record<string, Float32Array | Uint32Array>, kit: boolean)
   return g;
 }
 
-// Module-level cache for base wuse-2 static building geometry so crossing Estate Link <-> Wuse II is zero-stall.
 type BaseBuiltCache = {
   shared: boolean;
   items: { b: StyledBuildingsProps['buildings'][number]; m: ReturnType<typeof buildMassing>; isDetail: boolean; isGlb: boolean; cx: number; cz: number }[];
@@ -764,7 +764,140 @@ type BaseBuiltCache = {
   farChunks: { min: XZ; max: XZ; geometry: THREE.BufferGeometry }[];
   triangles: { walls: number; wallsFar: number; trim: number; roofs: number };
 };
-let cachedBaseWuse2Built: BaseBuiltCache | null = null;
+
+type BuildArgs = Pick<StyledBuildingsProps, 'buildings' | 'ids' | 'detailIds' | 'groundY' | 'roadDistance' | 'onRoadSurface'>;
+/** Buildings built ahead of their area joining the world, per building list. Wuse II's own are kept between visits. */
+const preparedBuildings = new WeakMap<BuildArgs['buildings'], BaseBuiltCache>();
+const preparedFor = (a: Pick<BuildArgs, 'buildings' | 'ids'>) => { const b = preparedBuildings.get(a.buildings); return b && b.items.length === a.ids.length ? b : null; };
+
+function* buildStyled(args: BuildArgs): Job<BaseBuiltCache> {
+  // walls: buildings without near detail (the UNKNOWN-height placeholders); wallsFar: the shader
+  // facade of near-detail buildings (dithered out near the camera); trim: architectural masses
+  // at every distance; roofs: all roofs incl. soffits and ridge caps. Near detail is built on
+  // demand per cell, in a worker.
+  const { buildings, ids, detailIds, groundY, roadDistance, onRoadSurface } = args;
+  const byId = new Map(buildings.map((b) => [b.osmId, b]));
+  const detailSet = new Set(detailIds);
+  const walls = emptyMesh(), roofs = emptyMesh();
+  const trimChunks = new Map<string, { arrays: MeshArrays; thin: MeshArrays; min: XZ; max: XZ }>();
+  const farChunks = new Map<string, { arrays: MeshArrays; cells: number[]; min: XZ; max: XZ }>();
+  const cellIndex = new Map<string, number>();
+  const opt = { groundY, roadDistance, onRoadSurface };
+  const tri = (a: { index: number[] }) => a.index.length / 3;
+  const t0 = performance.now();
+  const items: BaseBuiltCache['items'] = [];
+  for (let i = 0; i < ids.length; i++) {
+    const b = byId.get(ids[i]);
+    if (!b) continue;
+    const isGlb = isGlbBuilding(b);
+    const isDetail = detailSet.has(b.osmId) && b.height != null && !isGlb;
+    const f0 = b.footprint;
+    const ccx = f0.reduce((s2, p) => s2 + p[0], 0) / f0.length, ccz = f0.reduce((s2, p) => s2 + p[1], 0) / f0.length;
+    const ck = `${Math.floor(ccx / CHUNK)},${Math.floor(ccz / CHUNK)}`;
+    let chunk = farChunks.get(ck);
+    if (isDetail && !chunk) { chunk = { arrays: emptyMesh(), cells: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; farChunks.set(ck, chunk); }
+    const cellKey = `${Math.floor(ccx / CELL)},${Math.floor(ccz / CELL)}`;
+    if (isDetail && !cellIndex.has(cellKey)) cellIndex.set(cellKey, cellIndex.size);
+    const v0 = isDetail ? chunk!.arrays.position.length / 3 : 0;
+    if (isDetail && chunk) for (const [x, z] of f0) { chunk.min = [Math.min(chunk.min[0], x), Math.min(chunk.min[1], z)]; chunk.max = [Math.max(chunk.max[0], x), Math.max(chunk.max[1], z)]; }
+    const m = isGlb ? buildMassing(b, opt, emptyMesh(), emptyMesh()) : buildMassing(b, opt, isDetail ? chunk!.arrays : walls, roofs);
+    if (isDetail) for (let k = v0; k < chunk!.arrays.position.length / 3; k++) chunk!.cells.push(cellIndex.get(cellKey)!);
+    if (isDetail) {
+      const d = emptyDetail();
+      buildNearDetail(b, m, opt, d, { near: false, always: true });
+      if (d.trim.index.length || d.trimThin.index.length) {
+        const tk = `${Math.floor(ccx / TRIM_CHUNK)},${Math.floor(ccz / TRIM_CHUNK)}`;
+        let tc = trimChunks.get(tk);
+        if (!tc) { tc = { arrays: emptyMesh(), thin: emptyMesh(), min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; trimChunks.set(tk, tc); }
+        appendMesh(tc.arrays, d.trim);
+        appendMesh(tc.thin, d.trimThin);
+        for (const [x, z] of f0) { tc.min = [Math.min(tc.min[0], x), Math.min(tc.min[1], z)]; tc.max = [Math.max(tc.max[0], x), Math.max(tc.max[1], z)]; }
+      }
+      appendMesh(roofs, d.roofs);
+    }
+    items.push({ b, m, isDetail, isGlb, cx: ccx, cz: ccz });
+    yield;
+  }
+  const loadMs = performance.now() - t0; // (with pauses, when built in steps)
+  const cells = new Map<string, CellState>();
+  for (const it of items) {
+    if (!it.isDetail) continue;
+    const key = `${Math.floor(it.cx / CELL)},${Math.floor(it.cz / CELL)}`;
+    let c = cells.get(key);
+    if (!c) { c = { key, index: cellIndex.get(key)!, near: false, ids: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity], state: 'none', group: null, triangles: 0, lastNeeded: 0, buildMs: 0 }; cells.set(key, c); }
+    c.ids.push(it.b.osmId);
+    for (const [x, z] of it.b.footprint) { c.min = [Math.min(c.min[0], x), Math.min(c.min[1], z)]; c.max = [Math.max(c.max[0], x), Math.max(c.max[1], z)]; }
+  }
+  const pos: number[] = [], col: number[] = [];
+  for (const { b, m } of items) {
+    const f = b.footprint;
+    for (let k = 0; k < f.length; k++) {
+      const [ax, az] = f[k], [bx, bz] = f[(k + 1) % f.length];
+      pos.push(ax, groundY(ax, az) + 0.08, az, bx, groundY(bx, bz) + 0.08, bz);
+      col.push(0.13, 0.62, 0.35, 0.13, 0.62, 0.35);
+      if (!m.classification.heightPlaceholder) {
+        pos.push(ax, m.floor0 + m.eave + 0.03, az, bx, m.floor0 + m.eave + 0.03, bz);
+        col.push(0.79, 0.6, 0.18, 0.79, 0.6, 0.18);
+      }
+    }
+  }
+  const cPos: number[] = [], cCol: number[] = [], cIdx: number[] = [];
+  for (const { b, isDetail, isGlb } of items) {
+    if (!isDetail && !isGlb) continue;
+    const f = orient(b.footprint), out = offsetRing(f, 1.4);
+    for (let k = 0; k < f.length; k++) {
+      const j = (k + 1) % f.length, base = cPos.length / 3;
+      for (const [p, a] of [[f[k], 0.4], [f[j], 0.4], [out[j], 0], [out[k], 0]] as [XZ, number][]) {
+        cPos.push(p[0], groundY(p[0], p[1]) + 0.18, p[1]);
+        cCol.push(0.05, 0.04, 0.03, a);
+      }
+      cIdx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+  }
+  yield;
+  const contact = new THREE.BufferGeometry();
+  contact.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
+  contact.setAttribute('color', new THREE.Float32BufferAttribute(cCol, 4));
+  contact.setIndex(cIdx);
+  const lines = new THREE.BufferGeometry();
+  lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  lines.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const wallsGeo = toGeometry(walls); yield;
+  const roofsGeo = toGeometry(roofs); yield;
+  const trim: BaseBuiltCache['trimChunks'] = [], far: BaseBuiltCache['farChunks'] = [];
+  for (const c of trimChunks.values()) {
+    trim.push({ min: c.min, max: c.max, geometry: toGeometry(c.arrays), near: true, on: TRIM_ON, off: TRIM_OFF, name: 'kit-trim' });
+    if (c.thin.index.length) trim.push({ min: c.min, max: c.max, geometry: toGeometry(c.thin), near: true, on: THIN_ON, off: THIN_OFF, name: 'kit-trim-thin' });
+    yield;
+  }
+  for (const c of farChunks.values()) {
+    const g = toGeometry(c.arrays);
+    g.setAttribute('aCell', new THREE.Float32BufferAttribute(c.cells.map((k) => k + 1), 1));
+    far.push({ min: c.min, max: c.max, geometry: g });
+    yield;
+  }
+  return {
+    shared: false,
+    items, lines, contact, cells, loadMs,
+    walls: wallsGeo, roofs: roofsGeo, trimChunks: trim, farChunks: far,
+    triangles: { walls: tri(walls), wallsFar: [...farChunks.values()].reduce((a, c) => a + tri(c.arrays), 0), trim: [...trimChunks.values()].reduce((a, c) => a + tri(c.arrays) + tri(c.thin), 0), roofs: tri(roofs) },
+  };
+}
+/** Build an area's buildings a step at a time; StyledBuildings finds them ready when it mounts. */
+export function* prepareStyledBuildings(args: BuildArgs): Job {
+  if (!preparedFor(args)) preparedBuildings.set(args.buildings, yield* buildStyled(args));
+}
+/** As prepareStyledBuildings, for Wuse II's own buildings: kept for the next visit, so never disposed. */
+export function* prepareWuse2StyledBuildings(args: BuildArgs): Job<BaseBuiltCache> {
+  const kept = preparedFor(args);
+  if (kept) return kept;
+  const built = yield* buildStyled(args), done = preparedFor(args);
+  if (done) return done; // mounted meanwhile
+  built.shared = true;
+  for (const g of [built.walls, built.roofs, built.contact, built.lines, ...built.trimChunks.map((c) => c.geometry), ...built.farChunks.map((c) => c.geometry)]) g.userData.shared = true;
+  preparedBuildings.set(args.buildings, built);
+  return built;
+}
 
 function createBuildingUniforms() {
   const d = new Float32Array(16 * 4);
@@ -784,6 +917,7 @@ function createBuildingUniforms() {
     uEvidence: { value: 0 },
     uTexReady: { value: 0 },
     uNearCells: { value: nearCells },
+    uNight: nightUniform,
   };
 }
 
@@ -792,13 +926,15 @@ function createBuildingMaterials(uniforms: ReturnType<typeof createBuildingUnifo
   glass.blending = THREE.CustomBlending;
   glass.blendSrc = THREE.OneFactor;
   glass.blendDst = THREE.OneMinusSrcAlphaFactor;
+  const interior = new THREE.MeshBasicMaterial({ vertexColors: true });
+  interior.addEventListener('dispose', followDaylight(interior, 5)); // a tile's own goes with the tile
   return {
     wall: kitMaterial(WALL_FRAG, 'kit-wall', uniforms, THREE.FrontSide, true),
     trimLite: kitMaterial(TRIM_FRAG, 'kit-trim-lite', uniforms, THREE.FrontSide),
     roof: kitMaterial(ROOF_FRAG, 'kit-roof', uniforms, THREE.DoubleSide),
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 }),
     glass: glassMaterial(glass),
-    interior: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    interior,
     evidenceTypical: new THREE.MeshBasicMaterial({ color: '#3b82c4' }),
     evidenceArtistic: new THREE.MeshBasicMaterial({ color: '#8c5cf5' }),
     contact: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -824,20 +960,44 @@ function getBaseWuse2Shaders(): ShaderBundle {
   return cachedBaseWuse2Shaders;
 }
 
+type GlbSite = Pick<StyledBuildingsProps, 'terrain' | 'roads' | 'roadLayers'>;
+type GlbSet = { walls: THREE.BufferGeometry; roofs: THREE.BufferGeometry; metal: THREE.BufferGeometry; glass: THREE.BufferGeometry; interior: THREE.BufferGeometry };
+type GlbBuilt = { near: GlbSet; far: GlbSet; reports: (GlbFacadeReport & { osmId: number })[]; farTriangles: number; ms: number; min: XZ; max: XZ; top: number; source: { nodes: number; meshes: number; materials: string[]; images: number; textures: number; generator: string; bytes: number } };
+/** The boutique's facade from the reference GLB's modules, assembled in a worker of its own. */
+function buildGlb(built: BaseBuiltCache, site: GlbSite): Promise<GlbBuilt> {
+  const targets = built.items.filter((i) => i.isGlb), t0 = performance.now();
+  return new Promise((ok, no) => {
+    const w = new Worker(new URL('./geo/nearDetail.worker.ts', import.meta.url), { type: 'module' });
+    w.onerror = (e) => { w.terminate(); no(new Error(e.message || 'worker failed')); };
+    w.onmessage = ({ data }: MessageEvent) => {
+      w.terminate();
+      type Parts = Record<keyof GlbSet, Record<string, Float32Array | Uint32Array>>;
+      const geo = (p: Parts): GlbSet => ({ walls: fromPacked(p.walls, true), roofs: fromPacked(p.roofs, true), metal: fromPacked(p.metal, false), glass: fromPacked(p.glass, false), interior: fromPacked(p.interior, false) });
+      const pts = targets.flatMap((t) => t.b.footprint), far = data.far.reports as GlbFacadeReport[];
+      ok({
+        near: geo(data.near.parts), far: geo(data.far.parts), reports: data.near.reports, farTriangles: far.reduce((a, r) => a + r.triangles, 0), ms: performance.now() - t0,
+        min: [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1]))], max: [Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))],
+        top: Math.max(...targets.map((t) => t.m.floor0 + t.m.top)), source: data.source,
+      });
+    };
+    w.postMessage({ type: 'init', buildings: targets.map((t) => t.b), terrain: site.terrain, roads: site.roads, roadLayers: surfaceLayersOnly(site.roadLayers) });
+    w.postMessage({ type: 'glb', url: new URL(glbUrl, window.location.href).href });
+  });
+}
+let wuse2GlbBuilt: Promise<GlbBuilt> | null = null;
+/** Wuse II's own boutique, kept between visits. */
+function wuse2Glb(built: BaseBuiltCache, site: GlbSite): Promise<GlbBuilt> {
+  return (wuse2GlbBuilt ??= buildGlb(built, site).then((g) => { for (const set of [g.near, g.far]) for (const geo of Object.values(set)) geo.userData.shared = true; return g; }, (e) => { wuse2GlbBuilt = null; throw e; }));
+}
+
 const nextFrameYield = () => new Promise<void>((r) => setTimeout(r, 16));
 
 let prewarmBuildingsPromise: Promise<void> | null = null;
 /**
- * Builds base Wuse II styled building geometry in 35-building frame slices and compiles its
- * wall/roof shaders asynchronously ahead of Gate T so crossing into Wuse II has zero stall.
+ * Builds Wuse II's buildings a few per frame and compiles their wall and roof shaders ahead of the gate, so that
+ * arriving finds them ready.
  */
-export function prewarmWuse2BuildingsAsync(opts: {
-  buildings: StyledBuildingsProps['buildings'];
-  ids: number[];
-  detailIds: number[];
-  groundY: (x: number, z: number) => number;
-  roadDistance: StyledBuildingsProps['roadDistance'];
-  onRoadSurface: StyledBuildingsProps['onRoadSurface'];
+export function prewarmWuse2BuildingsAsync(opts: BuildArgs & GlbSite & {
   gl?: THREE.WebGLRenderer;
   camera?: THREE.Camera;
   warmScene?: THREE.Scene;
@@ -846,115 +1006,12 @@ export function prewarmWuse2BuildingsAsync(opts: {
   prewarmBuildingsPromise = (async () => {
     // 1. Kick off off-thread facade texture array decode immediately
     const texPromise = getFacadeArrays().catch(() => null);
-    // 2. Build building geometry in 35-building batches across frames
-    if (!cachedBaseWuse2Built) {
-      const { buildings, ids, detailIds, groundY, roadDistance, onRoadSurface } = opts;
-      const byId = new Map(buildings.map((b) => [b.osmId, b]));
-      const detailSet = new Set(detailIds);
-      const walls = emptyMesh(), roofs = emptyMesh();
-      const trimChunks = new Map<string, { arrays: MeshArrays; thin: MeshArrays; min: XZ; max: XZ }>();
-      const farChunks = new Map<string, { arrays: MeshArrays; cells: number[]; min: XZ; max: XZ }>();
-      const cellIndex = new Map<string, number>();
-      const opt = { groundY, roadDistance, onRoadSurface };
-      const tri = (a: { index: number[] }) => a.index.length / 3;
-      const t0 = performance.now();
-      const items: BaseBuiltCache['items'] = [];
-      for (let i = 0; i < ids.length; i++) {
-        const b = byId.get(ids[i]);
-        if (!b) continue;
-        const isGlb = isGlbBuilding(b);
-        const isDetail = detailSet.has(b.osmId) && b.height != null && !isGlb;
-        const f0 = b.footprint;
-        const ccx = f0.reduce((s2, p) => s2 + p[0], 0) / f0.length, ccz = f0.reduce((s2, p) => s2 + p[1], 0) / f0.length;
-        const ck = `${Math.floor(ccx / CHUNK)},${Math.floor(ccz / CHUNK)}`;
-        let chunk = farChunks.get(ck);
-        if (isDetail && !chunk) { chunk = { arrays: emptyMesh(), cells: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; farChunks.set(ck, chunk); }
-        const cellKey = `${Math.floor(ccx / CELL)},${Math.floor(ccz / CELL)}`;
-        if (isDetail && !cellIndex.has(cellKey)) cellIndex.set(cellKey, cellIndex.size);
-        const v0 = isDetail ? chunk!.arrays.position.length / 3 : 0;
-        if (isDetail && chunk) for (const [x, z] of f0) { chunk.min = [Math.min(chunk.min[0], x), Math.min(chunk.min[1], z)]; chunk.max = [Math.max(chunk.max[0], x), Math.max(chunk.max[1], z)]; }
-        const m = isGlb ? buildMassing(b, opt, emptyMesh(), emptyMesh()) : buildMassing(b, opt, isDetail ? chunk!.arrays : walls, roofs);
-        if (isDetail) for (let k = v0; k < chunk!.arrays.position.length / 3; k++) chunk!.cells.push(cellIndex.get(cellKey)!);
-        if (isDetail) {
-          const d = emptyDetail();
-          buildNearDetail(b, m, opt, d, { near: false, always: true });
-          if (d.trim.index.length || d.trimThin.index.length) {
-            const tk = `${Math.floor(ccx / TRIM_CHUNK)},${Math.floor(ccz / TRIM_CHUNK)}`;
-            let tc = trimChunks.get(tk);
-            if (!tc) { tc = { arrays: emptyMesh(), thin: emptyMesh(), min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; trimChunks.set(tk, tc); }
-            appendMesh(tc.arrays, d.trim);
-            appendMesh(tc.thin, d.trimThin);
-            for (const [x, z] of f0) { tc.min = [Math.min(tc.min[0], x), Math.min(tc.min[1], z)]; tc.max = [Math.max(tc.max[0], x), Math.max(tc.max[1], z)]; }
-          }
-          appendMesh(roofs, d.roofs);
-        }
-        items.push({ b, m, isDetail, isGlb, cx: ccx, cz: ccz });
-        if ((i + 1) % 35 === 0) await nextFrameYield();
-      }
-      const loadMs = performance.now() - t0;
-      const cells = new Map<string, CellState>();
-      for (const it of items) {
-        if (!it.isDetail) continue;
-        const key = `${Math.floor(it.cx / CELL)},${Math.floor(it.cz / CELL)}`;
-        let c = cells.get(key);
-        if (!c) { c = { key, index: cellIndex.get(key)!, near: false, ids: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity], state: 'none', group: null, triangles: 0, lastNeeded: 0, buildMs: 0 }; cells.set(key, c); }
-        c.ids.push(it.b.osmId);
-        for (const [x, z] of it.b.footprint) { c.min = [Math.min(c.min[0], x), Math.min(c.min[1], z)]; c.max = [Math.max(c.max[0], x), Math.max(c.max[1], z)]; }
-      }
-      const pos: number[] = [], col: number[] = [];
-      for (const { b, m } of items) {
-        const f = b.footprint;
-        for (let k = 0; k < f.length; k++) {
-          const [ax, az] = f[k], [bx, bz] = f[(k + 1) % f.length];
-          pos.push(ax, groundY(ax, az) + 0.08, az, bx, groundY(bx, bz) + 0.08, bz);
-          col.push(0.13, 0.62, 0.35, 0.13, 0.62, 0.35);
-          if (!m.classification.heightPlaceholder) {
-            pos.push(ax, m.floor0 + m.eave + 0.03, az, bx, m.floor0 + m.eave + 0.03, bz);
-            col.push(0.79, 0.6, 0.18, 0.79, 0.6, 0.18);
-          }
-        }
-      }
-      const cPos: number[] = [], cCol: number[] = [], cIdx: number[] = [];
-      for (const { b, isDetail, isGlb } of items) {
-        if (!isDetail && !isGlb) continue;
-        const f = orient(b.footprint), out = offsetRing(f, 1.4);
-        for (let k = 0; k < f.length; k++) {
-          const j = (k + 1) % f.length, base = cPos.length / 3;
-          for (const [p, a] of [[f[k], 0.4], [f[j], 0.4], [out[j], 0], [out[k], 0]] as [XZ, number][]) {
-            cPos.push(p[0], groundY(p[0], p[1]) + 0.18, p[1]);
-            cCol.push(0.05, 0.04, 0.03, a);
-          }
-          cIdx.push(base, base + 2, base + 1, base, base + 3, base + 2);
-        }
-      }
-      const contact = new THREE.BufferGeometry();
-      contact.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
-      contact.setAttribute('color', new THREE.Float32BufferAttribute(cCol, 4));
-      contact.setIndex(cIdx);
-      const lines = new THREE.BufferGeometry();
-      lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      lines.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      const result: BaseBuiltCache = {
-        shared: true,
-        items, lines, contact, cells, loadMs,
-        walls: toGeometry(walls), roofs: toGeometry(roofs),
-        trimChunks: [...trimChunks.values()].flatMap((c) => [
-          { min: c.min, max: c.max, geometry: toGeometry(c.arrays), near: true, on: TRIM_ON, off: TRIM_OFF, name: 'kit-trim' },
-          ...(c.thin.index.length ? [{ min: c.min, max: c.max, geometry: toGeometry(c.thin), near: true, on: THIN_ON, off: THIN_OFF, name: 'kit-trim-thin' }] : []),
-        ]),
-        farChunks: [...farChunks.values()].map((c) => { const g = toGeometry(c.arrays); g.setAttribute('aCell', new THREE.Float32BufferAttribute(c.cells.map((k) => k + 1), 1)); return { min: c.min, max: c.max, geometry: g }; }),
-        triangles: { walls: tri(walls), wallsFar: [...farChunks.values()].reduce((a, c) => a + tri(c.arrays), 0), trim: [...trimChunks.values()].reduce((a, c) => a + tri(c.arrays) + tri(c.thin), 0), roofs: tri(roofs) },
-      };
-      result.walls.userData.shared = true;
-      result.roofs.userData.shared = true;
-      result.contact.userData.shared = true;
-      result.lines.userData.shared = true;
-      for (const ch of result.trimChunks) ch.geometry.userData.shared = true;
-      for (const ch of result.farChunks) ch.geometry.userData.shared = true;
-      cachedBaseWuse2Built = result;
-    }
+    // 2. Building geometry, a few buildings per frame
+    const built = await inSlices(prepareWuse2StyledBuildings(opts));
+    // the boutique, in a worker
+    if (built) void wuse2Glb(built, opts).catch(() => undefined);
 
-    // 3. Pre-compile wall & roof shaders one-per-frame against a Wuse-II-matching warmScene
+    // 3. Pre-compile wall & roof shaders one-per-frame lit as the scene the player is in
     const bundle = getBaseWuse2Shaders();
     const arrays = await texPromise;
     if (arrays && !bundle.texturesBound && opts.gl) {
@@ -968,10 +1025,11 @@ export function prewarmWuse2BuildingsAsync(opts: {
       bundle.uniforms.uTexReady.value = 1;
       bundle.texturesBound = true;
     }
-    if (!bundle.compiled && opts.gl && opts.camera && opts.warmScene && cachedBaseWuse2Built) {
+    if (!bundle.compiled && opts.gl && opts.camera && opts.warmScene && built) {
       const pairs: [THREE.BufferGeometry, THREE.Material][] = [
-        [cachedBaseWuse2Built.walls, bundle.materials.wall],
-        [cachedBaseWuse2Built.roofs, bundle.materials.roof],
+        [built.walls, bundle.materials.wall],
+        [built.roofs, bundle.materials.roof],
+        [built.contact, bundle.materials.contact],
       ];
       for (const [geo, mat] of pairs) {
         const sc = new THREE.Scene();
@@ -988,123 +1046,10 @@ export function prewarmWuse2BuildingsAsync(opts: {
 }
 
 export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids, detailIds, groundY, roadDistance, onRoadSurface, roadLayers, obstacles, show, evidence, nearDetail, renderLabel, terrain, roads }) => {
-  const isBaseWuse2 = terrain.origin[0] === -2040 && terrain.origin[1] === -1620;
+  const isBaseWuse2 = terrain === WUSE2_TERRAIN;
   const built = useMemo(() => {
-    if (isBaseWuse2 && cachedBaseWuse2Built && cachedBaseWuse2Built.items.length === ids.length) {
-      return cachedBaseWuse2Built;
-    }
-    // walls: buildings without near detail (the UNKNOWN-height placeholders); wallsFar: the shader
-    // facade of near-detail buildings (dithered out near the camera); trim: architectural masses
-    // at every distance; roofs: all roofs incl. soffits and ridge caps. Near detail is built on
-    // demand per cell, in a worker.
-    const walls = emptyMesh(), roofs = emptyMesh();
-    const trimChunks = new Map<string, { arrays: MeshArrays; thin: MeshArrays; min: XZ; max: XZ }>();
-    const farChunks = new Map<string, { arrays: MeshArrays; cells: number[]; min: XZ; max: XZ }>();
-    const cellIndex = new Map<string, number>();
-    const opt = { groundY, roadDistance, onRoadSurface };
-    const tri = (a: { index: number[] }) => a.index.length / 3;
-    const t0 = performance.now();
-    const items = ids.map((id) => buildings.find((b) => b.osmId === id)!).filter(Boolean).map((b) => {
-      const isGlb = isGlbBuilding(b);
-      const isDetail = detailIds.includes(b.osmId) && b.height != null && !isGlb;
-      const f0 = b.footprint;
-      const ccx = f0.reduce((s2, p) => s2 + p[0], 0) / f0.length, ccz = f0.reduce((s2, p) => s2 + p[1], 0) / f0.length;
-      const ck = `${Math.floor(ccx / CHUNK)},${Math.floor(ccz / CHUNK)}`;
-      let chunk = farChunks.get(ck);
-      if (isDetail && !chunk) { chunk = { arrays: emptyMesh(), cells: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; farChunks.set(ck, chunk); }
-      const cellKey = `${Math.floor(ccx / CELL)},${Math.floor(ccz / CELL)}`;
-      if (isDetail && !cellIndex.has(cellKey)) cellIndex.set(cellKey, cellIndex.size);
-      const v0 = isDetail ? chunk!.arrays.position.length / 3 : 0;
-      if (isDetail && chunk) for (const [x, z] of f0) { chunk.min = [Math.min(chunk.min[0], x), Math.min(chunk.min[1], z)]; chunk.max = [Math.max(chunk.max[0], x), Math.max(chunk.max[1], z)]; }
-      // GLB-assembled buildings keep their massing (storeys, eave, top) but not its walls and roof.
-      const m = isGlb ? buildMassing(b, opt, emptyMesh(), emptyMesh()) : buildMassing(b, opt, isDetail ? chunk!.arrays : walls, roofs);
-      if (isDetail) for (let k = v0; k < chunk!.arrays.position.length / 3; k++) chunk!.cells.push(cellIndex.get(cellKey)!);
-      if (isDetail) {
-        const d = emptyDetail();
-        buildNearDetail(b, m, opt, d, { near: false, always: true });
-        if (d.trim.index.length || d.trimThin.index.length) {
-          const tk = `${Math.floor(ccx / TRIM_CHUNK)},${Math.floor(ccz / TRIM_CHUNK)}`;
-          let tc = trimChunks.get(tk);
-          if (!tc) { tc = { arrays: emptyMesh(), thin: emptyMesh(), min: [Infinity, Infinity], max: [-Infinity, -Infinity] }; trimChunks.set(tk, tc); }
-          appendMesh(tc.arrays, d.trim);
-          appendMesh(tc.thin, d.trimThin);
-          for (const [x, z] of f0) { tc.min = [Math.min(tc.min[0], x), Math.min(tc.min[1], z)]; tc.max = [Math.max(tc.max[0], x), Math.max(tc.max[1], z)]; }
-        }
-        appendMesh(roofs, d.roofs);
-      }
-      const f = b.footprint;
-      const cx = f.reduce((s, p) => s + p[0], 0) / f.length, cz = f.reduce((s, p) => s + p[1], 0) / f.length;
-      return { b, m, isDetail, isGlb, cx, cz };
-    });
-    const loadMs = performance.now() - t0;
-    performance.measure('geo:build', { start: t0, end: t0 + loadMs });
-    // Cells of near-detail buildings.
-    const cells = new Map<string, CellState>();
-    for (const it of items) {
-      if (!it.isDetail) continue;
-      const key = `${Math.floor(it.cx / CELL)},${Math.floor(it.cz / CELL)}`;
-      let c = cells.get(key);
-      if (!c) { c = { key, index: cellIndex.get(key)!, near: false, ids: [], min: [Infinity, Infinity], max: [-Infinity, -Infinity], state: 'none', group: null, triangles: 0, lastNeeded: 0, buildMs: 0 }; cells.set(key, c); }
-      c.ids.push(it.b.osmId);
-      for (const [x, z] of it.b.footprint) { c.min = [Math.min(c.min[0], x), Math.min(c.min[1], z)]; c.max = [Math.max(c.max[0], x), Math.max(c.max[1], z)]; }
-    }
-    // Evidence outlines: footprint at the ground (VERIFIED, green) and the wall top (ESTIMATED, amber).
-    const pos: number[] = [], col: number[] = [];
-    for (const { b, m } of items) {
-      const f = b.footprint;
-      for (let k = 0; k < f.length; k++) {
-        const [ax, az] = f[k], [bx, bz] = f[(k + 1) % f.length];
-        pos.push(ax, groundY(ax, az) + 0.08, az, bx, groundY(bx, bz) + 0.08, bz);
-        col.push(0.13, 0.62, 0.35, 0.13, 0.62, 0.35);
-        if (!m.classification.heightPlaceholder) {
-          pos.push(ax, m.floor0 + m.eave + 0.03, az, bx, m.floor0 + m.eave + 0.03, bz);
-          col.push(0.79, 0.6, 0.18, 0.79, 0.6, 0.18);
-        }
-      }
-    }
-    // Soft contact shadow (ambient occlusion) on the ground: a 1.4 m strip around each detailed
-    // footprint, fading from 40 % to 0, one transparent draw call.
-    const cPos: number[] = [], cCol: number[] = [], cIdx: number[] = [];
-    for (const { b, isDetail, isGlb } of items) {
-      if (!isDetail && !isGlb) continue;
-      const f = orient(b.footprint), out = offsetRing(f, 1.4);
-      for (let k = 0; k < f.length; k++) {
-        const j = (k + 1) % f.length, base = cPos.length / 3;
-        for (const [p, a] of [[f[k], 0.4], [f[j], 0.4], [out[j], 0], [out[k], 0]] as [XZ, number][]) {
-          cPos.push(p[0], groundY(p[0], p[1]) + 0.18, p[1]);
-          cCol.push(0.05, 0.04, 0.03, a);
-        }
-        cIdx.push(base, base + 2, base + 1, base, base + 3, base + 2);
-      }
-    }
-    const contact = new THREE.BufferGeometry();
-    contact.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
-    contact.setAttribute('color', new THREE.Float32BufferAttribute(cCol, 4));
-    contact.setIndex(cIdx);
-    const lines = new THREE.BufferGeometry();
-    lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    lines.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const result = {
-      shared: isBaseWuse2,
-      items, lines, contact, cells, loadMs,
-      walls: toGeometry(walls), roofs: toGeometry(roofs),
-      trimChunks: [...trimChunks.values()].flatMap((c) => [
-        { min: c.min, max: c.max, geometry: toGeometry(c.arrays), near: true, on: TRIM_ON, off: TRIM_OFF, name: 'kit-trim' },
-        ...(c.thin.index.length ? [{ min: c.min, max: c.max, geometry: toGeometry(c.thin), near: true, on: THIN_ON, off: THIN_OFF, name: 'kit-trim-thin' }] : []),
-      ]),
-      farChunks: [...farChunks.values()].map((c) => { const g = toGeometry(c.arrays); g.setAttribute('aCell', new THREE.Float32BufferAttribute(c.cells.map((k) => k + 1), 1)); return { min: c.min, max: c.max, geometry: g }; }),
-      triangles: { walls: tri(walls), wallsFar: [...farChunks.values()].reduce((a, c) => a + tri(c.arrays), 0), trim: [...trimChunks.values()].reduce((a, c) => a + tri(c.arrays) + tri(c.thin), 0), roofs: tri(roofs) },
-    };
-    if (isBaseWuse2) {
-      result.walls.userData.shared = true;
-      result.roofs.userData.shared = true;
-      result.contact.userData.shared = true;
-      result.lines.userData.shared = true;
-      for (const ch of result.trimChunks) ch.geometry.userData.shared = true;
-      for (const ch of result.farChunks) ch.geometry.userData.shared = true;
-      cachedBaseWuse2Built = result;
-    }
-    return result;
+    const args = { buildings, ids, detailIds, groundY, roadDistance, onRoadSurface };
+    return isBaseWuse2 ? atOnce(prepareWuse2StyledBuildings(args)) : preparedFor(args) ?? atOnce(buildStyled(args));
   }, [isBaseWuse2, buildings, ids, detailIds, groundY, roadDistance, onRoadSurface]);
 
   const shaderBundle = useMemo(() => {
@@ -1206,40 +1151,21 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
   // Buildings with the boutique family: the reference GLB is fetched and parsed once, its modules
   // are placed along each footprint (glbFacade.ts) and merged into five meshes for all of them,
   // in a full (near) and a light (far) version, switched by camera distance.
-  type GlbSet = { walls: THREE.BufferGeometry; roofs: THREE.BufferGeometry; metal: THREE.BufferGeometry; glass: THREE.BufferGeometry; interior: THREE.BufferGeometry };
-  type GlbBuilt = { near: GlbSet; far: GlbSet; reports: (GlbFacadeReport & { osmId: number })[]; farTriangles: number; ms: number; min: XZ; max: XZ; top: number; source: { nodes: number; meshes: number; materials: string[]; images: number; textures: number; generator: string; bytes: number } };
   const [glbBuilt, setGlbBuilt] = useState<GlbBuilt | null>(null);
   useEffect(() => {
-    const targets = built.items.filter((i) => i.isGlb);
-    if (!targets.length) { setGlbBuilt(null); return; }
+    if (!built.items.some((i) => i.isGlb)) { setGlbBuilt(null); return; }
     let live = true;
     let made: GlbBuilt | null = null;
-    const t0 = performance.now();
-    fetch(glbUrl).then((r) => r.arrayBuffer()).then((buf) => {
-      if (!live) return;
-      const glb = parseGlb(buf);
-      const set = (lod: 'near' | 'far') => {
-        const out = { walls: emptyMesh(), roofs: emptyMesh(), metal: emptySimple(), glass: emptySimple(), interior: emptySimple() };
-        const reports = targets.map(({ b, m }) => ({ osmId: b.osmId, ...assembleGlbFacade(b, m, { groundY, roadDistance, onRoadSurface }, glb, out, lod) }));
-        return { geo: { walls: toGeometry(out.walls), roofs: toGeometry(out.roofs), metal: simpleGeometry(out.metal), glass: simpleGeometry(out.glass), interior: simpleGeometry(out.interior) }, reports };
-      };
-      const near = set('near'), far = set('far');
-      const pts = targets.flatMap((t) => t.b.footprint);
-      made = {
-        near: near.geo, far: far.geo, reports: near.reports, farTriangles: far.reports.reduce((a, r) => a + r.triangles, 0), ms: performance.now() - t0,
-        min: [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1]))], max: [Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))],
-        top: Math.max(...targets.map((t) => t.m.floor0 + t.m.top)),
-        source: { nodes: glb.nodes, meshes: glb.meshes, materials: glb.materials, images: glb.images, textures: glb.textures, generator: glb.generator, bytes: buf.byteLength },
-      };
-      performance.measure('geo:glbAssemble', { start: t0, end: performance.now() });
+    const site = { terrain, roads, roadLayers }, drop = (g: GlbBuilt) => { if (!built.shared) for (const set of [g.near, g.far]) for (const geo of Object.values(set)) geo.dispose(); };
+    (built.shared ? wuse2Glb(built, site) : buildGlb(built, site)).then((g) => {
+      if (!live) { drop(g); return; }
+      made = g;
+      performance.measure('geo:glbAssemble', { start: performance.now() - g.ms, end: performance.now() });
       setGlbBuilt(made);
       markShadowsDirty();
-    });
-    return () => {
-      live = false;
-      if (made) for (const set of [made.near, made.far]) for (const g of Object.values(set)) g.dispose();
-    };
-  }, [built, groundY, roadDistance, onRoadSurface]);
+    }).catch((e) => console.error('boutique facade:', e));
+    return () => { live = false; if (made) drop(made); };
+  }, [built, terrain, roads, roadLayers]);
   // Trim chunks: hidden beyond TRIM_OFF, shown again within TRIM_ON (camera height included).
   const trimRefs = useRef<(THREE.Mesh | null)[]>([]);
   // Default: the approved facade shader. The lite trim shader is experimental (?trimShader=lite) until its benefit is measured.
@@ -1283,7 +1209,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
     if (!nearDetail) return;
     const w = new Worker(new URL('./geo/nearDetail.worker.ts', import.meta.url), { type: 'module' });
     const detailBuildings = built.items.filter((i) => i.isDetail).map(({ b }) => ({ osmId: b.osmId, footprint: b.footprint, height: b.height, heightSource: b.heightSource, heightStatus: b.heightStatus, kind: b.kind, design: b.design, vary: b.vary, look: b.look }));
-    w.postMessage({ type: 'init', buildings: detailBuildings, terrain, roads, roadLayers });
+    w.postMessage({ type: 'init', buildings: detailBuildings, terrain, roads, roadLayers: surfaceLayersOnly(roadLayers) });
     w.onmessage = (e: MessageEvent) => {
       const t0 = performance.now();
       const msg = e.data;
@@ -1446,7 +1372,7 @@ export const StyledBuildings: React.FC<StyledBuildingsProps> = ({ buildings, ids
       {built.farChunks.map((ch, i) => <mesh key={i} name="kit-walls-far" geometry={ch.geometry} material={materials.wall} castShadow receiveShadow />)}
       {/* Drawn before the walls (renderOrder -1): the trim lies on wall faces, so the early depth test
           then skips the wall pixels it covers instead of shading them twice (measured: plaza view 52 → 59 fps class). */}
-      {built.trimChunks.map((ch, i) => <mesh key={i} ref={(o) => { trimRefs.current[i] = o; }} name={ch.name} geometry={ch.geometry} material={trimShader === 'lite' ? materials.trimLite : materials.wall} castShadow receiveShadow renderOrder={-1} />)}
+      {built.trimChunks.map((ch, i) => <mesh key={i} ref={(o) => { trimRefs.current[i] = o; }} name={ch.name} geometry={ch.geometry} material={trimShader === 'lite' ? materials.trimLite : materials.wall} visible={ch.near} castShadow receiveShadow renderOrder={-1} />)}
       <mesh name="kit-roofs" geometry={built.roofs} material={materials.roof} castShadow receiveShadow />
       <primitive object={nearRoot} />
       {glbBuilt && (['near', 'far'] as const).map((lod) => {

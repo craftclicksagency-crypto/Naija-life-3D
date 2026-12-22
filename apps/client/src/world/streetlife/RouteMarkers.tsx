@@ -8,11 +8,15 @@ import { jobObjective, useEconomy, DELIVERY_JOB } from '../../gameplay/demoEcono
 
 /** Pulsing ground ring + soft light column at a street-frame point. */
 export const Beacon: React.FC<{ s: number; u: number; radius: number; color: string }> = ({ s, u, radius, color }) => {
-  const ring = useRef<THREE.Mesh>(null);
   const position = useMemo(() => {
     const p = streetPoint(s, u, groundAt(s, u) + 0.03);
     return [p.x, p.y, p.z] as [number, number, number];
   }, [s, u]);
+  return <BeaconAt position={position} radius={radius} color={color} />;
+};
+/** The same marker at a world position. */
+export const BeaconAt: React.FC<{ position: [number, number, number]; radius: number; color: string }> = ({ position, radius, color }) => {
+  const ring = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (!ring.current) return;
     const pulse = 1 + 0.08 * Math.sin(clock.getElapsedTime() * 3);

@@ -408,8 +408,11 @@ export function prepareAuthoredOutfitMaterials(
       if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
       mat.color.set('#ffffff');
       mat.side = preservePbrMaps ? THREE.DoubleSide : THREE.FrontSide;
-      mat.metalness = baseMetalness;
-      mat.roughness = baseRoughness;
+      // "keep the PBR maps" means metalness and roughness come from the model's map; a copy without that map (the
+      // low-end phone models drop it) would otherwise be drawn as solid metal, which looks almost black
+      const fromMaps = preservePbrMaps && !!(mat.metalnessMap || mat.roughnessMap);
+      mat.metalness = fromMaps || opts?.metalness !== undefined ? baseMetalness : 0.02;
+      mat.roughness = fromMaps || opts?.roughness !== undefined ? baseRoughness : 0.88;
       mat.envMapIntensity = baseEnvMapIntensity;
       if (!preservePbrMaps) {
         mat.metalnessMap = null;

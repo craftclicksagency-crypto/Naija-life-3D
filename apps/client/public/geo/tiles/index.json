@@ -772,7 +772,7 @@
     "w": "tile",
     "e": "tile",
     "n": "tile",
-    "s": "edge"
+    "s": "tile"
    },
    "roadsOnly": true,
    "connector": true
@@ -1159,6 +1159,39 @@
     ]
    },
    "base": "/geo/tiles/wuse2-sq3_5/",
+   "files": {
+    "grey": "tile.json",
+    "roads": "roads.json",
+    "imagery": "imagery.png"
+   },
+   "sides": {
+    "w": "tile",
+    "e": "tile",
+    "n": "tile",
+    "s": "edge"
+   },
+   "roadsOnly": true,
+   "connector": true
+  },
+  {
+   "id": "wuse2-sq4_5",
+   "name": "Road connector [4,5]",
+   "districtId": "wuse-2",
+   "offset": [
+    4,
+    5
+   ],
+   "bounds": {
+    "min": [
+     451.01176254983056,
+     1394.8632422203664
+    ],
+    "max": [
+     1051.0117625498306,
+     1994.8632422203664
+    ]
+   },
+   "base": "/geo/tiles/wuse2-sq4_5/",
    "files": {
     "grey": "tile.json",
     "roads": "roads.json",

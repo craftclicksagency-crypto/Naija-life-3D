@@ -19,12 +19,13 @@ export interface NextStep {
 
 const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
 
+/** `districtId`: where the player is; 'new-dawn' in New Dawn Community, where a new player starts. */
 export function nextStep(job: DeliveryJobState, wage: number, districtId: string): NextStep {
   switch (job) {
     case 'accepted':
       return { kicker: 'Next step', title: 'Collect the parcel', body: "Mama Chidi has it at her counter, inside the shop.", app: 'jobs', action: 'Open Jobs', icon: '📦' };
     case 'collected':
-      return { kicker: 'Next step', title: 'Deliver the parcel', body: 'Carry it across the road to the courier desk in the plaza arcade.', app: 'jobs', action: 'Open Jobs', icon: '🚶' };
+      return { kicker: 'Next step', title: 'Deliver the parcel', body: districtId === 'new-dawn' ? 'Carry it down the main street to the parcel desk.' : 'Carry it across the road to the courier desk in the plaza arcade.', app: 'jobs', action: 'Open Jobs', icon: '🚶' };
     case 'delivered':
       return districtId === 'wuse-2'
         ? { kicker: 'You made it', title: 'Welcome to Wuse II', body: 'Find your way around the district and spend your first pay.', app: 'locations', action: 'Open Locations', icon: '🏙️' }

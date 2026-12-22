@@ -4,6 +4,7 @@ import uploadedFleet from './uploadedFleet.json';
 import { vehicleModels, type VehicleModelSpec } from './vehicleAdapter';
 import { fleetSpec, type FleetManifestEntry } from './fleetSpecs';
 import { vehicleRigOf } from './vehicleRigs';
+import { SEAT_FITS } from './seatFits';
 import { isWithheld } from './withheldVehicles';
 import type { SeatGeometry } from '../../character/SeatedFigure';
 
@@ -58,6 +59,7 @@ export function seatGeometry(type: string, seat: string): SeatGeometry | null {
     // a rig's measured roof skin and footwell floor (VR02), else the overall height and the wheel hubs
     roof: occ?.roof ?? (moto ? 2.2 : f.size.height),
     motorcycle: moto,
+    fit: SEAT_FITS[type]?.[seat],
     floor: occ?.seats.find((x) => x.id === seat)?.floor ?? occ?.floor ?? Math.min(...f.wheels.map((w) => w.hub[1])) - 0.02,
     // the measured steering wheel, or a rigged car's steering pose target (vehicleRigs.ts); a rider holds the grips
     wheel: seat !== 'driver' || moto ? null

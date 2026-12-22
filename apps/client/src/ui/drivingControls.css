@@ -1,0 +1,54 @@
+/* On-screen driving controls (DrivingControls.tsx): wheel left; dial, buttons and pedals right. */
+.drive-controls { --wheel: 150px; --dial: 112px; --edge: 16px; --low: 18px; --pedals: 138px; user-select: none; -webkit-user-select: none; }
+.drive-controls button, .drive-wheel { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.drive-wheel, .drive-arrows { position: absolute; left: calc(var(--safe-left) + var(--edge)); bottom: calc(var(--safe-bottom) + var(--low)); }
+.drive-wheel { width: var(--wheel); height: var(--wheel); border-radius: 50%; cursor: grab; }
+.drive-wheel:active { cursor: grabbing; }
+.drive-wheel svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.drive-wheel-grip { fill: none; stroke: var(--color-naija-green); stroke-width: 9; }
+.drive-arrows { display: flex; gap: 10px; }
+.drive-arrow {
+  width: calc((var(--wheel) - 10px) / 2); height: 78px; border-radius: 16px; font-size: 26px; color: #fff; cursor: pointer;
+  background: rgba(12, 18, 26, 0.84); border: 2px solid rgba(255, 255, 255, 0.3);
+}
+.drive-arrow:active { background: var(--color-naija-green); border-color: #fff; }
+
+.drive-pedals { position: absolute; right: calc(var(--safe-right) + var(--edge)); bottom: calc(var(--safe-bottom) + var(--low)); width: var(--pedals); display: flex; gap: 10px; align-items: flex-end; justify-content: flex-end; }
+.drive-pedal {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 6px 5px; cursor: pointer;
+  color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; border-radius: 12px;
+  background: linear-gradient(#3a4756, #151d27); border: 2px solid rgba(255, 255, 255, 0.35); box-shadow: 0 5px 0 #070b10;
+}
+.drive-pedal i { flex: 1; width: 100%; border-radius: 6px; background: repeating-linear-gradient(#0b1119 0 5px, #55657a 5px 9px); }
+.drive-pedal.brake { width: 72px; height: 74px; }
+.drive-pedal.gas { width: 56px; height: 108px; }
+.drive-pedal.down { transform: translateY(4px); box-shadow: 0 1px 0 #070b10; border-color: #00d67d; }
+.drive-pedal.brake.down { border-color: #ef4444; }
+
+.drive-dial { position: absolute; right: calc(var(--safe-right) + var(--edge) + var(--pedals) + 12px); bottom: calc(var(--safe-bottom) + var(--low)); width: var(--dial); height: var(--dial); }
+.drive-dial svg { display: block; width: 100%; height: 100%; }
+.drive-dial-read { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; color: #fff; font-size: 18px; font-weight: 800; line-height: 1; }
+.drive-dial-read small { display: block; margin-top: 2px; font-size: 8px; color: #cbd5e1; }
+
+.drive-buttons { position: absolute; right: calc(var(--safe-right) + var(--edge)); bottom: calc(var(--safe-bottom) + var(--low) + 122px); display: flex; gap: 8px; }
+.drive-buttons .action-circle-btn { width: 50px; height: 50px; }
+.drive-icon { font-size: 15px; line-height: 1; }
+.drive-label { font-size: 8px; margin-top: 2px; letter-spacing: 0.02em; }
+
+/* Short landscape phones: smaller, close to the bottom edge; the Exit button keeps the space between wheel and dial. */
+@media (max-height: 480px) {
+  .drive-controls { --wheel: 128px; --dial: 92px; --edge: 10px; --low: 10px; --pedals: 124px; }
+  .drive-pedal.brake { width: 64px; height: 62px; }
+  .drive-pedal.gas { width: 50px; height: 88px; }
+  .drive-buttons { bottom: calc(var(--safe-bottom) + var(--low) + 100px); gap: 6px; }
+  .drive-buttons .action-circle-btn { width: 46px; height: 46px; }
+  body.has-driving-controls .interact-dock { max-width: calc(100vw - 400px); }
+  body.has-driving-controls .gameplay-toast { bottom: calc(var(--safe-bottom) + 108px); max-width: calc(100vw - 340px); }
+}
+/* Narrow portrait: the dial goes above the wheel, and the Exit button above both. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .drive-controls { --wheel: 140px; --dial: 100px; --edge: 14px; }
+  .drive-dial { right: auto; left: calc(var(--safe-left) + 34px); bottom: calc(var(--safe-bottom) + var(--low) + 150px); }
+  body.has-driving-controls .interact-dock { bottom: calc(var(--safe-bottom) + 280px); }
+  body.has-driving-controls .gameplay-toast { bottom: calc(var(--safe-bottom) + 340px); }
+}

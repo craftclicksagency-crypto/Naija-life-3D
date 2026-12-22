@@ -9,6 +9,7 @@ import { missions } from './missions';
 import { armory } from './armory';
 import { underworld } from './underworld';
 import { romance } from './romance';
+import { sky } from '../engine/sky/sky';
 
 import { finite, SAVE_KEY, SAVE_VERSION, saveStorage, storeAccountSave, type SaveV1 } from './saveStorage';
 export { readSave, readCurrentSave, SAVE_KEY, SAVE_VERSION, FAMILY_SAVE_KEY, BACKUP_KEY, type SaveV1 } from './saveStorage';
@@ -42,13 +43,15 @@ export function writeSave(input: {
     armory: armory.snapshot(),
     underworld: underworld.snapshot(),
     romance: romance.snapshot(),
+    sky: sky.snapshot(),
+    city: 2,
   };
   storeAccountSave(accountId, save);
   return save;
 }
 
 /** Apply a validated save's economy; returns false (state unchanged) if the economy part is invalid. */
-export function applySaveEconomy(s: Pick<SaveV1, 'economy' | 'owned' | 'music' | 'government' | 'missions' | 'armory' | 'underworld' | 'romance'>): boolean {
+export function applySaveEconomy(s: Pick<SaveV1, 'economy' | 'owned' | 'music' | 'government' | 'missions' | 'armory' | 'underworld' | 'romance' | 'sky'>): boolean {
   if (!economy.hydrate(s.economy).ok) return false;
   vehicleOwnership.hydrate(s.owned);
   naijaBeats.hydrate(s.music);
@@ -57,6 +60,7 @@ export function applySaveEconomy(s: Pick<SaveV1, 'economy' | 'owned' | 'music' |
   armory.hydrate(s.armory);
   underworld.hydrate(s.underworld);
   romance.hydrate(s.romance);
+  sky.hydrate(s.sky);
   return true;
 }
 

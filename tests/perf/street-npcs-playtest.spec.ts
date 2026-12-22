@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -71,6 +71,7 @@ test('Street NPC playtest (Low preset): Abuja Estate & Wuse II on foot and in Co
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
 
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
@@ -170,7 +171,7 @@ test('Street NPC playtest (Low preset): Abuja Estate & Wuse II on foot and in Co
   });
   await page.waitForTimeout(300);
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(1800);
   await page.keyboard.up('KeyW');
 

@@ -78,7 +78,8 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
           </div>
           <ul style={{ listStyle: 'none', paddingLeft: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <li><b>E at the driver&apos;s door:</b> get in · <b>E when stopped:</b> get out</li>
-            <li><b>W / S or the stick:</b> drive and brake (hold to reverse) · <b>A / D:</b> steer</li>
+            <li><b>W / S or the pedals:</b> drive and brake (hold to reverse) · <b>A / D or the wheel:</b> steer</li>
+            <li><b>Arrows / Wheel button:</b> choose how you steer on screen · <b>H or Horn (hold):</b> horn</li>
             <li><b>C:</b> first person (from the seat) or third person</li>
             <li><b>Auto drive:</b> choose a place on the map, then My Car → Auto drive; steer or brake to take over</li>
             <li><b>Cars:</b> buy one in the phone&apos;s Car Dealer app; find it in My Cars</li>
@@ -97,7 +98,13 @@ export const HelpPanel: React.FC<HelpPanelProps> = ({ isOpen, onClose, supported
             </div>
           ))}
           <div style={{ marginBottom: 4 }}>All car models were modified for the game: rescaled, split into body and wheels, simplified into levels of detail, with textures resized and materials merged.</div>
-          <div>Map data © OpenStreetMap contributors (ODbL).</div>
+          <div style={{ marginBottom: 4 }}>Map data © OpenStreetMap contributors (ODbL).</div>
+          <div data-testid="face-scan-credit">
+            Face-photo step: MediaPipe Face Landmarker by Google, Apache License 2.0.{' '}
+            <a href={`${import.meta.env.BASE_URL}licences/third-party-notices.txt`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Notices</a>
+            {' · '}
+            <a href={`${import.meta.env.BASE_URL}licences/mediapipe-LICENSE.txt`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Licence text</a>
+          </div>
         </div>
       </div>
     </div>

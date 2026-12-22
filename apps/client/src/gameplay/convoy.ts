@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { D0, E, G, T, abujaToEstate, abujaYawToEstate, estateToAbuja } from '../world/link/abujaLink.ts';
+import { G, T, abujaToEstate, abujaYawToEstate, estateToAbuja } from '../world/link/abujaLink.ts';
 
 export type ConvoyPhase = 'idle' | 'staging' | 'moving' | 'slowing' | 'holding' | 'arrived';
 
@@ -22,22 +22,15 @@ export interface ConvoyState {
 type XZ = [number, number];
 
 /**
- * Presidential Candidate convoy route in the shared Abuja frame:
- * Abuja Estate staging (s = 18, u = -1.19) -> G -> Estate Link gate T -> D0 -> E -> Aminu Kano Crescent.
+ * Presidential Candidate convoy route in the shared Abuja frame: Abuja Estate staging (s = 18, u = -1.19), the estate's
+ * entrance at T, then the real streets to Aminu Kano Crescent: the right-hand lane of the route network's own drive route
+ * (OSM way 169039656, Kolda Street, Adetokunbo Ademola Crescent, Ahmadu Bello Way), thinned to 25 cm. CITY_LEG was written by
+ * tools/geo/build-convoy-route.ts; tests/geo/convoy-route.test.ts checks that it stays on the network.
  */
 const STAGING_ABUJA: XZ = estateToAbuja(-1.19, -18);
-const AMINU_KANO_ABUJA: XZ = [-1832.57, -1122.63];
-const WUSE_MID_ABUJA: XZ = [-1834.0, -1060.0];
+const CITY_LEG: XZ[] = [[422.2,313.1], [422.3,306.7], [433.5,304.4], [444.2,298.2], [455,289], [514,244.5], [516.2,242.2], [514.9,239.3], [441,120.4], [432,107.6], [443.1,102.1], [466.2,86.1], [484.4,70.5], [514,43.7], [524.8,34.7], [524.2,33.3], [517.7,25.6], [490.1,-3.3], [460.3,-29.9], [433.7,-51.1], [402.7,-73.1], [368.7,-94.1], [329.6,-114.3], [300.1,-126.7], [269.9,-137.3], [223.7,-150.2], [180.5,-158.7], [140.7,-163.3], [13.1,-172.4], [-100.8,-178.4], [-166.6,-182.7], [-184.6,-184.4], [-308.3,-192], [-363.7,-200.5], [-414.8,-209.8], [-475.1,-224.4], [-528.7,-240.4], [-555.4,-249.1], [-585.3,-260.4], [-632.8,-281.5], [-798.3,-370.7], [-931.9,-438.9], [-1054.3,-502.6], [-1181,-571.2], [-1193.5,-577.4], [-1501,-744.6], [-1514.6,-753], [-1717.8,-873], [-1850.3,-959], [-1971.4,-1040.7], [-1937.9,-1062.4], [-1867.6,-1104.6], [-1835.3,-1126.7], [-1832.6,-1122.6]];
 
-export const CONVOY_ROUTE_ABUJA: readonly XZ[] = [
-  STAGING_ABUJA,
-  G,
-  T,
-  D0,
-  E,
-  WUSE_MID_ABUJA,
-  AMINU_KANO_ABUJA,
-];
+export const CONVOY_ROUTE_ABUJA: readonly XZ[] = [STAGING_ABUJA, G, T, ...CITY_LEG];
 
 const SEG_LENGTHS: number[] = [];
 let TOTAL_LENGTH = 0;

@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { test } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -21,7 +21,7 @@ async function enter(page: import('@playwright/test').Page) {
   await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   await page.getByRole('button', { name: /Enter World/ }).click({ timeout: 240_000 });
   await page.waitForFunction(() => (window as W).__naijaTest?.ready() && (window as W).__naijaLocation?.get().phase === 'ready', null, { timeout: 120_000 });
   await page.waitForFunction(() => (window as W).__traffic?.state().cars.length > 0, null, { timeout: 120_000 }).catch(() => undefined);

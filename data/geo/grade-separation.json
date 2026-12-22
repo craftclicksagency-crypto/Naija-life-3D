@@ -1,24 +1,24 @@
 {
- "generated": "2026-12-17T14:29:30.215Z",
+ "generated": "2026-12-19T07:38:26.249Z",
  "source": "OpenStreetMap (© OpenStreetMap contributors, ODbL): data/geo/raw/osm-wuse2-full.json and data/geo/tiles/*/raw/osm-benchmark.json",
  "area": "the 22 built sections and connector squares of Wuse II (Stage C.2)",
  "verticalSeparation": "relative order only (OSM layer / bridge / tunnel). Deck heights and clearances are not in OSM or in the 30 m DEM: unknown until surveyed. maxheight is quoted where tagged.",
  "summary": {
   "structures": {
-   "roadWaysTagged": 101,
-   "drivable": 91,
-   "inGameNetwork": 79,
-   "bridges": 68,
+   "roadWaysTagged": 130,
+   "drivable": 119,
+   "inGameNetwork": 99,
+   "bridges": 94,
    "tunnels": 11,
    "withMaxheight": 0
   },
-  "crossingsWithoutSharedNode": 91,
-  "roadOverRoadSeparated": 39,
-  "roadOverRoadSeparatedBothInGame": 39,
+  "crossingsWithoutSharedNode": 122,
+  "roadOverRoadSeparated": 67,
+  "roadOverRoadSeparatedBothInGame": 63,
   "roadRoadUntagged": 0,
   "roadRoadUntaggedBothInGame": 0,
-  "roadOverWater": 33,
-  "involvingFootOrPath": 19
+  "roadOverWater": 35,
+  "involvingFootOrPath": 20
  },
  "structures": [
   {
@@ -328,6 +328,25 @@
    ]
   },
   {
+   "osmId": 258412640,
+   "name": "Constitution Avenue",
+   "highway": "primary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 60,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
    "osmId": 258412643,
    "name": "Constitution Avenue",
    "highway": "secondary",
@@ -477,6 +496,7 @@
    "structure": null,
    "lengthInBuiltM": 66,
    "sections": [
+    "wuse2-sq4_5",
     "wuse2-sq4_4"
    ]
   },
@@ -617,6 +637,25 @@
    ]
   },
   {
+   "osmId": 258412797,
+   "name": "Constitution Avenue",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 59,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
    "osmId": 258412801,
    "name": "Constitution Avenue",
    "highway": "primary",
@@ -650,8 +689,9 @@
    "maxheight": null,
    "bridgeName": null,
    "structure": null,
-   "lengthInBuiltM": 41,
+   "lengthInBuiltM": 113,
    "sections": [
+    "wuse2-sq2_5",
     "wuse2-sq2_4"
    ]
   },
@@ -669,9 +709,10 @@
    "maxheight": null,
    "bridgeName": null,
    "structure": null,
-   "lengthInBuiltM": 69,
+   "lengthInBuiltM": 115,
    "sections": [
-    "wuse2-sq2_4"
+    "wuse2-sq2_4",
+    "wuse2-sq2_5"
    ]
   },
   {
@@ -1949,6 +1990,519 @@
    "lengthInBuiltM": 25,
    "sections": [
     "wuse2-sq5_2"
+   ]
+  },
+  {
+   "osmId": 421622359,
+   "name": "Herbert Macaulay Way",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 66,
+   "sections": [
+    "wuse2-sq2_5"
+   ]
+  },
+  {
+   "osmId": 421622362,
+   "name": "Herbert Macaulay Way",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 83,
+   "sections": [
+    "wuse2-sq2_5"
+   ]
+  },
+  {
+   "osmId": 737371401,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": null,
+   "tunnel": null,
+   "covered": "yes",
+   "layer": 0,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 124,
+   "sections": [
+    "wuse2-sq2_5"
+   ]
+  },
+  {
+   "osmId": 188212312,
+   "name": null,
+   "highway": "primary_link",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 38,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 188837182,
+   "name": "Samuel Ademulegun Avenue",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 274,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 188837197,
+   "name": "Constitution Avenue",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 182,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 188837203,
+   "name": "Samuel Ademulegun Avenue",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 276,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 188837233,
+   "name": "Constitution Avenue",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 180,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 212108391,
+   "name": "Herbert Macaulay Way",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 49,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 258412700,
+   "name": "Constitution Avenue",
+   "highway": "primary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 179,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 258412761,
+   "name": null,
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 48,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 258412768,
+   "name": "Constitution Avenue",
+   "highway": "primary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 181,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 258412783,
+   "name": null,
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 49,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 258412788,
+   "name": null,
+   "highway": "primary_link",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 33,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 258412806,
+   "name": "Herbert Macaulay Way",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 49,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 1016463794,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": null,
+   "tunnel": null,
+   "covered": null,
+   "layer": -1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 161,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 1219677348,
+   "name": null,
+   "highway": "primary_link",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 34,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 1219677349,
+   "name": null,
+   "highway": "primary_link",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 34,
+   "sections": [
+    "wuse2-sq3_5"
+   ]
+  },
+  {
+   "osmId": 4914578,
+   "name": null,
+   "highway": "track",
+   "drivable": false,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 58,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 4914579,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 47,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 188837230,
+   "name": "Constitution Avenue",
+   "highway": "primary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 62,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 258412796,
+   "name": "Constitution Avenue",
+   "highway": "secondary",
+   "drivable": true,
+   "inGameNetwork": true,
+   "oneway": true,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 59,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 584889187,
+   "name": null,
+   "highway": "unclassified",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 22,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 584954350,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": null,
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 180,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 584954351,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 41,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 607655665,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 26,
+   "sections": [
+    "wuse2-sq4_5"
+   ]
+  },
+  {
+   "osmId": 896782653,
+   "name": null,
+   "highway": "service",
+   "drivable": true,
+   "inGameNetwork": false,
+   "oneway": false,
+   "bridge": "yes",
+   "tunnel": null,
+   "covered": null,
+   "layer": 1,
+   "maxheight": null,
+   "bridgeName": null,
+   "structure": null,
+   "lengthInBuiltM": 0,
+   "sections": [
+    "wuse2-sq4_5"
    ]
   }
  ],
@@ -3893,6 +4447,614 @@
   },
   {
    "at": [
+    383.4,
+    1594.2
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412647,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412783,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412783,
+   "note": ""
+  },
+  {
+   "at": [
+    389.5,
+    1604.1
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412757,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412783,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412783,
+   "note": ""
+  },
+  {
+   "at": [
+    391.5,
+    1636.1
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 171969783,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412761,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412761,
+   "note": ""
+  },
+  {
+   "at": [
+    404,
+    1627.9
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 171969783,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412783,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412783,
+   "note": ""
+  },
+  {
+   "at": [
+    370.4,
+    1602.2
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412647,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412761,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412761,
+   "note": ""
+  },
+  {
+   "at": [
+    376,
+    1611.1
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412757,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412761,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412761,
+   "note": ""
+  },
+  {
+   "at": [
+    384.7,
+    1625.2
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412761,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412766,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412761,
+   "note": ""
+  },
+  {
+   "at": [
+    396.7,
+    1615.9
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412766,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412783,
+    "name": null,
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412783,
+   "note": ""
+  },
+  {
+   "at": [
+    582.7,
+    1468.7
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 188212339,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412640,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412640,
+   "note": ""
+  },
+  {
+   "at": [
+    588.1,
+    1477.6
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 188212339,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412797,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412797,
+   "note": ""
+  },
+  {
+   "at": [
+    603,
+    1501.8
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 188212339,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 188837230,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 188837230,
+   "note": ""
+  },
+  {
+   "at": [
+    596.8,
+    1491.7
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 188212339,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412796,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412796,
+   "note": ""
+  },
+  {
+   "at": [
+    593.5,
+    1462
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 258412640,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412694,
+    "name": null,
+    "kind": "trunk_link",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412640,
+   "note": ""
+  },
+  {
+   "at": [
+    598.3,
+    1471.3
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 258412694,
+    "name": null,
+    "kind": "trunk_link",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412797,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412797,
+   "note": ""
+  },
+  {
+   "at": [
+    611.6,
+    1496.6
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 258412694,
+    "name": null,
+    "kind": "trunk_link",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 188837230,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 188837230,
+   "note": ""
+  },
+  {
+   "at": [
+    606.1,
+    1486.1
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 258412694,
+    "name": null,
+    "kind": "trunk_link",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412796,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412796,
+   "note": ""
+  },
+  {
+   "at": [
     785.2,
     1374.6
    ],
@@ -4269,6 +5431,82 @@
    },
    "status": "grade-separated (tagged)",
    "over": 258412667,
+   "note": ""
+  },
+  {
+   "at": [
+    943.6,
+    1597.7
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 188746946,
+    "name": "Sani Abacha Way North",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 607655665,
+    "name": null,
+    "kind": "service",
+    "drivable": true,
+    "inGameNetwork": false,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 607655665,
+   "note": ""
+  },
+  {
+   "at": [
+    923.8,
+    1567.9
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 188746946,
+    "name": "Sani Abacha Way North",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 584954351,
+    "name": null,
+    "kind": "service",
+    "drivable": true,
+    "inGameNetwork": false,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 584954351,
    "note": ""
   },
   {
@@ -5409,6 +6647,500 @@
    },
    "status": "grade-separated (tagged)",
    "over": 1541307088,
+   "note": ""
+  },
+  {
+   "at": [
+    -221.7,
+    1507.1
+   ],
+   "section": "wuse2-sq2_5",
+   "a": {
+    "osmId": 421622359,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 895206723,
+    "name": "Wupa River",
+    "kind": "waterway=stream",
+    "drivable": false,
+    "inGameNetwork": false,
+    "bridge": null,
+    "tunnel": "culvert",
+    "covered": null,
+    "layer": -1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 421622359,
+   "note": ""
+  },
+  {
+   "at": [
+    -29.5,
+    1866.4
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 188837176,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 212108391,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 212108391,
+   "note": ""
+  },
+  {
+   "at": [
+    -16.8,
+    1858
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 188837176,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412806,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412806,
+   "note": ""
+  },
+  {
+   "at": [
+    -20.2,
+    1881.4
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 188837231,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 212108391,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 212108391,
+   "note": ""
+  },
+  {
+   "at": [
+    -7.1,
+    1873.3
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 188837231,
+    "name": "Constitution Avenue",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412806,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412806,
+   "note": ""
+  },
+  {
+   "at": [
+    -33.8,
+    1859.5
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 212108391,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412660,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 212108391,
+   "note": ""
+  },
+  {
+   "at": [
+    -14,
+    1891.3
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 212108391,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412795,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 212108391,
+   "note": ""
+  },
+  {
+   "at": [
+    -21,
+    1851.4
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412660,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412806,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412806,
+   "note": ""
+  },
+  {
+   "at": [
+    -1.1,
+    1882.9
+   ],
+   "section": "wuse2-sq3_5",
+   "a": {
+    "osmId": 258412795,
+    "name": "Constitution Avenue",
+    "kind": "primary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412806,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 258412806,
+   "note": ""
+  },
+  {
+   "at": [
+    -281.7,
+    1521.8
+   ],
+   "section": "wuse2-sq2_5",
+   "a": {
+    "osmId": 421622362,
+    "name": "Herbert Macaulay Way",
+    "kind": "secondary",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 895206725,
+    "name": "Wupa River",
+    "kind": "waterway=stream",
+    "drivable": false,
+    "inGameNetwork": false,
+    "bridge": null,
+    "tunnel": "culvert",
+    "covered": null,
+    "layer": -1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 421622362,
+   "note": ""
+  },
+  {
+   "at": [
+    875.4,
+    1935.1
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 4914578,
+    "name": null,
+    "kind": "track",
+    "drivable": false,
+    "inGameNetwork": false,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412770,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 4914578,
+   "note": ""
+  },
+  {
+   "at": [
+    858.8,
+    1909.1
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 258412770,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 584889187,
+    "name": null,
+    "kind": "unclassified",
+    "drivable": true,
+    "inGameNetwork": false,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 584889187,
+   "note": ""
+  },
+  {
+   "at": [
+    740.8,
+    1721.8
+   ],
+   "section": "wuse2-sq4_5",
+   "a": {
+    "osmId": 4914579,
+    "name": null,
+    "kind": "service",
+    "drivable": true,
+    "inGameNetwork": false,
+    "bridge": "yes",
+    "tunnel": null,
+    "covered": null,
+    "layer": 1,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "b": {
+    "osmId": 258412770,
+    "name": "Sani Abacha Way South",
+    "kind": "trunk",
+    "drivable": true,
+    "inGameNetwork": true,
+    "bridge": null,
+    "tunnel": null,
+    "covered": null,
+    "layer": 0,
+    "maxheight": null,
+    "bridgeName": null,
+    "structure": null
+   },
+   "status": "grade-separated (tagged)",
+   "over": 4914579,
    "note": ""
   }
  ]

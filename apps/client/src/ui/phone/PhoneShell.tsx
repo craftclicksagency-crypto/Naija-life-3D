@@ -9,6 +9,8 @@ import { ProfileApp } from './ProfileApp';
 import { BagApp } from './BagApp';
 import { WardrobeApp } from './WardrobeApp';
 import type { Wearer } from '../../wardrobe/WardrobeScreen';
+import { COMMUNITY_NAME } from '../../world/community/communityPlan';
+import { inCommunity } from '../../world/community/streetPoint';
 import { DELIVERY_JOB, jobState, useEconomy } from '../../gameplay/demoEconomy';
 import { PhoneHome } from './PhoneHome';
 import { nextStep } from './nextStep';
@@ -22,6 +24,7 @@ import { GistApp } from './GistApp';
 import { NaijaBeatsApp } from './NaijaBeatsApp';
 import { AsoRockApp } from './AsoRockApp';
 import { LifeStyleApp } from './LifeStyleApp';
+import { useSky } from '../../engine/sky/sky';
 
 interface PhoneShellProps {
   isOpen: boolean;
@@ -54,9 +57,11 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
 }) => {
   const [activeApp, setActiveApp] = useState<string | null>(initialApp);
   const econ = useEconomy();
-  // where you are: the OSM district in Wuse II (and its expansion tiles); the fictional estate by name
+  const statusTime = useSky().time; // before the early return below: hooks run whether the phone is open or not
+  // where you are: the OSM district in Wuse II (and its expansion tiles); Abuja Estate by name
   const osmDistrict = useDistrictNameAt(here.x, here.z);
-  const place = here.districtId === 'abuja-estate' ? 'Abuja Estate, Wuse II' : `${osmDistrict ?? 'Wuse II'}, Abuja`;
+  const newDawn = inCommunity(here.x, here.z);
+  const place = newDawn ? `${COMMUNITY_NAME}, Abuja` : here.districtId === 'abuja-estate' ? 'Abuja Estate, Wuse II' : `${osmDistrict ?? 'Wuse II'}, Abuja`;
   // Open on the requested app each time the phone opens (it stays mounted while closed).
   useEffect(() => {
     if (isOpen) setActiveApp(initialApp);
@@ -90,8 +95,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
     { id: 'lifestyle', name: 'Life & Armory', icon: '💎', color: '#9d174d' },
   ];
 
-  const step = nextStep(job, DELIVERY_JOB.wage, here.districtId);
-  const statusTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const step = nextStep(job, DELIVERY_JOB.wage, newDawn ? 'new-dawn' : here.districtId);
 
   return (
     <div className="smartphone-container">
@@ -171,7 +175,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
       </div>
 
       {/* 3. Screen Body */}
-      <div className="phone-body" style={{ flex: 1, overflowY: 'auto', background: '#090d12' }}>
+      <div className={activeApp ? 'phone-body' : 'phone-body at-home'} style={{ flex: 1, overflowY: 'auto', background: '#090d12' }}>
         {!activeApp ? (
           <PhoneHome apps={appIcons} place={place} step={step} onOpen={setActiveApp} />
         ) : (

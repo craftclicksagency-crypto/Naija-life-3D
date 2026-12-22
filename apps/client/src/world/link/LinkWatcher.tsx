@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { localPlayerMotion } from '../../engine/playerMotion';
 import { getLoadedWorld, preloadWorld, prewarmLoadedWorld } from '../worldLoaders';
+import { prepareStreet } from '../streetlife/streetStore';
+import type { GraphicsQuality } from '../../types';
 import { CHARACTER_ASSETS } from '../../character/config/characterAssets';
 import * as link from './abujaLink';
 import { ESTATE_DY, GATE_MARGIN, abujaToEstate, abujaYawToEstate, estateToAbuja, estateYawToAbuja, gateCoord, onWuseLink } from './abujaLink';
@@ -41,10 +43,10 @@ export function preloadWuse2(): Promise<unknown> {
 
 export const isWuse2Preloaded = () => getLoadedWorld('wuse-2') !== null;
 
-export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate'; prewarmAtSpawn?: boolean }> = ({ world, prewarmAtSpawn = true }) => {
+export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate'; prewarmAtSpawn?: boolean; quality?: GraphicsQuality }> = ({ world, prewarmAtSpawn = true, quality }) => {
   const fired = useRef(false);
   const prewarmStarted = useRef(false);
-  const { gl, camera } = useThree();
+  const { gl, camera, scene } = useThree();
   // Gently pre-warm Wuse II geometry, textures, and shaders in frame slices while in Abuja Estate
   // so crossing Gate T cold has zero shader/geometry stall.
   useEffect(() => {
@@ -52,10 +54,10 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate'; prewarmAtSpawn?: 
     const t = setTimeout(() => {
       if (prewarmStarted.current) return;
       prewarmStarted.current = true;
-      void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, gl.shadowMap.enabled));
+      void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, scene));
     }, 1800);
     return () => clearTimeout(t);
-  }, [world, prewarmAtSpawn, gl, camera]);
+  }, [world, prewarmAtSpawn, gl, camera, scene]);
   useFrame(() => {
     if (fired.current) return;
     const p = localPlayerMotion.position, yaw = localPlayerMotion.rotationY;
@@ -64,7 +66,11 @@ export const LinkWatcher: React.FC<{ world: 'wuse' | 'estate'; prewarmAtSpawn?: 
     if (g == null) return;
     if (world === 'estate' && g < PRELOAD_DIST && !prewarmStarted.current) {
       prewarmStarted.current = true;
-      void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, gl.shadowMap.enabled));
+      void preloadWuse2().then(() => prewarmLoadedWorld('wuse-2', gl, camera, scene));
+    }
+    if (world === 'wuse' && quality && g > -PRELOAD_DIST && !prewarmStarted.current) {
+      prewarmStarted.current = true;
+      void prepareStreet(quality); // normally done already: EstateInWuse draws the estate from much further away
     }
     // in Wuse II only on the drawn link (the stub past the gate): the rest of the estate side lies inside the
     // south tile (wuse2-s1), whose real ground a player can walk on without being swapped into the estate

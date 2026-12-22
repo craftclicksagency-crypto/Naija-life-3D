@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import cityFleet from './src/world/vehicles/cityFleet.json';
+import vehicleManifest from './src/world/vehicles/vehicleManifest.json';
+import { VEHICLE_MODELS_ACTIVE } from './src/world/vehicles/vehicleAvailability';
 import { clearedVehicles } from './src/gameplay/releaseFleet';
 import { createAccountHandler } from '../server/accounts.mjs';
 
@@ -29,9 +31,16 @@ function localOnly(req: IncomingMessage, res: ServerResponse): boolean {
 // these in traffic and motorcades (src/gameplay/releaseFleet.ts, F08.1).
 const releaseCleared = clearedVehicles(JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../assets/licences/vehicles.json'), 'utf8')));
 
+/** The owner's private Android test app. The only build that may hold models/dev-only (owner, 19 Dec 2026); never published. */
+const TEST_APP_MODE = 'android-perf';
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: {
+    // the owner's town model is only on the owner's machine (world/town/townPlan.ts)
+    __TOWN_MODEL__: JSON.stringify(fs.existsSync(path.resolve(__dirname, 'public/models/dev-only/adzope-town.json'))),
+    // likewise the model of New Dawn's rooms (world/community/shanty.ts)
+    __SLUM_KIT__: JSON.stringify(fs.existsSync(path.resolve(__dirname, 'public/models/dev-only/slum-kit.glb'))),
     __RELEASE_CLEARED_VEHICLES__: JSON.stringify(releaseCleared),
   },
   plugins: [
@@ -65,8 +74,12 @@ export default defineConfig({
           originals.add(path.join(source,'models','characters',name+'.glb'));
         // Output of the developer "export city to GLB" button; the game never loads it.
         originals.add(path.join(source,'models','wuse_2_city.glb'));
-        // Models with no verified licence, for development only (New Dawn Community's rooms, H03): never in a build.
-        originals.add(path.join(source,'models','dev-only'));
+        // The first set of car models is withheld from play; only the dev page ?vehiclePreview loads it (Phase 01, 18 Dec 2026).
+        if (!VEHICLE_MODELS_ACTIVE)
+          for (const [file] of JSON.stringify(vehicleManifest).matchAll(/(?<="file":")\/models\/[^"]+(?=")/g))
+            originals.add(path.join(source, file));
+        // Models with no verified licence (New Dawn Community's rooms, H03): in no build but the private test app.
+        if (mode !== TEST_APP_MODE) originals.add(path.join(source,'models','dev-only'));
         fs.cpSync(source, dir, {
           recursive: true,
           force: false,
@@ -195,4 +208,4 @@ export default defineConfig({
     host: 'localhost',
     strictPort: true,
   },
-});
+}));

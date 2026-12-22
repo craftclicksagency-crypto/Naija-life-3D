@@ -47,31 +47,34 @@ On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) an
 
 ### Phase 01: Asset audit and integration (Days 1–2)
 
-- [ ] Full baseline recorded: build, geo, mobile (Playwright), account-service tests
+- [x] Full baseline recorded: build, geo, mobile (Playwright, Chrome and WebKit), account-service tests (§8, 19 Dec 2026). Recorded, not all green: 3 geo tests and the title's Play wait still fail
 - [x] `npm run geo:fetch` done; geo tests re-run: 232/234 pass (§8)
 - [ ] Auto Drive lane-deviation failure sent to Crusher
 - [ ] `docs/CRUSHER_HANDOFF_3768a7c.md` sent to Crusher
 - [ ] Contracts agreed with Crusher: save, `originId`, story state, salary payout (§5)
-- [ ] Asset inventory complete: characters, buildings, clothes, vehicles, animations, textures (§9)
+- [x] Asset inventory complete: characters, buildings, clothes, vehicles, animations, textures (§9; second count 18 Dec, `docs/assets/inventory-2026-12-18.md`)
 - [x] Every character's supported animation clips documented (`docs/assets/character-capabilities.md`)
 - [x] Every vehicle's dimensions, wheel positions and seat positions documented (`docs/assets/vehicle-metadata.md`)
 - [x] Offensive model file names renamed and `characterAssets.ts` updated; the two duplicates deleted with the owner's approval
 - [x] Two stale `.patch` files: no longer apply; moved out of the repo to `Documents/naija-life-archive/2026-12-14-stale-patches/` (owner approved)
 - [ ] Characters compressed enough to run on a phone, rigs and clips intact. *15 Dec: at the owner's request Emerald Grace and Regal Ankara Grace were rebuilt at their original texture size (37.6→16.8 MB and 15.5→7.9 MB, verified). NPCs now load light copies of 20 models (`characters/npc/`: 1024 px textures and usually half the triangles, made and checked by `tools/asset-pipeline/make-npc-character.mjs`); the player, character creation and the wardrobe keep the full models. Player triangle counts still need lighter models from the owner (§11 R2).*
+- [x] App icon and website favicon (owner's official icon, 18 Dec 2026). Implementation complete; Android's resource tools accept it. **Not yet seen on a physical phone**; it goes into the next APK
+- [ ] Mobile performance on a phone, in the owner's order (18 Dec 2026): freezing, slow gameplay, unresponsive driving controls
 - [ ] Debug APK on low-end and mid-range Android: FPS, memory, cold start and APK size recorded
 - [x] Licence gate extended to `cityFleet.json` (blocks all 15); sources requested from the owner (§11 R1)
 - [x] Meshy AI characters recorded in `docs/asset-register.md` (licence terms still to come from the owner)
 - [x] Stop shipping unused raw files in the build: 907 MB → 216 MB (`Street guy.glb` 77 MB, source child models, `Bitch*.glb`, `white_mesh.glb`, `wuse_2_city.glb`)
 - [ ] Licence records: Wuse II boutique GLB, MediaPipe face model, Meshy characters, garments, city vehicles; `asset-register.md` brought up to date
   - *16 Dec 2026: recorded from the owner's statements (Meshy AI Pro, owner's rights): the boutique kit, the clothing uploads and shop garments, the old outfit bodies, the props, the trees, the Abuja City Gate and the 15 city vehicles. Still open:*
-    - *the MediaPipe face-model bundle licence (the library is Apache-2.0; no official statement covers the bundle);*
+    - *the MediaPipe face-model bundle: closed 18 Dec 2026. Apache-2.0, accepted by the owner; file identical to Google's download; licence text and notices ship in `licences/` and are linked from the Help panel;*
+    - *Mixamo: official source recorded 18 Dec 2026; commercial game use confirmed by the owner. `sulex` and `kareem`: made by the owner with Meshy AI, confirmed 18 Dec 2026. Still open: `red_rider` was changed by a 3D designer, whose written agreement is needed;*
     - *renamed 16 Dec 2026 to "Zuma GT", "Sahel Trekker" and "Kestrel RS" (`cityFleet.json`); the Sahel Trekker is verified;*
     - *marks painted out on all four (City Hatch, Celebrity SUV, Kestrel RS, Zuma GT; 16–17 Dec 2026, checked in the game from both sides with `?fleetPreview`, views `side` and `other_side`). The in-game audit of the other 11 (17 Dec 2026) found real maker marks on six that the texture review had missed (Otokar on the bus, DEFENDER and the Land Rover badge on the Capital SUV, a DODGE plate and the LAPD motto on the Police Patrol, Mercedes stars on both Touring cars, the Jeep grille on the Sahel Trekker): they are unresolved again, so 5 of the 15 city vehicles pass the gate. The Touring cars' German plates were replaced with fictional game plates. The City Hatch, Celebrity SUV and Zuma GT still copy recognisable real car bodies (Cupra Leon, Land Rover Defender, and Porsche 911 GT3 RS twice: the Kestrel RS is one too): owner decision 17 Dec 2026: keep them and get a legal review of the body shapes before release (`docs/asset-register.md`);*
     - *F08.1 (17 Dec 2026): marks painted out of the six cars and the Police Patrol given original Naija Life markings (right-reading POLICE, own shield, CITY PATROL, plate NL 5512 PT); close and distant models and dealership previews rebuilt; ids, sizes, wheels, seats and physics unchanged (all 15 records compared with the backup in `.local/backups/F08.1-2026-12-17/`). Evidence: `test-results/ui-shots/png/f081/` (every view, close and distant, desktop and phone) and `png/f081/plain/`. Still open: the Touring grille star and bonnet ornament and the Sahel Trekker grille are modelled in the mesh (needs a geometry edit or replacement); a release build now keeps unverified cars out of traffic and motorcades (`gameplay/releaseFleet.ts`), but not yet out of the Estate bus, the dealership or parked cars. Statuses are unchanged: 5 of 15 pass the gate, and it still blocks 19 issues (`docs/asset-register.md`);*
     - *F08.2-A (17 Dec 2026), optimisation pilot on `police_two`, `bus_city`, `bike_sport`: four levels each, all inside the requested triangle ranges, chosen by screen size with hysteresis (`lodSelect.ts`, `FleetCar.tsx`). Measured (dev server, desktop GPU; the 390×844 runs are a phone viewport, not Android hardware; shared, loaded machine, medians of three runs): triangles drawn 7–10× lower, draw calls about half, estimated GPU memory 131–274 MB → 41–88 MB, GLB bytes per run 17.4 → 7.6 MB, median FPS higher in every case (30 vehicles: 24.4 → 42.8 desktop, 33.5 → 54.0 phone viewport). Meshopt kept over Draco; KTX2 textures recommended next. Report, visuals and defects: `docs/assets/vehicle-lod-pilot.md`. Not done: Android hardware test; release filtering of the Estate bus, dealership and parked cars (documented only); the other 12 vehicles;*
     - *F08.2-A.1 (18 Dec 2026), quality and stability corrections on the same three vehicles: baked normal maps on LOD 0–1, density-weighted and supersampled re-bake (bus lamps sharper), glass on the bus far levels, bike LOD 3 rebuilt as a solid shell; the "LOD 3 at 8 m" reading explained (probe error) and a real defect fixed (a loading placeholder could hide every vehicle for 0.2–0.4 s); per-frame probe after the fix: 0 blank frames, 0 frames two levels off. KTX2 evaluated with a local, offline encoder and transcoder (GPU memory per nearby car 33.6 → 4.9 MB on Android-class formats, download +30–50%): not adopted until an Android device test. Pipeline dependencies declared and a clean `npm ci` (scratch copy) verified. Cross-fade not implemented. Pilot `far` files still ship (re-pointing deferred: `rig-city-fleet.mjs` would overwrite LOD 1). Report: `docs/assets/vehicle-lod-pilot.md` (F08.2-A.1 section). Not done: Android hardware; release filtering of the Estate bus, dealership and parked cars; the other 12 vehicles.*
     - *F08.2-B.1 (18 Dec 2026), batch one, approved by the owner on 18 Dec 2026: `car_4k`, `bike_city` and `city_jeep` have four levels each, all inside the triangle ranges. Desktop GPU only, not Android hardware; 20 vehicles, old → new: desktop 56.8 → 73.7, 64.3 → 85.8 and 49.3 → 60.0 FPS; estimated GPU memory 87–90 → 46–47 MB. In-game spawn delay of the Trekker 309–655 ms → 0 on four viewports (the other two did not spawn in the recordings); no vehicle went blank with loading held back. A crushed LOD 1 that all tests had passed was found by eye, fixed, and is now covered by a shape test. Report: `docs/assets/vehicle-lod-pilot.md` (F08.2-B.1), tables `docs/assets/f08-2b1/benchmark.md`. Not done: Android hardware; nine city vehicles; release filtering of the Estate bus, dealership and parked cars.*
-    - *F08.2-B.2 (18 Dec 2026), batch two, finished, awaiting the owner's review: `police_one`, `sport_gt` and `city_car` have four levels each, all inside the triangle ranges; nine of the fifteen city vehicles now have them. Desktop GPU only, not Android hardware; 20 vehicles, old → new: desktop 51.3 → 66.3, 65.5 → 85.3 and 61.2 → 87.3 FPS; estimated GPU memory 87–88 → 46–47 MB. In-game spawn delay of the Police Response 617–655 ms → 0 on four viewports (the other two did not spawn during the recordings); no vehicle went blank with loading held back. A crushed LOD 2 on the City Hatch was found by the shape check, fixed, and is now covered by a test. Report: `docs/assets/vehicle-lod-pilot.md` (F08.2-B.2), tables `docs/assets/f08-2b2/benchmark.md`. Not done: Android hardware; six city vehicles; release filtering of the Estate bus, dealership and parked cars.*
+    - *F08.2-B.2 (18 Dec 2026), batch two, approved by the owner on 18 Dec 2026: `police_one`, `sport_gt` and `city_car` have four levels each, all inside the triangle ranges; nine of the fifteen city vehicles now have them. Desktop GPU only, not Android hardware; 20 vehicles, old → new: desktop 51.3 → 66.3, 65.5 → 85.3 and 61.2 → 87.3 FPS; estimated GPU memory 87–88 → 46–47 MB. In-game spawn delay of the Police Response 617–655 ms → 0 on four viewports (the other two did not spawn during the recordings); no vehicle went blank with loading held back. A crushed LOD 2 on the City Hatch was found by the shape check, fixed, and is now covered by a test. Report: `docs/assets/vehicle-lod-pilot.md` (F08.2-B.2), tables `docs/assets/f08-2b2/benchmark.md`. Not done: Android hardware; six city vehicles; release filtering of the Estate bus, dealership and parked cars.*
     - *source pages for the seven uploaded real-make cars;*
     - *before release, the coat of arms on the gate and the store's trade dress.*
 - [x] Clip bindings checked: `Dance`, `GiveCash` (named `SprayCash` until 16 Dec), `Sit` are safe hooks that fall back to standing until the owner supplies the clips (§11 R4). `Idle_6` compared on screen and rejected (lopsided stance, hand lost in the sleeve); reason recorded in `characterAssets.ts`
@@ -82,6 +85,7 @@ On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) an
 
 ### Phase 02: Starter-home experience (Days 3–4). Journey 01–02
 
+- [ ] **First (owner, 19 Dec 2026):** the slum, New Dawn Community, is where every new player starts. The community itself is built (H03); still open: the new-game start, a first job that can be finished there, and its houses in phone builds
 - [ ] Origin selection screen (5 cards), sending `originId`; balance comes from the server
 - [ ] Character creation polish: lighting, rotate and inspect, phone framing, outfit choice
 - [ ] Character creation in the §10.1 layout: model on the left, option swatches on the right, name field, Randomise, Continue. *Pulled forward by the owner on 14 Dec; built and screenshot-checked at 4 sizes; waiting on the full regression and a real-phone check.*
@@ -90,6 +94,7 @@ On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) an
 - [ ] Starter home No. 12: exterior, furniture, doors; no floating or misaligned objects
 - [ ] Arrival-in-Abuja and wake-up-at-home opening, with no new loading screen
   - *16 Dec 2026: the owner's Abuja City Gate model is ready for it (Meshy AI Pro, owner's rights; `models/landmarks/{hq/,}abuja-city-gate.glb`, 250k and 40k triangles). Later the same day the owner changed this: the gate now stands in the playable world, over the Estate Link Road in place of the plain arch (`world/link/LinkGate.tsx`; screenshots `test-results/ui-shots/png/gate-*.png`). The opening can still drive in through it. Its coat of arms needs a review before release (`docs/asset-register.md`).*
+  - *19 Dec 2026 (owner): the gate moved to the road from New Dawn Community, at the edge of Wuse II (`docs/abuja/one-city-and-roadside.md`).*
 - [ ] Onboarding hints (skippable, shown once)
 - [ ] UI button and notification sounds, licences recorded
 - [ ] Screenshots: desktop, portrait phone, landscape phone
@@ -200,7 +205,9 @@ On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) an
 - [ ] Commercial buildings and shopfronts on the arrival route (existing OSM geometry only)
 - [ ] Road materials, intersections, street furniture
 - [ ] Vegetation, lighting, distant skyline
+  - *19 Dec 2026: street lights, trees and more traffic lights along the roads of Wuse II, placed by rule (`docs/abuja/one-city-and-roadside.md`). Not yet measured on a phone.*
 - [ ] Estate Link transition visually continuous
+  - *19 Dec 2026: built; the estate and Wuse II are drawn as one city. The crossing still has to be checked on a phone.*
 - [ ] Red placeholder buildings visible on the ride route resolved or hidden (no invented heights shown as real)
 - [ ] Defined drop-off frontage at the end of the ride
 - [ ] Matching fog and sky between the Estate and Wuse II at the Link transition
@@ -212,7 +219,7 @@ On 18 Dec the owner confirmed it again, after vehicle work (Phases 04 and 08) an
   - Connector squares are road corridors, not playable districts. Bridges and flyovers are still flat.
   - Report: `docs/abuja/wuse2-stage-c3.md`.
 - [ ] Bridges and flyovers (Stage C.4). C.4-A pilot approved 18 Dec 2026. C.4-A.1 visual refinement approved 18 Dec 2026.
-  C.4-A.2 final corrections and engine handoff done 18 Dec 2026, awaiting approval. Not in play: waits for Crusher's
+  C.4-A.2 final corrections and engine handoff done 18 Dec 2026, approved 19 Dec 2026. Not in play: waits for Crusher's
   multi-level road engine. Seven sites not started.
   - Audit: 39 crossings at 8 sites, with no elevation data in OSM at any of them.
   - Pilot: Ahmadu Bello Way over Nnamdi Azikiwe Expressway. Elevation design, a reusable bridge kit with ramps on either
@@ -247,7 +254,7 @@ Plan: `docs/abuja/h01/master-plan.md`. Crusher: `docs/abuja/h01/crusher-handoff.
 - [ ] H03: shanty model split and optimised; starter community built (its licence must be recorded first)
 - [ ] H04: estate buildings placed on their Wuse II plots
 - [ ] H05: save migration, new spawn, missions, taxi, traffic and convoy (with Crusher)
-- [ ] H06: estate retired from the map, files kept (needs the owner's change to project rule 3)
+- [ ] H06: estate retired from the map, files kept (the owner changed project rule 3 on 19 December 2026)
 - [ ] H07: property purchase
 
 ### After the window
@@ -334,7 +341,7 @@ These items are **deferred, not deleted**. Each one goes back on the board after
 | Vehicle door animations | The models have no door rig. CLAUDE.md forbids faking one. |
 | F07 dashboards for politics, music, security, underworld and fashion | One career first. These reuse the slice's UI kit later. |
 | F09 net worth, liabilities, payroll and business dashboards | They need Crusher's economy engine first. Building them now would mean fake data (task rule 6). |
-| Weather and rain (F02) | Expensive on mobile and not needed for the first hour |
+| ~~Weather and rain (F02)~~ | Built on 19 December 2026 at the owner's request (`docs/DAY_NIGHT_WEATHER.md`) |
 | F12 store screenshots, trailer, cosmetics, purchases | These come after the slice is accepted. |
 | F13 multiplayer | Waits on Crusher's network layer |
 | New districts or tiles | Task F07: "Do not expand the city before completing the playable areas." |
@@ -544,7 +551,21 @@ limited to development builds, foreign brand names removed, NPC name clashes). T
   That leaves 8 failures in 2 tests, at all 4 sizes, and both also failed before the rebuild:
   W201 "Pause → Reset spawn and Leave World while seated" (it waits for a "▶ Play" title button that no longer exists after 3768a7c)
   and "Sprint 3 … Wardrobe Drip" (no "Shades" button in the phone Wardrobe). Entry and creation tests pass at all 4 sizes (12 of 12).
-- **WebKit:** installed on 14 Dec; the WebKit half of the suite has not been run yet.
+- **18 Dec 2026, Phase 01 baseline, shared folder:** type check pass; production build pass, 569.6 MB in 576 files (characters 269 MB, city
+  vehicles 120 MB, near buildings 42 MB; the raw uploads are left out as intended); geo tests 360: 357 pass, 3 fail, 0 skipped; account
+  service 1 pass, 0 fail; licence gate blocks with 24 issues, as intended. The 3 failures: Auto Drive lane deviation 0.85 m (Crusher), place
+  record n5906529685, and a new one, 1,508 m of Constitution Avenue (`wuse2-sq2_5`, `wuse2-sq3_5`) joined to no other road. Mobile tests:
+  see the next entry.
+- **Mobile regression, Chrome, 4 phone sizes (18–19 Dec 2026, with the wheel and pedals):** 76 tests: 66 pass, 6 fail, 4 skipped. Four failures are one
+  open fault: the title shows Play only after the whole Estate has loaded (14–20 s on this PC; 22–39 s on a Galaxy S7). The other two passed when
+  rerun. This run was made before the road session's last traffic fixes. Emulated screens, not an Android test.
+- **Mobile regression, WebKit, 4 phone sizes (19 Dec 2026, with the traffic fixes):** 76 tests: 67 pass, 1 fail, 8 skipped. The failure is the same slow
+  title, in the first test after the server start; it passed 3 of 3 when rerun. Skipped: the old-car performance diagnostic (4) and the wheel-and-pedals
+  multi-touch test (4), which only Chrome can run. Emulated screens, not an iPhone or Android test.
+- **19 Dec 2026, Phase 01 final check, shared folder (commit 00b9bd4 plus uncommitted work):** production build pass, with its type check; 796.2 MB in 763
+  files, of which the new low-end model set is 238.2 MB. The 12 unused car models are not in the build and all 12 source files are still in the
+  project; the licence notices, the Help credit and the new icons are in the build. Geo and vehicle tests 387: 384 pass, 3 fail, 0 skipped (the same three as on
+  18 Dec). Account service 1 pass, 0 fail. Licence gate blocks with 24 issues, including all 12 uploaded cars, as intended.
 - **Geo tests with raw data (`npm run geo:fetch`, 14 Dec):** 234 tests: 232 pass, 2 fail, 0 skipped. Failures: auto-drive lane deviation (Crusher)
   and place-registry node n5906529685, which is no longer in today's OSM download (the registry needs a rebuild from the new data). The tracked
   `data/geo/manifest.json` was restored to its 17 Oct record.
@@ -575,7 +596,7 @@ built that way.
 | Interactive objects | 15 | 14 | Doors are fixed open. No ATM, fuel pump or vending machine. |
 | UI screens and layouts | 20 | 44 | Count met. **No dialogue/conversation UI and no onboarding.** Phone icons are emoji. |
 | Audio assets | 25 | 8 (all synthesised) | **No audio files at all.** No ambience, footsteps, vehicle, UI or notification sounds. |
-| Graphics effect presets | 10 | 10 | No post-processing (no colour grading), a fixed sun (no time of day), no weather. Medium and high barely differ. |
+| Graphics effect presets | 10 | 10 | No post-processing (no colour grading). Time of day and weather added 19 December 2026. Medium and high barely differ. |
 
 **Summary:** the counts look healthy for vehicles, clothing, characters and UI screens. The game is thin where a player
 *feels* it: animation (9 of 25), audio (no files at all), NPC variety (2 NPC-only looks), props and lighting polish.
@@ -593,6 +614,9 @@ The two-week slice targets those gaps on the Hustler path only.
 | **Unused files are still shipped in the build:** raw uploads such as `Street guy.glb` (77 MB), the source child models, `Bitch.glb`/`Bitch 2.glb`, `white_mesh.glb` and `wuse_2_city.glb`. Removing them from the build output is the cheapest size win. | Size | Sulex |
 | Dead code: `WuseStreetScene.tsx`, `DevelopmentTestScene.tsx`, `components/StreetProps.tsx`, `RoadAndSidewalk.tsx`, `EnvironmentLighting.tsx`, `ui/Header.tsx`. | Hygiene | Sulex (remove only with the owner's approval, rule 15) |
 | The gunshot sound ignores distance (it bypasses the spatial panner). The cash-tip chime is the player's own UI sound, so it is not positional. | Audio | Sulex |
+
+**Second count, 18 Dec 2026:** `docs/assets/inventory-2026-12-18.md`. Character plan: `docs/assets/character-optimisation-plan.md`.
+What to supply: `docs/assets/missing-animations-and-audio.md`.
 
 ## 10. Interface layout direction (owner's references, 14 Dec 2026)
 

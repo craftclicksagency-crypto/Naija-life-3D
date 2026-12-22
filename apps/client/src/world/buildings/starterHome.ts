@@ -84,11 +84,12 @@ export const HOME_STATIONS = {
   bed: { x: 2.0, z: -4.2, radius: 1.4 },
 };
 
-/** Furniture used for activities that need clips the character does not have. */
+/**
+ * Home activities not built yet. Sitting on the sofa or at the table and lying on the bed work since 21 Dec 2026, as
+ * poses made in code (gameplay/homeRest.ts); sleeping (time passing, rest restored) does not.
+ */
 export const PENDING_ACTIVITIES = [
-  { id: 'sit', label: 'Sit on the sofa', reason: 'No sit-down, seated-idle or stand-up clip.' },
-  { id: 'lie', label: 'Lie on the bed', reason: 'No lie-down clip.' },
-  { id: 'sleep', label: 'Sleep', reason: 'No lie-down or sleeping clip.' },
+  { id: 'sleep', label: 'Sleep', reason: 'you can lie on the bed, but sleeping does not pass time or restore rest yet.' },
 ];
 
 /** Maximum items the cupboard holds (all items together). */

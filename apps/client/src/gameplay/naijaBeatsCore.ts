@@ -1,3 +1,5 @@
+import { GAME_SONGS } from '../engine/audio/songs.ts';
+
 export type MusicGenre = 'afrobeats' | 'amapiano' | 'street-pop' | 'fuji-fusion' | 'alte';
 
 export type RealUploadTier = 'standard-10k' | 'billboard-25k';
@@ -69,6 +71,17 @@ export const GENRE_META: Record<MusicGenre, { label: string; defaultBpm: number 
 
 export function seededChartTracks(): MusicTrack[] {
   return [
+    ...GAME_SONGS.map((g): MusicTrack => ({
+      id: g.id,
+      title: g.title,
+      artist: 'Naija Life Sound',
+      genre: g.genre,
+      bpm: g.bpm,
+      source: 'chart-seed',
+      streams: g.streams,
+      royaltiesUnclaimed: 0,
+      isPlayerOwned: false,
+    })),
     {
       id: 'seed_wuse_nights',
       title: 'Wuse II Midnight',
@@ -125,7 +138,7 @@ export function createNaijaBeatsStore(env: BeatsEnv) {
 
   let state: NaijaBeatsState = {
     tracks: sortChart(seededChartTracks()),
-    currentTrackId: 'seed_wuse_nights',
+    currentTrackId: 'seed_naija_life_theme',
     isPlaying: false,
   };
 
@@ -427,7 +440,7 @@ export function createNaijaBeatsStore(env: BeatsEnv) {
       const sorted = sortChart(merged);
       commit({
         tracks: sorted,
-        currentTrackId: sorted[0]?.id ?? 'seed_wuse_nights',
+        currentTrackId: sorted[0]?.id ?? 'seed_naija_life_theme',
         isPlaying: false,
       });
     },

@@ -22,7 +22,7 @@ export type AnimationState =
   | 'stand_up'
   | 'action';
 
-export type ActionIdentifier = 'wave' | 'sit' | 'stand' | 'interact';
+export type ActionIdentifier = 'wave' | 'thumbs_up' | 'point' | 'sit' | 'stand' | 'interact';
 
 export interface CharacterActionState {
   currentAction: ActionIdentifier | null;

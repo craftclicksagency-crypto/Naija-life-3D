@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -168,6 +168,7 @@ async function enterWorldOnLow(page: Page) {
   await cont.click();
 
   logStep('wait Enter World');
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
@@ -348,7 +349,7 @@ test(`Profile (${LABEL}) 2: Cold-crossing stall on prod Low`, async ({ page }) =
   // Sprint forward (+z) across Gate T (z=146) into Wuse II
   await page.keyboard.down('Shift');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 30_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(2200);
   await page.keyboard.up('KeyW');
   await page.keyboard.up('Shift');

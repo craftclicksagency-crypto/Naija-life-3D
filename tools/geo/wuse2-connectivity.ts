@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { geoToGrid } from '../../packages/shared/src/geo.ts';
 import { buildAbujaNetwork, LINK_ROAD_ID, ESTATE_STREET_ID, type NetworkRoad } from '../../apps/client/src/world/link/abujaNetwork.ts';
-import { G, T as GATE } from '../../apps/client/src/world/link/abujaLink.ts';
+import { estateDistance } from '../../apps/client/src/world/link/estatePad.ts';
 import { LANE_ID } from '../../apps/client/src/world/link/newDawnLane.ts';
 import type { Box } from '../../apps/client/src/world/wuse2/geo/clipRoads.ts';
 
@@ -21,7 +21,7 @@ const J = (p: string) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'))
 /** The 17 planned sections (Stage A §4): the window, the two first tiles and the 14 core squares. */
 export const PLANNED: [number, number][] = [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 2], [0, 2], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3], [4, 2], [4, 3]];
 /** The connector squares (road corridors only, mostly outside Wuse II): five from Stage C.2, thirteen from Stage C.3, two from H02 (the New Dawn Community road). */
-export const CONNECTORS: [number, number][] = [[1, 3], [-1, 0], [4, 1], [2, -1], [-1, 3], [5, 1], [3, 4], [4, 4], [5, 3], [5, 4], [1, -1], [0, -1], [3, 0], [4, 0], [0, 3], [5, 2], [3, -1], [2, 4], [2, 5], [3, 5]];
+export const CONNECTORS: [number, number][] = [[1, 3], [-1, 0], [4, 1], [2, -1], [-1, 3], [5, 1], [3, 4], [4, 4], [5, 3], [5, 4], [1, -1], [0, -1], [3, 0], [4, 0], [0, 3], [5, 2], [3, -1], [2, 4], [2, 5], [3, 5], [4, 5]];
 export const DRIVE = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)(_link)?$/;
 export const W = (lat: number, lon: number): XZ => { const p = geoToGrid({ lat, lon }); return [Math.round(p.e * 100) / 100, Math.round(-p.n * 100) / 100]; };
 export const key = (p: XZ) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
@@ -126,7 +126,7 @@ export function analyse() {
     else if (outerEdge(n.x, n.z)) kind = 'section-edge';
     else if (at.length === 1 && at[0].end) kind = 'osm-dead-end';
     else if (at.length && at.every((w) => w.id === e.osmId || !w.drive)) { kind = 'osm-continues-non-drivable'; note = [...new Set(at.filter((w) => w.id !== e.osmId).map((w) => w.highway))].join(', '); }
-    else if (!at.length) { kind = 'cut-mid-way'; note = 'the network cuts the OSM way here (clip at a wall or corridor)'; }
+    else if (!at.length) { kind = 'cut-mid-way'; note = 'the network cuts the OSM way here (clip at a wall)'; }
     else { kind = 'artificial'; note = `OSM continues on ${at.filter((w) => w.id !== e.osmId && w.drive).map((w) => `way ${w.id} (${w.highway})`).join(', ') || 'the same way'}`; }
     deadEnds.push({ ...base, kind, ...(note ? { note } : {}) });
   }
@@ -140,11 +140,8 @@ export function analyse() {
     const self = rawNear(d.x, d.z).some((w) => w.id === d.osmId);
     if ((cont.length || self) && cont.every((w) => !netIdSet.has(w.id))) { d.kind = 'mapped-only-continuation'; d.note = `OSM continues on mapped-only ${[...new Set([...(self ? [d.osmId] : []), ...cont.map((w) => w.id)])].map((id) => `way ${id}`).join(', ')}`; }
   }
-  // a "cut-mid-way" end lies inside an OSM way: it is artificial unless it is the fictional corridor's wall
-  for (const d of deadEnds) if (d.kind === 'cut-mid-way') {
-    const nearLink = Math.hypot(d.x - GATE[0], d.z - GATE[1]) < 400 || Math.hypot(d.x - G[0], d.z - G[1]) < 400;
-    d.kind = nearLink ? 'link-corridor-wall' : 'artificial';
-  }
+  // a "cut-mid-way" end lies inside an OSM way: it is artificial unless it is Abuja Estate's wall
+  for (const d of deadEnds) if (d.kind === 'cut-mid-way') d.kind = estateDistance(d.x, d.z) < 1.5 ? 'estate-wall' : 'artificial';
 
   // ------------------------------------------------------------------ junctions: every OSM junction of two network roads is a graph node
   const nodeKeys = new Set(g.nodes.map((n) => key([n.x, n.z])));
@@ -161,7 +158,7 @@ export function analyse() {
     if (!nodeKeys.has(k)) missingJunctions.push({ x, z, ways: ids, section: sectionOf(x, z)?.id ?? null });
   }
   // and the reverse: a graph node joining two different OSM ways is an OSM node shared by them (no invented junction,
-  // e.g. no direct expressway connection), apart from the fictional Estate Link's own junctions (Dokolo Close, Ahmadu Bello Way)
+  // e.g. no direct expressway connection), apart from the junction of Abuja Estate's entrance road
   const tileRawShared = new Set<string>(), rawMissing: string[] = [];
   for (const t of built) {
     const f = t.id === 'window' ? 'data/geo/raw/osm-benchmark.json' : `data/geo/tiles/${t.id}/raw/osm-benchmark.json`;
@@ -199,7 +196,7 @@ export function analyse() {
     if (c === main) reason = 'main network';
     else if (c.edges.every((e) => fictionalIds(g.edges[e].osmId))) reason = 'fictional estate roads';
     else if ([...raws].some((r) => mainRaw.has(r)) && ends.some((d) => d.kind === 'mapped-only-continuation') && !ends.some((d) => d.kind === 'artificial')) reason = 'joins the main network in OSM only through mapped-only roads in a connector square (beyond the built sections)';
-    else if ([...raws].some((r) => mainRaw.has(r))) reason = ends.some((d) => d.kind === 'section-edge') ? 'joins the main network in OSM only through roads outside the built sections' : ends.some((d) => d.kind === 'artificial' || d.kind === 'link-corridor-wall') ? 'ARTIFICIAL: OSM joins it to the main network inside the sections' : 'joins the main network in OSM only beyond the built sections';
+    else if ([...raws].some((r) => mainRaw.has(r))) reason = ends.some((d) => d.kind === 'section-edge') ? 'joins the main network in OSM only through roads outside the built sections' : ends.some((d) => d.kind === 'artificial' || d.kind === 'estate-wall') ? 'ARTIFICIAL: OSM joins it to the main network inside the sections' : 'joins the main network in OSM only beyond the built sections';
     else reason = raws.size ? 'not connected to the main network in the OSM data itself (within the 4.4 × 3.7 km download)' : 'no OSM match';
     return { id: c.id, lengthM: Math.round(c.length), edges: c.edges.length, sections: secs, roads: named(c).slice(0, 12), osmIds: [...new Set(c.edges.map((e) => g.edges[e].osmId))].slice(0, 20), highways: [...new Set(c.edges.map((e) => g.edges[e].highway))], reason };
   });

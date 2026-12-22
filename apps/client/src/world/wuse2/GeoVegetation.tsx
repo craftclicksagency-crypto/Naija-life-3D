@@ -47,8 +47,11 @@ interface Props {
 }
 
 /** The Ajesa vegetation plan from the furniture plan's context (same street, junctions and buildings). */
-export function ajesaVegetationPlan(args: Omit<Props, 'show' | 'evidence'>): { veg: VegetationPlan; ms: number; furniture: ReturnType<typeof ajesaFurniturePlan> } {
-  const f = ajesaFurniturePlan(args);
+type VegetationResult = { veg: VegetationPlan; ms: number; furniture: ReturnType<typeof ajesaFurniturePlan> };
+let planCache: VegetationResult | null = null;
+export function ajesaVegetationPlan(args: Omit<Props, 'show' | 'evidence'>): VegetationResult {
+  const f = ajesaFurniturePlan(args); // cached per input, so the same plan means the same input here
+  if (planCache?.furniture === f) return planCache;
   const t0 = performance.now();
   const byId = new Map(args.buildings.map((b) => [b.osmId, b]));
   const veg = planVegetation(vegInputFrom({
@@ -56,7 +59,7 @@ export function ajesaVegetationPlan(args: Omit<Props, 'show' | 'evidence'>): { v
     near: f.near.map((n) => ({ ...n, archetype: classify(byId.get(n.osmId)!).archetype })),
     furniture: f.p, groundY: f.groundY, onLayer: f.onLayer,
   }));
-  return { veg, ms: performance.now() - t0, furniture: f };
+  return (planCache = { veg, ms: performance.now() - t0, furniture: f });
 }
 
 export const GeoVegetation: React.FC<Props> = ({ show, evidence, buildings, roads, terrain, roadLayers }) => {

@@ -24,13 +24,17 @@ async function expectWalkingControls(page: Page, visible: boolean) {
   await expect(page.getByTestId('camera-zone'), 'camera drag area stays available').toBeVisible();
 }
 
-/** Driving HUD + horn button while seated in the driver's seat of an approved fleet car. */
+/** Wheel, pedals, speedometer and horn while seated in the driver's seat of an approved fleet car. */
 async function expectDrivingControls(page: Page, active: boolean) {
   for (const id of ['driving-hud', 'horn-button']) {
     if (active) await expect(page.getByTestId(id), `${id} visible while driving`).toBeVisible();
     else await expect(page.getByTestId(id), `${id} hidden on foot`).toHaveCount(0);
   }
-  await expect(page.getByTestId('joystick'), 'joystick available for steering/walking').toBeVisible();
+  for (const id of ['steering-wheel', 'gas-pedal', 'brake-pedal']) {
+    if (active) await expect(page.getByTestId(id), `${id} visible while driving`).toBeVisible();
+    else await expect(page.getByTestId(id), `${id} hidden on foot`).toHaveCount(0);
+  }
+  await expect(page.getByTestId('joystick'), 'the walking stick is there on foot only').toHaveCount(active ? 0 : 1);
   await expect(page.getByTestId('camera-zone'), 'camera drag area stays available').toBeVisible();
 }
 
@@ -47,6 +51,13 @@ async function spawnApprovedW201(page: Page): Promise<{ carId: string; enterId: 
     w.__traffic?.setEnabled(false);
     await w.__abujaNet?.load();
   });
+  const pos = await hooks<{ x: number; z: number }>(page, 'worldPoint', 14, -3.4);
+  // Not on top of the estate bus: it drives through here, and physics would push the two apart once the player sits in.
+  // Before buying: the new car appears in the bus's lane, and the bus would wait behind it.
+  await page.waitForFunction(({ x, z }) => {
+    const bus = (window as unknown as { __naijaTest: { vehicleAccess: (id: string) => { x: number; z: number }[] } }).__naijaTest.vehicleAccess('estate_public_bus');
+    return bus.length > 0 && bus.every((a) => Math.hypot(a.x - x, a.z - z) > 20);
+  }, pos, { timeout: 120_000 });
   await hooks(page, 'setup.grantMoney', 150_000);
   const carId = await page.evaluate(() => {
     const d = (window as unknown as {
@@ -56,7 +67,6 @@ async function spawnApprovedW201(page: Page): Promise<{ carId: string; enterId: 
     if (!res.ok || !res.vehicle) throw new Error(`Failed to buy w201_1982: ${res.message ?? 'unknown'}`);
     return res.vehicle.id;
   });
-  const pos = await hooks<{ x: number; z: number }>(page, 'worldPoint', 14, -3.4);
   await hooks(page, 'setup.placeCar', carId, pos.x, pos.z, Math.PI);
   const access = await hooks<{ id: string; s: number; u: number }[]>(page, 'vehicleAccess', carId);
   const door = access.find((a) => a.id === 'driver_door') ?? access[0];
@@ -159,6 +169,53 @@ test.describe('Approved fleet Mercedes W201 (w201_1982) enter / exit', () => {
     await touch.end(1);
     const p1 = await player(page);
     expect(Math.hypot(p1.x - p0.x, p1.z - p0.z), 'walks after exiting').toBeGreaterThan(0.5);
+  });
+
+  test('steering wheel and pedals drive the car: gas and wheel together, brake, reverse, arrows', async ({ page, browserName }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'real multi-touch (pointer events) needs CDP');
+    await enterWorld(page);
+    const { carId, enterId, door } = await spawnApprovedW201(page);
+    const touch = await TouchDriver.create(page, browserName);
+    await hooks(page, 'setup.placePlayerAt', door.s, door.u - 0.2);
+    await page.getByTestId(enterId).tap();
+    await expect.poll(async () => (await player(page)).inVehicle).toBe(carId);
+    type Car = { speed: number; steer: number };
+    const car = () => page.evaluate((id) => {
+      const c = (window as unknown as { __driving: { sims: Map<string, { car: Car }> } }).__driving.sims.get(id)?.car;
+      return { speed: c?.speed ?? 0, steer: c?.steer ?? 0 };
+    }, carId);
+    await page.waitForTimeout(1500); // boarding
+    expect(Math.abs((await car()).speed), 'the car waits').toBeLessThan(0.05);
+
+    const gas = await centre(page.getByTestId('gas-pedal')), brake = await centre(page.getByTestId('brake-pedal'));
+    const wheel = await centre(page.getByTestId('steering-wheel'));
+    await touch.start(1, gas.x, gas.y);
+    await expect.poll(async () => (await car()).speed, { message: 'gas pedal accelerates', intervals: [50] }).toBeGreaterThan(1);
+    // a second finger turns the wheel 60 degrees to the right from its top, gas still held
+    await touch.start(2, wheel.x, wheel.y - 45);
+    for (let a = 10; a <= 60; a += 10) await touch.move(2, wheel.x + 45 * Math.sin((a * Math.PI) / 180), wheel.y - 45 * Math.cos((a * Math.PI) / 180));
+    await expect.poll(async () => (await car()).steer, { message: 'wheel steers right', intervals: [50] }).toBeGreaterThan(0.1);
+    await snap(page, testInfo, 'wheel-and-gas');
+    await touch.end(2);
+    await expect.poll(async () => Math.abs((await car()).steer), { message: 'the wheel centres when let go' }).toBeLessThan(0.03);
+    await touch.end(1);
+
+    await touch.start(3, brake.x, brake.y);
+    await expect.poll(async () => (await car()).speed, { message: 'brake, then reverse', intervals: [50] }).toBeLessThan(-0.5);
+    await expect(page.getByTestId('driving-gear')).toHaveText('R');
+    expect(Number(await page.getByTestId('driving-speed').innerText()), 'speed on the dial').toBeGreaterThan(0);
+    await touch.end(3);
+    await expect.poll(async () => Math.abs((await car()).speed), { message: 'rolls to rest' }).toBeLessThan(0.05);
+
+    await page.getByTestId('steering-mode').tap();
+    await expect(page.getByTestId('steering-wheel')).toHaveCount(0);
+    expect(await auditLayout(page), 'HUD with arrows').toEqual([]);
+    await snap(page, testInfo, 'arrows');
+    const left = await centre(page.getByTestId('steer-left'));
+    await touch.start(4, left.x, left.y);
+    await expect.poll(async () => (await car()).steer, { message: 'left arrow steers left' }).toBeLessThan(-0.2);
+    await touch.end(4);
+    await expect.poll(async () => Math.abs((await car()).steer)).toBeLessThan(0.03);
   });
 
   test('Pause → Reset spawn and Leave World while seated', async ({ page, browserName }, testInfo) => {

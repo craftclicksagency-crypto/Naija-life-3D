@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { analyse, CONNECTORS, PLANNED } from '../../tools/geo/wuse2-connectivity.ts';
-import { estateToAbuja, onLinkRoad } from '../../apps/client/src/world/link/abujaLink.ts';
+import { estateToAbuja } from '../../apps/client/src/world/link/abujaLink.ts';
 import { streetPoint } from '../../apps/client/src/world/streetlife/layout.ts';
 import { makeLayerTest } from '../../apps/client/src/world/wuse2/geo/streetFurniture.ts';
 
@@ -28,9 +28,9 @@ const index = read('apps/client/public/geo/tiles/index.json').tiles as { id: str
 const good = main.nodes.filter((v) => fromHub.has(v) && toHub.has(v));
 const nodeNear = (pred: (v: number) => boolean, x: number, z: number) => good.filter(pred).sort((a, b) => Math.hypot(g.nodes[a].x - x, g.nodes[a].z - z) - Math.hypot(g.nodes[b].x - x, g.nodes[b].z - z))[0];
 
-test('the 17 planned sections and the 20 connector squares are built; the new ones are road-only, their OSM buildings deferred, the older tiles unchanged', () => {
-  assert.equal(built.length, 37); // 35 of Stage C.3, and H02's [2,5] and [3,5]
-  assert.equal(CONNECTORS.length, 20);
+test('the 17 planned sections and the 21 connector squares are built; the new ones are road-only, their OSM buildings deferred, the older tiles unchanged', () => {
+  assert.equal(built.length, 38); // 35 of Stage C.3, H02's [2,5] and [3,5], and [4,5] (Constitution Avenue)
+  assert.equal(CONNECTORS.length, 21);
   for (const [ox, oz] of [...PLANNED, ...CONNECTORS]) assert.ok(built.some((s) => s.offset[0] === ox && s.offset[1] === oz), `[${ox},${oz}] built`);
   for (const t of index.filter((x) => x.id.startsWith('wuse2-sq'))) {
     const grey = read(`apps/client/public/geo/tiles/${t.id}/tile.json`);
@@ -52,7 +52,9 @@ test('every OSM junction between two network roads is a graph node, and the grap
 
 test('no artificial dead end: each is a real OSM end, the edge of the built sections, a footpath continuation or a fictional estate road', () => {
   const kinds = new Set(deadEnds.map((d) => d.kind));
-  for (const k of kinds) assert.ok(['osm-dead-end', 'section-edge', 'osm-continues-non-drivable', 'fictional-estate', 'fictional-lane-end', 'mapped-only-continuation'].includes(k), `dead-end kind ${k}`);
+  for (const k of kinds) assert.ok(['osm-dead-end', 'section-edge', 'osm-continues-non-drivable', 'fictional-estate', 'fictional-lane-end', 'mapped-only-continuation', 'estate-wall'].includes(k), `dead-end kind ${k}`);
+  // the unnamed service tracks that ran over Abuja Estate's plot end at its wall: those two ways only
+  assert.deepEqual([...new Set(deadEnds.filter((d) => d.kind === 'estate-wall').map((d) => `${d.osmId} ${d.name} ${d.highway}`))].sort(), ['584702919 null service', '737514114 null service']);
   assert.equal(deadEnds.filter((d) => d.kind === 'fictional-estate').length, 3, 'the estate\'s three closed gate roads');
   assert.equal(deadEnds.filter((d) => d.kind === 'fictional-lane-end').length, 1, 'the access lane ends at New Dawn Community\'s plot (H02)');
 });
@@ -101,7 +103,7 @@ test('the connections to Nnamdi Azikiwe Expressway, Sani Abacha Way, Ahmadu Bell
     const out = on.find((v) => toHub.has(v));
     assert.ok(out !== undefined, `${name} can be left into the network`);
     const r1 = net.route(g.nodes[out!].x, g.nodes[out!].z, ex, ez, 'drive', undefined, { a: 'wuse-2', b: 'abuja-estate' });
-    assert.ok(r1 && r1.streets.includes('Estate Link Road'), `${name} → Abuja Estate`);
+    assert.ok(r1 && r1.streets.includes('Abuja Estate Road'), `${name} → Abuja Estate`);
     // (Stage C.2: Memorial Drive was entered only beyond the built squares; Stage C.3's square [3,4] holds its entry)
     // drive onto it: from Abuja Estate to a point of the road, by a route that runs along the road itself
     const along = on.filter((v) => fromHub.has(v)).some((v) => net.route(ex, ez, g.nodes[v].x, g.nodes[v].z, 'drive', undefined, { a: 'abuja-estate', b: 'wuse-2' })?.streets.includes(name));
@@ -138,13 +140,13 @@ test('routes from Abuja Estate to every built section', () => {
     const names = v0 !== undefined ? g.nodes[v0].edges.map((e) => g.edges[e].name) : [thru!.e.name];
     const r = net.route(ex, ez, target[0], target[1], 'drive', undefined, { a: 'abuja-estate', b: 'wuse-2' });
     assert.ok(r, `estate → ${s.id}`);
-    assert.ok(r!.streets.includes('Estate Link Road'), `estate → ${s.id} leaves by the Estate Link`);
+    assert.ok(r!.streets.includes('Abuja Estate Road'), `estate → ${s.id} leaves by its entrance road`);
     // it ends at the junction, or (routing.ts END_CLOSE: a drive may end on the nearer side of a dual carriageway when
     // that is shorter) on the other carriageway of the same street, in the same section
     const end = r!.points[r!.points.length - 1], endEdge = g.edges[r!.edgeAt[r!.edgeAt.length - 1]];
     assert.ok(r!.endOffset < 1 || (r!.endOffset < 40 && sectionOf(end[0], end[1])?.id === s.id && names.some((n) => n !== null && n === endEdge?.name)), `estate → ${s.id} ends at its junction (${r!.endOffset.toFixed(1)} m off, on ${endEdge?.name})`);
     const back = net.route(target[0], target[1], ex, ez, 'drive', undefined, { a: 'wuse-2', b: 'abuja-estate' });
-    assert.ok(back && back.streets.includes('Estate Link Road'), `${s.id} → estate`);
+    assert.ok(back && back.streets.includes('Abuja Estate Road'), `${s.id} → estate`);
   }
 });
 
@@ -237,8 +239,7 @@ test('road surfaces meet across every seam between two built tiles (no gap where
   // the window's seams with the tiles beside it (Stage C.2: the connector square [-1,0] lies west of the window): the
   // window's own surfaces stop short of its edge and the tile paves across it, so both sides are paved by one of the two
   const win = makeLayerTest(read('apps/client/src/world/wuse2/geo/wuse2-roads.json').layers);
-  // (the last metres of Dokolo Close at the window / wuse2-s1 seam are paved by the Estate Link itself: LinkRoad.tsx)
-  const pavedAny = (id: string, x: number, z: number) => paved(id, x, z) || ['asphalt', 'markings'].some((l) => win(l, x, z)) || onLinkRoad(x, z);
+  const pavedAny = (id: string, x: number, z: number) => paved(id, x, z) || ['asphalt', 'markings'].some((l) => win(l, x, z));
   let winCrossings = 0;
   for (const t of index.filter((x) => Math.abs(x.offset[0]) + Math.abs(x.offset[1]) === 1)) {
     const vertical = t.offset[1] === 0, line = vertical ? (t.offset[0] > 0 ? t.bounds.min[0] : t.bounds.max[0]) : (t.offset[1] > 0 ? t.bounds.min[1] : t.bounds.max[1]);
@@ -264,7 +265,7 @@ test('Stage C.3: Memorial Drive, Sani Abacha Way North, Lamu Audu Drive, Ladi Kw
     assert.ok(on.length > 0, `${name} is on the main network`);
     const onto = on.filter((v) => fromHub.has(v)).some((v) => net.route(ex, ez, g.nodes[v].x, g.nodes[v].z, 'drive', undefined, { a: 'abuja-estate', b: 'wuse-2' })?.streets.includes(name));
     assert.ok(onto, `Abuja Estate → along ${name}`);
-    const off = on.filter((v) => toHub.has(v)).some((v) => net.route(g.nodes[v].x, g.nodes[v].z, ex, ez, 'drive', undefined, { a: 'wuse-2', b: 'abuja-estate' })?.streets.includes('Estate Link Road'));
+    const off = on.filter((v) => toHub.has(v)).some((v) => net.route(g.nodes[v].x, g.nodes[v].z, ex, ez, 'drive', undefined, { a: 'wuse-2', b: 'abuja-estate' })?.streets.includes('Abuja Estate Road'));
     assert.ok(off, `${name} → Abuja Estate`);
   }
   // Ladi Kwali Street runs whole (both carriageways, 177112944 and 177112947, through [2,4]): more than 1.3 km in game
@@ -293,7 +294,7 @@ test('Stage C.3: every network road in every tile and in the window has a road s
   const surfaced = new Map(index.map((t) => [t.id, new Set(read(`apps/client/public/geo/tiles/${t.id}/roads.json`).roads.map((r: { osmId: number }) => r.osmId))]));
   let checked = 0;
   for (const e of g.edges) {
-    if (e.osmId < 1000) continue; // the fictional Estate Link and estate roads (their own surfaces)
+    if (e.osmId < 1000) continue; // the estate's own roads (their own surfaces)
     for (let i = 1; i < e.points.length; i++) {
       const p = e.points[i - 1], q = e.points[i], m: XZ = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
       const s = sectionOf(m[0], m[1]);

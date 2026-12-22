@@ -1,4 +1,4 @@
-import { advanceCreator, ensureTestAccount } from '../character-creation';
+import { advanceCreator, ensureTestAccount, startIn } from '../character-creation';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -52,6 +52,7 @@ test('load profile', async ({ page }, info) => {
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
+  await startIn(page, 'abuja-estate');
   const enterBtn = page.getByRole('button', { name: /Enter World/ });
   await expect(enterBtn).toBeEnabled({ timeout: 600_000 });
   const location = Date.now() - t2;

@@ -15,7 +15,8 @@ async function enterFreshWorld(page: Page) {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await ensureTestAccount(page);
-  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 20_000 });
+  // the world loads behind the start screen since 19 Dec 2026 (New Dawn start): wait as new-dawn-start.spec.ts does
+  await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 240_000 });
   await startCharacterCreation(page);
   await advanceCreator(page);
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });

@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { lowEnd } from '../../engine/deviceProfile';
+import { PooledLamp } from '../../engine/scene/LampPool';
 import { CanvasTextPanel } from '../components/CanvasTextPanel';
 import { envMaterials } from '../materials/EnvironmentMaterials';
 import { GeometryBatcher, localMatrix, meterBox } from '../streetlife/batcher';
 import { HEIGHTS, SECTION, seededRandom } from '../streetlife/layout';
-import { useEconomy } from '../../gameplay/demoEconomy';
+import { SELF_ID, useEconomy } from '../../gameplay/demoEconomy';
 import { BuildingFrame, BuildingPlacement, BuildingShell, InteriorLoader, useDisposeGeometries } from './BuildingShell';
 import { HOME_GATE, HOME_STATIONS, STARTER_HOME } from './starterHome';
 
@@ -51,6 +53,8 @@ export const StarterHome: React.FC<{ playerRef: React.MutableRefObject<THREE.Vec
   const onWall = React.useContext(BuildingPlacement) !== null;
   const plaqueX = onWall ? -hw : def.anchor.u - (SECTION.fenceU + 0.34);
   const plaqueZ = onWall ? door.z1 + 0.55 : HOME_GATE.s1 - def.anchor.s;
+  // the plaque says whose it is: yours while you rent or own it, otherwise it is on the market (gameplay/housing.ts)
+  const held = useEconomy().home.ownerId === SELF_ID;
   return (
     <BuildingFrame def={def} baseY={HEIGHTS.sidewalkLeft}>
       <BuildingShell def={def} wallMaterial={wallMat} floorMaterial={floorMat} ceilingMaterial={ceilingMat} />
@@ -96,7 +100,9 @@ export const StarterHome: React.FC<{ playerRef: React.MutableRefObject<THREE.Vec
         pixelsPerMetre={420}
         lines={[
           { text: 'No. 12', size: 0.36, weight: 800, color: '#ffffff' },
-          { text: 'YOUR HOME', size: 0.2, weight: 700, color: '#d4af37', letterSpacing: 0.08 },
+          held
+            ? { text: 'YOUR HOME', size: 0.2, weight: 700, color: '#d4af37', letterSpacing: 0.08 }
+            : { text: 'FOR SALE · TO LET', size: 0.13, weight: 700, color: '#d4af37', letterSpacing: 0.04 },
         ]}
       />
 
@@ -209,8 +215,8 @@ const HomeInterior: React.FC = () => {
           <boxGeometry args={[0.9, 0.04, 0.5]} />
         </mesh>
       ))}
-      <pointLight position={[-2.0, def.ceiling - 0.3, 0]} intensity={on ? 6 : 0} distance={8} decay={1.6} color="#fff1d6" />
-      <pointLight position={[2.4, def.ceiling - 0.3, 0]} intensity={on ? 5 : 0} distance={7} decay={1.6} color="#fff1d6" />
+      {!lowEnd && <PooledLamp position={[-2.0, def.ceiling - 0.3, 0]} intensity={on ? 6 : 0} distance={8} decay={1.6} color="#fff1d6" />}
+      {!lowEnd && <PooledLamp position={[2.4, def.ceiling - 0.3, 0]} intensity={on ? 5 : 0} distance={7} decay={1.6} color="#fff1d6" />}
       <CanvasTextPanel
         position={[3.58, 1.75, 0.1]}
         rotation={[0, -Math.PI / 2, 0]}

@@ -32,7 +32,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
     {
       id: 'c3',
       sender: 'Tunde_V',
-      text: 'How far everyone! Weather clear today in Abuja.',
+      text: 'How far everyone! Hope Abuja dey treat you well.',
       channel: 'nearby',
       time: '14:42',
     },
@@ -68,7 +68,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ isOpen, onToggle }) => {
         top: 'calc(var(--safe-top) + var(--hud-top-height) + 10px)',
         left: 'calc(var(--safe-left) + 12px)',
         width: 'min(340px, calc(100vw - 24px))',
-        height: 'min(240px, 45dvh)',
+        height: 'min(240px, calc(var(--screen-height) * 0.45))',
         transition: 'all 0.2s ease-out',
         display: 'flex',
         flexDirection: 'column',

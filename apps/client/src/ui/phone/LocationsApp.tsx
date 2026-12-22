@@ -56,7 +56,7 @@ export const LocationsApp: React.FC<{ here: PhoneLocation; onGoTo: (districtId: 
         ) : (
           <>
             <div style={{ fontSize: '0.78rem', color: '#e5e7eb' }}>{locationName(here.x, here.z)}</div>
-            <div style={small}>A fictional neighbourhood made for the game, so it isn't on the real map.</div>
+            <div style={small}>In Wuse II, east of Sani Abacha Way.</div>
           </>
         )}
       </div>
@@ -124,7 +124,7 @@ export const LocationsApp: React.FC<{ here: PhoneLocation; onGoTo: (districtId: 
             <div key={d.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '3px 0', minHeight: 30 }}>
               <div>
                 <div style={{ fontSize: '0.8rem', color: d.status === 'playable' ? '#fff' : '#94a3b8' }}>{d.displayName}</div>
-                <div style={{ fontSize: '0.64rem', color: s.colour }}>{s.text}{d.id === 'abuja-estate' ? ' · fictional' : d.coverage.kind === 'sample' ? ' · partly open' : ''}</div>
+                <div style={{ fontSize: '0.64rem', color: s.colour }}>{s.text}{d.id === 'abuja-estate' ? ' · in Wuse II' : d.coverage.kind === 'sample' ? ' · partly open' : ''}</div>
               </div>
               {canGo && (districtById(here.districtId)?.connectedTo.includes(d.id)
                 ? <button type="button" style={btn} data-testid={`goto-${d.id}`} onClick={() => onOpenMap(d.id === 'abuja-estate' ? "Mama Chidi" : 'Wuse II')}>Directions</button>

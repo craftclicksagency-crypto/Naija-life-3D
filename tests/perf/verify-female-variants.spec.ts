@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -33,6 +33,7 @@ test('Female -> Christian (Regal Ankara Grace) preview, spawn, Continue + Female
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
   await page.getByRole('button', { name: /Wuse II/i }).first().click();
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
@@ -81,6 +82,7 @@ test('Female -> Christian (Regal Ankara Grace) preview, spawn, Continue + Female
   await cont3.scrollIntoViewIfNeeded();
   await cont3.click();
   await page.getByRole('button', { name: /Wuse II/i }).first().click();
+  await startIn(page, 'abuja-estate');
   const enter2 = page.getByRole('button', { name: /Enter World/ });
   await expect(enter2).toBeEnabled({ timeout: 90_000 });
   await enter2.click();

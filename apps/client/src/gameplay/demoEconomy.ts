@@ -18,13 +18,15 @@ import {
   type ShopItem,
   type WalletTransaction,
 } from '@naija-life/shared';
-import { playerStreetPoint } from '../world/community/streetPoint';
+import { parcelDeskDistance, playerStreetPoint } from '../world/community/streetPoint';
 import { MAMA_CHIDI, SHOP_STATIONS } from '../world/buildings/mamaChidi';
 import { toStreet } from '../world/buildings/enterable';
 import { findOutfit, ownedGarments, type ClothingSlot, type EquippedClothes } from '../wardrobe/catalogue';
 import { BODY_TYPES } from '../character/bodyTypes';
 import { RESTAURANT, RESTAURANT_MENU, RESTAURANT_STATIONS } from '../world/buildings/restaurant';
 import { HOME_ADDRESS, HOME_STATIONS, HOME_STORAGE_CAPACITY, STARTER_HOME } from '../world/buildings/starterHome';
+import { ROOM_STATIONS, roomToWorld } from '../world/community/slumRoomPlan';
+import { HOMES, NEIGHBOUR_ROSTER, buyKey, newTenancy, rentKey, stepNeighbours, stepRent, type FriendAnswer, type HomeId, type Neighbour, type NeighbourState, type RentEvent, type Tenancy, type Tenure } from './housing';
 import { withCurrentText } from './retiredText';
 
 /**
@@ -54,6 +56,16 @@ export const DELIVERY_JOB: DeliveryJobDefinition = {
   dropoff: { s: 40, u: 16.0, label: 'Plaza courier desk (shop arcade, east side)' },
   interactRadius: 2.0,
   description: "Collect a sealed parcel from Mama Chidi's shop and carry it across the road to the courier desk in the plaza arcade.",
+};
+
+/**
+ * The same job told for New Dawn Community, where a new player starts: its parcel desk takes the parcel too, so the first
+ * job is done there on foot. One job and one wage, whichever desk gets it.
+ */
+export const COMMUNITY_DELIVERY = {
+  title: 'Parcel delivery: Mama Chidi → Parcel desk',
+  dropoffLabel: 'New Dawn parcel desk (south end of the main street)',
+  description: "Collect a sealed parcel from Mama Chidi's shop and carry it down the main street to the parcel desk.",
 };
 
 export const SHOP_NAME = "Mama Chidi's Provisions";
@@ -144,8 +156,12 @@ export interface EconomyState {
   paidOrderKeys: Record<string, string>;
   /** Rotates the assigned table between orders. */
   nextTable: number;
-  /** The free starter home (local demo ownership, lights and storage). */
+  /** No. 12's record (ownership, lights and storage). Owned when the player rents or owns it (see housing). */
   home: HomeState;
+  /** Homes the player rents or owns (22 Dec 2026). Missing in saves from before then: they own No. 12. */
+  housing?: HousingState;
+  /** Neighbours who have moved in next door, and whether the player is friends with them (22 Dec 2026). */
+  neighbours?: NeighbourState;
   /** Viral Abuja scandal & clout feed. */
   gistFeed: GistPost[];
 }
@@ -154,16 +170,98 @@ export interface EconomyState {
 export const HOME_SWITCH = { ...toStreet(STARTER_HOME, HOME_STATIONS.lightSwitch.x, HOME_STATIONS.lightSwitch.z), radius: HOME_STATIONS.lightSwitch.radius + 0.4 };
 export const HOME_STORAGE = { ...toStreet(STARTER_HOME, HOME_STATIONS.storage.x, HOME_STATIONS.storage.z), radius: HOME_STATIONS.storage.radius + 0.4 };
 
+/** No. 12 as a new player finds it: nobody's yet (it is for sale or rent). */
 const starterHome = (): HomeState => ({
   homeId: STARTER_HOME.id,
-  ownerId: SELF_ID,
+  ownerId: '',
   address: HOME_ADDRESS,
-  acquiredBy: 'starter_grant',
-  acquiredAt: Date.now(),
+  acquiredBy: 'rent',
+  acquiredAt: 0,
   lightsOn: false,
   storage: {},
   storageCapacity: HOME_STORAGE_CAPACITY,
 });
+
+export interface HousingState {
+  tenancies: Tenancy[];
+  /** The home the player calls home (where the map and the phone point). */
+  livingIn: HomeId | null;
+  /** What is kept in the slum room's trunk (No. 12 keeps its cupboard in `home.storage`). */
+  roomStorage: Record<string, number>;
+  /** The slum room's bulb. */
+  roomLight?: boolean;
+}
+
+/** A new player rents the slum room, first week paid (since 0: the week starts on the first game day seen). */
+const starterHousing = (): HousingState => ({
+  tenancies: [{ ...newTenancy('slum_room', 'rent', 0), paidThrough: -1 }],
+  livingIn: 'slum_room',
+  roomStorage: {},
+});
+
+/** A save from before housing: the player was given No. 12 and keeps it, owned. */
+const grandfatheredHousing = (): HousingState => ({
+  tenancies: [newTenancy('no12', 'own', 1)],
+  livingIn: 'no12',
+  roomStorage: {},
+});
+
+export const housingOf = (s: EconomyState): HousingState => s.housing ?? grandfatheredHousing();
+
+/** New housing, with No. 12's record kept in step (yours while you rent or own it). */
+function withHousing(s: EconomyState, housing: HousingState): EconomyState {
+  const t = housing.tenancies.find((x) => x.homeId === 'no12');
+  const home: HomeState = t
+    ? { ...s.home, ownerId: SELF_ID, acquiredBy: s.home.acquiredBy === 'starter_grant' && t.tenure === 'own' ? 'starter_grant' : t.tenure === 'own' ? 'purchase' : 'rent', acquiredAt: s.home.ownerId === SELF_ID ? s.home.acquiredAt : Date.now() }
+    : { ...s.home, ownerId: '', lightsOn: false };
+  const same = home.ownerId === s.home.ownerId && home.acquiredBy === s.home.acquiredBy && home.lightsOn === s.home.lightsOn;
+  return { ...s, housing, home: same ? s.home : home };
+}
+
+/** Move out of a home: its storage goes into the Bag, and you live in another home you hold (or nowhere). */
+function vacate(s: EconomyState, homeId: HomeId): EconomyState {
+  const h = housingOf(s);
+  const kept = homeId === 'no12' ? s.home.storage : h.roomStorage;
+  const inventory = { ...s.inventory };
+  for (const [id, n] of Object.entries(kept)) inventory[id] = (inventory[id] ?? 0) + n;
+  const tenancies = h.tenancies.filter((t) => t.homeId !== homeId);
+  const housing: HousingState = {
+    tenancies,
+    livingIn: h.livingIn === homeId ? tenancies[0]?.homeId ?? null : h.livingIn,
+    roomStorage: homeId === 'no12' ? h.roomStorage : {},
+    roomLight: homeId === 'no12' ? h.roomLight : false,
+  };
+  const next = withHousing({ ...s, inventory }, housing);
+  return homeId === 'no12' ? { ...next, home: { ...next.home, storage: {} } } : next;
+}
+/** Housing from a save: checked field by field. A save from before housing existed owned No. 12 and keeps it. */
+function savedHousing(raw: EconomyState): HousingState {
+  const h = raw.housing as Partial<HousingState> | undefined;
+  if (!h || typeof h !== 'object') return raw.home.ownerId === SELF_ID ? grandfatheredHousing() : starterHousing();
+  const num = (v: unknown, d: number) => (Number.isInteger(v) ? (v as number) : d);
+  const tenancies = (Array.isArray(h.tenancies) ? h.tenancies : [])
+    .filter((t): t is Tenancy => !!t && Object.hasOwn(HOMES, t.homeId) && (t.tenure === 'rent' || t.tenure === 'own'))
+    .map((t) => ({ homeId: t.homeId, tenure: t.tenure, since: num(t.since, 1), paidThrough: num(t.paidThrough, 0), overdueSince: Number.isInteger(t.overdueSince) ? t.overdueSince : null }))
+    .filter((t, i, all) => all.findIndex((o) => o.homeId === t.homeId) === i);
+  const store = h.roomStorage && typeof h.roomStorage === 'object' ? Object.fromEntries(Object.entries(h.roomStorage).filter(([, n]) => Number.isInteger(n) && n > 0)) : {};
+  const livingIn = tenancies.some((t) => t.homeId === h.livingIn) ? (h.livingIn as HomeId) : tenancies[0]?.homeId ?? null;
+  return { tenancies, livingIn, roomStorage: store, roomLight: h.roomLight === true };
+}
+
+/** Neighbours from a save, checked one by one (a save from before them has none yet). */
+function savedNeighbours(raw: unknown): NeighbourState {
+  const n = raw as Partial<NeighbourState> | undefined;
+  if (!n || typeof n !== 'object') return { list: [], startedAt: null };
+  const answers: FriendAnswer[] = ['pending', 'friend', 'declined'];
+  const list = (Array.isArray(n.list) ? n.list : [])
+    .filter((x): x is Neighbour => !!x && NEIGHBOUR_ROSTER.some((r) => r.id === x.id) && Number.isInteger(x.room) && answers.includes(x.answer))
+    .map((x) => ({ id: x.id, room: x.room, arrivedAt: Number.isFinite(x.arrivedAt) ? x.arrivedAt : 0, answer: x.answer }))
+    .filter((x, i, all) => all.findIndex((o) => o.id === x.id) === i);
+  return { list, startedAt: Number.isFinite(n.startedAt) ? (n.startedAt as number) : null };
+}
+export const neighboursOf = (s: EconomyState): NeighbourState => s.neighbours ?? { list: [], startedAt: null };
+
+export const tenancyOf = (s: EconomyState, id: HomeId): Tenancy | undefined => housingOf(s).tenancies.find((t) => t.homeId === id);
 
 export interface WardrobeState {
   bodyTypeId: BodyTypeId;
@@ -249,6 +347,8 @@ const initialState = (): EconomyState => ({
   paidOrderKeys: {},
   nextTable: 0,
   home: starterHome(),
+  housing: starterHousing(),
+  neighbours: { list: [], startedAt: null },
   gistFeed: defaultGistFeed(),
 });
 
@@ -287,22 +387,36 @@ export function jobState(s: EconomyState = state): DeliveryJobState {
   return s.job.state;
 }
 
-/** Shared checks for storage transfers (owner, item, whole quantity, position). */
-function storageGuard(x: number, z: number, itemId: string, quantity: number): ActionResult<ShopItem> {
-  if (state.home.ownerId !== SELF_ID) return fail('not_owner', "This isn't your home.");
+/** Shared checks for storage transfers (rented or owned home, item, whole quantity, position). */
+function storageGuard(x: number, z: number, itemId: string, quantity: number, where: HomeId): ActionResult<ShopItem> {
+  if (!tenancyOf(state, where)) return fail('not_owner', "This isn't your home.");
   const item = findItem(itemId);
   if (!item) return fail('unknown_item', "That can't be stored.");
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_STORAGE_MOVE) {
     return fail('invalid_quantity', `Move a whole number from 1 to ${MAX_STORAGE_MOVE}.`);
   }
-  if (distanceTo(x, z, HOME_STORAGE) > HOME_STORAGE.radius) return fail('too_far', 'Use the storage cupboard in the bedroom.');
+  if (where === 'slum_room') {
+    const t = roomToWorld(ROOM_STATIONS.trunk.x, ROOM_STATIONS.trunk.z);
+    if (Math.hypot(x - t.x, z - t.z) > 1.6) return fail('too_far', 'Use the trunk in your room.');
+  } else if (distanceTo(x, z, HOME_STORAGE) > HOME_STORAGE.radius) return fail('too_far', 'Use the storage cupboard in the bedroom.');
   return { ok: true, value: item };
+}
+
+/** A home's storage: what is in it, how much it holds, and the state with new contents. */
+function storeOf(s: EconomyState, where: HomeId) {
+  if (where === 'slum_room') {
+    const h = housingOf(s);
+    return { items: h.roomStorage, capacity: HOMES.slum_room.storageCapacity, name: 'trunk', with: (inv: Record<string, number>, items: Record<string, number>): EconomyState => ({ ...s, inventory: inv, housing: { ...h, roomStorage: items } }) };
+  }
+  return { items: s.home.storage, capacity: s.home.storageCapacity, name: 'cupboard', with: (inv: Record<string, number>, items: Record<string, number>): EconomyState => ({ ...s, inventory: inv, home: { ...s.home, storage: items } }) };
 }
 
 /** Largest single storage transfer. */
 export const MAX_STORAGE_MOVE = 20;
 
-export const storageCount = (s: EconomyState) => Object.values(s.home.storage).reduce((n, q) => n + q, 0);
+export const storageCount = (s: EconomyState, where: HomeId = 'no12') => Object.values(storeOf(s, where).items).reduce((n, q) => n + q, 0);
+export const storedItems = (s: EconomyState, where: HomeId = 'no12') => storeOf(s, where).items;
+export const storageCapacity = (s: EconomyState, where: HomeId = 'no12') => storeOf(s, where).capacity;
 
 /** The dine-in order currently waiting at a table, if any. */
 export function activeDineIn(s: EconomyState = state): DineInOrder | undefined {
@@ -350,7 +464,7 @@ export const economy = {
     if (!job) return fail('invalid_state', 'No delivery in progress.');
     if (job.state === 'delivered' || job.payoutTransactionId) return fail('already_paid', 'This delivery was already completed and paid.');
     if (job.state !== 'collected') return fail('invalid_state', job.state === 'accepted' ? 'Collect the parcel first.' : 'No delivery in progress.');
-    if (distanceTo(x, z, DELIVERY_JOB.dropoff) > DELIVERY_JOB.interactRadius) return fail('too_far', 'Walk to the courier desk in the plaza arcade to deliver.');
+    if (Math.min(distanceTo(x, z, DELIVERY_JOB.dropoff), parcelDeskDistance(x, z)) > DELIVERY_JOB.interactRadius) return fail('too_far', 'Walk to the parcel desk to deliver.');
     const tx: WalletTransaction = {
       id: newId('tx_wage'),
       senderId: 'abuja_express',
@@ -543,6 +657,83 @@ export const economy = {
     return { ok: true, value: tx };
   },
 
+  /** Rent a home (the first week is paid now) or buy it outright. Buying a home you rent ends the rent. */
+  takeHome(homeId: HomeId, tenure: Tenure, day: number): ActionResult<Tenancy> {
+    const listing = HOMES[homeId];
+    if (!listing) return fail('unknown_item', 'That home is not on the market.');
+    const housing = housingOf(state), held = tenancyOf(state, homeId);
+    if (held?.tenure === 'own') return fail('already_owned', `You already own ${listing.name}.`);
+    if (held && tenure === 'rent') return fail('already_owned', `You already rent ${listing.name}.`);
+    const amount = tenure === 'own' ? listing.price : listing.weeklyRent;
+    const paid = this.chargeOnce(tenure === 'own' ? buyKey(homeId, day) : rentKey(homeId, day), 'landlord_' + homeId,
+      tenure === 'own' ? 'Seller' : 'Landlord', `${tenure === 'own' ? 'Bought' : 'First week, rent'} · ${listing.name}`, amount);
+    if (!paid.ok) return paid as ActionResult<Tenancy>;
+    const tenancy = newTenancy(homeId, tenure, day);
+    const tenancies = [...housing.tenancies.filter((t) => t.homeId !== homeId), tenancy];
+    commit(withHousing(state, { ...housing, tenancies, livingIn: housing.livingIn ?? homeId }));
+    return { ok: true, value: tenancy };
+  },
+  /** Pay the rent that is due now (also clears a warning). */
+  payRent(homeId: HomeId, day: number): ActionResult<RentEvent[]> {
+    const t = tenancyOf(state, homeId);
+    if (!t || t.tenure !== 'rent') return fail('not_owner', "You don't rent that home.");
+    if (day <= t.paidThrough) return fail('already_paid', `Rent is paid until day ${t.paidThrough}.`);
+    return this.housingTick(day);
+  },
+  /** Leave a home: what was stored there goes into your Bag. */
+  moveOut(homeId: HomeId): ActionResult<HousingState> {
+    if (!tenancyOf(state, homeId)) return fail('not_owner', "You don't live there.");
+    commit(vacate(state, homeId));
+    return { ok: true, value: housingOf(state) };
+  },
+  /** Choose which of your homes you live in. */
+  liveIn(homeId: HomeId): ActionResult<HousingState> {
+    if (!tenancyOf(state, homeId)) return fail('not_owner', "You don't rent or own that home.");
+    const housing = { ...housingOf(state), livingIn: homeId };
+    commit(withHousing(state, housing));
+    return { ok: true, value: housing };
+  },
+  /**
+   * The game day has changed (or the game has loaded): start a new player's free first week, collect rent that is
+   * due, warn when it cannot be paid and move the player out after the grace days. Safe to call often.
+   */
+  housingTick(day: number): ActionResult<RentEvent[]> {
+    if (!Number.isInteger(day) || day < 1) return fail('invalid_amount', 'Invalid day.');
+    let housing = housingOf(state);
+    const events: RentEvent[] = [], gone: HomeId[] = [];
+    let tenancies = housing.tenancies.map((t) => (t.since === 0 ? { ...t, since: day, paidThrough: day + 6 } : t));
+    tenancies = tenancies.flatMap((t) => {
+      const r = stepRent(t, day, (amount, due) => this.chargeOnce(rentKey(t.homeId, due), 'landlord_' + t.homeId, 'Landlord',
+        `Weekly rent · ${HOMES[t.homeId].name}`, amount).ok);
+      events.push(...r.events);
+      if (!r.tenancy) gone.push(t.homeId);
+      return r.tenancy ? [r.tenancy] : [];
+    });
+    housing = { ...housingOf(state), tenancies: [...tenancies, ...gone.map((id) => tenancyOf(state, id)!)] };
+    let next = withHousing(state, housing);
+    for (const id of gone) next = vacate(next, id);
+    const changed = JSON.stringify(housingOf(next)) !== JSON.stringify(housingOf(state)) || next.home !== state.home;
+    if (changed) commit(next);
+    return { ok: true, value: events };
+  },
+
+  /** The game clock has moved on (game minutes from day 1): neighbours who have moved in since. */
+  neighboursTick(now: number): ActionResult<Neighbour[]> {
+    if (!Number.isFinite(now) || now < 0) return fail('invalid_amount', 'Invalid time.');
+    const cur = neighboursOf(state), r = stepNeighbours(cur, now);
+    if (r.arrived.length || cur.startedAt !== r.state.startedAt) commit({ ...state, neighbours: r.state });
+    return { ok: true, value: r.arrived };
+  },
+  /** Answer a new neighbour's "Be friends?" (you can still make friends later after "Not now"). */
+  answerNeighbour(id: string, answer: Exclude<FriendAnswer, 'pending'>): ActionResult<Neighbour> {
+    const cur = neighboursOf(state), n = cur.list.find((x) => x.id === id);
+    if (!n) return fail('unknown_item', 'That neighbour has not moved in.');
+    if (n.answer === 'friend') return fail('already_owned', 'You are already friends.');
+    const next = { ...n, answer };
+    commit({ ...state, neighbours: { ...cur, list: cur.list.map((x) => (x.id === id ? next : x)) } });
+    return { ok: true, value: next };
+  },
+
   /** Copy of the whole state, for saving (gameplay/saveGame.ts). */
   snapshot(): EconomyState {
     return JSON.parse(JSON.stringify(state)) as EconomyState;
@@ -565,6 +756,8 @@ export const economy = {
       clout: Number.isFinite(raw.clout) ? Math.max(0, Math.round(raw.clout)) : 100,
       streetHeat: Number.isFinite(raw.streetHeat) ? Math.max(0, Math.min(100, Math.round(raw.streetHeat))) : 0,
       pillar,
+      housing: savedHousing(raw),
+      neighbours: savedNeighbours(raw.neighbours),
       gistFeed: Array.isArray(raw.gistFeed) && raw.gistFeed.length > 0
         ? raw.gistFeed.map((g) => (g && typeof g.headline === 'string' && typeof g.body === 'string'
           ? { ...g, headline: withCurrentText(g.headline), body: withCurrentText(g.body) }
@@ -588,7 +781,7 @@ export const economy = {
         chainEquipped: Boolean(raw.wardrobe?.chainEquipped),
       },
     };
-    commit(next);
+    commit(withHousing(next, next.housing!));
     return { ok: true, value: state };
   },
 
@@ -992,33 +1185,45 @@ export const economy = {
    * (1 or more), what you carry, the cupboard's capacity and your position, then moves
    * both sides in one update, so nothing is duplicated or lost.
    */
-  depositToStorage(x: number, z: number, itemId: string, quantity: number): ActionResult<{ itemName: string; stored: number; carried: number }> {
-    const check = storageGuard(x, z, itemId, quantity);
+  depositToStorage(x: number, z: number, itemId: string, quantity: number, where: HomeId = 'no12'): ActionResult<{ itemName: string; stored: number; carried: number }> {
+    const check = storageGuard(x, z, itemId, quantity, where);
     if (!check.ok) return check;
     const carried = state.inventory[itemId] ?? 0;
     if (quantity > carried) return fail('not_enough_items', `You only have ${carried} ${check.value.name} in your Bag.`);
-    const used = Object.values(state.home.storage).reduce((n, q) => n + q, 0);
-    if (used + quantity > state.home.storageCapacity) {
-      return fail('storage_full', `The cupboard has room for ${state.home.storageCapacity - used} more item${state.home.storageCapacity - used === 1 ? '' : 's'}.`);
+    const store = storeOf(state, where);
+    const used = Object.values(store.items).reduce((n, q) => n + q, 0);
+    if (used + quantity > store.capacity) {
+      return fail('storage_full', `The ${store.name} has room for ${store.capacity - used} more item${store.capacity - used === 1 ? '' : 's'}.`);
     }
     const inventory = { ...state.inventory, [itemId]: carried - quantity };
     if (inventory[itemId] === 0) delete inventory[itemId];
-    const storage = { ...state.home.storage, [itemId]: (state.home.storage[itemId] ?? 0) + quantity };
-    commit({ ...state, inventory, home: { ...state.home, storage } });
-    return { ok: true, value: { itemName: check.value.name, stored: storage[itemId], carried: inventory[itemId] ?? 0 } };
+    const items = { ...store.items, [itemId]: (store.items[itemId] ?? 0) + quantity };
+    commit(store.with(inventory, items));
+    return { ok: true, value: { itemName: check.value.name, stored: items[itemId], carried: inventory[itemId] ?? 0 } };
   },
 
   /** Moves items from home storage back into the Bag (same checks, one update). */
-  withdrawFromStorage(x: number, z: number, itemId: string, quantity: number): ActionResult<{ itemName: string; stored: number; carried: number }> {
-    const check = storageGuard(x, z, itemId, quantity);
+  withdrawFromStorage(x: number, z: number, itemId: string, quantity: number, where: HomeId = 'no12'): ActionResult<{ itemName: string; stored: number; carried: number }> {
+    const check = storageGuard(x, z, itemId, quantity, where);
     if (!check.ok) return check;
-    const stored = state.home.storage[itemId] ?? 0;
+    const store = storeOf(state, where);
+    const stored = store.items[itemId] ?? 0;
     if (quantity > stored) return fail('not_enough_items', `Only ${stored} ${check.value.name} in storage.`);
-    const storage = { ...state.home.storage, [itemId]: stored - quantity };
-    if (storage[itemId] === 0) delete storage[itemId];
+    const items = { ...store.items, [itemId]: stored - quantity };
+    if (items[itemId] === 0) delete items[itemId];
     const inventory = { ...state.inventory, [itemId]: (state.inventory[itemId] ?? 0) + quantity };
-    commit({ ...state, inventory, home: { ...state.home, storage } });
-    return { ok: true, value: { itemName: check.value.name, stored: storage[itemId] ?? 0, carried: inventory[itemId] } };
+    commit(store.with(inventory, items));
+    return { ok: true, value: { itemName: check.value.name, stored: items[itemId] ?? 0, carried: inventory[itemId] } };
+  },
+
+  /** The slum room's bulb (at its switch by the door, while you rent or own the room). */
+  toggleRoomLight(x: number, z: number): ActionResult<boolean> {
+    if (!tenancyOf(state, 'slum_room')) return fail('not_owner', "This isn't your room.");
+    const sw = roomToWorld(ROOM_STATIONS.lightSwitch.x, ROOM_STATIONS.lightSwitch.z);
+    if (Math.hypot(x - sw.x, z - sw.z) > 1.4) return fail('too_far', 'Use the switch by the door.');
+    const h = housingOf(state), roomLight = !h.roomLight;
+    commit({ ...state, housing: { ...h, roomLight } });
+    return { ok: true, value: roomLight };
   },
 
   /** Existing demo P2P transfer, now validated here. */
@@ -1058,12 +1263,12 @@ export function inventoryList(s: EconomyState): InventoryEntry[] {
 }
 
 /** Next step and its world target for the active job (HUD, minimap, beacon). */
-export function jobObjective(s: EconomyState): { text: string; target: { s: number; u: number } | null } | null {
+export function jobObjective(s: EconomyState, inNewDawn = false): { text: string; target: { s: number; u: number } | null } | null {
   switch (s.job?.state) {
     case 'accepted':
       return { text: "Collect the parcel at Mama Chidi's shop", target: DELIVERY_JOB.pickup };
     case 'collected':
-      return { text: 'Deliver the parcel to the plaza courier desk', target: DELIVERY_JOB.dropoff };
+      return { text: inNewDawn ? 'Deliver the parcel to the parcel desk' : 'Deliver the parcel to the plaza courier desk', target: DELIVERY_JOB.dropoff };
     default:
       return null;
   }

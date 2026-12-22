@@ -5,7 +5,8 @@
  * heading into the junction (the OSM node stands on the carriageway at the approach).
  *
  * TIMINGS ARE FICTIONAL GAME TIMINGS: OpenStreetMap has no signal timing and no official Abuja signal plan
- * is used. Each road of a junction gets green in turn (18 s green, 3 s amber, 2 s all red), so two roads are
+ * is used. The game's own traffic lights at junctions OpenStreetMap maps none for (world/wuse2/roadside) name their phase: the
+ * approaches along one line get green together. Otherwise each road of a junction gets green in turn (18 s green, 3 s amber, 2 s all red), so two roads are
  * never green, or green and amber, at the same time.
  */
 type XZ = [number, number];
@@ -13,8 +14,8 @@ type XZ = [number, number];
 export const SIGNAL_TIMING = { green: 18, amber: 3, allRed: 2 } as const;
 export type Aspect = 'green' | 'amber' | 'red';
 
-export interface SignalFeature { osmNode: number; world: XZ; road: { name: string | null; dir: XZ } | null }
-export interface SignalHead { id: string; osmNode: number; x: number; z: number; road: string; dir: XZ }
+export interface SignalFeature { osmNode: number; world: XZ; road: { name: string | null; dir: XZ } | null; phase?: string }
+export interface SignalHead { id: string; osmNode: number; x: number; z: number; road: string; dir: XZ; /** The way its traffic drives, where known (else found from the junction's middle). */ into?: XZ }
 export interface SignalJunction {
   id: string;
   centre: XZ;
@@ -25,11 +26,11 @@ export interface SignalJunction {
   offset: number;
 }
 
-const roadKey = (f: SignalFeature) => f.road?.name ?? `osm-${f.osmNode}`;
+const roadKey = (f: SignalFeature) => f.phase ?? f.road?.name ?? `osm-${f.osmNode}`;
 
 /** Junctions from the mapped signal heads (heads within `joinM` of another head of the junction). */
 export function groupSignals(features: SignalFeature[], joinM = 60): SignalJunction[] {
-  const heads: SignalHead[] = features.filter((f) => f.road).map((f) => ({ id: `sig-${f.osmNode}`, osmNode: f.osmNode, x: f.world[0], z: f.world[1], road: roadKey(f), dir: f.road!.dir }));
+  const heads: SignalHead[] = features.filter((f) => f.road).map((f) => ({ id: `sig-${f.osmNode}`, osmNode: f.osmNode, x: f.world[0], z: f.world[1], road: roadKey(f), dir: f.road!.dir, ...(f.phase ? { into: f.road!.dir } : {}) }));
   const groups: SignalHead[][] = [];
   for (const h of heads) {
     const g = groups.find((gr) => gr.some((o) => Math.hypot(o.x - h.x, o.z - h.z) <= joinM));
@@ -66,7 +67,7 @@ export function controllingHead(j: SignalJunction, x: number, z: number, hx: num
   for (const h of j.heads) {
     // heading into the junction past this head
     const cx = j.centre[0] - h.x, cz = j.centre[1] - h.z, cl = Math.hypot(cx, cz) || 1;
-    if ((hx * cx + hz * cz) / cl < 0.35) continue;
+    if (h.into ? hx * h.into[0] + hz * h.into[1] < 0.8 : (hx * cx + hz * cz) / cl < 0.35) continue;
     // travelling along the head's road (either way along it), not across it
     if (Math.abs(hx * h.dir[0] + hz * h.dir[1]) < 0.8) continue;
     // behind the head, close to its line

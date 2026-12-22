@@ -2,6 +2,11 @@
 
 Source: `9ja Life character test.glb` (Mixamo "Ch20", exported from Blender glTF I/O 5.1).
 
+**Update, 18 Dec 2026:** the owner asked for the seven static clips (2–8 below) to be deleted. They are gone from the game file and
+from its NPC copy. Mesh, skeleton, textures and the two remaining clips are identical to before. The sections below describe the file
+as it was. The original upload is no longer at the path in the table. The previous game files are in
+`.local/backups/red-rider-clips-2026-12-18/` and in Git.
+
 ## Files
 
 | File | Purpose | Size |

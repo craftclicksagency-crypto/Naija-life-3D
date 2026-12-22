@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test } from '@playwright/test';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -107,7 +107,7 @@ test('memory: Wuse II alone, with the east tile, and after it unloads', async ({
   await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 240_000 });
   await page.getByRole('button', { name: /Enter World/ }).click();
   await page.waitForFunction(() => (window as W).__naijaTest?.ready() && (window as W).__naijaLocation?.get().phase === 'ready', null, { timeout: 120_000 });

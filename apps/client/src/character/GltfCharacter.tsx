@@ -8,6 +8,8 @@ import { useGLTF } from '@react-three/drei';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useFrame } from '@react-three/fiber';
 import { CharacterView, CharacterViewProps } from './CharacterView';
+import { lowEnd } from '../engine/deviceProfile';
+import { PooledLamp } from '../engine/scene/LampPool';
 import {
   CHARACTER_ASSETS,
   isNewResident,
@@ -24,6 +26,7 @@ import {
 } from './config/characterAssets';
 import type { CareerPillar } from '@naija-life/shared';
 import { generateHumanProceduralClips } from './animation/proceduralHumanAnimations';
+import { BodyPoseLayer } from './animation/bodyPoses';
 import { deriveStandingPoseClip, prepareEmbeddedClips, PreparedClipReport } from './animation/clipPipeline';
 import type { CharacterMotion } from '../engine/playerMotion';
 import { useEconomy } from '../gameplay/demoEconomy';
@@ -816,6 +819,18 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
   const lodFrameRef = useRef(0);
   const lodAccumRef = useRef(0);
 
+  // Poses made in code (wave, thumbs up, point, sit, lie: animation/bodyPoses.ts), laid over the mixer's pose
+  const tiltRef = useRef<THREE.Group>(null);
+  const poseLayerRef = useRef<BodyPoseLayer | null>(null);
+  useEffect(() => { poseLayerRef.current = null; }, [rig]);
+  const posePass = (delta: number) => {
+    const tilt = tiltRef.current;
+    if (!motion || !tilt) return;
+    if (!poseLayerRef.current) poseLayerRef.current = new BodyPoseLayer(rig.root, tilt);
+    const layer = poseLayerRef.current;
+    if (layer.usable && (motion.pose || layer.state.weight > 0)) layer.apply(motion.pose ?? null, delta);
+  };
+
   useFrame((_, delta) => {
     if (lodRef) {
       const { visible, animStride } = lodRef.current;
@@ -840,7 +855,10 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
     const tipping = Boolean(props.isLocalPlayer && assetConfig.clipBindings.give_cash && tipGestureActive());
     if (motion) {
       const animState = tipping && Math.hypot(motion.velocity.x, motion.velocity.z) < 0.3 ? 'give_cash' : motion.animation;
-      animator.update(animState, Math.hypot(motion.velocity.x, motion.velocity.z), stepDelta, motion.playbackRate);
+      // a pose made in code stands on the idle clip (the character's own "wave" binding may be a dance)
+      const posed = motion.pose && poseLayerRef.current?.usable;
+      animator.update(posed ? 'idle' : animState, posed ? 0 : Math.hypot(motion.velocity.x, motion.velocity.z), stepDelta, motion.playbackRate);
+      posePass(stepDelta);
       return;
     }
     const { animation: state, velocity: v, playbackRate: rate } = inputRef.current;
@@ -856,28 +874,29 @@ const GltfRiggedAvatar: React.FC<GltfRiggedAvatarInternalProps> = (props) => {
       scale={scale}
       userData={{ characterAnimator: animator }}
     >
-      <primitive object={rig.root} />
-      {props.isLocalPlayer && <FaceShape root={rig.root} />}
-      {props.clothingEnabled && <GarmentLayer assetId={assetConfig.id} root={rig.root} equipped={props.previewEquipped ?? econ.wardrobe.equipped} opacity={fade} />}
-      {props.isLocalPlayer && usesAuthoredOutfitTextures && (
+      <group ref={tiltRef}>
+        <primitive object={rig.root} />
+        {props.isLocalPlayer && <FaceShape root={rig.root} />}
+        {props.clothingEnabled && <GarmentLayer assetId={assetConfig.id} root={rig.root} equipped={props.previewEquipped ?? econ.wardrobe.equipped} opacity={fade} />}
+      </group>
+      {/* Not on low-end phones: every light is paid for by every lit pixel of the scene. */}
+      {props.isLocalPlayer && usesAuthoredOutfitTextures && !lowEnd && (
         <>
           {/* Soft front-3/4 fill so eyes, nose, lips, and hijab folds read cleanly in daylight and shade */}
-          <pointLight
+          <PooledLamp
             position={[0.26, 1.56, 0.78]}
             intensity={0.72}
             distance={2.6}
             decay={2}
             color="#fff4e6"
-            castShadow={false}
           />
           {/* Subtle back-side rim to separate hijab & shoulder contours without harsh specular seams */}
-          <pointLight
+          <PooledLamp
             position={[-0.55, 1.78, -0.55]}
             intensity={0.34}
             distance={2.4}
             decay={2}
             color="#ffe9cf"
-            castShadow={false}
           />
         </>
       )}

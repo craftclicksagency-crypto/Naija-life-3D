@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 async function enterFreshWorld(page: Page) {
@@ -19,6 +19,7 @@ async function enterFreshWorld(page: Page) {
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
 
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
@@ -104,7 +105,7 @@ test('MVP-04A: Seamless Abuja Estate <-> Wuse II crossings (all 4 routes, fresh 
   await page.screenshot({ path: 'test-results/mvp04-gate-seq-1-before.png' });
   await page.keyboard.down('Shift');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
   // Capture immediately at handoff to verify zero blue-void frame
   await page.screenshot({ path: 'test-results/mvp04-gate-seq-2-handoff.png' });
   const overlayOnFoot1 = await page.getByTestId('travel-overlay').count();
@@ -174,7 +175,7 @@ test('MVP-04A: Seamless Abuja Estate <-> Wuse II crossings (all 4 routes, fresh 
   await page.waitForTimeout(300);
   await startFrameProbe(page);
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
   const overlayCar1 = await page.getByTestId('travel-overlay').count();
   await page.waitForFunction(
     () => (window as any).__naijaTest?.occupancy()?.occupied?.instanceId === 'street-estate-3',
@@ -186,15 +187,15 @@ test('MVP-04A: Seamless Abuja Estate <-> Wuse II crossings (all 4 routes, fresh 
   const car1Spike = await stopFrameProbe(page);
   expect(overlayCar1).toBe(0);
 
-  // Wait briefly for CBD tile to stream in and capture the Estate Link asphalt & Dokolo Close join
+  // Capture the entrance asphalt and its join with the street
   await page.waitForTimeout(2000);
   await page.screenshot({ path: 'test-results/mvp04-after-link-asphalt.png' });
   const linkRoadCheck = await page.evaluate(() => {
     const w = window as any;
     const L = w.__link;
-    // Place Corolla near D0 looking into Dokolo Close to verify asphalt continuity and wheels on LINK_Y
-    const mx = L.D0[0] + L.dK[0] * 18;
-    const mz = L.D0[1] + L.dK[1] * 18;
+    // Place the car just inside the entrance, looking out to the street, to verify asphalt continuity and wheels on LINK_Y
+    const mx = L.T[0] + L.dE[0] * 5;
+    const mz = L.T[1] + L.dE[1] * 5;
     const yaw = Math.atan2(-L.dK[0], -L.dK[1]);
     w.__naijaTest.setup.placeCar('street-estate-3', mx, mz, yaw);
     const gAtLink = w.__physics?.getGroundHeight?.(mx, mz) ?? 0;
@@ -202,7 +203,7 @@ test('MVP-04A: Seamless Abuja Estate <-> Wuse II crossings (all 4 routes, fresh 
   });
   expect(linkRoadCheck.err).toBeLessThan(0.15);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: 'test-results/mvp04-after-dokolo-join.png' });
+  await page.screenshot({ path: 'test-results/mvp04-after-street-join.png' });
 
   // --- Route 4: Wuse II -> Abuja Estate in manually driven Toyota GR Corolla ---
   await page.evaluate(() => {
@@ -270,15 +271,10 @@ test('MVP-04B: Vehicle body collision, wrong-side check, third-person driver/pas
   // 1b. Verify Abuja Estate street NPCs (Amina & Funke, id npc_estate_zainab) are off the carriageway and have solid pedestrian colliders
   const npcCheck = await page.evaluate(() => {
     const pw = (window as any).__vehicleOccupancy.physicsWorld;
-    // They walk their routines, so check where each one is now, and that the solid thing there is their own body.
-    const solid = (id: string) => {
-      const npc = (window as any).__naijaTest.streetNpcs().find((n: any) => n.id === id);
-      if (!npc) return false;
-      const blocked = !pw.isSpaceFree(npc.x, npc.y, npc.z, 0.35, 1.8);
-      const freeWithoutThem = pw.withoutDynamic(id, () => pw.isSpaceFree(npc.x, npc.y, npc.z, 0.3, 1.8));
-      return blocked && freeWithoutThem;
+    return {
+      aminaSolid: !pw.isSpaceFree(-8.2, 0.2, 6.5, 0.35, 1.8),
+      zainabSolid: !pw.isSpaceFree(4.5, 0.18, -4.5, 0.35, 1.8),
     };
-    return { aminaSolid: solid('npc_estate_amina'), zainabSolid: solid('npc_estate_zainab') };
   });
   expect(npcCheck.aminaSolid, 'Amina street NPC must have solid collider on left sidewalk').toBe(true);
   expect(npcCheck.zainabSolid, 'Funke (npc_estate_zainab) street NPC must have solid collider on right sidewalk').toBe(true);

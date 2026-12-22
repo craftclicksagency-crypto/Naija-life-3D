@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { AnimationState, PlayerTransform } from '@naija-life/shared';
+import type { BodyPose } from '../character/animation/bodyPoses';
 
 /**
  * Per-frame motion of a character, written in place every frame and read in place by the
@@ -15,6 +16,8 @@ export interface CharacterMotion {
   animation: AnimationState;
   playbackRate: number;
   isSeated: boolean;
+  /** A pose made in code laid over the animation (character/animation/bodyPoses.ts); null for none. */
+  pose?: BodyPose | null;
 }
 
 export function createCharacterMotion(spawn: { x: number; y: number; z: number }, rotationY = Math.PI): CharacterMotion {
@@ -26,6 +29,7 @@ export function createCharacterMotion(spawn: { x: number; y: number; z: number }
     animation: 'idle',
     playbackRate: 1,
     isSeated: false,
+    pose: null,
   };
 }
 

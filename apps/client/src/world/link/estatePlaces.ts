@@ -7,8 +7,8 @@ import { ESTATE_ADDITIONS } from '../buildings/estateAdditions';
 import { estateToAbuja } from './abujaLink';
 
 /**
- * Abuja Estate's places as map destinations. The estate is fictional, so its map position is the
- * link's artistic placement (world/link/abujaLink.ts), never a claimed real location. Each place's
+ * Abuja Estate's places as map destinations. The estate stands on real ground in Wuse II
+ * (world/link/abujaLink.ts); the estate and its businesses are the game's own. Each place's
  * target is the sidewalk in front of it.
  */
 export interface EstatePlace { id: string; name: string; category: DestCategory; detail: string; s: number; u: number }
@@ -25,7 +25,7 @@ export const ESTATE_PLACES: EstatePlace[] = [
   })),
 ];
 
-/** Game places for the destination list (Abuja frame position and the fictional map position). */
+/** Game places for the destination list (Abuja frame position and its map position). */
 export function estateGamePlaces() {
   return ESTATE_PLACES.map((p) => {
     const w = streetPoint(p.s, p.u);

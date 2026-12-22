@@ -5,6 +5,8 @@
  */
 import { buildMassing, emptyMesh, type KitBuilding, type MeshArrays } from './buildingKit';
 import { buildNearDetail, emptyDetail, type SimpleMesh } from './buildingDetail';
+import { assembleGlbFacade, parseGlb } from './glbFacade';
+import { emptySimple } from './meshOps';
 import { makeGroundY, makeRoadDistance, makeRoadSurfaceTest, type TerrainGrid, type XZ } from './siteFns';
 
 let buildings = new Map<number, KitBuilding>();
@@ -22,11 +24,25 @@ function packSimple(a: SimpleMesh) {
   return { position: new Float32Array(a.position), normal: new Float32Array(a.normal), color: new Float32Array(a.color), index: new Uint32Array(a.index) };
 }
 
-self.onmessage = (e: MessageEvent) => {
+self.onmessage = async (e: MessageEvent) => {
   const msg = e.data;
   if (msg.type === 'init') {
     buildings = new Map((msg.buildings as KitBuilding[]).map((b) => [b.osmId, b]));
     opt = { groundY: makeGroundY(msg.terrain as TerrainGrid), roadDistance: makeRoadDistance(msg.roads as { points: XZ[] }[]), onRoadSurface: makeRoadSurfaceTest(msg.roadLayers) };
+    return;
+  }
+  if (msg.type === 'glb' && opt) {
+    const t0 = performance.now(), o = opt, buf = await (await fetch(msg.url as string)).arrayBuffer(), glb = parseGlb(buf);
+    const targets = [...buildings.values()].map((b) => ({ b, m: buildMassing(b, o, emptyMesh(), emptyMesh()) }));
+    const set = (lod: 'near' | 'far') => {
+      const out = { walls: emptyMesh(), roofs: emptyMesh(), metal: emptySimple(), glass: emptySimple(), interior: emptySimple() };
+      const reports = targets.map(({ b, m }) => ({ osmId: b.osmId, ...assembleGlbFacade(b, m, o, glb, out, lod) }));
+      return { parts: { walls: packKit(out.walls), roofs: packKit(out.roofs), metal: packSimple(out.metal), glass: packSimple(out.glass), interior: packSimple(out.interior) }, reports };
+    };
+    const near = set('near'), far = set('far');
+    const transfer = [near, far].flatMap((s) => Object.values(s.parts).flatMap((g) => Object.values(g).map((v) => v.buffer)));
+    const source = { nodes: glb.nodes, meshes: glb.meshes, materials: glb.materials, images: glb.images, textures: glb.textures, generator: glb.generator, bytes: buf.byteLength };
+    (self as unknown as Worker).postMessage({ type: 'glb', near, far, source, ms: performance.now() - t0 }, transfer);
     return;
   }
   if (msg.type === 'cell' && opt) {

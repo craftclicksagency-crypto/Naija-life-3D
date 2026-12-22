@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { streetPoint, streetYaw } from './layout';
+import { atOnce, type Job } from '../../engine/timeSlice';
 
 /**
  * Collects static geometry by material key and merges each group into a single
@@ -37,7 +38,9 @@ export class GeometryBatcher {
     list.push(g);
   }
 
-  build(): Map<string, THREE.BufferGeometry> {
+  build(): Map<string, THREE.BufferGeometry> { return atOnce(this.buildJob()); }
+
+  *buildJob(): Job<Map<string, THREE.BufferGeometry>> {
     const out = new Map<string, THREE.BufferGeometry>();
     for (const [key, list] of this.groups) {
       if (this.colorGroups.has(key)) {
@@ -54,6 +57,7 @@ export class GeometryBatcher {
         merged.computeBoundingSphere();
         out.set(key, merged);
       }
+      yield;
     }
     this.groups.clear();
     return out;

@@ -38,6 +38,10 @@ export interface SaveV1 {
   underworld?: unknown;
   /** Companions, marriage & Family Dynasty. */
   romance?: unknown;
+  /** Day, clock and weather (added later in v1; absent = the first morning). */
+  sky?: unknown;
+  /** 2 = made since Abuja Estate stands in Wuse II; absent = older (world/link/movedCity.ts). */
+  city?: 2;
 }
 
 export const finite = (...n: number[]) => n.every((v) => Number.isFinite(v));

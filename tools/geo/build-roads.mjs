@@ -25,8 +25,6 @@ import ClipperLib from 'clipper-lib';
 import * as THREE from 'three';
 import { OUT as OUT_FILES, ROOT, TILE } from './lib.mjs';
 import { TILES } from './tiles.mjs';
-import { LW as LINK_LW, PROFILE as LINK_PROFILE, corridorPolygons } from '../../apps/client/src/world/link/abujaLink.ts';
-import { JUNCTION_RANGE, fromLocal, junctionPolygon } from '../../apps/client/src/world/link/linkJunction.ts';
 
 const GREY = path.join(OUT_FILES.dir, OUT_FILES.grey);
 // Wuse II Stage C.4-A.1 (dev preview): GEO_CUT names a file of road stretches that leave the ground onto a structure
@@ -121,17 +119,7 @@ const sizeM = (grey.terrain.size - 1) * grey.terrain.step;
 const sideNeighbour = (dx, dz) => TILE && Object.values(TILES).some((t) => t.offset[0] === TILE.offset[0] - dx && t.offset[1] === TILE.offset[1] - dz);
 const seam = (dx, dz) => (TILE && TILE.offset[0] === dx && TILE.offset[1] === dz ? -5 : sideNeighbour(dx, dz) ? 0 : 5);
 const WIN = [[ox + seam(1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + seam(0, 1)], [ox + sizeM - seam(-1, 0), oz + sizeM - seam(0, -1)], [ox + seam(1, 0), oz + sizeM - seam(0, -1)]];
-// The fictional Estate Link (apps/client/src/world/link/abujaLink.ts, ARTISTIC) runs from the OSM end of
-// Dokolo Close south through the square below the window (tile wuse2-s1) on its own walled corridor,
-// drawn by LinkRoad. A tile draws no road surface inside that corridor (walls included), so nothing real
-// is drawn through the fictional road; the OSM centrelines themselves are unchanged.
-// Wuse II Stage B: where Ahmadu Bello Way crosses the link the corridor opens (linkJunction.ts), so the real
-// road's surfaces run through to the link's own carriageway, which LinkRoad draws (the junction box).
-const linkCorridorWalled = TILE ? buffer(corridorPolygons('wuse').map(toPath), LINK_PROFILE.wall + 0.25, EndType.etClosedPolygon) : [];
-const junctionOpening = TILE ? [toPath(junctionPolygon(0.6))] : [];
-const linkStrip = TILE ? [toPath([fromLocal(JUNCTION_RANGE[0] - 1, -LINK_PROFILE.road), fromLocal(LINK_LW, -LINK_PROFILE.road), fromLocal(LINK_LW, LINK_PROFILE.road), fromLocal(JUNCTION_RANGE[0] - 1, LINK_PROFILE.road)])] : [];
-const linkCorridor = TILE ? union([...diff(linkCorridorWalled, junctionOpening), ...inter(linkStrip, linkCorridorWalled)]) : [];
-const windowAll = linkCorridor.length ? diff([toPath(WIN)], linkCorridor) : [toPath(WIN)];
+const windowAll = [toPath(WIN)];
 // next to Wuse II, its buildings by the seam also stop the sidewalks
 const wuse2Buildings = [...(wuse2Grey ? wuse2Grey.buildings : []), ...neighbourTiles.flatMap((t) => t.buildings ?? [])];
 const buildings = union([...grey.buildings, ...wuse2Buildings].map((b) => toPath(b.footprint)));

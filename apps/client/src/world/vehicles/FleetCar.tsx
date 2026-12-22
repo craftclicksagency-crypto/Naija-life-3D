@@ -16,6 +16,8 @@ import { CharacterAppearanceContext } from '../../character/CharacterAppearance'
 import { useEconomy } from '../../gameplay/demoEconomy';
 import { TAXI_KEY } from '../../gameplay/taxiCar';
 import { besidePlayer } from '../streetCast';
+import { addEngineCar } from './engineCars';
+import { lowEnd } from '../../engine/deviceProfile';
 
 // Exterior-only mid meshes have open cabins. Keep the complete car nearby,
 // with a wider exit radius so the model stays stable around the threshold.
@@ -24,6 +26,8 @@ const TRAFFIC_NEAR_IN = 24, TRAFFIC_NEAR_OUT = 32;
 /** Steering-wheel turns per radian of road-wheel angle (a typical steering ratio). */
 const STEERING_RATIO = 12;
 const UNLOAD_AFTER_MS = 30000;
+/** Longest wait for a pair of materials to compile before the car is drawn anyway. */
+const COMPILE_WAIT_MS = 4000;
 
 /** Put a car's drawn model at the placement's pose. */
 function placeAt(o: THREE.Object3D, p: VehiclePlacement) {
@@ -176,7 +180,8 @@ const NearModel: React.FC<{ p: VehiclePlacement; url: string; travel: WheelTrave
           proxy.receiveShadow = m.receiveShadow;
           batch.add(proxy);
         }
-        await gl.compileAsync(batch, camera, world).catch(() => undefined);
+        // three.js never settles this promise if a material is released meanwhile: do not leave the stand-in up for good
+        await Promise.race([gl.compileAsync(batch, camera, world).catch(() => undefined), new Promise<void>((r) => setTimeout(r, COMPILE_WAIT_MS))]);
         await new Promise<void>((r) => setTimeout(r, 16));
       }
       if (!live) return;
@@ -223,7 +228,7 @@ function carDriverAsset(key: string): CharacterAssetId {
 /**
  * Who is seen sitting in the car: the NPC driver of a ride-hailing or traffic car (in the driver's seat, hands
  * on the wheel), and the player in their seat (in the third-person view; in first person the camera is at
- * their eye). Children of the drawn car, so they move with it exactly.
+ * their eye). Drawn at the car's pose by SeatedInCar, so they move with it exactly.
  */
 const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, npcDriver }) => {
   const spec = fleetSpecOf(p.type);
@@ -280,6 +285,18 @@ const Occupants: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, n
       )}
     </Suspense>
   );
+};
+
+/**
+ * The people in the car, at the car's pose but not inside its model: they are drawn as soon as their own character has
+ * loaded, whichever level of the car is on screen. (As children of the detailed model they were missing until it had
+ * loaded and compiled: a bike was ridden for seconds with nobody on it.)
+ */
+const SeatedInCar: React.FC<{ p: VehiclePlacement; npcDriver: boolean }> = ({ p, npcDriver }) => {
+  const at = useRef<THREE.Group>(null);
+  useFrame(() => { if (at.current) placeAt(at.current, p); });
+  const start = useMemo(() => vehicleTransform(p), [p]);
+  return <group ref={at} name={`seated-in-${p.key}`} position={start.position} quaternion={start.quaternion}><Occupants p={p} npcDriver={npcDriver} /></group>;
 };
 
 class FleetModelErrorBoundary extends Component<
@@ -380,6 +397,7 @@ const LodModel: React.FC<{ p: VehiclePlacement; url: string; travel: WheelTravel
 
 /** A placed car of the approved collection, with distance-based detail. */
 export const FleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; shadows?: boolean; proxiesOnly?: boolean }> = (props) => {
+  useEffect(() => addEngineCar(props.p), [props.p]); // its engine sound, while it runs
   const lods = fleetSpecOf(props.p.type)?.files.lods;
   return lods?.length === 4 && !lodsOff ? <LodFleetCar {...props} lods={lods} /> : <TwoLevelFleetCar {...props} />;
 };
@@ -441,24 +459,30 @@ const LodFleetCar: React.FC<{ p: VehiclePlacement; lods: string[]; npcDriver?: b
   // what stays on screen while another level loads: the level last drawn, in a boundary of its own, so that even if it
   // is not in memory any more it can only blank this car, never suspend the scene around it
   // (nothing drawn yet, or this same level being rebuilt: the smallest level, preloaded, rather than an empty space)
+  const standIn = (l: number, fallback: React.ReactNode) => <Suspense fallback={fallback}><LodModel p={p} url={lods[l]} travel={travel} castShadow={l === 1} onReady={() => undefined} /></Suspense>;
   const placeholder = (instead: number | 'full'): React.ReactNode => {
     const l = shown !== null && shown !== instead ? shown : instead !== 3 ? 3 : null;
-    return l === null ? null : <Suspense fallback={null}>{l === 3 ? <LodModel p={p} url={lods[3]} travel={travel} castShadow={false} onReady={() => undefined} /> : element(l, () => undefined)}</Suspense>;
+    if (l === null) return null;
+    // levels 2 and 3 have no turning wheels: waiting for a detailed level, the nearest level that has them stands in
+    if (l === 2 || l === 3) return instead === 'full' || instead === 0 ? standIn(instead === 'full' && !lowEnd ? 0 : 1, standIn(3, null)) : standIn(l, null);
+    return <Suspense fallback={null}>{element(l, () => undefined)}</Suspense>;
   };
+  // low-end phones keep LOD 0 while riding a bike: the detailed model thinned to the same size has uneven tyres
+  const occupiedUrl = lowEnd && spec.vehicleClass === 'motorcycle' ? lods[0] : spec.files.near;
   const element = (l: number | 'full', onReady: () => void): React.ReactNode => l === 'full' || l === 0
-    ? <NearModel p={p} url={l === 'full' ? spec.files.near : lods[0]} travel={travel} shadows={shadows && !isTraffic} fallback={placeholder(l)}>
+    ? <NearModel p={p} url={l === 'full' ? occupiedUrl : lods[0]} travel={travel} shadows={shadows && !isTraffic} fallback={placeholder(l)}>
         <LodReady onReady={onReady} />
-        <Occupants p={p} npcDriver={npcDriver} />
       </NearModel>
     : <LodModel p={p} url={lods[l]} travel={travel} castShadow={l === 1} onReady={onReady} />;
   const ready = useCallback(() => setShown(level), [level]);
   return (
     <group ref={group} name={`fleet-car-${p.key}`} userData={{ lod: shown, type: p.type }}>
-      <FleetModelErrorBoundary key={String(level)} url={level === 'full' ? spec.files.near : lods[level]} fallback={level === 3 ? null : <Suspense fallback={null}><LodModel p={p} url={lods[3]} travel={travel} castShadow={false} onReady={() => undefined} /></Suspense>}>
+      <FleetModelErrorBoundary key={String(level)} url={level === 'full' ? occupiedUrl : lods[level]} fallback={level === 3 ? null : <Suspense fallback={null}><LodModel p={p} url={lods[3]} travel={travel} castShadow={false} onReady={() => undefined} /></Suspense>}>
         <Suspense fallback={placeholder(level)}>
           {element(level, ready)}
         </Suspense>
       </FleetModelErrorBoundary>
+      {(level === 'full' || level === 0) && <SeatedInCar p={p} npcDriver={npcDriver} />}
     </group>
   );
 };
@@ -514,12 +538,11 @@ const TwoLevelFleetCar: React.FC<{ p: VehiclePlacement; npcDriver?: boolean; sha
           {level === 'far' ? (
             <FarModel p={p} url={farUrl} travel={travel} />
           ) : (
-            <NearModel p={p} url={activeUrl} travel={travel} shadows={shadows && !isTraffic} fallback={safeFar}>
-              <Occupants p={p} npcDriver={npcDriver} />
-            </NearModel>
+            <NearModel p={p} url={activeUrl} travel={travel} shadows={shadows && !isTraffic} fallback={safeFar} />
           )}
         </Suspense>
       </FleetModelErrorBoundary>
+      {level === 'near' && <SeatedInCar p={p} npcDriver={npcDriver} />}
     </group>
   );
 };

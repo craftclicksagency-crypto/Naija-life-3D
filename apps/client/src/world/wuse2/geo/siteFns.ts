@@ -2,6 +2,8 @@
  * Site functions shared by the geographic viewer and the near-detail worker, so both use exactly
  * the same ground height and road test. Pure, no three.js.
  */
+import { layerGrid, type GridLayer } from './layerGrid.ts';
+
 export type XZ = [number, number];
 export interface TerrainGrid { step: number; origin: XZ; size: number; heights: number[] }
 
@@ -53,32 +55,23 @@ export function makeRoadDistance(roads: { points: XZ[] }[]) {
 
 /**
  * Is (x, z) on an estimated GEO-3A road surface (carriageway, kerbs, gutter, drain or sidewalk)?
- * Triangles bucketed on a 5 m grid.
+ * Triangles bucketed on a 5 m grid (layerGrid.ts).
  */
-export function makeRoadSurfaceTest(layers: Record<string, { pos: number[]; idx: number[] }>) {
-  const G = 5;
-  const index = new Map<string, number[][]>();
-  for (const name of ['asphalt', 'edgeKerb', 'gutter', 'drain', 'stoneKerb', 'sidewalk']) {
-    const L = layers[name];
-    if (!L) continue;
-    const p = L.pos;
-    for (let t = 0; t < L.idx.length; t += 3) {
-      const a = L.idx[t] * 2, b = L.idx[t + 1] * 2, c = L.idx[t + 2] * 2;
-      const tri = [p[a], p[a + 1], p[b], p[b + 1], p[c], p[c + 1]];
-      const x0 = Math.floor(Math.min(tri[0], tri[2], tri[4]) / G), x1 = Math.floor(Math.max(tri[0], tri[2], tri[4]) / G);
-      const z0 = Math.floor(Math.min(tri[1], tri[3], tri[5]) / G), z1 = Math.floor(Math.max(tri[1], tri[3], tri[5]) / G);
-      for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
-        const k = `${i},${j}`;
-        const list = index.get(k);
-        if (list) list.push(tri); else index.set(k, [tri]);
-      }
-    }
-  }
+export function makeRoadSurfaceTest(layers: Record<string, GridLayer>) {
   return (x: number, z: number) => {
-    for (const [ax, az, bx, bz, cx, cz] of index.get(`${Math.floor(x / G)},${Math.floor(z / G)}`) ?? []) {
-      const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
-      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
-    }
+    for (const name of SURFACE_LAYERS) { const L = layers[name]; if (L && layerGrid(L).covers(x, z)) return true; }
     return false;
   };
 }
+/** Only what makeRoadSurfaceTest reads, as number arrays: cheap to send to a worker (kept per layer set). */
+export function surfaceLayersOnly(layers: Record<string, GridLayer>): Record<string, GridLayer> {
+  let out = packed.get(layers);
+  if (!out) {
+    out = {};
+    for (const name of SURFACE_LAYERS) if (layers[name]) out[name] = { pos: Float64Array.from(layers[name].pos), idx: Uint32Array.from(layers[name].idx) };
+    packed.set(layers, out);
+  }
+  return out;
+}
+const packed = new WeakMap<object, Record<string, GridLayer>>();
+const SURFACE_LAYERS = ['asphalt', 'edgeKerb', 'gutter', 'drain', 'stoneKerb', 'sidewalk'];

@@ -375,5 +375,17 @@ export function buildDistrictMeshes(env: DistrictEnv, terrain: TerrainGrid, opts
   for (let i = 2; i < FG.prop.length; i += 3) FG.prop[i] += 16;
   return { nx, cells, far: arrays(FP), farGround: arrays(FG), ms: performance.now() - t0 };
 }
+/** Two meshes as one (the first itself when the second is empty). */
+export function joinMeshes(a: MeshArrays, b: MeshArrays): MeshArrays {
+  if (!b.pos.length) return a;
+  const cat = <T extends Float32Array | Int8Array | Uint16Array>(x: T, y: T): T => { const o = new (x.constructor as new (n: number) => T)(x.length + y.length); o.set(x); o.set(y, x.length); return o; };
+  return { pos: cat(a.pos, b.pos), nor: cat(a.nor, b.nor), col: cat(a.col, b.col), prop: cat(a.prop, b.prop) };
+}
+/** Each cell's ground joined to its props, and the far ground to the far mesh (the ground parts are then empty). */
+export function joinGround(m: DistrictMeshes) {
+  const none = (): MeshArrays => ({ pos: new Float32Array(0), nor: new Int8Array(0), col: new Uint16Array(0), prop: new Uint16Array(0) });
+  for (const c of m.cells) { c.props = joinMeshes(c.props, c.ground); c.ground = none(); }
+  m.far = joinMeshes(m.far, m.farGround); m.farGround = none();
+}
 /** Transferable buffers of a mesh set. */
 export const transferList = (m: DistrictMeshes) => [m.far, m.farGround, ...m.cells.flatMap((c) => [c.props, c.ground])].flatMap((a) => [a.pos.buffer, a.nor.buffer, a.col.buffer, a.prop.buffer]);

@@ -67,6 +67,9 @@ export const TILES = {
   // corridors only, same rule.
   'wuse2-sq2_5': { id: 'wuse2-sq2_5', name: 'Road connector [2,5]', offset: [2, 5], districtId: 'wuse-2', roadsOnly: true, connector: true },
   'wuse2-sq3_5': { id: 'wuse2-sq3_5', name: 'Road connector [3,5]', offset: [3, 5], districtId: 'wuse-2', roadsOnly: true, connector: true },
+  // 19 Dec 2026: [4,5] joins the 1.5 km of Constitution Avenue in [2,5] and [3,5] to the rest of the network. Outside
+  // Wuse II: a road corridor only, same rule.
+  'wuse2-sq4_5': { id: 'wuse2-sq4_5', name: 'Road connector [4,5]', offset: [4, 5], districtId: 'wuse-2', roadsOnly: true, connector: true },
 };
 
 /** Lat/lon of a tile's centre: the benchmark's grid centre moved by whole windows (shared edges match exactly). */

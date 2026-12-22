@@ -385,8 +385,8 @@ server path, car physics, collision validation or your engine architecture. Plea
 
 ## 12. Wuse II Stage C.4-A: highway infrastructure pilot (18 Dec 2026, Sulex track; not in play)
 
-Nothing in your systems was changed. C.4-A and C.4-A.1 are approved; C.4-A.2 (final corrections and this handoff) awaits
-approval. The owner's rule: the bridge stays out of the playable world until the multi-level road engine is ready.
+Nothing in your systems was changed. C.4-A, C.4-A.1 and C.4-A.2 (final corrections and this handoff, 19 Dec 2026) are approved.
+The owner's rule: the bridge stays out of the playable world until the multi-level road engine is ready.
 
 **Start here:**
 
@@ -543,3 +543,117 @@ The kit has three levels. `lod.ts` has the rule; only the preview calls it.
 
 **Tests today:** `tests/geo/bridge-pilot.test.ts`, `bridge-levels.test.ts` and `bridge-sides.test.ts` (27 tests: design, geometry,
 map data and the reference reader; no physics).
+
+---
+
+## 13. Android performance recovery, Phase 01 (18 December 2026, in progress)
+
+The owner reported severe freezes, slow play, rough driving and late touch response on a Galaxy S7. The findings under
+"For you to look at" come from reading the code; the causes are likely, not proven.
+
+### Measured on the S7 (SM-G930V), one 5-minute run each, walking and standing on Ajesa Street
+
+| | Low-end | Original |
+|---|---|---|
+| Average FPS | 26.3 | 14.8 |
+| Frames within 30 FPS | 59 % | 18 % |
+| Wait from entering to the first drawn frame | 1.0 s | 0.7 s |
+| Longest freeze in play | 1.7 s | 5.4 s (16 shaders built) |
+| Finger to drawn frame, median | 66 ms | 124 ms |
+
+**Recorder fault:** `DeviceRecorder.tsx` counts the time on the title menu, where `frameloop` is `never`, as one long freeze. The raw
+reports show it as a 5 to 26 s freeze on entering the world. It is not real; the table above leaves it out. Time with the map or the
+wardrobe open is probably counted in the same way.
+
+The original run began on a warmer phone and lost USB 15 s early. Driving was recorded only with original graphics, in mixed play:
+5.9 FPS in the estate, 3.6 in Wuse II. Not done: driving on low-end, and 30 minutes on low-end in a built-up place.
+
+### Changed in engine-side files
+
+| File | Change | Who gets it |
+|---|---|---|
+| `engine/deviceProfile.ts` (new) | Decides once at start whether the device is a low-end phone. Force it with `?deviceProfile=low` or `full`. | All; only weak touch devices become `low` |
+| `engine/scene/lowEndRendering.ts`, `lowModels.json` (new) | Cheaper lighting shaders; loads lighter copies from `/models/low/` when one exists. Originals are untouched. | Low-end only |
+| `App.tsx` | Low graphics by default, pixel ratio at most 1.25, adaptive-resolution limits 26 to 50 fps. | Low-end only |
+| `GltfCharacter.tsx`, `StarterHomeBuilding.tsx`, `Wuse2Landmarks.tsx` | Point lights are left out. | Low-end only |
+| `StreetLifeLighting.tsx`, `GeoBuildings.tsx` | Smaller sky and facade textures. | Low-end only |
+| `ui/MobileControls.tsx` | The joystick knob moves without a React render for each touch event. | All touch devices |
+| `engine/input/touchStick.ts` (new), `InputManager.ts`, `ui/MobileControls.tsx` | A thumb held on the stick while getting in or out of a car keeps working, re-centred where it is. A touch that vanishes no longer blocks the stick. Driving has a 0.2 throttle dead zone, so hard steering does not brake. | All touch devices |
+| `index.css`, `ui/useBodyClass.ts` (new), `ChatBox.tsx`, `DrivingHUD.tsx`, `PhoneShell.tsx`, `EstateBus.tsx` | Fallbacks for Chrome 101, which the S7 uses: no `dvh`, `:has()` or `color-mix()`. | All |
+| `perf/` (new), `NaijaPerfPlugin.java` (debug builds only), `MainActivity.java` | Recorder for phone tests. | `--mode android-perf` only |
+
+Vehicle physics, road data, saves, accounts and the database were not changed.
+
+### For you to look at
+
+1. **Two point lights belong to the player's own group** (`GltfCharacter.tsx`). Hiding the player, for example in first person or on
+   boarding, changes the number of lights, and three.js then rebuilds every lit shader. Other phones still have this. A fix for
+   everyone is to keep the lights outside the hidden group and set their intensity to 0.
+2. **The whole estate mounts behind the opening screen,** and the title waits for all its loaders.
+3. **Wuse II is prepared partly on the main thread** (facade arrays, terrain, buildings). Touch devices start only within 160 m of the gate.
+4. **Cars without their own LOD files** use `far` copies of 28,000 to 56,000 triangles.
+
+## 14. Phase 02: startup and Wuse II arrival (19 December 2026, awaiting approval)
+
+The full report, with phone results, every changed file and the open problems, is [PHASE02_AB_HANDOVER.md](PHASE02_AB_HANDOVER.md).
+
+Three separate changes, each reversible on its own (`git apply -R --ignore-whitespace`, last one first):
+`.local/evidence/phase02/patches/1-arrival.patch`, `2-p02b.patch` and `3-p02b-second.patch` (kept on Sulex's PC, not in Git). Safety checkpoint before all three:
+local branch `perf/phase-02`, tag `phase-02-start`. Do not push it: it holds car models without cleared rights.
+
+**Measured on the S7.** The longest freeze while loading fell from 5.8 s to about 0.6 s (target: under 0.5 s). Frozen time after arriving in
+Wuse II fell from 30 to 35 s to about 13 to 15 s, but three or four freezes over one second remain.
+
+### What was slow (measured on the S7, low-end graphics)
+
+- **Startup:** the main thread froze for about 6 to 7 s behind the loading cover. Building the street geometry took about 3.4 s, painting
+  the street textures about 2 s, and the estate road strips about 0.3 s. The route network then took 0.9 s in one block.
+- **Arriving in Wuse II:** 21 freezes, 30.5 s in total, the longest 4.7 s.
+
+### Changed in your systems
+
+| File | Change | What stays the same |
+|---|---|---|
+| `world/link/abujaNetwork.ts` | The network can be built in small steps (`abujaNetworkJob`). | `buildAbujaNetwork` has the same signature. All 2,332 edges and three test routes were byte-identical to before. A later change only made it pause more often. |
+| `world/link/networkStore.ts` | The first build is spread over frames. A build that a newer one has replaced is thrown away. | `get()` is `null` until the network is complete, then it is published once as a new object and never edited. Traffic, taxis and auto drive see the same thing as before, possibly a little later. |
+| `world/link/LinkWatcher.tsx` | Prepares the estate street as the player nears the gate from Wuse II. | The crossing itself, and the position and vehicle it carries over. |
+| `world/wuse2/wuse2Physics.ts`, `wuse2Data.ts`, `wuse2Npcs.ts`, `wuse2Places.ts`, `tiles/`, `geo/` | Terrain, road layers and tiles are prepared in workers or in steps before they are shown. | Road data, collision rules and NPC behaviour. |
+| `App.tsx`, `world/streetlife/` | The estate street is built in a worker and mounted over several frames. The loading cover waits for all of it, and for its shaders (`engine/scene/warmScene.ts`, new). | Street geometry, colliders and trees were byte-identical at all three graphics levels. |
+
+`engine/timeSlice.ts` (new) is the shared helper: a job is a generator that pauses between steps. `atOnce(job)` runs it in one go.
+
+No change to vehicle physics, traffic rules, saves, accounts, the server or the database. No backend change is needed.
+
+### Found while testing, not changed: graphics memory is not freed after trips
+
+Each round trip between the estate and Wuse II leaves textures on the graphics card, and the number never levels off. Over six trips on
+desktop (dev build), textures went from 73 to 205 with the code from before Phase 02, and from 76 to 189 with both changes in. So it
+is older than this work. Logs: `.local/evidence/phase02/tests/leak-old.log` and `leak-new.log`.
+
+| Left behind on each trip | Cause | Proposed fix |
+|---|---|---|
+| One 4096 x 4096 shadow map (about 67 MB) | `Sun` in `world/wuse2/Wuse2World.tsx` makes a new light on each visit. It is drawn as a `primitive`, which React Three Fiber does not dispose. | Dispose the light when `Sun` unmounts. |
+| Two 1536 x 2048 sky reflections (about 25 MB each) | `StreetLifeLighting.tsx` disposes the render target's texture, which three.js ignores. The second copy probably comes from React StrictMode, so release builds may leave only one. | Keep the render target and dispose that. |
+| About 7 to 15 small textures | Probably the bone textures of character skeletons (the sizes fit; not traced one by one). | Dispose the skeletons with the character. |
+
+Sizes are calculated from the texture dimensions. The low-end profile turns shadows off and uses a smaller sky, so the Galaxy S7 should lose less
+per trip; this has not been measured there. It is a possible cause of the blank estate seen on PC, not a proven one. It belongs to
+P02-F and waits for the owner's approval.
+
+## 15. People in vehicles and turning bike wheels (19 December 2026, uncommitted, awaiting approval)
+
+The owner reported people coming through car bodies, bikes with no rider, and bike tyres that did not turn. Vehicle physics, traffic, boarding
+rules, fares and saves were not changed.
+
+| Problem | Cause | Change |
+|---|---|---|
+| No rider on a bike | The rider was a child of the detailed model, so nobody was drawn until that model had loaded. | `FleetCar.tsx`: `SeatedInCar` draws the people at the car's pose, whichever model is showing. |
+| Tyres did not turn | Only the rims were in the wheel parts. The tyres were joined to the fork and body. | `split-bike-tyres.mjs` rebuilt eight bike files so each wheel part holds its whole tyre. `cityFleet.json` sizes updated. |
+| Wheels still while loading | The smallest stand-in model has no wheel parts. | `FleetCar.tsx`: a stand-in with wheels is used where one is available. |
+| People through the body | Seat positions did not fit some cabins. | New `seatFits.ts`; see [seat-fits.md](assets/seat-fits.md). |
+| Hole in the W201 roof on low-end phones | The phone copy had been thinned too far. | `build-low-models.mjs` keeps more detail in close-up cars. |
+
+`FleetCar.tsx` also stops waiting for a shader after 4 seconds, because three.js sometimes never answers.
+
+Tyres are rebuilt from the clean lower quarter of the original tyre, repeated four times. A small piece of the Midnight Rider's swing arm turns with
+its rear rim; it was already part of the rim.

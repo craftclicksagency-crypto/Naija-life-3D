@@ -217,7 +217,7 @@ export const vehicleOccupancy = {
     set({ ...state, occupied: seated(p, cfg, access.seat, now), pendingPlacement: null, lockedUntil: now + TRANSITION_LOCK_MS });
     boarding.start('enter', instanceId, access.seat, from, now);
     const name = vehicleName(p.type);
-    return { ok: true, message: access.seat !== 'driver' ? `You got into the ${name}.` : p.drivable ? `You got into the ${name}. W/S or the stick to drive, A/D to steer.` : `You got into the ${name}.` };
+    return { ok: true, message: access.seat !== 'driver' ? `You got into the ${name}.` : p.drivable ? `You got into the ${name}. Use the wheel and pedals, or W/S and A/D.` : `You got into the ${name}.` };
   },
 
   /**

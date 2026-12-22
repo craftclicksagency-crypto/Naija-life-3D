@@ -3,6 +3,7 @@ import { GeometryBatcher, localMatrix, meterBox, streetMatrix } from './batcher'
 import { buildSolarLight } from './props';
 import { at } from './landscape';
 import type { TreeModel } from '../UploadedTrees';
+import type { Job } from '../../engine/timeSlice';
 import {
   ESTATE_ROAD_LIGHTS, ESTATE_ROAD_TREES, ESTATE_WALLS, HEIGHT, STUB_GATES, estateRoadMarkings, surfaceAt, type WallBox,
 } from './estateRoads';
@@ -56,8 +57,8 @@ function buildWall(b: GeometryBatcher, w: WallBox, gates: typeof STUB_GATES) {
   }
 }
 
-export function buildEstateRoadFurniture(b: GeometryBatcher, tree: (p: THREE.Vector3, height: number, model: TreeModel) => void) {
-  for (const w of ESTATE_WALLS) buildWall(b, w, STUB_GATES);
+export function* estateRoadFurnitureJob(b: GeometryBatcher, tree: (p: THREE.Vector3, height: number, model: TreeModel) => void): Job {
+  for (const w of ESTATE_WALLS) { buildWall(b, w, STUB_GATES); yield; }
   for (const l of ESTATE_ROAD_LIGHTS) buildSolarLight(b, l.s, l.u, groundY(l.s, l.u), 1, 8.2, l.yaw);
   for (const t of ESTATE_ROAD_TREES) tree(at(t.s, t.u, groundY(t.s, t.u)), t.height, t.model);
   for (const m of estateRoadMarkings()) b.add('roadPaint', meterBox(m.width, 0.01, m.length), streetMatrix(m.s, m.u, 0.006, m.yaw));

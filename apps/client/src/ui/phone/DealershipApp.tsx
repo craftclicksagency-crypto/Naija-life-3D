@@ -18,26 +18,33 @@ import type { VehicleModelSpec } from '../../world/vehicles/vehicleAdapter';
 const naira = (n: number) => `₦${n.toLocaleString()}`;
 const CLASS: Record<string, string> = { saloon: 'Saloon', coupe: 'Coupé', hatchback: 'Hatchback', suv: 'SUV', van: 'Van', minibus: 'Bus', motorcycle: 'Motorcycle' };
 
-const Turntable: React.FC<{ url: string }> = ({ url }) => {
+const Turntable: React.FC<{ url: string; onReady: () => void }> = ({ url, onReady }) => {
   const { scene } = useGLTF(url);
   const obj = useMemo(() => scene.clone(true), [scene]);
   const g = useRef<THREE.Group>(null);
+  React.useEffect(onReady, [onReady]);
   useFrame((_, dt) => { if (g.current) g.current.rotation.y += dt * 0.5; });
   return <group ref={g}><primitive object={obj} /></group>;
 };
 
-const Preview: React.FC<{ spec: VehicleModelSpec }> = ({ spec }) => (
-  <div style={{ height: 170, borderRadius: 12, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #2b3b4d, #0b1118)' }} data-testid="dealer-preview">
+/** The 3D turntable; until its model has loaded, the car's still picture stands in (never an empty box). */
+const Preview: React.FC<{ spec: VehicleModelSpec }> = ({ spec }) => {
+  const [ready, setReady] = useState(false);
+  const onReady = React.useCallback(() => setReady(true), []);
+  return (
+  <div style={{ position: 'relative', height: 170, borderRadius: 12, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #2b3b4d, #0b1118)' }} data-testid="dealer-preview" data-ready={ready ? 'model' : 'picture'}>
+    {!ready && <img alt="" src={'/models/vehicles/previews/' + spec.typeId + '.webp'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />}
     <Canvas dpr={1} camera={{ position: [spec.size.length * 1.17, spec.size.height * 1.18, spec.size.length * 1.17], fov: 35 }} onCreated={({ camera }) => camera.lookAt(0, spec.size.height * 0.5, 0)}>
       <hemisphereLight args={['#ffffff', '#6b5d4a', 1.1]} />
       <directionalLight position={[4, 6, 3]} intensity={1.6} />
       <Suspense fallback={null}>
         {/* the mid-detail model: exterior, light enough for a phone preview */}
-        <Turntable url={spec.files.mid ?? spec.files.far ?? spec.files.near} />
+        <Turntable url={spec.files.mid ?? spec.files.far ?? spec.files.near} onReady={onReady} />
       </Suspense>
     </Canvas>
   </div>
-);
+  );
+};
 
 export const DealershipApp: React.FC<{ onDone?: () => void }> = ({ onDone }) => {
   const econ = useEconomy();

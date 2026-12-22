@@ -10,10 +10,14 @@
  */
 import { planDistrict, type KitBuilding, type XZ } from '../geo/buildingKit.ts';
 import { makeGroundY, makeRoadDistance, makeRoadSurfaceTest, type TerrainGrid } from '../geo/siteFns.ts';
-import { distToRing, makeLayerTest } from '../geo/streetFurniture.ts';
+import { makeLayerTest } from '../geo/streetFurniture.ts';
 import type { Wuse2Road } from '../wuse2Data.ts';
-import { liftedGround } from '../../link/linkJunction.ts';
+import { ringsWithin } from '../geo/ringIndex.ts';
+import type { RoadLayer } from '../geo/roadLayers.ts';
+import { liftedGround } from '../../link/estatePad.ts';
 import { LANE_TILE, withLane, type LanePatch } from '../../link/newDawnLane.ts';
+import { MOUTH_FILE, MOUTH_TILE } from '../../link/estateMouth.ts';
+import { TOWN_ALLOWED, TOWN_DATA, TOWN_TILE, townPad, type TownData } from '../../town/townPlan.ts';
 
 export interface TileIndexEntry {
   id: string; name: string; districtId: string; offset: [number, number];
@@ -43,8 +47,10 @@ export interface TileGrey {
   roads: Wuse2Road[];
   buildings: (KitBuilding & { footprintStatus: string })[];
   datasets: { id: string; name: string; licence: string; attribution: string }[];
+  /** The owner's town standing on this section (townPlan.ts; the owner's own game only). */
+  town?: TownData;
 }
-export interface TileRoads { roads: { osmId: number; widthM: number; kerbed: boolean }[]; layers: Record<string, { pos: number[]; idx: number[]; height: number }> }
+export interface TileRoads { roads: { osmId: number; widthM: number; kerbed: boolean }[]; layers: Record<string, RoadLayer> }
 
 /** Layers walked on, highest first (as wuse2Data's SURFACE_ORDER), and the ones a car may use. */
 const SURFACE_ORDER = ['stoneKerb', 'sidewalk', 'edgeKerb', 'drain', 'gutter', 'markings', 'asphalt'];
@@ -56,10 +62,9 @@ const DRIVE_LAYERS = ['asphalt', 'markings', 'edgeKerb', 'gutter', 'drain', 'sto
  */
 export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: TileRoads, neighbourGroundY?: (x: number, z: number) => number) {
   const T = grey.terrain;
-  // Wuse II Stage B: by the Estate Link's junction with Ahmadu Bello Way the ground is lifted to the link's level
-  // (linkJunction.ts; 0 elsewhere, so every other tile and point keeps its own terrain)
+  // Abuja Estate's plot and its entrance are levelled (estatePad.ts; every other point keeps its own terrain)
   const terrainY = makeGroundY(T);
-  const ownGroundY = (x: number, z: number) => liftedGround(x, z, terrainY(x, z));
+  const ownGroundY = grey.town ? (x: number, z: number) => townPad(x, z, terrainY(x, z)) : (x: number, z: number) => liftedGround(x, z, terrainY(x, z));
   const layers = roadData.layers;
   const onLayer = makeLayerTest(layers);
   const onAnyLayer = (x: number, z: number) => SURFACE_ORDER.some((l) => onLayer(l, x, z));
@@ -81,12 +86,12 @@ export function deriveTile(entry: TileIndexEntry, grey: TileGrey, roadData: Tile
   /** This tile decides the ground here: inside it, or on its surfaces in the seam strip. */
   const claims = (x: number, z: number) => inside(x, z) || (inSeam(x, z) && onAnyLayer(x, z));
   /** Paved forecourts and compound aprons, from the district plan once it arrives (drivable, as in Wuse II). */
-  const paved: XZ[][] = [];
-  const drivable = (x: number, z: number) => ((inside(x, z) || inSeam(x, z)) && DRIVE_LAYERS.some((l) => onLayer(l, x, z))) || paved.some((f) => distToRing([x, z], f) < 0);
+  const paved: XZ[][] = [], onPaved = ringsWithin(paved);
+  const drivable = (x: number, z: number) => ((inside(x, z) || inSeam(x, z)) && DRIVE_LAYERS.some((l) => onLayer(l, x, z))) || onPaved(x, z, 0);
   const plan = planDistrict(grey.buildings);
   const styled = grey.buildings.map((bd) => (bd.height == null ? bd : { ...bd, vary: true, look: plan.get(bd.osmId) }));
   return {
-    entry, grey, roadData, T, groundY, layers, onLayer, ground, inside, claims, drivable, paved,
+    entry, grey, roadData, town: grey.town, T, groundY, layers, onLayer, ground, inside, claims, drivable, paved,
     roadDistance: makeRoadDistance(grey.roads),
     onRoadSurface: makeRoadSurfaceTest(layers),
     styled,
@@ -105,17 +110,26 @@ export function distanceToTile(e: TileIndexEntry, x: number, z: number) {
 
 /** Load a tile's data (the district plan is loaded by its worker). */
 export async function fetchTile(e: TileIndexEntry, neighbourGroundY?: (x: number, z: number) => number): Promise<LoadedTile> {
+  const { grey, roads } = await fetchTileFiles(e);
+  return deriveTile(e, grey, roads, neighbourGroundY);
+}
+/** The tile's files, read and checked (the game does this in tile.worker.ts: they are megabytes of text). */
+export async function fetchTileFiles(e: TileIndexEntry): Promise<{ grey: TileGrey; roads: TileRoads }> {
   const [grey, roads] = await Promise.all([
     fetch(e.base + e.files.grey).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileGrey>; }),
     fetch(e.base + e.files.roads).then((r) => { if (!r.ok) throw new Error(`${e.id}: ${r.status}`); return r.json() as Promise<TileRoads>; }),
   ]);
   // H02: the fictional access lane to New Dawn Community, kept apart from the OpenStreetMap tile it lies in
-  if (e.id === LANE_TILE) {
-    const patch = await fetch('/geo/fictional/new-dawn-lane.json').then((r) => { if (!r.ok) throw new Error(`access lane: ${r.status}`); return r.json() as Promise<LanePatch>; });
-    const layers = withLane(roads.layers, patch);
-    if (layers) roads.layers = layers; else console.error('the access lane was built for another version of its tile: run node tools/geo/build-access-lane.mjs');
+  // and the mouth of Abuja Estate's entrance road on the street it joins (estateMouth.ts)
+  const own = e.id === LANE_TILE ? { file: '/geo/fictional/new-dawn-lane.json', tool: 'build-access-lane' } : e.id === MOUTH_TILE ? { file: MOUTH_FILE, tool: 'build-estate-mouth' } : null;
+  if (own) {
+    const patch = await fetch(own.file).then((r) => { if (!r.ok) throw new Error(`${own.file}: ${r.status}`); return r.json() as Promise<LanePatch>; });
+    const layers = withLane(roads.layers as Parameters<typeof withLane>[0], patch);
+    if (layers) roads.layers = layers; else console.error(`${own.file} was built for another version of its section: run node tools/geo/${own.tool}.mjs`);
   }
-  return deriveTile(e, grey, roads, neighbourGroundY);
+  // (no file, no town: the model is not in the repository)
+  if (TOWN_ALLOWED && e.id === TOWN_TILE) grey.town = await fetch(TOWN_DATA).then((r) => (r.ok && /json/.test(r.headers.get('content-type') ?? '') ? (r.json() as Promise<TownData>) : undefined)).catch(() => undefined);
+  return { grey, roads };
 }
 
 let index: Promise<TileIndexEntry[]> | null = null;

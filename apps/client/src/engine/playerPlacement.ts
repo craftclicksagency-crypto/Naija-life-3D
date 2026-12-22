@@ -23,6 +23,10 @@ export const playerPlacement = {
     pending = p;
     cameraYaw = { yaw: p.yaw, frames: 3 };
   },
+  /** Swing the camera round to look along `yaw` (from behind that heading), without moving the player. */
+  faceCamera(yaw: number) {
+    cameraYaw = { yaw, frames: 3 };
+  },
   /** ThirdPersonCamera: the heading to snap behind this frame, if any. */
   takeCameraYaw(): number | null {
     if (!cameraYaw) return null;

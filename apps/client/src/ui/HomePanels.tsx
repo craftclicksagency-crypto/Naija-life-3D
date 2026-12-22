@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { ALL_ITEMS, MAX_STORAGE_MOVE, economy, storageCount, useEconomy } from '../gameplay/demoEconomy';
+import { ALL_ITEMS, MAX_STORAGE_MOVE, economy, storageCapacity, storageCount, storedItems, useEconomy } from '../gameplay/demoEconomy';
+import type { HomeId } from '../gameplay/housing';
 import { romance, useRomance } from '../gameplay/romance';
 import { Sheet } from './ShopPanels';
 
@@ -15,7 +16,7 @@ const valid = (v: string, max: number) => {
  * Each transfer moves both sides in one store update (no duplication or loss);
  * quantities are validated and buttons are guarded against double taps.
  */
-export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void }> = ({ playerX, playerZ, onClose }) => {
+export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose: () => void; where?: HomeId }> = ({ playerX, playerZ, onClose, where = 'no12' }) => {
   const econ = useEconomy();
   const [qty, setQty] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -25,8 +26,9 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
   const busy = useRef(new Set<string>());
 
   const bag = ALL_ITEMS.filter((i) => (econ.inventory[i.id] ?? 0) > 0).map((i) => ({ item: i, n: econ.inventory[i.id] }));
-  const stored = ALL_ITEMS.filter((i) => (econ.home.storage[i.id] ?? 0) > 0).map((i) => ({ item: i, n: econ.home.storage[i.id] }));
-  const used = storageCount(econ);
+  const kept = storedItems(econ, where), capacity = storageCapacity(econ, where), box = where === 'slum_room' ? 'trunk' : 'cupboard';
+  const stored = ALL_ITEMS.filter((i) => (kept[i.id] ?? 0) > 0).map((i) => ({ item: i, n: kept[i.id] }));
+  const used = storageCount(econ, where);
   const key = (side: Side, id: string) => `${side}:${id}`;
 
   const step = (k: string, d: number, max: number) =>
@@ -41,7 +43,7 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
     if (busy.current.has(k)) return; // one transfer per tap
     busy.current.add(k);
     const n = Number(qty[k] ?? '1');
-    const r = side === 'bag' ? economy.depositToStorage(playerX, playerZ, itemId, n) : economy.withdrawFromStorage(playerX, playerZ, itemId, n);
+    const r = side === 'bag' ? economy.depositToStorage(playerX, playerZ, itemId, n, where) : economy.withdrawFromStorage(playerX, playerZ, itemId, n, where);
     setTimeout(() => busy.current.delete(k), 300);
     if (r.ok) {
       setMsg({ ok: true, text: side === 'bag' ? `Stored ${n} × ${r.value.itemName}. ${r.value.carried} left in your Bag.` : `Took ${n} × ${r.value.itemName}. ${r.value.stored} left in storage.` });
@@ -91,7 +93,7 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
   return (
     <Sheet wide title="Home storage" subtitle="Kept in your home · saved with your game" onClose={onClose}>
       <div className="sheet-note">
-        Cupboard: {used} / {econ.home.storageCapacity} items. Food and drink only; the delivery parcel stays with you.
+        {box === 'trunk' ? 'Trunk' : 'Cupboard'}: {used} / {capacity} items. Food and drink only; the delivery parcel stays with you.
       </div>
       {msg && (
         <div className={msg.ok ? 'shop-receipt' : 'shop-error'} role="status">
@@ -113,7 +115,7 @@ export const StoragePanel: React.FC<{ playerX: number; playerZ: number; onClose:
         </section>
         <section>
           <h3 className="storage-head">🗄️ Storage</h3>
-          <div className="menu-list">{stored.length ? rows('storage', stored) : <div className="sheet-note">The cupboard is empty.</div>}</div>
+          <div className="menu-list">{stored.length ? rows('storage', stored) : <div className="sheet-note">The {box} is empty.</div>}</div>
         </section>
       </div>
       <button type="button" className="btn-secondary storage-close" style={{ minHeight: 44 }} onClick={onClose}>

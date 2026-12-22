@@ -8,10 +8,15 @@ import { SHEET, TouchDriver, auditLayout, econ, enterWorld, hooks, noIssues, rot
 test('home: entry, lights, storage transfers', async ({ page, browserName }, testInfo) => {
   testInfo.annotations.push({
     type: 'setup',
-    description: 'SETUP ONLY: 2 × zobo put in the Bag through the restaurant order rules (setup.giveTakeaway) and player placed outside the gate (setup.placePlayerAt)',
+    description: 'SETUP ONLY: No. 12 rented through the housing rules (setup.takeHome; new players rent the slum room since 22 Dec 2026), 2 × zobo put in the Bag through the restaurant order rules (setup.giveTakeaway) and player placed outside the gate (setup.placePlayerAt)',
   });
   await enterWorld(page);
   await hooks(page, 'setup.resetEconomy');
+  // a new player does not hold No. 12: its switch and cupboard are not offered until it is rented or bought
+  expect((await econ(page)).home.ownerId).toBe('');
+  const rented = await hooks<{ ok: boolean }>(page, 'setup.takeHome', 'no12', 'rent');
+  expect(rented.ok).toBe(true);
+  expect((await econ(page)).balance).toBe(25000 - 12000);
   await hooks(page, 'setup.giveTakeaway', { r_zobo: 2 });
   const touch = await TouchDriver.create(page, browserName);
   await hooks(page, 'setup.placePlayerAt', 9.6, -6.8, 0);

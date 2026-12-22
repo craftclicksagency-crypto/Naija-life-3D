@@ -1,5 +1,5 @@
 import { buildingColliders, toLocal, toStreet, type EnterableBuildingDef } from '../buildings/enterable.ts';
-import { MAMA_CHIDI } from '../buildings/mamaChidi.ts';
+import { MAMA_CHIDI, SHOP_STATIONS } from '../buildings/mamaChidi.ts';
 import { RESTAURANT } from '../buildings/restaurant.ts';
 import { STARTER_HOME } from '../buildings/starterHome.ts';
 
@@ -36,6 +36,8 @@ export const STREETS: PlotRect[] = [[108, 4.5, 141.8, 11.5], [108, 11.5, 115, 13
 export const FOOT_LANES: PlotRect[] = [[4, 28, 108, 32], [4, 62, 108, 66], [4, 96, 108, 100], [4, 130, 100, 134], [54, 32, 58, 62], [54, 66, 58, 96], [54, 100, 58, 130]];
 /** Concrete in front of the shops and the home. */
 export const FORECOURT: PlotRect = [115, 31.5, 118.5, 69];
+/** Paved footway on the shops' side of the main street, either side of the forecourt. */
+export const PAVEMENT: PlotRect[] = [[115, 11.5, 118.5, 31.5], [115, 69, 118.5, 126]];
 /** Heights over the terrain (m): packed earth over the whole plot, and the surfaces laid on it. */
 export const EARTH_H = -0.04, SURFACE_H = 0.02;
 
@@ -45,7 +47,8 @@ export function onCommunityStreet(x: number, z: number) {
 
 // ---- the three buildings
 /** The fronts stand on one line, facing west onto the community's main street. */
-const FRONT_X = PLOT.x0 + FORECOURT[2];
+export const HOME_FRONT_X = FORECOURT[2];
+const FRONT_X = PLOT.x0 + HOME_FRONT_X;
 
 export interface CommunityBuilding {
   def: EnterableBuildingDef;
@@ -57,6 +60,19 @@ export interface CommunityBuilding {
 const place = (def: EnterableBuildingDef, centreZ: number, floorY: number): CommunityBuilding => ({ def, at: [FRONT_X + def.width / 2, PLOT.z0 + centreZ], floorY });
 
 export const COMMUNITY_BUILDINGS: CommunityBuilding[] = [place(MAMA_CHIDI, 37, -30.95), place(RESTAURANT, 48, -30.97), place(STARTER_HOME, 62.5, -31)];
+
+// ---- a new player's start, and the first job
+const at = (px: number, pz: number) => { const [x, z] = plotToWorld(px, pz); return { x, z }; };
+/**
+ * Where every new player starts (owner, 19 Dec 2026): on the main street in front of their home, looking west down the
+ * middle lane. The height is the street's own, set again from the ground when the player is placed.
+ */
+export const COMMUNITY_START = { ...at(109.5, 64), y: -30.9, yaw: -Math.PI / 2 };
+/** The parcel desk at the south end of the main street: the second place Mama Chidi's parcel can be delivered. */
+export const PARCEL_DESK: [number, number] = [118, 122];
+export const PARCEL_DESK_POINT = at(PARCEL_DESK[0] - 1.2, PARCEL_DESK[1]);
+/** Mama Chidi's counter in the community, in world metres. */
+export const communityCounter = (): XZ => toWorld(COMMUNITY_BUILDINGS[0], SHOP_STATIONS.counter.x, SHOP_STATIONS.counter.z);
 
 /** World point of a building's local point, and back. */
 export const toWorld = (b: CommunityBuilding, x: number, z: number): XZ => [b.at[0] + x, b.at[1] + z];
@@ -92,20 +108,26 @@ export function communityColliders(b: CommunityBuilding): { x0: number; z0: numb
   });
 }
 
+/** Flat floors of rooms built in code (slumRoomPlan.ts), set while they are drawn. */
+const roomFloors = new Set<{ x0: number; z0: number; x1: number; z1: number; y: number }>();
+export function addRoomFloor(f: { x0: number; z0: number; x1: number; z1: number; y: number }) { roomFloors.add(f); return () => { roomFloors.delete(f); }; }
+
 /** Walking height at a point of the plot (null outside it). `terrainY`: the bare ground there. */
 export function communityGround(x: number, z: number, terrainY: number): number | null {
   if (!inPlot(x, z)) return null;
+  for (const f of roomFloors) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.y;
   const b = communityBuildingAt(x, z, 0);
   if (b) return b.floorY;
   const px = x - PLOT.x0, pz = z - PLOT.z0;
-  const laid = inRect(FORECOURT, px, pz) || STREETS.some((r) => inRect(r, px, pz)) || FOOT_LANES.some((r) => inRect(r, px, pz));
+  const laid = inRect(FORECOURT, px, pz) || PAVEMENT.some((r) => inRect(r, px, pz)) || STREETS.some((r) => inRect(r, px, pz)) || FOOT_LANES.some((r) => inRect(r, px, pz));
   return terrainY + (laid ? SURFACE_H : EARTH_H);
 }
 
 /** What the HUD calls the place. */
-export function communityPlaceName(x: number, z: number): string | null {
+/** `homeHeld`: the player rents or owns No. 12 (gameplay/housing.ts). */
+export function communityPlaceName(x: number, z: number, homeHeld = true): string | null {
   if (!inPlot(x, z)) return null;
   const b = communityBuildingAt(x, z, 0);
   if (!b) return COMMUNITY_NAME;
-  return b.def === STARTER_HOME ? `${COMMUNITY_NAME} · inside your home` : `${COMMUNITY_NAME} · ${b.def.name}`;
+  return b.def === STARTER_HOME ? `${COMMUNITY_NAME} · ${homeHeld ? 'inside your home' : 'No. 12, for sale or rent'}` : `${COMMUNITY_NAME} · ${b.def.name}`;
 }

@@ -118,11 +118,13 @@ export function setCollider(p: VehiclePlacement) {
 /** Interactions for one car: enter at the driver's door (it moves with the car); exit while seated and slow. */
 function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'street' | 'taxi') {
   const offs: (() => void)[] = [];
+  // a motorcycle is got on and off, not entered
+  const bike = fleetSpecOf(p.type)?.vehicleClass === 'motorcycle';
   if (kind === 'owned' || kind === 'street') {
     offs.push(registerInteractable({
       id: `fleet_enter_${p.key}`,
-      label: () => (kind === 'street' ? `Drive ${fleetSpecOf(p.type)?.name ?? 'car'}` : 'Enter car'),
-      icon: '🚗',
+      label: () => (kind === 'street' ? `${bike ? 'Ride' : 'Drive'} ${fleetSpecOf(p.type)?.name ?? 'car'}` : bike ? 'Get on bike' : 'Enter car'),
+      icon: bike ? '🏍️' : '🚗',
       s: 0,
       u: 0,
       radius: 1.25,
@@ -162,7 +164,7 @@ function carInteractions(p: VehiclePlacement, area: AreaId, kind: 'owned' | 'str
     run: () => { taxiService.board(); return {}; },
   }));
   offs.push(registerInteractable({
-    id: `fleet_exit_${p.key}`, label: () => (kind === 'taxi' ? 'Get out' : 'Exit car'), icon: '🚪', s: 0, u: 0, radius: 8, priority: 20, location: area,
+    id: `fleet_exit_${p.key}`, label: () => (kind === 'taxi' ? 'Get out' : bike ? 'Get off bike' : 'Exit car'), icon: '🚪', s: 0, u: 0, radius: 8, priority: 20, location: area,
     at: () => [p.world!.x, p.world!.z],
     // the taxi lets you out when it has stopped at the destination (gameplay/taxiDriver.ts)
     available: () => vehicleOccupancy.get().occupied?.instanceId === p.key && Math.abs(drivingState.speed) < 1.5 && (kind !== 'taxi' || taxiCar.exitAllowed()),

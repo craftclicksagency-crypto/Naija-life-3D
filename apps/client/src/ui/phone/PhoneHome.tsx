@@ -1,14 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { NextStep } from './nextStep';
+import { useSky } from '../../engine/sky/sky';
+import { skyIcon } from '../SkyChip';
 
 export interface PhoneAppEntry { id: string; name: string; icon: string; color: string; badge?: string }
-
-/** Local time, refreshed every 20 s (the phone shows the player's own clock, not a made-up one). */
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 20_000); return () => clearInterval(t); }, []);
-  return now;
-}
 
 const APPS_PER_PAGE = 12;
 
@@ -17,7 +12,8 @@ const APPS_PER_PAGE = 12;
  * apps with page dots. Layout after the owner's 16 Dec reference; our own dark-glass look, names and icons.
  */
 export const PhoneHome: React.FC<{ apps: PhoneAppEntry[]; place: string; step: NextStep; onOpen: (id: string) => void }> = ({ apps, place, step, onOpen }) => {
-  const now = useNow();
+  // the phone lives in the game: it shows the game's clock, the one the sun follows
+  const now = useSky();
   const pager = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState('');
@@ -27,8 +23,6 @@ export const PhoneHome: React.FC<{ apps: PhoneAppEntry[]; place: string; step: N
     return out;
   }, [apps]);
   const found = query.trim() ? apps.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) : [];
-  const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const goTo = (i: number) => {
     const el = pager.current;
@@ -43,8 +37,8 @@ export const PhoneHome: React.FC<{ apps: PhoneAppEntry[]; place: string; step: N
     <div className="phone-home">
       <div className="phone-pager" ref={pager} onScroll={onScroll} data-testid="phone-pager">
         <section className="phone-page phone-today" aria-label="Today">
-          <div className="phone-time" data-testid="phone-time">{time}</div>
-          <div className="phone-date">{date} · {place}</div>
+          <div className="phone-time" data-testid="phone-time">{now.time}</div>
+          <div className="phone-date">Day {now.day} · {skyIcon(now.weather, now.hour)} {now.name} · {place}</div>
           <div className="phone-step" data-testid="phone-next-step">
             <div className="phone-step-icon" aria-hidden>{step.icon}</div>
             <div className="phone-step-text">

@@ -1,7 +1,7 @@
 /**
  * The connected local road network of the playable Abuja areas, in one frame (the Abuja frame =
  * NL-WUSE2-TM world metres): the Wuse II streets (OpenStreetMap, as the game is built on them),
- * the fictional Estate Link, Abuja Estate's main street and the estate's own fictional roads (Phase 1
+ * Abuja Estate's entrance road (abujaLink.ts), Abuja Estate's main street and the estate's own fictional roads (Phase 1
  * Stage B, estateRoads.ts: the roundabout, Back Lane, Service Road, Clinic Road, two stubs). Routes, the minimap, the map, taxis and
  * auto drive all use it, in either area (the Wuse II world chunk is not needed: the streets come from
  * the street-map file). Pure (tests/geo/abuja-network.test.ts).
@@ -10,10 +10,12 @@ import { buildRoadGraph, type GraphEdge, type RoadGraph, type RoadIn } from '../
 import { routeBetween, stationOf, type Route, type RouteMode } from '../wuse2/geo/routing.ts';
 import { clipRoads, type Box } from '../wuse2/geo/clipRoads.ts';
 import { laneOffsets, lanePath } from '../../gameplay/autoDrive.ts';
+import { atOnce, type Job } from '../../engine/timeSlice.ts';
 import { PLAYABLE, streetPoint, worldToStreet } from '../streetlife/layout.ts';
-import { D0, ESTATE_LINK_U, G, LINK_NAME, T, abujaToEstate, estateToAbuja, onLink, onWuseLink, pastGate, type XZ } from './abujaLink.ts';
-import { J1, R1_NODES, estateNetworkRoads, inEstateGrounds, inEstateRoadsInterior, type SU } from '../streetlife/estateRoads.ts';
-import { CROSSINGS, inJunction } from './linkJunction.ts';
+import { D0, ENTRANCE_OSM_WAY, ESTATE_LINK_U, G, LINK_NAME, T, abujaToEstate, estateToAbuja, onLink, pastGate, type XZ } from './abujaLink.ts';
+import { J1, R1_NODES, estateNetworkRoads, inEstateRoadsInterior, type SU } from '../streetlife/estateRoads.ts';
+import { estateDistance, inEstate } from './estatePad.ts';
+import { TOWN_ALLOWED, TOWN_JOINS_OSM_WAY, TOWN_JUNCTION, TOWN_STREETS } from '../town/townPlan.ts';
 import { LANE_ID, LANE_JOINS_OSM_WAY, LANE_JUNCTION, LANE_LINE, LANE_NAME, LANE_WIDTH } from './newDawnLane.ts';
 
 export type AreaId = 'wuse-2' | 'abuja-estate';
@@ -65,8 +67,6 @@ export const estateTrafficStops = (): XZ[] => {
   return [estateSUToAbuja([mid, long[0][1]]), estateSUToAbuja([PLAYABLE.sMin + 6, ESTATE_LINK_U])];
 };
 
-/** Where the link crosses Ahmadu Bello Way's two carriageways (on the link's centreline; 1 cm grid as the graph's nodes). */
-export const JUNCTION_NODES: XZ[] = CROSSINGS.map((c) => [Math.round(c.point[0] * 100) / 100, Math.round(c.point[1] * 100) / 100]);
 const dist = (p: XZ, q: XZ) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 /** A polyline with a point inserted on the segment it lies on (within 0.5 m), if it is not a vertex already. */
 function withVertex(points: XZ[], v: XZ): XZ[] {
@@ -87,10 +87,7 @@ export function areaOf(X: number, Z: number, wuseBounds: { min: XZ; max: XZ }): 
   const l = onLink(X, Z);
   if (l) return pastGate(X, Z) ? 'abuja-estate' : 'wuse-2';
   if (X >= wuseBounds.min[0] && X <= wuseBounds.max[0] && Z >= wuseBounds.min[1] && Z <= wuseBounds.max[1]) return 'wuse-2';
-  const [x, z] = abujaToEstate(X, Z);
-  const st = worldToStreet(x, z);
-  if (st.s >= PLAYABLE.sMin - 1 && st.s <= PLAYABLE.sMax && st.u >= PLAYABLE.uMin && st.u <= PLAYABLE.uMax) return 'abuja-estate';
-  if (inEstateGrounds(st.s, st.u)) return 'abuja-estate'; // the estate roads' grounds, inside the perimeter wall
+  if (inEstate(X, Z)) return 'abuja-estate'; // inside its walls (estatePad.ts)
   return null;
 }
 
@@ -103,7 +100,7 @@ export interface AbujaNetwork {
   /**
    * `heading` (driving): the car's yaw at the start; the route then leaves the way it faces, never with a U-turn.
    * `areas`: the area each end is in, where known (the start defaults to the network's area hint, the loaded
-   * area). Abuja Estate's fictional placement lies over real Wuse II streets, so a point there is ambiguous: an
+   * area). Abuja Estate's walls stand close to real streets, so the nearest road can lie beyond one: an
    * estate end starts on the estate's roads, a Wuse II end never does.
    */
   route(ax: number, az: number, bx: number, bz: number, mode: RouteMode, heading?: number, areas?: { a?: AreaId | null; b?: AreaId | null }): Route | null;
@@ -134,37 +131,50 @@ export function surfacesOf(boxes: Box[]): Box[] {
 
 /**
  * `playable`: the areas with a road surface (Wuse II's data window). The OSM ways run on far beyond them;
- * routes use only the parts inside (and the Estate Link), so nobody is sent off the mapped area.
+ * routes use only the parts inside (and the estate's roads), so nobody is sent off the mapped area.
  */
-export function buildAbujaNetwork(wuseRoads: NetworkRoad[], playable: Box[], areaHint?: () => AreaId | null): AbujaNetwork {
+export const buildAbujaNetwork = (wuseRoads: NetworkRoad[], playable: Box[], areaHint?: () => AreaId | null): AbujaNetwork => atOnce(abujaNetworkJob(wuseRoads, playable, areaHint));
+
+/** `clipRoads` a few roads at a time (it takes each road by itself), with a pause after each lot. */
+function* clipJob(roads: RoadIn[], boxes: Box[], extra: (x: number, z: number) => boolean): Job<RoadIn[]> {
+  const out: RoadIn[] = [];
+  for (let i = 0; i < roads.length; i += 2) { out.push(...clipRoads(roads.slice(i, i + 2), boxes, extra)); yield; }
+  return out;
+}
+/** The same as a job that may pause, for building it while the game runs. */
+export function* abujaNetworkJob(wuseRoads: NetworkRoad[], playable: Box[], areaHint?: () => AreaId | null): Job<AbujaNetwork> {
   const osm: RoadIn[] = wuseRoads.filter((r) => r.xz?.length).map((r) => ({ osmId: r.osmId ?? 0, name: r.name, highway: r.highway, lanes: r.lanes ?? null, oneway: !!r.oneway, points: r.xz! }));
-  // Dokolo Close runs on past the surface to its OSM end (D0), where the Estate Link joins it
-  const roads = clipRoads(osm, surfacesOf(playable), (x, z) => Math.hypot(x - D0[0], z - D0[1]) < 16);
-  // no real road runs through the link's walls: an OSM way crossing the drawn corridor is cut at it, so no route,
-  // taxi or auto drive is sent into a wall. Dokolo Close keeps its own last metres into the link (the piece from the
-  // data edge, and its end at D0). Wuse II Stage B: Ahmadu Bello Way (south tile wuse2-s1) crosses where the walls
-  // open for it (linkJunction.ts), and meets the link there at a shared node on each carriageway (a crossroads).
-  const throughLink = (x: number, z: number) => { const l = onWuseLink(x, z); return !!l && l.seg !== 0 && Math.hypot(x - D0[0], z - D0[1]) >= 16 && !inJunction(x, z, 1); };
-  const open = clipRoads(roads, [], (x, z) => !throughLink(x, z)).map((r) => {
-    const c = CROSSINGS.find((k) => k.osmId === r.osmId);
+  // Abuja Estate stands on open ground in Wuse II (abujaLink.ts): no real street runs through it, only unnamed service
+  // tracks, which end at its wall. Its entrance meets the real street at a shared node on that street's centreline.
+  const roads = yield* clipJob(osm, surfacesOf(playable), () => false);
+  // (a few metres of track left between two of its walls lead nowhere, and are dropped)
+  const strip = (r: RoadIn) => r.points.length >= 2 && [r.points[0], r.points[r.points.length - 1]].every(([x, z]) => estateDistance(x, z) < 1.5) && r.points.reduce((s, p, i) => (i ? s + dist(p, r.points[i - 1]) : 0), 0) < 30;
+  const open = (yield* clipJob(roads, [], (x, z) => !inEstate(x, z))).filter((r) => !strip(r)).map((r) => {
     if (r.osmId === LANE_JOINS_OSM_WAY) return { ...r, points: withVertex(r.points, LANE_JUNCTION) };
-    return c ? { ...r, points: withVertex(r.points, JUNCTION_NODES[CROSSINGS.indexOf(c)]) } : r;
+    if (r.osmId === ENTRANCE_OSM_WAY) return { ...r, points: withVertex(r.points, D0) };
+    if (TOWN_ALLOWED && r.osmId === TOWN_JOINS_OSM_WAY) return { ...r, points: withVertex(r.points, TOWN_JUNCTION) };
+    return r;
   });
   // H02: the fictional access lane to New Dawn Community's plot joins Herbert Macaulay Way's southbound carriageway at a
   // shared node (newDawnLane.ts), where that road is built
   if (open.some((r) => r.osmId === LANE_JOINS_OSM_WAY && r.points.some((p) => dist(p, LANE_JUNCTION) < 0.01))) open.push({ osmId: LANE_ID, name: LANE_NAME, highway: 'service', lanes: 2, oneway: false, points: LANE_LINE });
-  // the link starts at the exact OSM end point of Dokolo Close (a shared node = a junction), crosses both carriageways
-  // of Ahmadu Bello Way at shared nodes, and J1 is a vertex of the link: the estate's Back Lane joins there
-  open.push({ osmId: LINK_ROAD_ID, name: LINK_NAME, highway: 'residential', lanes: 2, oneway: false, points: [D0, ...[...JUNCTION_NODES].sort((p, q) => dist(p, D0) - dist(q, D0)), T, J1_ABUJA, G] });
+  // the town's own streets, from a shared node on the real service road (townPlan.ts; the owner's own game only)
+  const town = TOWN_ALLOWED && open.some((r) => r.osmId === TOWN_JOINS_OSM_WAY && r.points.some((p) => dist(p, TOWN_JUNCTION) < 0.01)) ? TOWN_STREETS : [];
+  for (const r of town) open.push({ osmId: r.id, name: r.name, highway: 'service', lanes: 2, oneway: false, points: r.line });
+  // the entrance road starts on the real street, and J1 is a vertex of it: the estate's Back Lane joins there
+  open.push({ osmId: LINK_ROAD_ID, name: LINK_NAME, highway: 'residential', lanes: 2, oneway: false, points: [D0, T, J1_ABUJA, G] });
   open.push({ osmId: ESTATE_STREET_ID, name: ESTATE_STREET_NAME, highway: 'residential', lanes: 2, oneway: false, points: estateStreetLine() });
   const widths = new Map(wuseRoads.map((r) => [r.osmId ?? 0, r.width]));
   widths.set(LANE_ID, LANE_WIDTH);
+  for (const r of town) widths.set(r.id, r.width);
   // the estate's own roads share exact vertices with the street (J2, the ring's south node), the link (J1) and each other
   for (const r of estateNetworkRoads()) {
     open.push({ osmId: r.networkId, name: r.name, highway: 'residential', lanes: r.lanes, oneway: r.oneway, points: estateRoadLine(r.points as XZ[]) });
     widths.set(r.networkId, r.width);
   }
+  yield;
   const graph = buildRoadGraph(open, (id) => (id === LINK_ROAD_ID || id === ESTATE_STREET_ID ? 7 : widths.get(id) ?? 7));
+  yield;
   // Walls separate the estate's own roads from the main street and the link (routing does not know walls): a
   // point on their grounds starts or ends on the nearest of them (and any other within a few metres, e.g. at a
   // junction), never on a street beyond a wall: not even another estate road whose end lies across one.
@@ -172,15 +182,14 @@ export function buildAbujaNetwork(wuseRoads: NetworkRoad[], playable: Box[], are
   const estateEdges = graph.edges.filter((e) => estateIds.has(e.osmId));
   // the estate's own roads, its main street and the link past its gate: no Wuse II point starts on them
   const estateSide = (e: GraphEdge) => estateIds.has(e.osmId) || e.osmId === ESTATE_STREET_ID || (e.osmId === LINK_ROAD_ID && e.points.every(([X, Z]) => pastGate(X, Z)));
-  // Wuse II Stage C.1: the estate's placement lies over real streets that are now part of the main network (Parakou
-  // Crescent, Dakala, Nairobi and Misratah Streets, joined through section [-1,1]), so an end known to be in one area
+  // Real streets and tracks run close by the estate's walls, so an end known to be in one area
   // never snaps to the other's roads anywhere: an estate end only to the estate's roads, its main street and the link; a
   // Wuse II end never to those (except the link's Wuse II side).
   const estateOrLink = (e: GraphEdge) => estateIds.has(e.osmId) || e.osmId === ESTATE_STREET_ID || e.osmId === LINK_ROAD_ID;
   const snapBehindWalls = (X: number, Z: number, area: AreaId | null | undefined): ((e: GraphEdge) => boolean) | undefined => {
     const [x, z] = abujaToEstate(X, Z), st = worldToStreet(x, z);
     if (!inEstateRoadsInterior(st.s, st.u)) return area === 'abuja-estate' ? estateOrLink : area === 'wuse-2' ? (e) => !estateSide(e) : undefined;
-    if (area === 'wuse-2') return (e) => !estateSide(e); // a real Wuse II street under the estate's placement
+    if (area === 'wuse-2') return (e) => !estateSide(e);
     const d = new Map(estateEdges.map((e) => [e, stationOf(e.points, X, Z).d] as const));
     const nearest = Math.min(...d.values());
     return (e) => (d.get(e) ?? Infinity) <= nearest + 5;

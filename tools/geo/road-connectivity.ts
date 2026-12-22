@@ -38,10 +38,10 @@ for (const [i, [ox, oz]] of SQUARES.entries()) {
 }
 const colour = (c: number) => (c === 0 ? '#334155' : PAL[(c - 1) % PAL.length]);
 for (const e of g.edges) svg.push(`<polyline points="${e.points.map(px).join(' ')}" fill="none" stroke="${colour(compOf[e.from])}" stroke-width="${e.highway === 'service' ? 1.4 : /motorway|trunk|primary/.test(e.highway) ? 3.4 : 2.4}" stroke-linecap="round"/>`);
-const DE: Record<string, string> = { artificial: '#dc2626', 'link-corridor-wall': '#dc2626', 'section-edge': '#2563eb', 'osm-dead-end': '#6b7280', 'osm-continues-non-drivable': '#a16207', 'fictional-estate': '#d97706' };
+const DE: Record<string, string> = { artificial: '#dc2626', 'estate-wall': '#dc2626', 'section-edge': '#2563eb', 'osm-dead-end': '#6b7280', 'osm-continues-non-drivable': '#a16207', 'fictional-estate': '#d97706' };
 for (const d of deadEnds) {
   const [cx, cy] = px([d.x, d.z]).split(',').map(Number);
-  svg.push(d.kind === 'artificial' || d.kind === 'link-corridor-wall' ? `<path d="M${cx - 5},${cy - 5}L${cx + 5},${cy + 5}M${cx - 5},${cy + 5}L${cx + 5},${cy - 5}" stroke="${DE[d.kind]}" stroke-width="2.4"/>` : `<circle cx="${cx}" cy="${cy}" r="2.6" fill="${DE[d.kind] ?? '#000'}"/>`);
+  svg.push(d.kind === 'artificial' || d.kind === 'estate-wall' ? `<path d="M${cx - 5},${cy - 5}L${cx + 5},${cy + 5}M${cx - 5},${cy + 5}L${cx + 5},${cy - 5}" stroke="${DE[d.kind]}" stroke-width="2.4"/>` : `<circle cx="${cx}" cy="${cy}" r="2.6" fill="${DE[d.kind] ?? '#000'}"/>`);
 }
 // grade-separated crossings from the audit (tools/geo/grade-separation.ts), road over road: a black diamond
 const gsFile = path.join(ROOT, 'data/geo/grade-separation.json');

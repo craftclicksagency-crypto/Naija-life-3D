@@ -52,6 +52,21 @@ function clipT(p: XZ, q: XZ, b: Bx): [number, number] | null {
  */
 export function splitRoad(points: XZ[], sections: Bx[] | undefined): { inside: XZ[][]; outside: XZ[][] } {
   if (!sections?.length) return { inside: [points], outside: [] };
+  let key = sectionKeys.get(sections);
+  if (key === undefined) sectionKeys.set(sections, (key = sections.map((s) => [...s.min, ...s.max].join()).join(';')));
+  const kept = splits.get(points);
+  if (kept?.key === key) return kept.runs;
+  // a section clear of the road's extent cannot cut it
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of points) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const runs = cutRoad(points, sections.filter((b) => b.min[0] <= x1 && b.max[0] >= x0 && b.min[1] <= z1 && b.max[1] >= z0));
+  splits.set(points, { key, runs });
+  return runs;
+}
+/** The map is published again whenever a section loads, with the same roads: each road's runs are kept. */
+const splits = new WeakMap<XZ[], { key: string; runs: { inside: XZ[][]; outside: XZ[][] } }>();
+const sectionKeys = new WeakMap<Bx[], string>();
+function cutRoad(points: XZ[], sections: Bx[]): { inside: XZ[][]; outside: XZ[][] } {
   const out = { inside: [] as XZ[][], outside: [] as XZ[][] };
   const flush = (run: XZ[], inside: boolean) => { if (run.length > 1) (inside ? out.inside : out.outside).push(run); };
   const at = (p: XZ, q: XZ, t: number): XZ => [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
@@ -95,6 +110,12 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
   // Stage C.3: each road split at the built sections' edges, once per map (inside: drivable; outside: mapped only)
   const runs = useMemo(() => map.roads.map((r) => splitRoad(r.points, map.sections)), [map]);
   const paths = useMemo(() => runs.map((r) => r.inside.map(d).join('')), [runs, scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  // one line for all the roads of a width: two thousand separate ones took the game a second to put on the page
+  const byWidth = useMemo(() => {
+    const all = new Map<number, string[]>();
+    map.roads.forEach((r, i) => { if (paths[i]) (all.get(r.widthM) ?? all.set(r.widthM, []).get(r.widthM)!).push(paths[i]); });
+    return [...all].map(([w, p]) => [w, p.join('')] as const);
+  }, [map, paths]);
   // mapped-only runs with their extent (world metres); only those near the view are drawn (below)
   const mappedAll = useMemo(() => [
     ...runs.flatMap((r, i) => r.outside.map((o) => ({ pts: o, w: map.roads[i].widthM }))),
@@ -188,10 +209,10 @@ export const GeoMap: React.FC<GeoMapProps> = ({ map, centre, view, size, player,
       <g data-testid="minimap-mapped-roads" data-count={mappedAll.length} data-drawn={mappedPaths.length}>
         {mappedPaths.map((m, i) => <path key={`m${i}`} d={m.d} fill="none" stroke={MAPPED_STROKE} strokeWidth={Math.max(1, m.w * 0.6 * scale)} strokeDasharray={`${Math.max(3, 9 * scale).toFixed(1)} ${Math.max(2, 7 * scale).toFixed(1)}`} strokeLinecap="butt" />)}
       </g>
-      {map.roads.map((r, i) => <path key={`w${i}`} d={paths[i]} fill="none" stroke={WALK_FILL} strokeWidth={Math.max(2, (r.widthM + 5) * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
-      {map.roads.map((r, i) => <path key={`r${i}`} d={paths[i]} fill="none" stroke={ROAD_FILL} strokeWidth={Math.max(1.4, r.widthM * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
+      {byWidth.map(([w, p]) => <path key={`w${w}`} d={p} fill="none" stroke={WALK_FILL} strokeWidth={Math.max(2, (w + 5) * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
+      {byWidth.map(([w, p]) => <path key={`r${w}`} d={p} fill="none" stroke={ROAD_FILL} strokeWidth={Math.max(1.4, w * scale)} strokeLinecap="round" strokeLinejoin="round" />)}
     </>
-  ), [map, paths, mappedPaths, scale]);
+  ), [byWidth, mappedAll, mappedPaths, scale]);
   const font = Math.max(7, Math.min(11, size / 26));
   const labelLayer = useMemo(() => (
     <>

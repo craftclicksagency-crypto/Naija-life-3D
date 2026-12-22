@@ -48,9 +48,9 @@ export const J1_CUT = { s0: -103, s1: -89, u0: LINK_OUTER.u0, u1: LINK_ROAD_EDGE
 export const J1_ALONG = { a0: J1_CUT.s0 - ESTATE_GATE_S, a1: J1_CUT.s1 - ESTATE_GATE_S };
 /** Which side of the link's estate piece J1 opens (the link's lateral sign: −1 = the estate's left, u < AXIS_U). */
 export const LINK_J1_SIDE = -1;
-/** The two stubs' walled corridors, outside the perimeter. */
+/** The two stubs' walled corridors, outside the perimeter. (19 Dec 2026: the east stub ends 23 m earlier, clear of Sani Abacha Way.) */
 export const N_STUB_CORRIDOR = { s0: GROUNDS.sMax - 0.25, s1: 363.75, u0: -12.45, u1: 10.05 };
-export const E_STUB_CORRIDOR = { s0: 136.5, s1: 159.5, u0: GROUNDS.uMax - 0.25, u1: 109.75 };
+export const E_STUB_CORRIDOR = { s0: 136.5, s1: 159.5, u0: GROUNDS.uMax - 0.25, u1: 86.75 };
 
 const inBox = (s: number, u: number, b: { s0: number; s1: number; u0: number; u1: number }) => s >= b.s0 && s <= b.s1 && u >= b.u0 && u <= b.u1;
 
@@ -217,7 +217,7 @@ export const ESTATE_ROADS: EstateRoad[] = [
   road('back-lane', -4, 'Back Lane', 3, 1.5, [R1_NODES.left, [R1.s, -38], [J1[0], -38], J1], [CORNER, CORNER], { limit: 20 }),
   road('service-road', -6, 'Service Road', 3.5, 2, [R1_NODES.right, [R1.s, J3[1]], J3, [SERVICE_END, J3[1]]], [CORNER, 0], { bulb: { s: SERVICE_END - 2, u: 53, r: 8 } }),
   road('clinic-road', -5, 'Clinic Road', 3.5, 2, [J2, J3], []),
-  road('east-stub', -7, 'East Gate Road', 3.5, 2, [J3, [J3[0], 98]], [], { bulb: { s: J3[0], u: 98, r: 8 } }),
+  road('east-stub', -7, 'East Gate Road', 3.5, 2, [J3, [J3[0], 75]], [], { bulb: { s: J3[0], u: 75, r: 8 } }),
   road('north-stub', -8, 'North Gate Road', 3.5, 2, [R1_NODES.north, [350, AXIS_U]], [], { bulb: { s: 350, u: AXIS_U, r: 8 } }),
 ];
 export const RING_NETWORK_ID = -3;
@@ -428,7 +428,7 @@ function lights(): LightSite[] {
     out.push({ s: R1.s + r * Math.cos(a), u: R1.u + r * Math.sin(a), yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) }); // arm toward the centre
   }
   out.push({ s: 343, u: AXIS_U - 6.2, yaw: Math.atan2(0, 1) }); // north stub
-  out.push({ s: J3[0] - 5.7, u: 84, yaw: Math.atan2(1, 0) }); // east stub
+  out.push({ s: J3[0] - 5.7, u: 66, yaw: Math.atan2(1, 0) }); // east stub
   out.push({ s: SERVICE_END - 12.5, u: 53, yaw: Math.atan2(1, 0) }); // Service Road turning circle
   return out;
 }

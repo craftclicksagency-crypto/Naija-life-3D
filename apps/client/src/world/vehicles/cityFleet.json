@@ -1037,51 +1037,51 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/bike_city_near.glb",
-      "MB": 3.68384,
-      "triangles": 125994,
+      "MB": 3.71326,
+      "triangles": 127871,
       "sourceTriangles": 2677460,
       "textures": 3,
       "primitives": 4,
       "materials": 1,
       "partTriangles": {
-        "body": 97453,
-        "steer_FL": 23727,
-        "wheel_RL": 4814
+        "body": 94439,
+        "steer_FL": 23750,
+        "wheel_RL": 9682
       }
     },
     "far": {
       "file": "/models/vehicles/collection/bike_city_far.glb",
-      "MB": 1.14644,
-      "triangles": 42649,
+      "MB": 1.15499,
+      "triangles": 42912,
       "sourceTriangles": 2677460,
       "textures": 3,
       "primitives": 4,
       "materials": 1,
       "partTriangles": {
-        "body": 30887,
-        "steer_FL": 9443,
-        "wheel_RL": 2319
+        "body": 30338,
+        "steer_FL": 9383,
+        "wheel_RL": 3191
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/bike_city_near.glb",
-      "MB": 3.68384,
-      "triangles": 125994,
+      "MB": 3.71326,
+      "triangles": 127871,
       "sourceTriangles": 2677460,
       "textures": 3,
       "primitives": 4,
       "materials": 1,
       "partTriangles": {
-        "body": 97453,
-        "steer_FL": 23727,
-        "wheel_RL": 4814
+        "body": 94439,
+        "steer_FL": 23750,
+        "wheel_RL": 9682
       }
     },
     "lods": [
       {
         "file": "/models/vehicles/collection/bike_city_lod0.glb",
-        "MB": 1.72323,
-        "triangles": 27967,
+        "MB": 1.73616,
+        "triangles": 28736,
         "budget": 28000,
         "drawCalls": 4,
         "textures": [
@@ -1097,8 +1097,8 @@
       },
       {
         "file": "/models/vehicles/collection/bike_city_lod1.glb",
-        "MB": 0.73192,
-        "triangles": 9992,
+        "MB": 0.74939,
+        "triangles": 10848,
         "budget": 10000,
         "drawCalls": 4,
         "textures": [
@@ -1189,51 +1189,51 @@
     "drive": "unknown",
     "near": {
       "file": "/models/vehicles/collection/bike_sport_near.glb",
-      "MB": 4.51951,
-      "triangles": 168790,
+      "MB": 4.52586,
+      "triangles": 169160,
       "sourceTriangles": 3438962,
       "textures": 3,
       "primitives": 4,
       "materials": 1,
       "partTriangles": {
-        "body": 145235,
-        "steer_FL": 20185,
-        "wheel_RL": 3370
+        "body": 144412,
+        "steer_FL": 20242,
+        "wheel_RL": 4506
       }
     },
     "far": {
       "file": "/models/vehicles/collection/bike_sport_far.glb",
-      "MB": 2.03039,
-      "triangles": 92478,
+      "MB": 2.03084,
+      "triangles": 92399,
       "sourceTriangles": 3438962,
       "textures": 3,
       "primitives": 4,
       "materials": 1,
       "partTriangles": {
-        "body": 77931,
-        "steer_FL": 12165,
-        "wheel_RL": 2382
+        "body": 77646,
+        "steer_FL": 12159,
+        "wheel_RL": 2594
       }
     },
     "mid": {
       "file": "/models/vehicles/collection/bike_sport_near.glb",
-      "MB": 4.51951,
-      "triangles": 168790,
+      "MB": 4.52586,
+      "triangles": 169160,
       "sourceTriangles": 3438962,
       "textures": 3,
       "primitives": 4,
       "materials": 1,
       "partTriangles": {
-        "body": 145235,
-        "steer_FL": 20185,
-        "wheel_RL": 3370
+        "body": 144412,
+        "steer_FL": 20242,
+        "wheel_RL": 4506
       }
     },
     "lods": [
       {
         "file": "/models/vehicles/collection/bike_sport_lod0.glb",
-        "MB": 2.07448,
-        "triangles": 27835,
+        "MB": 2.0787,
+        "triangles": 28109,
         "budget": 28000,
         "drawCalls": 4,
         "textures": [
@@ -1249,8 +1249,8 @@
       },
       {
         "file": "/models/vehicles/collection/bike_sport_lod1.glb",
-        "MB": 0.7838,
-        "triangles": 9810,
+        "MB": 0.78847,
+        "triangles": 10087,
         "budget": 10000,
         "drawCalls": 4,
         "textures": [

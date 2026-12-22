@@ -113,15 +113,15 @@ export const DISTRICTS: readonly DistrictDef[] = [
     world: 'abuja-estate',
     status: 'playable',
     bounds: null, // the street frame is not geographic; playable bounds live in layout.ts (PLAYABLE)
-    coverage: { kind: 'fictional', note: 'Fictional starter environment (shops, restaurant, home). Vehicles are withheld until replacement models are approved.' },
+    coverage: { kind: 'fictional', note: 'An original estate (shops, restaurant, home) built on open ground beside Sani Abacha Way in Wuse II. Its buildings are not mapped places.' },
     mapData: [{ id: 'estate-layout', path: 'apps/client/src/world/streetlife/layout.ts', description: 'Street layout, cross-section, spawn and playable bounds', evidence: 'ARTISTIC' }],
     roadGraph: null,
     landmarks: null,
     spawns: [], // spawnPoint() in world/streetlife/layout.ts (SPAWN)
     entry: 'abuja-estate',
-    osmBoundary: null, // fictional: not on the real map
-    connectedTo: ['wuse-2'], // by the fictional Estate Link (apps/client/src/world/link/abujaLink.ts)
-    notes: 'Default world. Preserved unchanged; its spawn and colliders come from its own scene modules.',
+    osmBoundary: null, // an original place inside Wuse II: OpenStreetMap has no such estate
+    connectedTo: ['wuse-2'], // by its entrance road, a T-junction on a real street (apps/client/src/world/link/abujaLink.ts)
+    notes: 'Part of Wuse II on the ground and on the map; kept as its own scene, so that old saves stay valid. Its spawn and colliders come from its own scene modules.',
   },
   {
     id: 'wuse-2',

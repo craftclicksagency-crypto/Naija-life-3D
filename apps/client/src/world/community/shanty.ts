@@ -3,12 +3,15 @@ import { plotToWorld } from './communityPlan.ts';
 /**
  * The rooms on the west side of New Dawn Community, built from parts of the owner's "Ghetto slum.glb".
  *
- * DEVELOPMENT ONLY: the model's source and licence are not verified, so it is in no build (tools/asset-pipeline/
- * build-slum-kit.mjs, vite.config.ts). A build has open packed earth here instead, with no rooms and no colliders.
+ * DEVELOPMENT AND THE PRIVATE TEST APP ONLY: the model's source and licence are not verified. The owner allowed it in
+ * their own Android test app on 19 Dec 2026; every other build leaves it out (tools/asset-pipeline/build-slum-kit.mjs,
+ * vite.config.ts) and has open packed earth here instead, with no rooms and no colliders.
  *
  * The upload's own canals and stage fronts are left out. Its complete huts stand in rows along new lanes wide enough to
  * walk (communityPlan.ts FOOT_LANES). None can be entered. Pure: no three.js, no React.
  */
+export const ROOMS_ALLOWED = !!import.meta.env?.DEV || import.meta.env?.MODE === 'android-perf';
+
 export type PartId = 'zinc' | 'plank' | 'plankTall' | 'barrel' | 'crate' | 'tyres';
 export interface ShantyPart { part: PartId; x: number; z: number; /** Quarter turns about y (three.js sense). */ turn: 0 | 1 | 2 | 3 }
 

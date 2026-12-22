@@ -22,11 +22,11 @@ Triangle budgets (Visual Asset Master Checklist §19): main playable character 1
 | `girl12` | Ife | `/models/characters/girl12.glb` | 3.0 MB | 37k (**7.4× over**) | 52 | `Running`, `Walking`, `Walking_Woman` | User supplied |
 | `street_guy` | Skater | `/models/characters/street_guy.glb` | 3.6 MB | 56k (**2.3× over**) | 15 | `Walking`, `Running` | User supplied |
 | `rider` | White Helmet Rider | `/models/characters/rider.glb` | 2.9 MB | 56k (**11.2× over**) | 15 | `Walking`, `Running` | User supplied |
-| `red_rider` | Red Rider | `/models/characters/naija_citizen_9ja.glb` | 7.7 MB | 50k (**2.0× over**) | 65 | `Armature.001|mixamo.com|Layer0`, `Armature.001|mixamo.com|Layer0.001`, `Armature.002|mixamo.com|Layer0`, `Armature.003|mixamo.com|Layer0`, `Armature.004|mixamo.com|Layer0`, `Armature.005|mixamo.com|Layer0`, `Armature.006|mixamo.com|Layer0`, `Armature.006|mixamo.com|Layer0.001`, `Armature|mixamo.com|Layer0` | User supplied |
+| `red_rider` | Red Rider | `/models/characters/naija_citizen_9ja.glb` | 7.5 MB | 50k (**2.0× over**) | 65 | `Armature.001|mixamo.com|Layer0`, `Armature.001|mixamo.com|Layer0.001` | User supplied |
 | `amara` | Amara | `/models/characters/amara.glb` | 5.0 MB | 93k (**3.7× over**) | 52 | `Running`, `Walking`, `Walking_Woman`, `open_door`, `open_door_1` | User supplied |
 | `zara` | Zara | `/models/characters/zara.glb` | 5.7 MB | 92k (**3.7× over**) | 52 | `Running`, `Walking`, `Sit_Cross_Legged`, `Walking_Woman`, `open_door` | User supplied |
 | `iron_sentinel` | Iron Sentinel | `/models/characters/iron_sentinel.glb` | 10.4 MB | 106k (**4.2× over**) | 52 | `Running`, `Walking` | User supplied |
-| `sulex` | Sulex | /models/characters/sulex.glb?v=2 | **file missing** | | | | |
+| `sulex` | Sulex | `/models/characters/sulex.glb?v=2` | 8.9 MB | 108k (**4.3× over**) | 52 | `Running`, `Walking` | User supplied |
 | `kareem` | Kareem | `/models/characters/kareem.glb` | 6.8 MB | 99k (**4.0× over**) | 52 | `Running`, `Walking`, `_360_Power_Spin_Jump` | User supplied |
 | `young_hustler` | Young Hustler | `/models/characters/young_hustler.glb` | 8.9 MB | 98k (**3.9× over**) | 52 | `Running`, `Walking` | User supplied |
 | `taxi_driver` | Driver | `/models/characters/taxi_driver.glb` | 11.5 MB | 93k (**3.7× over**) | 52 | `Running`, `Walking`, `Sit_and_Drink` | User supplied |
@@ -66,6 +66,7 @@ another state's clip (for example, wave playing a walk). `—` means nothing pla
 | `amara` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
 | `zara` | derived:standing | Walking_Woman | Running | Walking_Woman | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing |
 | `iron_sentinel` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
+| `sulex` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `kareem` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `young_hustler` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |
 | `taxi_driver` | derived:standing | Walking | Running | Walking | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | ↳ derived:standing | derived:standing |

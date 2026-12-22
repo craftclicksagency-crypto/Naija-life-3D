@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -211,11 +211,12 @@ async function selectWuse2Fresh(page: Page) {
   const wuseBtn = page.getByRole('button', { name: /Wuse II/i }).first();
   await expect(wuseBtn).toBeVisible({ timeout: 25_000 });
   await wuseBtn.click();
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(1500);
 }
 
@@ -241,7 +242,7 @@ test('Repro Ajesa Street floating: 1) Fresh character, 2) Continue, 3) Drive acr
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(1500);
   await page.keyboard.press('KeyC');
   await page.waitForTimeout(600);
@@ -276,7 +277,7 @@ test('Repro Ajesa Street floating: 1) Fresh character, 2) Continue, 3) Drive acr
   await page.keyboard.press('KeyC');
   await page.keyboard.down('Shift');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 30_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(2000);
   await page.keyboard.up('KeyW');
   await page.keyboard.up('Shift');

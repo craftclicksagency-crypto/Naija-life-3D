@@ -6,16 +6,18 @@
  */
 import { districtById } from '@naija-life/shared';
 import { buildMassing, classify, emptyMesh, orient, outward, type XZ } from './geo/buildingKit';
-import { distToRing } from './geo/streetFurniture';
-import { D, groundY, onLayer, roadDistance } from './wuse2Data';
+import { D, groundY, nearBuilding, onLayer, roadDistance } from './wuse2Data';
 export { FLAGSHIP_VENUES, flagshipVenueById, type FlagshipVenue } from './flagshipVenues';
 
 export interface PlaceSite { placeId: string; x: number; z: number; osmId: number | null }
 
-export function wuse2PlaceSites(): PlaceSite[] {
+let sites: PlaceSite[] | null = null;
+/** Worked out once: the data never changes while the game runs. */
+export const wuse2PlaceSites = (): PlaceSite[] => (sites ??= findPlaceSites());
+function findPlaceSites(): PlaceSite[] {
   const spawn = districtById('wuse-2')!.spawns[0];
   const opt = { groundY, roadDistance };
-  const clear = (p: XZ) => D.buildings.every((b) => distToRing(p, b.footprint) > 0.6) && !onLayer('asphalt', p[0], p[1]);
+  const clear = (p: XZ) => !nearBuilding(p[0], p[1], 0.6, true) && !onLayer('asphalt', p[0], p[1]);
   const fronts = D.buildings.filter((b) => b.height != null).map((b) => {
     const m = buildMassing(b, opt, emptyMesh(), emptyMesh());
     const f = orient(b.footprint), a = f[m.frontEdge], c = f[(m.frontEdge + 1) % f.length], n = outward(a, c);

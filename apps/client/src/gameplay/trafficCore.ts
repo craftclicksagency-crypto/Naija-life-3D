@@ -283,6 +283,8 @@ function junctionHold(c: TrafficCar, cars: TrafficCar[], holders: Map<string, Se
   for (let n = 0; n < ahead.length; n++) {
     const j = ahead[n];
     if (c.holds.has(j.id) || rear > j.s) continue;
+    // it stands in the junction already (it backed up there, or was put there): waiting to go in would keep it there for ever
+    if (front > j.s + 1) { c.holds.add(j.id); holdersOf(j.id).add(c); continue; }
     if (front < j.s - JUNCTION_HOLD - 12) break; // not yet near
     // this junction and those linked to it
     const linked = [j];
@@ -336,16 +338,19 @@ function behind(c: TrafficCar, others: TrafficObstacle[], max: number): { room: 
 }
 const roomBehind = (c: TrafficCar, others: TrafficObstacle[], max: number) => behind(c, others, max).room;
 
-/** One step of a car backing out of a standoff; it has given up the junctions it has not passed. */
+/** One step of a car backing out of a standoff; it has given up every junction it has not left, so the others may go through. */
 function stepBacking(c: TrafficCar, others: TrafficObstacle[], dt: number, holders: Map<string, Set<TrafficCar>>) {
   const b = c.backing!;
   c.v = 0; c.reason = 'yield'; c.waitsFor = null; c.wants = null; // it lets the others go: not its turn
   c.honk = false; c.heldBy = 0; c.stoppedFor += dt;
-  for (const j of c.junctions) if (c.holds.has(j.id) && c.s - c.spec.length / 2 < j.s) { c.holds.delete(j.id); holders.get(j.id)?.delete(c); }
+  for (const j of c.junctions) if (c.holds.has(j.id)) { c.holds.delete(j.id); holders.get(j.id)?.delete(c); }
   if (c.s > b.to && roomBehind(c, others, 1) > 0.2) c.s = Math.max(b.to, c.s - BACK_SPEED * dt);
   else if (c.s > b.to && (b.patience -= dt) > 0) return; // the car behind it is backing up too
-  else { b.to = c.s; if ((b.wait -= dt) <= 0) { c.backing = null; c.stoppedFor = 0; } }
+  else { b.to = c.s; if ((b.wait -= dt) <= 0) { c.backing = null; c.stoppedFor = 0; if (c.pass && offsetAt(c, c.s) === 0) c.pass = null; } }
 }
+
+/** Does a car stand close behind another on the line it drives itself? */
+const follows = (o: TrafficCar, last: TrafficCar) => { const p = trafficPose(last), gap = leaderGap(o, [{ id: last.id, x: p.x, z: p.z, yaw: p.yaw, length: last.spec.length, width: last.spec.width, speed: last.v }]); return !!gap && gap.gap < BACK_MAX; };
 
 /** The queue that would have to back up for a car to do so (itself first), and the clear road (m) behind the last of it. */
 function queueBehind(c: TrafficCar, cars: TrafficCar[], obstaclesFor: (c: TrafficCar) => TrafficObstacle[]): { queue: TrafficCar[]; room: number } {
@@ -353,8 +358,8 @@ function queueBehind(c: TrafficCar, cars: TrafficCar[], obstaclesFor: (c: Traffi
   for (;;) {
     const last = queue[queue.length - 1], { room, by } = behind(last, obstaclesFor(last), BACK_MAX);
     if (room >= BACK_MIN) return { queue, room };
-    // the car behind follows it (round a bend too), or at least stands the same way
-    const next = by ? cars.find((o) => o.id === by.id && !queue.includes(o) && !o.backing && o.v < 0.2 && (o.waitsFor === last.id || Math.cos(by.yaw - trafficPose(last).yaw) > 0.7)) : undefined;
+    // the car behind follows it (round a bend too, and whatever it waits for itself), or at least stands the same way
+    const next = by ? cars.find((o) => o.id === by.id && !queue.includes(o) && !o.backing && o.v < 0.2 && (o.waitsFor === last.id || follows(o, last) || Math.cos(by.yaw - trafficPose(last).yaw) > 0.7)) : undefined;
     if (!next) return { queue, room: 0 };
     queue.push(next);
   }
@@ -444,8 +449,9 @@ export function stepTraffic(cars: TrafficCar[], dt: number, env: TrafficEnv, hol
     if (c.v < 0.2) c.stoppedFor += dt; else c.stoppedFor = 0;
     if (c.v < 0.2 && c.reason === 'obstacle') c.heldBy += dt; else c.heldBy = 0;
     // a car that is not traffic (the player's, a taxi) standing across its way, waiting for it to go: back up and let it by
+    // (also from beside it, when it moved while this car was going round it: back the way it came out)
     if (c.reason === 'free' && c.v > 1) c.gaveWayTo = null;
-    if (c.heldBy > STANDOFF_AFTER && !c.pass && lead && (c.gaveWayTo?.id !== lead.o.id || c.gaveWayTo.times < GIVE_WAY_MAX) && !lead.o.keepLane && lead.o.length > 2 && lead.o.speed < 0.1 && Math.cos(lead.o.yaw - poses[n].yaw) < 0.85) {
+    if (c.heldBy > STANDOFF_AFTER && lead && (c.gaveWayTo?.id !== lead.o.id || c.gaveWayTo.times < GIVE_WAY_MAX) && !lead.o.keepLane && lead.o.length > 2 && lead.o.speed < 0.1 && (c.pass || Math.cos(lead.o.yaw - poses[n].yaw) < 0.85)) {
       if (backUp(queueBehind(c, cars, (o) => [...poses.filter((_, i) => cars[i] !== o), ...env.obstacles]))) c.gaveWayTo = { id: lead.o.id, times: (c.gaveWayTo?.id === lead.o.id ? c.gaveWayTo.times : 0) + 1 };
     }
     if (c.heldBy > HORN_AFTER && c.hornCooldown === 0) { c.honk = true; c.hornCooldown = HORN_COOLDOWN; }

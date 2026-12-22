@@ -1,5 +1,8 @@
 # Wuse II — Stage B: estate integration and road connections (17 Dec 2026)
 
+> **Replaced in part on 19 Dec 2026:** the estate now stands in Wuse II itself, so the separate world, the map inset and the
+> drawn skyline described here are gone. See `one-city-and-roadside.md`.
+
 Owner's decisions on Stage A (`wuse2-master-plan-stage-a.md`):
 
 - **Option C**: Abuja Estate stays the fictional starting neighbourhood within Wuse II, in its own world.

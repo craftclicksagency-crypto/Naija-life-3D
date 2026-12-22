@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { TouchDriver, centre } from '../mobile/helpers';
 import { initScript, installDevTimers, sceneInventory } from './instrument';
@@ -31,6 +31,7 @@ async function enter(page: Page) {
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
+  await startIn(page, 'abuja-estate');
   const enterBtn = page.getByRole('button', { name: /Enter World/ });
   await expect(enterBtn).toBeEnabled({ timeout: 120_000 });
   await enterBtn.click();

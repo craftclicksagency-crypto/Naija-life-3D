@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
 
@@ -24,6 +24,7 @@ test('Abuja Estate after travel', async ({ page }) => {
   await startCharacterCreation(page);
   await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
+  await startIn(page, 'abuja-estate');
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 120_000 });
   await page.getByRole('button', { name: /Enter World/ }).click();
   await page.waitForFunction(() => (window as any).__naijaTest?.ready(), null, { timeout: 60_000 });

@@ -18,6 +18,8 @@ import { prepareAuthoredOutfitMaterials, syncCharacterAccessories, updateAuthore
  * steering-wheel rim at ten to two and follow it as it turns; the body is lowered if the head would touch the
  * roof. Used for the ride-hailing driver, traffic drivers, and the player while seated (third-person view).
  */
+/** Metres right (+X), up and forward from the seat, then the share of the character's own size. */
+export type SeatFit = readonly [number, number, number, number];
 export interface SeatGeometry {
   motorcycle?: boolean;
   /** Seat position (car-local metres: nose +Z, left +X, tyres on y = 0). */
@@ -28,6 +30,8 @@ export interface SeatGeometry {
   floor: number;
   /** The measured steering wheel (driver), if the model has one. */
   wheel?: { centre: [number, number, number]; axis: [number, number, number]; radius: number } | null;
+  /** Moves the figure [x, y, z] on the seat and sizes it, where the cabin is tighter than the seat suggests (world/vehicles/seatFits.ts). */
+  fit?: SeatFit;
   /** A motorcycle's measured handlebar grips and footpegs, +X side first (vehicleRigs.ts, VR02). */
   grips?: [[number, number, number], [number, number, number]];
   pegs?: [[number, number, number], [number, number, number]];
@@ -43,6 +47,7 @@ export interface SeatedFigureProps extends SeatGeometry {
   assetId?: CharacterAssetId;
 }
 
+const NO_FIT: SeatFit = [0, 0, 0, 1];
 const HIP_ABOVE_SEAT = 0.06;
 const HEAD_CLEAR = 0.1; // metres kept between the top of the head and the outside of the roof
 const MAX_WHEEL = 1.0; // radians: past this a driver shuffles their hands; the pose holds there
@@ -93,7 +98,7 @@ export const SeatedFigure: React.FC<SeatedFigureProps> = (props) => (
   </SeatedFigureErrorBoundary>
 );
 
-const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, wheel, motorcycle, grips, pegs, role, wheelAngle, opacity, name, assetId }) => {
+const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat: rigSeat, fit = NO_FIT, roof, floor, wheel, motorcycle, grips, pegs, role, wheelAngle, opacity, name, assetId }) => {
   const isPlayer = name.startsWith('player-');
   const resolvedAssetId: CharacterAssetId = assetId ?? (isPlayer ? 'politician_agbada' : 'citizen_male');
   const config = CHARACTER_ASSETS[resolvedAssetId];
@@ -103,11 +108,12 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
   const gltf = useGLTF(url) as unknown as GLTF;
   const econ = useEconomy();
   const built = useMemo(() => {
+    const seat = [rigSeat[0] + fit[0], rigSeat[1], rigSeat[2] + fit[2]] as const, footY = floor + Math.max(0, fit[1]);
     const { root, model } = cloneCharacterRig(gltf, config);
     // the character's frame (+Z forward): the asset's own rotation offset and scale, as GltfCharacter applies them
     const frame = new THREE.Group();
     frame.rotation.set(config.rotationOffset[0], config.rotationOffset[1], config.rotationOffset[2]);
-    frame.scale.fromArray(config.scale);
+    frame.scale.fromArray(config.scale).multiplyScalar(fit[3]);
     frame.add(root);
     // the holder is the car's local frame (it becomes a child of the drawn car)
     const holder = new THREE.Group();
@@ -150,8 +156,8 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
     const targets: SeatTargets = {
       leftHand: new THREE.Vector3(), rightHand: new THREE.Vector3(),
       // feet on the floor ahead of the seat (a driver's at the pedals, under the wheel)
-      leftFoot: new THREE.Vector3(seat[0] + 0.13, floor + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
-      rightFoot: new THREE.Vector3(seat[0] - 0.13, floor + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
+      leftFoot: new THREE.Vector3(seat[0] + 0.13, footY + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
+      rightFoot: new THREE.Vector3(seat[0] - 0.13, footY + 0.09, wheel && role === 'driver' ? wheel.centre[2] + 0.08 : seat[2] + 0.62),
     };
     const setHands = (angle: number) => {
       if (motorcycle) {
@@ -177,6 +183,12 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
         place();
         if (!sitClip) rig.pose(role, targets, holder);
       }
+    }
+    // the fit's height comes last, or the roof rule above would undo it
+    if (fit[1]) {
+      hips.y += fit[1];
+      place();
+      if (!sitClip) rig.pose(role, targets, holder);
     }
     let mats: THREE.Material[] = [];
     const usesAuthored =
@@ -231,7 +243,7 @@ const SeatedFigureInner: React.FC<SeatedFigureProps> = ({ seat, roof, floor, whe
       }
     }
     return { holder, model, mixer, hasSitClip: Boolean(sitClip), rig, mats, targets, setHands };
-  }, [gltf, config, seat, roof, floor, wheel, motorcycle, grips, pegs, role, name, isPlayer, helmetedRider]);
+  }, [gltf, config, rigSeat, fit, roof, floor, wheel, motorcycle, grips, pegs, role, name, isPlayer, helmetedRider]);
   useEffect(() => {
     if (!isPlayer) return;
     const stdMats = built.mats.filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial);

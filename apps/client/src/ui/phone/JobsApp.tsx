@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CAREER_PILLARS, type CareerPillar } from '@naija-life/shared';
-import { DELIVERY_JOB, economy, jobObjective, jobState, useEconomy } from '../../gameplay/demoEconomy';
+import { playerInCommunity } from '../../world/community/streetPoint';
+import { COMMUNITY_DELIVERY, DELIVERY_JOB, economy, jobObjective, jobState, useEconomy } from '../../gameplay/demoEconomy';
 import {
   CUSTOM_MISSION_REWARD,
   MISSION_DESTINATIONS,
@@ -52,7 +53,8 @@ export const JobsApp: React.FC = () => {
   const econ = useEconomy();
   const mState = useMissions();
   const state = jobState(econ);
-  const objective = jobObjective(econ);
+  const newDawn = playerInCommunity();
+  const objective = jobObjective(econ, newDawn);
   const [tab, setTab] = useState<JobsTab>('missions');
   const [filter, setFilter] = useState<FactionFilter>('all');
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -289,7 +291,7 @@ export const JobsApp: React.FC = () => {
                         : cur?.step.kind === 'formation'
                           ? '🚘 Pull into formation beside the Candidate car at staging'
                           : cur?.step.kind === 'escort_convoy'
-                            ? '🛡️ Escort the Candidate convoy across the Estate Link'
+                            ? '🛡️ Escort the Candidate convoy to Aminu Kano Crescent'
                             : cur?.step.kind === 'park_in_bay'
                               ? '🅿️ Park and stop inside the marked escort bay'
                               : `📍 Follow waypoint to ${cur?.dest.label ?? 'destination'}`}
@@ -319,7 +321,7 @@ export const JobsApp: React.FC = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{DELIVERY_JOB.title}</div>
+                <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{newDawn ? COMMUNITY_DELIVERY.title : DELIVERY_JOB.title}</div>
                 <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)' }}>{DELIVERY_JOB.employer}</div>
               </div>
               <span style={{ background: 'rgba(0, 214, 125, 0.2)', color: '#00d67d', padding: '2px 8px', borderRadius: 6, fontWeight: 800, height: 'fit-content' }}>
@@ -327,11 +329,11 @@ export const JobsApp: React.FC = () => {
               </span>
             </div>
             <div style={{ fontSize: '0.7rem', fontWeight: 700, color: STATE_LABEL[state].color, margin: '6px 0' }}>● {STATE_LABEL[state].text}</div>
-            <p style={{ fontSize: '0.72rem', color: '#cbd5e1', marginBottom: 6 }}>{DELIVERY_JOB.description}</p>
+            <p style={{ fontSize: '0.72rem', color: '#cbd5e1', marginBottom: 6 }}>{newDawn ? COMMUNITY_DELIVERY.description : DELIVERY_JOB.description}</p>
             <ol style={{ fontSize: '0.7rem', color: '#cbd5e1', paddingLeft: 18, marginBottom: 8, lineHeight: 1.5 }}>
               <li style={{ color: state !== 'available' && state !== 'cancelled' ? '#00d67d' : undefined }}>Accept the job here</li>
               <li style={{ color: state === 'collected' || state === 'delivered' ? '#00d67d' : undefined }}>Collect at {DELIVERY_JOB.pickup.label}</li>
-              <li style={{ color: state === 'delivered' ? '#00d67d' : undefined }}>Deliver to {DELIVERY_JOB.dropoff.label}</li>
+              <li style={{ color: state === 'delivered' ? '#00d67d' : undefined }}>Deliver to {newDawn ? COMMUNITY_DELIVERY.dropoffLabel : DELIVERY_JOB.dropoff.label}</li>
             </ol>
             <div style={{ fontSize: '0.66rem', color: '#f5a623', marginBottom: 8 }}>
               Cancelling never costs money. Cancel after collecting and the parcel goes back to Mama Chidi; the wage is forfeited.

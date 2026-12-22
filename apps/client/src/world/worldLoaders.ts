@@ -13,7 +13,7 @@ import type { Wuse2WorldProps } from './wuse2/Wuse2World';
 type WorldComponent = ComponentType<Wuse2WorldProps>;
 
 const loadedWorlds = new Map<string, WorldComponent>();
-const loadedPrewarmers = new Map<string, (gl?: THREE.WebGLRenderer, camera?: THREE.Camera, shadows?: boolean) => Promise<void>>();
+const loadedPrewarmers = new Map<string, (gl?: THREE.WebGLRenderer, camera?: THREE.Camera, scene?: THREE.Scene) => Promise<void>>();
 const pendingLoads = new Map<string, Promise<WorldComponent | null>>();
 
 export function preloadWorld(id: LoadableWorld): Promise<WorldComponent | null> {
@@ -35,10 +35,10 @@ export function preloadWorld(id: LoadableWorld): Promise<WorldComponent | null> 
   return p;
 }
 
-export function prewarmLoadedWorld(id: LoadableWorld, gl?: THREE.WebGLRenderer, camera?: THREE.Camera, shadows = false): Promise<void> {
+export function prewarmLoadedWorld(id: LoadableWorld, gl?: THREE.WebGLRenderer, camera?: THREE.Camera, scene?: THREE.Scene): Promise<void> {
   const fn = loadedPrewarmers.get(id);
-  if (fn) return fn(gl, camera, shadows);
-  return preloadWorld(id).then(() => loadedPrewarmers.get(id)?.(gl, camera, shadows));
+  if (fn) return fn(gl, camera, scene);
+  return preloadWorld(id).then(() => loadedPrewarmers.get(id)?.(gl, camera, scene));
 }
 
 export function getLoadedWorld(id: string): WorldComponent | null {

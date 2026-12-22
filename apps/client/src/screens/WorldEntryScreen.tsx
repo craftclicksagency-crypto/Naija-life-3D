@@ -2,7 +2,9 @@ import React, { useRef, useSyncExternalStore } from 'react';
 import { useProgress } from '@react-three/drei';
 import { streetLayout, subscribeStreetLayout } from '../world/streetlife/physics';
 import { CHARACTER_ASSETS } from '../character/config/characterAssets';
-import { districtById, playableDistricts } from '@naija-life/shared';
+import { districtById } from '@naija-life/shared';
+import { COMMUNITY_NAME, COMMUNITY_TILES } from '../world/community/communityPlan';
+import { tileStore } from '../world/wuse2/tiles/tileStore';
 import './arrival.css';
 
 interface WorldEntryScreenProps {
@@ -12,9 +14,10 @@ interface WorldEntryScreenProps {
   /** Clears the failed asset and loads it again. */
   onRetry: () => void;
   retryCount: number;
-  /** Chosen starting district and its readiness. */
+  /** Where the player starts, and its readiness. */
   location?: string;
-  onSelectLocation?: (id: string) => void;
+  /** The player starts in New Dawn Community (every new game). */
+  community?: boolean;
   locationReady?: boolean;
 }
 
@@ -25,11 +28,13 @@ const CHARACTER_URL = CHARACTER_ASSETS.politician_agbada.glbUrl ?? '';
  * three.js loading manager, street geometry + collision readiness), error and retry.
  * There is no server in this build; the connection line says so.
  */
-export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName, onEnterWorld, onLeaveWorld, onRetry, retryCount, location = 'abuja-estate', onSelectLocation, locationReady = true }) => {
+export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName, onEnterWorld, onLeaveWorld, onRetry, retryCount, location = 'abuja-estate', community = false, locationReady = true }) => {
   const { active, progress, errors } = useProgress();
   const estateReady = useSyncExternalStore(subscribeStreetLayout, () => streetLayout !== null, () => false);
   const isEstate = location === 'abuja-estate';
-  const streetReady = locationReady && (!isEstate || estateReady);
+  // the community stands on two map sections: nobody enters before their ground is there
+  const groundReady = useSyncExternalStore(tileStore.subscribe, () => COMMUNITY_TILES.every((id) => tileStore.has(id)), () => false);
+  const streetReady = locationReady && (!isEstate || estateReady) && (!community || groundReady);
   const district = districtById(location);
 
   // Errors raised since the last Retry (failures before this screen opened still count).
@@ -46,23 +51,16 @@ export const WorldEntryScreen: React.FC<WorldEntryScreenProps> = ({ citizenName,
 
   return (
     <main className="arrival enter-city">
-      <section className="arrival-hero" style={{backgroundImage: 'url(/references/' + location + '.webp)'}}>
+      <section className="arrival-hero" style={{backgroundImage: 'url(/references/' + (community ? 'new-dawn' : location) + '.webp)'}}>
         <div className="arrival-brand"><i /> ABUJA, NIGERIA</div>
-        <h1>{district?.displayName}</h1>
-        <p>{isEstate ? 'Quiet streets, local shops and a guided walk.' : 'City streets, market stalls and busy taxi ranks.'}</p>
+        <h1>{community ? COMMUNITY_NAME : district?.displayName}</h1>
+        <p>{community ? 'A small neighbourhood outside the city, where everybody knows everybody.' : isEstate ? 'Quiet streets, local shops and a guided walk.' : 'City streets, market stalls and busy taxi ranks.'}</p>
       </section>
       <section className="arrival-sheet">
         <div className="arrival-body">
           <small className="arrival-eyebrow">WELCOME, {citizenName}</small>
-          <h2>Choose your district</h2>
-          {onSelectLocation && <div className="district-options" data-testid="location-picker">
-            {playableDistricts().filter(d => d.entry).map(d =>
-              <button type="button" key={d.id} data-location={d.id} aria-pressed={d.id === location} onClick={() => onSelectLocation(d.id)}>
-                <img src={'/references/' + d.id + '.webp'} alt="" />
-                <b>{d.displayName}</b>
-              </button>
-            )}
-          </div>}
+          <h2>Your story starts here</h2>
+          <p>You have a small room, ₦25,000 and a phone. Mama Chidi is looking for a parcel runner. Start there.</p>
           <div className="arrival-progress" role="status">
             <span>{failed ? 'Loading stopped' : ready ? 'Ready to explore' : streetReady ? 'Loading character' : 'Preparing streets'}</span>
             <b>{failed ? '' : overall + '%'}</b>

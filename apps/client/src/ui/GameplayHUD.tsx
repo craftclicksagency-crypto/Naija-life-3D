@@ -4,7 +4,8 @@ import { localPlayerMotion } from '../engine/playerMotion';
 import { DELIVERY_JOB, activeDineIn, basketCount, basketTotal, economy, jobObjective, useEconomy } from '../gameplay/demoEconomy';
 import { Interactable, OpenPanel, nearbyInteractables } from '../gameplay/interactions';
 import { worldToStreet } from '../world/streetlife/layout';
-import { playerStreetPoint } from '../world/community/streetPoint';
+import { inCommunity, playerStreetPoint } from '../world/community/streetPoint';
+import { communityJobPoint } from '../world/community/jobPoint';
 import { isInside } from '../world/buildings/enterable';
 import { MAMA_CHIDI } from '../world/buildings/mamaChidi';
 import { RESTAURANT } from '../world/buildings/restaurant';
@@ -127,9 +128,11 @@ export const InteractionPrompt: React.FC<Props> = ({ playerX, playerZ, enabled, 
 /** Active delivery: next action and live distance (separate from the test route). */
 export const JobTracker: React.FC<{ playerX: number; playerZ: number; onOpenJobs: () => void }> = ({ playerX, playerZ, onOpenJobs }) => {
   const econ = useEconomy();
-  const objective = jobObjective(econ);
+  const newDawn = inCommunity(playerX, playerZ);
+  const objective = jobObjective(econ, newDawn);
   if (!objective) return null;
-  const d = objective.target ? dist(playerX, playerZ, objective.target) : null;
+  const there = newDawn ? communityJobPoint(econ.job?.state) : null;
+  const d = there ? Math.hypot(playerX - there.x, playerZ - there.z) : objective.target ? dist(playerX, playerZ, objective.target) : null;
   return (
     <button type="button" className="glass-panel hud-job" onClick={onOpenJobs} aria-live="polite">
       <span className="hud-job-head">📦 DELIVERY · ₦{DELIVERY_JOB.wage.toLocaleString()}</span>

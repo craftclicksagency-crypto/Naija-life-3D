@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
@@ -20,6 +20,7 @@ test('Mobile viewport: verify distinct street outfits for Amina/Funke (Abuja Est
   await cont.click();
 
   // 1. Enter Abuja Estate (default) — step slightly forward/right so Amina (left sidewalk) and Funke (right sidewalk) are both in view
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
@@ -46,11 +47,12 @@ test('Mobile viewport: verify distinct street outfits for Amina/Funke (Abuja Est
   await cont2.scrollIntoViewIfNeeded();
   await cont2.click();
   await page.getByRole('button', { name: /Wuse II/i }).first().click();
+  await startIn(page, 'abuja-estate');
   const enter2 = page.getByRole('button', { name: /Enter World/ });
   await expect(enter2).toBeEnabled({ timeout: 90_000 });
   await enter2.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 25_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 25_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/npc-outfits/3-wuse2-hauwa-chioma-t0.png' });
   await page.waitForTimeout(2500);

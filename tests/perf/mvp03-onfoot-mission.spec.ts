@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 async function enterFreshWorld(page: Page) {
@@ -15,6 +15,7 @@ async function enterFreshWorld(page: Page) {
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
 
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();

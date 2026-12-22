@@ -184,3 +184,7 @@ The street map `streets/wuse-2.json` no longer stores `pts`. The client derives 
 Connector squares [2,5] and [3,5], built by the C.3 rule; [2,4], [3,4] and [4,4] were rebuilt so their roads meet them. 37 sections, 20 of them connectors. The street map holds 1,120 roads (257 KB of its 360 KB budget).
 
 The fictional access lane is not in these tiles. `tools/geo/build-access-lane.mjs` writes it to `public/geo/fictional/new-dawn-lane.json`, and the game lays it over section [2,4] when that loads. Run the tool again whenever [2,4] is rebuilt; a test fails if the patch no longer fits. Report: `docs/abuja/h01/h02-report.md`.
+
+## 10. Section [4,5]: Constitution Avenue joined (19 Dec 2026)
+
+Connector square [4,5], built by the same rule from an OpenStreetMap download of 19 Dec 2026; [3,5] and [4,4] were rebuilt so their roads meet it. It joins the 1.5 km of Constitution Avenue in [2,5] and [3,5] to the network, and carries Sani Abacha Way and Tafawa Balewa Way to the new outer edge. 38 sections, 21 of them connectors; 198.0 km in one network but for the 52 m stub of Stage C.3. The street map holds 1131 roads (259 KB of its 360 KB budget). The flyovers here are still flat in the game, and the one-way stretches at the outer edge (the west end of Constitution Avenue, the south end of Sani Abacha Way) lead out of the built area.

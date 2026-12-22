@@ -12,6 +12,8 @@ test('the next-step card follows chapter 1: job, collect, deliver, first salary,
   assert.equal(nextStep('cancelled', wage, 'abuja-estate').title, first.title, 'a cancelled run offers the job again');
   assert.equal(nextStep('accepted', wage, 'abuja-estate').title, 'Collect the parcel');
   assert.equal(nextStep('collected', wage, 'abuja-estate').title, 'Deliver the parcel');
+  assert.match(nextStep('collected', wage, 'new-dawn').body, /parcel desk/, 'a new player delivers inside New Dawn');
+  assert.equal(nextStep('delivered', wage, 'new-dawn').app, 'rides', 'and rides into Wuse II from there');
   const paid = nextStep('delivered', wage, 'abuja-estate');
   assert.equal(paid.app, 'rides');
   assert.match(paid.title, /₦3,500/);

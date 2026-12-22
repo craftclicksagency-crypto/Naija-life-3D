@@ -1,6 +1,11 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import roads from './geo/wuse2-roads.json';
+import { onSectionCut } from './geo/sectionCut';
+import { flatRings, type RoadLayer } from './geo/roadLayers';
+import { drape } from './geo/drape';
+import { atOnce, type Job } from '../../engine/timeSlice';
+import { wetWithRain } from '../../engine/sky/nightLights';
 
 /**
  * GEO-3A road environment for the geographic grey-box (dev viewer only): carriageway, lane
@@ -11,8 +16,7 @@ import roads from './geo/wuse2-roads.json';
  * are ESTIMATES (see roads.roads[].widthBasis); the centreline coordinates are unchanged.
  * One merged mesh per material keeps this to a handful of draw calls (low-end GPU friendly).
  */
-type Layer = { pos: number[]; idx: number[]; height: number; rings?: [number, number][][] };
-const R = roads as unknown as { layers: Record<string, Layer> };
+const R = roads as unknown as { layers: Record<string, RoadLayer> };
 
 // ---------------------------------------------------------------- procedural textures
 function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void, repeatM: number) {
@@ -41,7 +45,7 @@ function speckle(ctx: CanvasRenderingContext2D, s: number, n: number, colours: s
   }
   ctx.globalAlpha = 1;
 }
-function makeTextures() {
+function* makeTextures(): Job<RoadTextures> {
   const asphalt = canvasTexture(512, (ctx, s) => {
     ctx.fillStyle = '#23262b'; // rich dark tarmac
     ctx.fillRect(0, 0, s, s);
@@ -55,11 +59,13 @@ function makeTextures() {
       ctx.fill();
     }
   }, 4);
+  yield;
   const paint = canvasTexture(256, (ctx, s) => {
     ctx.fillStyle = '#e9e7e0';
     ctx.fillRect(0, 0, s, s);
     speckle(ctx, s, 1800, ['#b9b6ad', '#d4d1c8', '#8d8a83'], 1.2, 3);
   }, 2);
+  yield;
   const concrete = (base: string, seed: number) =>
     canvasTexture(256, (ctx, s) => {
       ctx.fillStyle = base;
@@ -87,6 +93,7 @@ function makeTextures() {
         ctx.beginPath(); ctx.moveTo(x % s, (j * s) / rows); ctx.lineTo(x % s, ((j + 1) * s) / rows); ctx.stroke();
       }
   }, 2.4);
+  yield;
   // Painted kerb faces: alternating black and white, 1 m each.
   const kerbFace = canvasTexture(256, (ctx, s) => {
     ctx.fillStyle = '#f1efe9';
@@ -95,28 +102,33 @@ function makeTextures() {
     ctx.fillRect(s / 2, 0, s / 2, s);
     speckle(ctx, s, 600, ['rgba(120,110,95,0.35)'], 1.2, 13);
   }, 2);
-  return { asphalt, paint, edgeKerb: concrete('#d8d2c4', 21), gutter: concrete('#55524c', 22), drain: concrete('#bdb6a8', 23), stoneKerb: concrete('#3c3b39', 24), pavers, kerbFace, wall: concrete('#a8a294', 25) };
+  yield;
+  const edgeKerb = concrete('#d8d2c4', 21); yield;
+  const gutter = concrete('#55524c', 22); yield;
+  const drain = concrete('#bdb6a8', 23); yield;
+  const stoneKerb = concrete('#3c3b39', 24); yield;
+  return { asphalt, paint, edgeKerb, gutter, drain, stoneKerb, pavers, kerbFace, wall: concrete('#a8a294', 25) };
 }
 
 // ---------------------------------------------------------------- geometry
-function surface(layer: Layer, groundY: (x: number, z: number) => number, repeatM: number) {
-  const n = layer.pos.length / 2;
+function surface(layer: RoadLayer, groundY: (x: number, z: number) => number, repeatM: number) {
+  const laid = drape(layer, groundY), n = laid.y.length;
   const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
-    const x = layer.pos[i * 2], z = layer.pos[i * 2 + 1];
+    const x = laid.pos[i * 2], z = laid.pos[i * 2 + 1];
     pos[i * 3] = x;
-    pos[i * 3 + 1] = groundY(x, z) + layer.height;
+    pos[i * 3 + 1] = laid.y[i] + layer.height;
     pos[i * 3 + 2] = z;
     uv[i * 2] = x / repeatM;
     uv[i * 2 + 1] = z / repeatM;
   }
   // The triangulator winds triangles counter-clockwise in map (x, z) coordinates, which in a
   // y-up world faces DOWN (culled from above). Reverse each triangle so surfaces face the sky.
-  const idx = new Uint32Array(layer.idx.length);
-  for (let t = 0; t < layer.idx.length; t += 3) {
-    idx[t] = layer.idx[t];
-    idx[t + 1] = layer.idx[t + 2];
-    idx[t + 2] = layer.idx[t + 1];
+  const idx = new Uint32Array(laid.idx.length);
+  for (let t = 0; t < laid.idx.length; t += 3) {
+    idx[t] = laid.idx[t];
+    idx[t + 1] = laid.idx[t + 2];
+    idx[t + 2] = laid.idx[t + 1];
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -126,79 +138,103 @@ function surface(layer: Layer, groundY: (x: number, z: number) => number, repeat
   return g;
 }
 /** Vertical faces along every ring of a raised layer, from road level to the layer's top. */
-function walls(layer: Layer, groundY: (x: number, z: number) => number, uPerM: number) {
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (const ring of layer.rings ?? []) {
+function walls(layer: RoadLayer, groundY: (x: number, z: number) => number, uPerM: number) {
+  const r = layer.ringPoints ?? flatRings(layer.rings ?? []), corners = r.xz.length / 2;
+  const pos = new Float32Array(corners * 12), uv = new Float32Array(corners * 8), idx = new Uint32Array(corners * 6);
+  let p = 0, q = 0, t = 0;
+  for (let k = 0; k < r.start.length - 1; k++) {
+    const from = r.start[k], end = r.start[k + 1];
     let u = 0;
-    for (let k = 0; k < ring.length; k++) {
-      const [ax, az] = ring[k], [bx, bz] = ring[(k + 1) % ring.length];
+    for (let i = from; i < end; i++) {
+      const j = i + 1 < end ? i + 1 : from;
+      const ax = r.xz[i * 2], az = r.xz[i * 2 + 1], bx = r.xz[j * 2], bz = r.xz[j * 2 + 1];
       const L = Math.hypot(bx - ax, bz - az);
+      if (onSectionCut(ax, az, bx, bz)) { u += L; continue; } // the road goes on in the next section
       const ga = groundY(ax, az), gb = groundY(bx, bz);
-      const b = pos.length / 3;
-      pos.push(ax, ga - 0.15, az, bx, gb - 0.15, bz, bx, gb + layer.height, bz, ax, ga + layer.height, az);
-      uv.push(u * uPerM, 0, (u + L) * uPerM, 0, (u + L) * uPerM, 1, u * uPerM, 1);
-      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      const b = p / 3;
+      pos[p++] = ax; pos[p++] = ga - 0.15; pos[p++] = az; pos[p++] = bx; pos[p++] = gb - 0.15; pos[p++] = bz;
+      pos[p++] = bx; pos[p++] = gb + layer.height; pos[p++] = bz; pos[p++] = ax; pos[p++] = ga + layer.height; pos[p++] = az;
+      uv[q++] = u * uPerM; uv[q++] = 0; uv[q++] = (u + L) * uPerM; uv[q++] = 0; uv[q++] = (u + L) * uPerM; uv[q++] = 1; uv[q++] = u * uPerM; uv[q++] = 1;
+      idx[t++] = b; idx[t++] = b + 1; idx[t++] = b + 2; idx[t++] = b; idx[t++] = b + 2; idx[t++] = b + 3;
       u += L;
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, p), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv.slice(0, q), 2));
+  g.setIndex(new THREE.BufferAttribute(idx.slice(0, t), 1));
   g.computeVertexNormals();
   return g;
 }
 
-let cachedBaseWuse2RoadParts: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }[] | null = null;
-
-/** Pre-build and cache base Wuse II road geometries, textures, and materials ahead of Gate T. */
-export function ensureWuse2RoadParts(groundY: (x: number, z: number) => number) {
-  if (cachedBaseWuse2RoadParts) return cachedBaseWuse2RoadParts;
-  const t = makeTextures();
-  for (const tex of Object.values(t)) tex.userData.shared = true;
-  const L = R.layers;
-  const std = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, ...extra });
-  const built = [
-    { geo: surface(L.asphalt, groundY, t.asphalt.userData.repeatM), mat: std(t.asphalt, 0.78, { envMapIntensity: 0.45 }) },
-    { geo: surface(L.markings, groundY, t.paint.userData.repeatM), mat: std(t.paint, 0.7, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) },
-    { geo: surface(L.edgeKerb, groundY, t.edgeKerb.userData.repeatM), mat: std(t.edgeKerb, 0.85) },
-    { geo: walls(L.edgeKerb, groundY, 0.5), mat: std(t.kerbFace, 0.8, { side: THREE.DoubleSide }) },
-    { geo: surface(L.gutter, groundY, t.gutter.userData.repeatM), mat: std(t.gutter, 0.95) },
-    { geo: surface(L.drain, groundY, t.drain.userData.repeatM), mat: std(t.drain, 0.9) },
-    { geo: surface(L.stoneKerb, groundY, t.stoneKerb.userData.repeatM), mat: std(t.stoneKerb, 0.8) },
-    { geo: walls(L.stoneKerb, groundY, 0.5), mat: std(t.stoneKerb, 0.8, { side: THREE.DoubleSide }) },
-    { geo: surface(L.sidewalk, groundY, t.pavers.userData.repeatM), mat: std(t.pavers, 0.9) },
-    { geo: walls(L.sidewalk, groundY, 0.5), mat: std(t.wall, 0.9, { side: THREE.DoubleSide }) },
-  ];
-  for (const p of built) {
-    p.geo.userData.shared = true;
-    p.mat.userData.shared = true;
+type RoadPart = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
+type RoadTextures = Record<'asphalt' | 'paint' | 'edgeKerb' | 'gutter' | 'drain' | 'stoneKerb' | 'pavers' | 'kerbFace' | 'wall', THREE.CanvasTexture>;
+let roadMaterials: { repeat: RoadTextures; mats: THREE.MeshStandardMaterial[] } | null = null;
+/** The road textures and materials, the same for every area: drawn once and kept. */
+function* sharedRoadMaterials(): Job<NonNullable<typeof roadMaterials>> {
+  if (!roadMaterials) {
+    const t: RoadTextures = yield* makeTextures();
+    if (roadMaterials) { Object.values(t).forEach((x) => x.dispose()); return roadMaterials; } // made by someone else meanwhile
+    const std = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, ...extra });
+    const mats = [
+      std(t.asphalt, 0.78, { envMapIntensity: 0.45 }),
+      // Paint sits 12 mm above the asphalt; polygonOffset prevents shimmer at grazing angles.
+      std(t.paint, 0.7, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      std(t.edgeKerb, 0.85),
+      std(t.kerbFace, 0.8, { side: THREE.DoubleSide }),
+      std(t.gutter, 0.95),
+      std(t.drain, 0.9),
+      std(t.stoneKerb, 0.8),
+      std(t.stoneKerb, 0.8, { side: THREE.DoubleSide }),
+      std(t.pavers, 0.9),
+      std(t.wall, 0.9, { side: THREE.DoubleSide }),
+    ];
+    for (const tex of Object.values(t)) tex.userData.shared = true;
+    for (const m of mats) m.userData.shared = true;
+    // asphalt and paint shine, slabs only darken
+    wetWithRain(mats[0]); wetWithRain(mats[1], 0.46); wetWithRain(mats[8], 0.6);
+    roadMaterials = { repeat: t, mats };
   }
-  cachedBaseWuse2RoadParts = built;
-  return built;
+  return roadMaterials;
+}
+function* buildRoadParts(L: Record<string, RoadLayer>, groundY: (x: number, z: number) => number): Job<RoadPart[]> {
+  const { repeat: t, mats } = yield* sharedRoadMaterials();
+  yield;
+  const steps: (() => THREE.BufferGeometry)[] = [
+    () => surface(L.asphalt, groundY, t.asphalt.userData.repeatM),
+    () => surface(L.markings, groundY, t.paint.userData.repeatM),
+    () => surface(L.edgeKerb, groundY, t.edgeKerb.userData.repeatM),
+    () => walls(L.edgeKerb, groundY, 0.5),
+    () => surface(L.gutter, groundY, t.gutter.userData.repeatM),
+    () => surface(L.drain, groundY, t.drain.userData.repeatM),
+    () => surface(L.stoneKerb, groundY, t.stoneKerb.userData.repeatM),
+    () => walls(L.stoneKerb, groundY, 0.5),
+    () => surface(L.sidewalk, groundY, t.pavers.userData.repeatM),
+    () => walls(L.sidewalk, groundY, 0.5),
+  ];
+  const out: RoadPart[] = [];
+  for (const [i, make] of steps.entries()) { out.push({ geo: make(), mat: mats[i] }); yield; }
+  return out;
+}
+let cachedBaseWuse2RoadParts: RoadPart[] | null = null;
+/** Wuse II's own roads, built once and kept between visits. */
+export function* prepareWuse2Roads(groundY: (x: number, z: number) => number): Job<RoadPart[]> {
+  if (!cachedBaseWuse2RoadParts) {
+    const built = yield* buildRoadParts(R.layers, groundY);
+    for (const p of built) p.geo.userData.shared = true;
+    cachedBaseWuse2RoadParts ??= built;
+  }
+  return cachedBaseWuse2RoadParts;
+}
+/** Roads made ready before their area joins the world, per layer set. */
+const prepared = new WeakMap<object, RoadPart[]>();
+export function* prepareRoads(layers: Record<string, RoadLayer>, groundY: (x: number, z: number) => number): Job {
+  if (!prepared.has(layers)) prepared.set(layers, yield* buildRoadParts(layers, groundY));
 }
 
 /** `layers`: another area's road surfaces (an expansion tile's roads.json); Wuse II's by default. */
-export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; show: boolean; layers?: typeof R.layers }> = ({ groundY, show, layers }) => {
-  const parts = useMemo(() => {
-    if (!layers) return ensureWuse2RoadParts(groundY);
-    const t = makeTextures();
-    const L = layers;
-    const std = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, ...extra });
-    return [
-      { geo: surface(L.asphalt, groundY, t.asphalt.userData.repeatM), mat: std(t.asphalt, 0.78, { envMapIntensity: 0.45 }) },
-      // Paint sits 12 mm above the asphalt; polygonOffset prevents shimmer at grazing angles.
-      { geo: surface(L.markings, groundY, t.paint.userData.repeatM), mat: std(t.paint, 0.7, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) },
-      { geo: surface(L.edgeKerb, groundY, t.edgeKerb.userData.repeatM), mat: std(t.edgeKerb, 0.85) },
-      { geo: walls(L.edgeKerb, groundY, 0.5), mat: std(t.kerbFace, 0.8, { side: THREE.DoubleSide }) },
-      { geo: surface(L.gutter, groundY, t.gutter.userData.repeatM), mat: std(t.gutter, 0.95) },
-      { geo: surface(L.drain, groundY, t.drain.userData.repeatM), mat: std(t.drain, 0.9) },
-      { geo: surface(L.stoneKerb, groundY, t.stoneKerb.userData.repeatM), mat: std(t.stoneKerb, 0.8) },
-      { geo: walls(L.stoneKerb, groundY, 0.5), mat: std(t.stoneKerb, 0.8, { side: THREE.DoubleSide }) },
-      { geo: surface(L.sidewalk, groundY, t.pavers.userData.repeatM), mat: std(t.pavers, 0.9) },
-      { geo: walls(L.sidewalk, groundY, 0.5), mat: std(t.wall, 0.9, { side: THREE.DoubleSide }) },
-    ];
-  }, [groundY, layers]);
+export const GeoRoads: React.FC<{ groundY: (x: number, z: number) => number; show: boolean; layers?: Record<string, RoadLayer> }> = ({ groundY, show, layers }) => {
+  const parts = useMemo(() => (!layers ? atOnce(prepareWuse2Roads(groundY)) : prepared.get(layers) ?? atOnce(buildRoadParts(layers, groundY))), [groundY, layers]);
   if (!show) return null;
   return (
     <group name="geo-roads">

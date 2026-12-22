@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
@@ -34,6 +34,7 @@ test('Verify Emerald Grace female character in Character Creation and Wuse II', 
 
   // Select Wuse II and enter world
   await page.getByRole('button', { name: /Wuse II/i }).first().click();
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();

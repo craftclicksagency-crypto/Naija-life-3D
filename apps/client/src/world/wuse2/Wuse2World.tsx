@@ -9,41 +9,54 @@ import { useGLTF } from '@react-three/drei';
 import { districtById, placeById, roadExits, streamDecision, type PlaceRecord } from '@naija-life/shared';
 import { districtMap, type MapRoad } from '../mapData';
 import { physicsWorld } from '../../engine/physics/collision';
-import { GeoRoads, ensureWuse2RoadParts } from './GeoRoads';
+import { GeoRoads, prepareWuse2Roads } from './GeoRoads';
 import { StyledBuildings, prewarmWuse2BuildingsAsync } from './GeoBuildings';
 import { Wuse2EstateCopies } from './Wuse2EstateCopies';
-import { LinkGate } from '../link/LinkGate';
+import { CityGate } from '../link/CityGate';
+import { EstateInWuse } from '../link/EstateInWuse';
 import { WUSE2_COPY_IDS } from './wuse2CopyPlan';
 import { GeoStreetFurniture } from './GeoStreetFurniture';
 import { GeoVegetation, ajesaVegetationPlan } from './GeoVegetation';
 import { GeoDistrict } from './GeoDistrict';
-import { TerrainMesh, ensureWuse2TerrainResources } from './TerrainMesh';
+import { TerrainMesh, prepareWuse2Terrain } from './TerrainMesh';
 import { StreetFeatures } from './StreetFeatures';
 import { GeoTiles } from './tiles/GeoTiles';
 import { NewDawnCommunity } from '../community/NewDawnCommunity';
-import { communityPlaceName } from '../community/communityPlan';
-import { tileStore } from './tiles/tileStore';
+import { COMMUNITY_NAME, communityPlaceName } from '../community/communityPlan';
+import { SLUM_ROOM_NUMBER, inSlumRoom } from '../community/slumRoomPlan';
+import { SELF_ID, tenancyOf, useEconomy } from '../../gameplay/demoEconomy';
+import { AdzopeTown } from '../town/AdzopeTown';
+import { TOWN_ALLOWED, TOWN_NAME, inTown } from '../town/townPlan';
+import { arrival, tileStore } from './tiles/tileStore';
+import { keptNear } from './tiles/tileCache';
 import { useDistrictNameAt } from '../districtAt';
 import { useAbujaNetwork } from '../link/networkStore';
 import type { DistrictEnv } from './geo/district';
-import { distToRing } from './geo/streetFurniture';
+import { layerGrid } from './geo/layerGrid';
+import { ringsWithin } from './geo/ringIndex';
+import { inSlices, setPace, type Job } from '../../engine/timeSlice';
+import { prepareSky, skyEnvironment } from '../../engine/sky/skyDome';
+import { uploadInTurn } from '../../engine/scene/warmScene';
+import { addLamps } from '../../engine/sky/nightLights';
+import { WorldSky, sunlight } from '../sky/WorldSky';
+import { furnitureLamps } from './geo/furnitureLamps';
 import { markShadowsDirty, takeShadowsDirty } from './geo/shadowDirty';
 import { BOUNDS, BOUTIQUE_ID, D, DETAIL_IDS, OBSTACLES, ROAD_GRAPH, ROAD_LAYERS, ROAD_META, STYLED_BUILDINGS, T, groundY, onDrivableLayer, onLayer, onRoadSurface, roadDistance, wuse2Ground } from './wuse2Data';
-import { ensureWuse2BuildingPrisms, registerAjesaColliders, registerDistrictColliders, registerWuse2Base, vehicleFootprint } from './wuse2Physics';
+import { prepareWuse2BuildingPrisms, registerAjesaColliders, registerDistrictColliders, registerWuse2Base, vehicleFootprint } from './wuse2Physics';
 import { FLAGSHIP_VENUES, wuse2PlaceSites } from './wuse2Places';
 import { Wuse2Landmarks } from './Wuse2Landmarks';
 import { laneSpawns, nearestEdge } from './geo/roadGraph';
 import { routeBetween } from './geo/routing';
-import { LinkRoad } from '../link/LinkRoad';
 import { LinkWatcher } from '../link/LinkWatcher';
+import { insideEntrance } from '../link/estateDriving';
 import { registerLinkWuse, withLinkRoad } from '../link/linkPhysics';
-import { LINK_CENTRELINE, LINK_NAME, T as LINK_GATE, onLink } from '../link/abujaLink';
+import { LINK_NAME, onLink, onMouth } from '../link/abujaLink';
 import { laneOffsets, lanePath } from '../../gameplay/autoDrive';
 import { VEHICLE_TYPES } from '../vehicles/vehicleRegistry';
 import { VEHICLE_MODELS_ACTIVE } from '../vehicles/vehicleAvailability';
 import { registerDynamicPlacement, vehicleTransform, type VehiclePlacement } from '../vehicles/vehiclePlacements';
 import { accessPointsWorld, vehicleOccupancy } from '../../gameplay/vehicleOccupancy';
-import { clearDrivableArea, drivingState, setDrivableArea } from '../../gameplay/vehicleDriving';
+import { clearDrivableArea, drivingState, setBeyondArea, setDrivableArea } from '../../gameplay/vehicleDriving';
 import { FleetVehicles } from '../vehicles/FleetVehicles';
 import { ConvoyVehicle } from '../vehicles/ConvoyVehicle';
 import { TrafficLayer } from '../vehicles/TrafficLayer';
@@ -80,63 +93,46 @@ const LAYERS_ALL = { furniture: true, vegetation: true, compounds: true, commerc
 const KEEP = ['wuse2-car', 'fleet-vehicles', 'mission-convoy', 'traffic', 'wuse2-street-npcs'];
 const BOUTIQUE_CENTRE = ((f) => [f.reduce((t, q) => t + q[0], 0) / f.length, f.reduce((t, q) => t + q[1], 0) / f.length] as [number, number])(D.buildings.find((b) => b.osmId === BOUTIQUE_ID)!.footprint);
 
-/** Cached procedural sky PMREM environment so re-entering Wuse II never stalls on GPU mipmap generation. */
-let cachedSkyEnv: THREE.Texture | null = null;
-export function ensureWuse2SkyEnv(gl: THREE.WebGLRenderer): THREE.Texture {
-  if (!cachedSkyEnv) {
-    const sky = new THREE.Scene();
-    const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vD; void main(){ float y = vD.y; vec3 zenith = vec3(0.32, 0.50, 0.80), horizon = vec3(0.86, 0.86, 0.84), ground = vec3(0.42, 0.33, 0.22); vec3 c = y > 0.0 ? mix(horizon, zenith, pow(y, 0.6)) : mix(horizon * 0.8, ground, pow(-y, 0.4)); gl_FragColor = vec4(c, 1.0); }',
-    });
-    const sphere = new THREE.SphereGeometry(100, 24, 12);
-    sky.add(new THREE.Mesh(sphere, mat));
-    const pm = new THREE.PMREMGenerator(gl);
-    const rt = pm.fromScene(sky, 0.02);
-    cachedSkyEnv = rt.texture;
-    cachedSkyEnv.userData.shared = true;
-    pm.dispose();
-    mat.dispose();
-    sphere.dispose();
-  }
-  return cachedSkyEnv;
+const AJESA_ARGS = { buildings: D.buildings, roads: D.roads, terrain: T, roadLayers: ROAD_LAYERS };
+/** What arriving in Wuse II works out before it can be drawn or walked on, a step at a time. */
+function* prepareWuse2Base(): Job<{ terrain: { geo: THREE.BufferGeometry; mat: THREE.Material }; roadParts: { geo: THREE.BufferGeometry; mat: THREE.Material }[] }> {
+  for (const l of Object.values(ROAD_LAYERS)) { layerGrid(l); yield; }
+  yield* prepareWuse2BuildingPrisms();
+  const terrain = yield* prepareWuse2Terrain(T, groundY);
+  const roadParts = yield* prepareWuse2Roads(groundY);
+  wuse2PlaceSites(); yield;
+  buildWuse2NpcSpecs(); yield;
+  ajesaVegetationPlan(AJESA_ARGS); yield;
+  return { terrain, roadParts };
 }
 
+/** The preparation is running: an arrival waits for it instead of doing the same work again, all at once. */
+let preparing = false;
 let prewarmWuse2Promise: Promise<void> | null = null;
 /**
  * Moves Wuse II's blocking setup ahead of Gate T, split across frame slices:
  *  1. Sky PMREM environment
  *  2. Base building collider prisms (registerWuse2Base becomes <1 ms)
- *  3. Terrain & GeoRoads geometry + procedural textures
- *  4. Terrain & GeoRoads shader pre-compilation against a Wuse-II-matching warmScene
- *  5. StyledBuildings chunked geometry + wall/roof shader pre-compilation
+ *  3. Terrain & GeoRoads geometry + procedural textures; place sites, street people's routes, Ajesa Street's plan
+ *  4. Terrain & GeoRoads shader pre-compilation, lit as the scene the player is in (both sides have the same lights and fog)
+ *  5. StyledBuildings chunked geometry + wall/roof shader pre-compilation; the boutique (worker)
+ * Each piece is kept where its component looks for it, so arriving does none of it again.
  */
-export function prewarmWuse2(gl?: THREE.WebGLRenderer, camera?: THREE.Camera, shadows = false): Promise<void> {
+export function prewarmWuse2(gl?: THREE.WebGLRenderer, camera?: THREE.Camera, scene?: THREE.Scene): Promise<void> {
   if (prewarmWuse2Promise) return prewarmWuse2Promise;
+  preparing = true;
   const yieldFrame = () => new Promise<void>((r) => setTimeout(r, 24));
   prewarmWuse2Promise = (async () => {
-    const skyEnv = gl ? ensureWuse2SkyEnv(gl) : null;
+    if (gl) skyEnvironment(gl);
+    await yieldFrame();
+    await inSlices(prepareSky());
     await yieldFrame();
 
-    ensureWuse2BuildingPrisms();
+    const { terrain, roadParts } = (await inSlices(prepareWuse2Base()))!;
     await yieldFrame();
 
-    const terrain = ensureWuse2TerrainResources(T, groundY);
-    await yieldFrame();
-
-    const roadParts = ensureWuse2RoadParts(groundY);
-    await yieldFrame();
-
-    let warmScene: THREE.Scene | undefined;
-    if (gl && camera) {
-      warmScene = new THREE.Scene();
-      if (skyEnv) warmScene.environment = skyEnv;
-      const hemi = new THREE.HemisphereLight('#e8f1fa', '#b59a72', 0.52);
-      const sun = new THREE.DirectionalLight('#fff4e2', 2.8);
-      sun.castShadow = shadows;
-      warmScene.add(hemi, sun);
-
+    const warmScene = scene;
+    if (gl && camera && warmScene) {
       // Compile terrain + road materials in tiny batches (2 per frame)
       const stage0Pairs: [THREE.BufferGeometry, THREE.Material][] = [
         [terrain.geo, terrain.mat],
@@ -162,30 +158,47 @@ export function prewarmWuse2(gl?: THREE.WebGLRenderer, camera?: THREE.Camera, sh
       groundY,
       roadDistance,
       onRoadSurface,
+      terrain: T,
+      roads: D.roads,
+      roadLayers: ROAD_LAYERS,
       gl,
       camera,
       warmScene,
     });
-  })();
+
+    if (gl && camera && warmScene) {
+      // pictures of the ground and roads, one per frame
+      const pictures = new Set<THREE.Texture>();
+      for (const m of [terrain.mat, ...roadParts.map((p) => p.mat)] as THREE.Material[]) {
+        const u = (m.userData?.uniforms ?? {}) as Record<string, { value?: unknown }>;
+        for (const v of [...Object.values(m), ...Object.values(u).map((x) => x?.value)]) if (v instanceof THREE.Texture && v.image) pictures.add(v);
+      }
+      for (const t of pictures) await uploadInTurn(gl, t);
+      // the kinds of material first drawn on arriving (GeoStreetFurniture, Places): stand-ins that build the same programs
+      const geo = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+      const picture = new THREE.Texture(); picture.colorSpace = THREE.SRGBColorSpace;
+      const painted = new THREE.MeshStandardMaterial({ vertexColors: true });
+      for (const o of [
+        new THREE.InstancedMesh(geo, painted, 1), new THREE.Mesh(geo, painted),
+        new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: picture })),
+        new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
+        new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true })),
+      ]) {
+        o.receiveShadow = (o.material as THREE.MeshStandardMaterial).vertexColors;
+        const sc = new THREE.Scene(); sc.add(o);
+        await gl.compileAsync(sc, camera, warmScene).catch(() => undefined);
+        await yieldFrame();
+      }
+    }
+  })().finally(() => { preparing = false; });
   return prewarmWuse2Promise;
 }
 
-const Sky: React.FC = () => {
-  const { gl, scene } = useThree();
-  useEffect(() => {
-    const env = ensureWuse2SkyEnv(gl);
-    const prevEnv = scene.environment, prevBg = scene.background;
-    scene.environment = env;
-    scene.background = new THREE.Color('#cfd8e3');
-    return () => { scene.environment = prevEnv; scene.background = prevBg; };
-  }, [gl, scene]);
-  return null;
-};
-
 /**
- * Sun (dry-season mid-morning, ARTISTIC): the shadow area (±80 m, ~8 cm texels at 2048 px) follows
+ * Sun or moon (engine/sky; WorldSky.tsx): the shadow area (±80 m, ~8 cm texels at 2048 px) follows
  * the player. The static district is heavy, so the shadow map is not redrawn every frame: it is
- * redrawn when the area moves, when the scene changes, and at most 6 times a second while the
+ * redrawn when the area moves, when the sun has moved half a degree, when the scene changes, and at most 6 times a second while the
  * player or a car moves (so their shadows follow).
  */
 const Sun: React.FC<{ shadows: boolean; size: number; focusRef: React.MutableRefObject<THREE.Vector3> }> = ({ shadows, size, focusRef }) => {
@@ -198,18 +211,19 @@ const Sun: React.FC<{ shadows: boolean; size: number; focusRef: React.MutableRef
     l.shadow.bias = -0.0004; l.shadow.normalBias = 0.05;
     return l;
   }, [size]);
-  const dir = useMemo(() => { const az = (140 * Math.PI) / 180, alt = (50 * Math.PI) / 180; return new THREE.Vector3(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)); }, []);
   const gl = useThree((s) => s.gl);
   useEffect(() => { light.castShadow = shadows; markShadowsDirty(); }, [light, shadows]);
   useEffect(() => { gl.shadowMap.autoUpdate = false; markShadowsDirty(); return () => { gl.shadowMap.autoUpdate = true; }; }, [gl]);
-  const snap = useRef(new THREE.Vector3()), lastMover = useRef(new THREE.Vector3(Infinity, 0, 0)), lastRefresh = useRef(0);
+  const snap = useRef(new THREE.Vector3()), lastMover = useRef(new THREE.Vector3(Infinity, 0, 0)), lastRefresh = useRef(0), turned = useRef(-1);
   useFrame(({ clock }) => {
     const f = focusRef.current, S = 16;
     snap.current.set(Math.round(f.x / S) * S, 0, Math.round(f.z / S) * S);
     snap.current.y = groundY(snap.current.x, snap.current.z);
-    if (light.target.position.distanceToSquared(snap.current) > 0.01) {
+    light.color.copy(sunlight.colour); light.intensity = sunlight.power;
+    if (light.target.position.distanceToSquared(snap.current) > 0.01 || turned.current !== sunlight.turn) {
+      turned.current = sunlight.turn;
       light.target.position.copy(snap.current);
-      light.position.copy(snap.current).addScaledVector(dir, 400);
+      light.position.copy(snap.current).addScaledVector(sunlight.towards, 400);
       light.target.updateMatrixWorld();
       markShadowsDirty();
     }
@@ -222,17 +236,6 @@ const Sun: React.FC<{ shadows: boolean; size: number; focusRef: React.MutableRef
 
 /** Terrain mesh of the Wuse II window (TerrainMesh.tsx; expansion tiles draw theirs the same way). */
 const Terrain: React.FC = () => <TerrainMesh T={T} groundY={groundY} />;
-/**
- * The Estate Link as Wuse II draws it. Its flat open ground stands in for the land south of the data only
- * while no expansion tile is loaded there; with the south tile (wuse2-s1, real OSM ground) loaded, the tile
- * is the ground and the link stands on its own walls (LinkRoad's retaining walls).
- */
-const WuseLinkRoad: React.FC<{ shadows: boolean }> = ({ shadows }) => {
-  useSyncExternalStore(tileStore.subscribe, tileStore.version, tileStore.version);
-  const tiled = tileStore.list().some((t) => t.inside(LINK_GATE[0], LINK_GATE[1]));
-  return <LinkRoad world="wuse" groundClipZ={tiled ? Infinity : BOUNDS.max[1] + 0.3} shadows={shadows} terrainAt={(x, z) => (z < BOUNDS.max[1] ? groundY(x, z) : null)} />;
-};
-
 /** Drivable cars (dynamic placements on the road graph near the spawn). */
 const CAR_TYPE = 'mercedes_w201' as const;
 function carPlacements(): VehiclePlacement[] {
@@ -304,10 +307,6 @@ const comingSoon = (p: PlaceRecord) => (p.services.includes('transport') ? `${p.
 /** Map data for the minimap and the Locations app: OSM roads and names, data bounds, places. */
 function publishMap() {
   const roads: MapRoad[] = D.roads.map((r) => ({ name: r.name, highway: r.highway, widthM: ROAD_META.find((m) => m.osmId === r.osmId)?.widthM ?? 7, points: r.points }));
-  // the Estate Link's Wuse II side, to the gate (fictional, joined to Dokolo Close). Wuse II Stage B: the estate itself
-  // (its side of the link and its street) is not drawn at its placement, which lies over real Wuse II streets; the map
-  // shows it as an inset (FullMap.tsx)
-  roads.push({ name: LINK_NAME, highway: 'residential', widthM: 7, points: LINK_CENTRELINE.slice(0, 2) });
   const markers = [
     ...wuse2PlaceSites().map((s) => {
       const p = placeById(s.placeId)!;
@@ -371,23 +370,37 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
   // stage 2 (550 ms): Furniture + Vegetation + Ajesa colliders + Landmarks + Street NPCs
   // stage 3 (1100 ms): GeoDistrict worker + StreetFeatures + GeoTiles + Traffic
   const [mountStage, setMountStage] = useState(0);
+  // arriving while the preparation still runs (a fast drive to the gate): the stages start once it is done
+  const [prepared, setPrepared] = useState(() => !preparing);
+  useEffect(() => {
+    if (prepared) return;
+    let alive = true;
+    const go = () => { if (alive) setPrepared(true); };
+    const limit = setTimeout(go, 20000); // never wait on it for good
+    void prewarmWuse2Promise?.then(go, go);
+    return () => { alive = false; clearTimeout(limit); };
+  }, [prepared]);
+  useLayoutEffect(() => { setPace(playActive ? 'play' : 'covered'); return () => setPace('play'); }, [playActive]);
   // expansion tiles near where the player arrives stream in the background
   const [tilesReady, setTilesReady] = useState(false);
+  // out of Abuja Estate by road: the streets round it are already prepared, so they join at once
+  const [streetsAtHand] = useState(() => { const p = arrival.get(); return !!p && keptNear(p.x, p.z, 150).length > 0; });
   const onTilesInitial = useCallback(() => setTilesReady(true), []);
   useEffect(() => {
+    if (!prepared) return;
     let alive = true;
     const t1 = setTimeout(() => { if (alive) setMountStage(1); }, 180);
     const t2 = setTimeout(() => { if (alive) setMountStage(2); }, 550);
     const t3 = setTimeout(() => { if (alive) setMountStage(3); }, 1100);
     return () => { alive = false; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, []);
+  }, [prepared]);
   // Base physics (ground, bounds, building prisms) and Estate Link collision.
   // Registered in useLayoutEffect so collision & Estate Link ground are live before frame 1 paints.
   useLayoutEffect(() => {
     registerWuse2Base();
-    // the Estate Link (fictional road to Abuja Estate) leaves the data area at Dokolo Close
-    registerLinkWuse((x, z) => x < BOUNDS.min[0] || x > BOUNDS.max[0] || z < BOUNDS.min[1] || z > BOUNDS.max[1], groundY, onDrivableLayer);
+    registerLinkWuse(); // Abuja Estate's walls and the first metres of its entrance road
     setDrivableArea(withLinkRoad(onDrivableLayer), 'wuse-2');
+    setBeyondArea(insideEntrance);
     publishMap();
     setBase(true);
     return () => { physicsWorld.clearIfOwner('wuse-2'); clearDrivableArea('wuse-2'); vehicleOccupancy.reset(); districtMap.set(null); };
@@ -395,9 +408,9 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
   // Defer Ajesa furniture/tree collider planning out of Frame 1 (200 m away from Gate T)
   useEffect(() => {
     if (!base || mountStage < 2) return;
-    const args = { buildings: D.buildings, roads: D.roads, terrain: T, roadLayers: ROAD_LAYERS };
-    const veg = ajesaVegetationPlan(args);
+    const veg = ajesaVegetationPlan(AJESA_ARGS);
     registerAjesaColliders(veg.furniture.p, veg.veg);
+    return addLamps(furnitureLamps(veg.furniture.p.lights));
   }, [base, mountStage]);
   // Base physics + Estate Link collision are ready immediately; expansion GeoTiles stream in the background.
   useEffect(() => { if (base) onReady?.(); }, [base, onReady]);
@@ -407,20 +420,19 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
   // District plan (worker): walls, gates, hedges, posts, trunks, parked cars; forecourts become drivable.
   const onPlan = useCallback((env: DistrictEnv) => {
     registerDistrictColliders(env);
-    const paved = [...env.frontages.map((f) => f.paved), ...env.compounds.filter((c) => c.apron).map((c) => c.apron!)];
-    setDrivableArea(withLinkRoad((x, z) => onDrivableLayer(x, z) || paved.some((f) => distToRing([x, z], f) < 0)), 'wuse-2');
+    const paved = [...env.frontages.map((f) => f.paved), ...env.compounds.filter((c) => c.apron).map((c) => c.apron!)], onPaved = ringsWithin(paved);
+    setDrivableArea(withLinkRoad((x, z) => onDrivableLayer(x, z) || onPaved(x, z, 0)), 'wuse-2');
+    setBeyondArea(insideEntrance); // (a new drivable area clears it)
     markShadowsDirty();
   }, []);
   return (
     // leaving frees its GPU resources; the car model's materials are shared (cached GLB), so kept
     <DisposeOnLeave name="wuse2-world" keep={KEEP}>
-      <Sky />
-      <hemisphereLight args={['#e8f1fa', '#b59a72', 0.52]} />
+      <WorldSky />
       <Sun shadows={shadows} size={shadowMapSize} focusRef={focusRef} />
       <Terrain />
       <GeoRoads groundY={groundY} show />
-      <WuseLinkRoad shadows={shadows} />
-      {playActive && <LinkWatcher world="wuse" />}
+      {playActive && <LinkWatcher world="wuse" quality={quality} />}
       {mountStage >= 1 && (
         <StyledBuildings buildings={STYLED_BUILDINGS} obstacles={OBSTACLES} ids={STYLED_IDS} terrain={T} roads={D.roads} detailIds={DETAIL_IDS} groundY={groundY} roadDistance={roadDistance} onRoadSurface={onRoadSurface} roadLayers={ROAD_LAYERS} show evidence={false} nearDetail={quality !== 'low'} renderLabel={() => null} />
       )}
@@ -436,18 +448,21 @@ const Wuse2WorldImpl: React.FC<Wuse2WorldProps> = ({ shadows, shadowMapSize, qua
       {base && VEHICLE_MODELS_ACTIVE && <Wuse2Cars />}
       {base && <Places onOpenService={() => undefined} />}
       {base && <Wuse2EstateCopies active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
-      {base && <LinkGate world="wuse" active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
+      {base && <CityGate active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} />}
+      {/* Abuja Estate at its place in the city, by Sani Abacha Way */}
+      {base && <EstateInWuse active={playActive} quality={quality} shadows={shadows} focusRef={focusRef} />}
       {/* Isolate async GLTF/tile subtrees in local Suspense boundaries so nothing can ever suspend the base world */}
       {base && mountStage >= 2 && <React.Suspense fallback={null}><Wuse2Landmarks /></React.Suspense>}
       {/* after the base physics (it clears the physics world when it registers) */}
       {base && <React.Suspense fallback={null}><FleetVehicles area="wuse-2" groundY={wuse2Ground} proxiesOnly={!playActive} /></React.Suspense>}
       {base && playActive && <React.Suspense fallback={null}><ConvoyVehicle area="wuse-2" groundY={wuse2Ground} /></React.Suspense>}
       {/* traffic signals and bus stops mapped in OSM */}
-      {base && mountStage >= 3 && <React.Suspense fallback={null}><StreetFeatures url="/geo/features/wuse-2.json" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" /></React.Suspense>}
+      {base && mountStage >= 3 && <React.Suspense fallback={null}><StreetFeatures url="/geo/features/wuse-2.json" area="wuse-2" groundY={wuse2Ground} onCarriageway={onCarriageway} colliderPrefix="w2sf_" /></React.Suspense>}
       {/* expansion tiles next to the window, streamed in and out as the player moves */}
-      {base && mountStage >= 3 && <React.Suspense fallback={null}><GeoTiles onInitial={onTilesInitial} /></React.Suspense>}
+      {base && (mountStage >= 3 || streetsAtHand) && <React.Suspense fallback={null}><GeoTiles onInitial={onTilesInitial} /></React.Suspense>}
       {/* the fictional starter neighbourhood south of the district (H03) */}
       {base && mountStage >= 3 && <React.Suspense fallback={null}><NewDawnCommunity active={playActive} lowQuality={quality === 'low'} focusRef={focusRef} /></React.Suspense>}
+      {TOWN_ALLOWED && base && mountStage >= 3 && <AdzopeTown lowQuality={quality === 'low'} focusRef={focusRef} />}
       {/* AI traffic on the roads of the area and its loaded tiles */}
       {base && playActive && mountStage >= 3 && tilesReady && <React.Suspense fallback={null}><TrafficLayer /></React.Suspense>}
       {base && playActive && mountStage >= 2 && (
@@ -487,11 +502,14 @@ export const Wuse2Hud: React.FC<{ playerX: number; playerZ: number; driving: boo
   useSyncExternalStore(tileStore.subscribe, tileStore.version, tileStore.version);
   const near = nearestEdge(net?.graph ?? ROAD_GRAPH, playerX, playerZ, 25);
   const inWuse = playerX >= BOUNDS.min[0] && playerX <= BOUNDS.max[0] && playerZ >= BOUNDS.min[1] && playerZ <= BOUNDS.max[1];
-  const road = onLink(playerX, playerZ) && (playerZ > BOUNDS.max[1] || !near) ? LINK_NAME : near?.edge.name ?? (near ? 'unnamed road' : null);
+  const road = onLink(playerX, playerZ) || (onMouth(playerX, playerZ) && !near) ? LINK_NAME : near?.edge.name ?? (near ? 'unnamed road' : null);
   const compass = near ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((Math.atan2(near.dir[0], -near.dir[1]) * 180) / Math.PI + 360) % 360) / 45) % 8] : '';
   const districtName = useDistrictNameAt(playerX, playerZ);
   // New Dawn Community (H03) is fictional: its own name stands there, never a real district's
-  const community = communityPlaceName(playerX, playerZ);
+  const econ = useEconomy();
+  const community = TOWN_ALLOWED && inTown(playerX, playerZ) ? TOWN_NAME
+    : inSlumRoom(playerX, playerZ) ? `${COMMUNITY_NAME} · Room ${SLUM_ROOM_NUMBER}${tenancyOf(econ, 'slum_room') ? ', your room' : ', to let'}`
+    : communityPlaceName(playerX, playerZ, econ.home.ownerId === SELF_ID);
   const district = community ?? districtName ?? DISTRICT.displayName;
   // the edge of the loaded area (Wuse II and its loaded tiles): what lies beyond (unmapped today)
   const loaded = (x: number, z: number) => (x >= BOUNDS.min[0] && x <= BOUNDS.max[0] && z >= BOUNDS.min[1] && z <= BOUNDS.max[1]) || tileStore.list().some((t) => t.inside(x, z));

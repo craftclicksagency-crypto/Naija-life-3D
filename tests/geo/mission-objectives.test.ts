@@ -226,7 +226,9 @@ test('Convoy store: staging, depart, cruise, slow, hold on fall-behind or exit, 
 
   // Player regroups in vehicle -> resumes cruising until arrival
   let arrivedCount = 0;
-  for (let i = 0; i < 400; i++) {
+  // (a step is at most 0.1 s; the way now follows the real streets, so the limit comes from its length)
+  const steps = Math.ceil(convoy.get().totalLength / (CONVOY_CRUISE_SPEED * 0.1)) + 5;
+  for (let i = 0; i < steps; i++) {
     const cur = convoy.get();
     const res = convoy.step(0.25, cur.X, cur.Z, true);
     if (res.justArrived) arrivedCount++;

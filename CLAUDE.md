@@ -8,7 +8,7 @@ The handoff is not proof that a feature works: inspect the repository to establi
 
 1. Preserve all existing working features.
 2. Do not replace the project with a simplified rewrite.
-3. Do not remove the original Abuja Estate environment.
+3. The original Abuja Estate may be moved into Wuse II and retired as a separate world. Keep its files in the project, and keep old saves working. (Changed by the owner, 19 December 2026.)
 4. Do not confuse nationwide map coverage with nationwide playable 3D coverage.
 5. Do not invent real-world roads, landmarks, coordinates or businesses.
 6. Use properly sourced OpenStreetMap data where geographic accuracy is required.
@@ -27,7 +27,7 @@ The handoff is not proof that a feature works: inspect the repository to establi
 
 ## The three world layers — never confuse them
 
-- **A. Abuja Estate** — the original fictional environment. It must be preserved. The fictional
+- **A. Abuja Estate** — the original fictional environment. The owner has approved moving it into Wuse II (19 December 2026); until that is built and checked, it must keep working. The fictional
   **Estate Link Road** connects it to the end of Dokolo Close in Wuse II; travel works in both directions and
   must keep player and vehicle position, heading, height, movement, camera and gameplay state.
 - **B. Wuse II** — the first geographically grounded Abuja district, built from OpenStreetMap-derived roads

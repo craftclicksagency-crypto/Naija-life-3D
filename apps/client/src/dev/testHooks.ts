@@ -5,6 +5,7 @@
  * Observation helpers are read-only. `setup.*` helpers change state and are only for
  * labelled test setup (never for movement acceptance).
  */
+import { sky } from '../engine/sky/sky';
 import * as THREE from 'three';
 import { worldToStreet, streetPoint } from '../world/streetlife/layout';
 import { groundAt } from '../world/streetlife/physics';
@@ -176,6 +177,8 @@ const hooks = {
       const c = streetPoint(RESTAURANT_COUNTER.s, RESTAURANT_COUNTER.u, 0);
       return economy.placeRestaurantOrder(c.x, c.z, 'takeaway', lines, `test-fixture-${Date.now()}-${Math.random()}`);
     },
+    /** SETUP ONLY: rent or buy a home through the normal housing rules (it is charged from the wallet). */
+    takeHome: (homeId: 'slum_room' | 'no12', tenure: 'rent' | 'own' = 'rent') => economy.takeHome(homeId, tenure, sky.now().day),
   },
 };
 

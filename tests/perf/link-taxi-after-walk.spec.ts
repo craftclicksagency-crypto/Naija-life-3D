@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -39,7 +39,7 @@ test('taxi across the Estate Link after walking across it both ways', async ({ p
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 180_000 });
   await enter.click();
@@ -86,7 +86,7 @@ test('taxi across the Estate Link after walking across it both ways', async ({ p
   };
 
   // 1. walk from Wuse II along the Estate Link into Abuja Estate
-  await place(page, { x: link.D0[0] + link.dK[0] * (link.LW - 22), z: link.D0[1] + link.dK[1] * (link.LW - 22) });
+  await place(page, { x: link.T[0] - link.dK[0] * 8, z: link.T[1] - link.dK[1] * 8 });
   await page.waitForTimeout(1200);
   await faceToward(link.T[0] + link.dE[0] * 30, link.T[1] + link.dE[1] * 30);
   await page.keyboard.down('Shift'); await page.keyboard.down('w');
@@ -220,7 +220,7 @@ test('taxi across the Estate Link after walking across it both ways', async ({ p
     { stillIn, phase, fare, balTx, ...arr, txBefore, boarded: out.boarded, met: out.met });
   // the car crossed the gate once: one road hand-over (Wuse II → Abuja Estate), never handed back on the far side
   // (the refunded ride of 16 Dec 2026: the gate distance jumped at the bend and the estate handed the passenger back)
-  const handovers = ((out.seatLog ?? []) as W[]).filter((e) => e.fn === 'reset' && e.stack.some((l: string) => /LinkWatcher/.test(l)));
+  const handovers = ((out.seatLog ?? []) as W[]).filter((e) => e.fn === 'reset' && e.occ === 'taxi'); // (with the passenger aboard; function names are gone in the built game)
   check('the taxi crosses the gate once: one hand-over into the estate, none back', handovers.length === 1 && handovers[0].loc.id === 'wuse-2',
     handovers.map((e) => ({ from: e.loc.id, p: e.p, occ: e.occ })));
   await page.screenshot({ path: `${dir}/${proj}-out-at-restaurant.png` });

@@ -6,27 +6,30 @@ import { traffic } from '../../../gameplay/traffic';
 import { dynamicPlacementList } from '../../vehicles/vehiclePlacements';
 import { districtMap, type MapRoad } from '../../mapData';
 import { DisposeOnLeave } from '../../DisposeOnLeave';
-import { GeoRoads } from '../GeoRoads';
 import { StyledBuildings } from '../GeoBuildings';
 import { GeoDistrict } from '../GeoDistrict';
-import { TerrainMesh } from '../TerrainMesh';
+import { TileDrawing } from './TileDrawing';
 import { StreetFeatures } from '../StreetFeatures';
+import { Roadside } from '../roadside/Roadside';
+import { roadsideOf, type RoadsideSet } from '../roadside/roadsideData';
 import { registerDistrictColliders, registerTileBuildings } from '../wuse2Physics';
-import { groundY as wuse2GroundY, wuse2Ground } from '../wuse2Data';
+import { wuse2Ground } from '../wuse2Data';
 import { markShadowsDirty } from '../geo/shadowDirty';
 import type { DistrictEnv } from '../geo/district';
 import type { XZ } from '../geo/buildingKit';
-import { distanceToTile, fetchTile, tileIndex, tileSides, type LoadedTile, type TileIndexEntry } from './tileData';
+import { distanceToTile, tileIndex, tileSides, type LoadedTile, type TileIndexEntry } from './tileData';
+import { keptNear, loadTile } from './tileCache';
 import { mapData } from '../../mapDataLoader';
+import { inSlices } from '../../../engine/timeSlice';
 import { geoToWorld } from '@naija-life/shared';
 
 /** Carriageway width (m) drawn for a mapped-only road, by class (OSM has no widths here; as on the full map). */
 const MAPPED_W: Record<string, number> = { motorway: 10, trunk: 10, primary: 9, secondary: 8, tertiary: 7, residential: 5, unclassified: 5, service: 3.5 };
 import { arrival, tileAt, tileDrivable, tileStore } from './tileStore';
 import { onWuseLink } from '../../link/abujaLink';
-import { onJunctionAbw } from '../../link/linkJunction';
 import { LANE_LINE, LANE_NAME, LANE_WIDTH } from '../../link/newDawnLane';
 import { communityGround, onCommunityStreet } from '../../community/communityPlan';
+import { TOWN_ALLOWED, TOWN_STREETS, onTownRoad, townGround } from '../../town/townPlan';
 
 /**
  * Streams the expansion tiles next to Wuse II (world/wuse2/tiles/tileData.ts) in and out as the player
@@ -41,6 +44,21 @@ const LOAD_M = 150;
 const UNLOAD_M = 320;
 const LAYERS = { furniture: true, vegetation: true, compounds: true, commercial: true, vehicles: false };
 const prefixOf = (id: string) => `tile_${id}_`;
+/** The posts and trunks of a section's roadside, as obstacles, a few per frame; gone with the section. */
+function useRoadsideColliders(id: string, prefix: string) {
+  useEffect(() => {
+    let live = true;
+    const own = `${prefix}rs_`;
+    void roadsideOf(id).then((s) => (live ? inSlices(roadsideColliders(s, own), () => !live) : null));
+    return () => { live = false; physicsWorld.removeById(own); };
+  }, [id, prefix]);
+}
+function* roadsideColliders(s: RoadsideSet, own: string) {
+  let n = 0;
+  for (const l of s.lights) { physicsWorld.addCircle(`${own}${n++}`, l.x, l.z, 0.16, l.y - 1, l.y + 9, 'Street light'); yield; }
+  for (const t of s.trees) { physicsWorld.addCircle(`${own}${n++}`, t.x, t.z, 0.08 + t.height * 0.022, t.y - 1, t.y + t.height, 'Tree'); yield; }
+}
+const CoreRoadside: React.FC = () => { useRoadsideColliders('wuse-2', 'w2'); return null; };
 
 /**
  * Walkable square of a tile for the physics bounds: 2 m in from the edge of the built area, reaching into Wuse II at its
@@ -59,6 +77,7 @@ const TileView: React.FC<{ t: LoadedTile }> = ({ t }) => {
     t.paved.push(...env.frontages.map((f) => f.paved), ...env.compounds.filter((c) => c.apron).map((c) => c.apron!));
     markShadowsDirty();
   }, [e.id, t]);
+  useRoadsideColliders(e.id, prefixOf(e.id));
   const centre: XZ = [(e.bounds.min[0] + e.bounds.max[0]) / 2, (e.bounds.min[1] + e.bounds.max[1]) / 2];
   const onCarriageway = useCallback((x: number, z: number) => t.onLayer('asphalt', x, z) || t.onLayer('markings', x, z), [t]);
   useEffect(() => traffic.setCarriageway(`tile:${e.id}`, onCarriageway), [e.id, onCarriageway]);
@@ -67,12 +86,11 @@ const TileView: React.FC<{ t: LoadedTile }> = ({ t }) => {
   return (
     <DisposeOnLeave name={`tile-${e.id}`}>
       <group name={`geo-tile-${e.id}`}>
-        <TerrainMesh T={t.T} groundY={t.groundY} />
-        <GeoRoads groundY={t.groundY} show layers={t.layers} />
+        <TileDrawing t={t} />
         {t.styled.length > 0 && <StyledBuildings buildings={t.styled} obstacles={t.obstacles} ids={t.ids} terrain={t.T} roads={t.grey.roads} detailIds={t.detailIds} groundY={t.groundY} roadDistance={t.roadDistance} onRoadSurface={t.onRoadSurface} roadLayers={t.layers} show evidence={false} nearDetail renderLabel={() => null} />}
         {/* a road-only section (Wuse II Stage C.1) has no district plan yet; its OSM street features (signals, crossings) are drawn */}
         {e.files.plan && <GeoDistrict show evidence={false} layers={LAYERS} terrain={t.T} boutique={centre} onPlan={onPlan} buildVehicles={false} planUrl={e.base + e.files.plan} />}
-        <StreetFeatures url={`/geo/features/${e.id}.json`} groundY={t.ground} onCarriageway={poleBlocked} colliderPrefix={`${prefixOf(e.id)}sf_`} />
+        <StreetFeatures url={`/geo/features/${e.id}.json`} area={e.id} groundY={t.ground} onCarriageway={poleBlocked} colliderPrefix={`${prefixOf(e.id)}sf_`} />
       </group>
     </DisposeOnLeave>
   );
@@ -88,22 +106,22 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
     const baseGround = physicsWorld.groundSampler ?? wuse2Ground;
     const baseFloor = physicsWorld.cameraFloor;
     const wrappedGround = (x: number, z: number) => {
-      // the drawn link (not the estate side beyond the stub, where a tile's real ground is), except where Ahmadu Bello
-      // Way crosses it (linkJunction.ts): there the tile's road surfaces are the ground
-      if (onWuseLink(x, z) && !onJunctionAbw(x, z)) return baseGround(x, z);
+      // the first metres of Abuja Estate's entrance road, up to where its own side takes over
+      if (onWuseLink(x, z)) return baseGround(x, z);
       const t = tileAt(x, z);
       if (!t) return baseGround(x, z);
-      const own = communityGround(x, z, t.groundY(x, z)); // New Dawn Community's earth, streets and floors (H03)
+      // New Dawn Community's earth, streets and floors (H03); the town at Adzope Crescent
+      const own = t.town ? townGround(t.town, x, z, t.groundY(x, z)) : communityGround(x, z, t.groundY(x, z));
       return own === null ? t.ground(x, z) : Math.max(own, t.ground(x, z));
     };
     const wrappedFloor = (x: number, z: number) => {
-      if (onWuseLink(x, z) && !onJunctionAbw(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
+      if (onWuseLink(x, z)) return baseFloor ? baseFloor(x, z) : 0.4;
       const t = tileAt(x, z);
-      return t ? t.groundY(x, z) + 0.45 : baseFloor ? baseFloor(x, z) : 0.4;
+      return t ? ((t.town && townGround(t.town, x, z, t.groundY(x, z))) ?? t.groundY(x, z)) + 0.45 : baseFloor ? baseFloor(x, z) : 0.4;
     };
     physicsWorld.groundSampler = wrappedGround;
     physicsWorld.cameraFloor = wrappedFloor;
-    setExtraDrivable((x, z) => tileDrivable(x, z) || (onCommunityStreet(x, z) && !!tileAt(x, z)));
+    setExtraDrivable((x, z) => tileDrivable(x, z) || (onCommunityStreet(x, z) && !!tileAt(x, z)) || tileStore.list().some((t) => t.town && onTownRoad(t.town, x, z)));
     return () => {
       if (physicsWorld.owner === 'wuse-2' && physicsWorld.groundSampler === wrappedGround) {
         physicsWorld.groundSampler = baseGround;
@@ -112,7 +130,7 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
         physicsWorld.cameraFloor = baseFloor;
       }
       setExtraDrivable(null);
-      for (const t of tileStore.list()) physicsWorld.removeById(prefixOf(t.entry.id));
+      for (const id of [...tileStore.list().map((t) => t.entry.id), ...loading.current]) physicsWorld.removeById(prefixOf(id));
       physicsWorld.boundsExtensions = physicsWorld.boundsExtensions.filter((p) => ![...exts.current.values()].includes(p));
       exts.current.clear();
       tileStore.clear();
@@ -155,7 +173,7 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
     let live = true;
     void Promise.all([mapData.streets('wuse-2.json'), tileIndex()]).then(([s, index]) => {
       if (!live) return;
-      all = { bounds: index.map((e) => e.bounds), roads: [...s.roads.filter((r) => r.xz?.length).map((r) => ({ name: r.name, highway: r.highway, widthM: r.width, points: r.xz! })), { name: `${LANE_NAME} (fictional)`, highway: 'service', widthM: LANE_WIDTH, points: LANE_LINE }] };
+      all = { bounds: index.map((e) => e.bounds), roads: [...s.roads.filter((r) => r.xz?.length).map((r) => ({ name: r.name, highway: r.highway, widthM: r.width, points: r.xz! })), { name: `${LANE_NAME} (fictional)`, highway: 'service', widthM: LANE_WIDTH, points: LANE_LINE }, ...(TOWN_ALLOWED ? TOWN_STREETS.map((r) => ({ name: r.name, highway: 'service', widthM: r.width, points: r.line })) : [])] };
       update();
       // the mapped-only roads (lon/lat in the file) in world coordinates
       if (s.mapped) void mapData.mappedRoads(s.mapped).then((mr) => {
@@ -171,19 +189,35 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
   // streaming: near tiles in, far tiles out (the arrival point first, so a saved position has its ground)
   useEffect(() => {
     let live = true, first = true;
-    const load = async (e: TileIndexEntry) => {
-      loading.current.add(e.id);
+    // one tile at a time, the nearest first: several at once stopped the game for seconds on a phone
+    let turn: Promise<void> = Promise.resolve();
+    /** The section joins the world: walked and driven on, drawn, on the map. */
+    const join = (t: LoadedTile) => {
+      const poly = boundsPolygon(t.entry);
+      exts.current.set(t.entry.id, poly);
+      physicsWorld.boundsExtensions = [...physicsWorld.boundsExtensions, poly];
+      tileStore.add(t);
+      // cars parked on the tile (placed before its ground was known) stand on its ground
+      for (const p of dynamicPlacementList()) if (p.world && t.inside(p.world.x, p.world.z)) p.world.y = t.groundY(p.world.x, p.world.z);
+      markShadowsDirty();
+    };
+    // Out of Abuja Estate by road: the streets it had on show are here from the first frame (a car that found no road past the
+    // entrance backed into the estate again). Their buildings' walls follow, a few per frame.
+    const at = arrival.get();
+    for (const t of at ? keptNear(at.x, at.z, LOAD_M) : []) if (!tileStore.has(t.entry.id)) {
+      const id = t.entry.id;
+      join(t);
+      turn = turn.then(() => inSlices(registerTileBuildings(prefixOf(id), t.grey.buildings, t.groundY, t.roadDistance), () => !live || !tileStore.has(id))).then(() => undefined);
+    }
+    const load = (e: TileIndexEntry) => { loading.current.add(e.id); return (turn = turn.then(() => loadNow(e))); };
+    const loadNow = async (e: TileIndexEntry) => {
+      if (!live) { loading.current.delete(e.id); return; }
       try {
-        const t = await fetchTile(e, wuse2GroundY);
+        const gone = () => !live, t = await loadTile(e, gone);
+        if (!t) return;
+        await inSlices(registerTileBuildings(prefixOf(e.id), t.grey.buildings, t.groundY, t.roadDistance), gone);
         if (!live) return;
-        registerTileBuildings(prefixOf(e.id), t.grey.buildings, t.groundY, t.roadDistance);
-        const poly = boundsPolygon(e);
-        exts.current.set(e.id, poly);
-        physicsWorld.boundsExtensions = [...physicsWorld.boundsExtensions, poly];
-        tileStore.add(t);
-        // cars parked on the tile (placed before its ground was known) stand on its ground
-        for (const p of dynamicPlacementList()) if (p.world && t.inside(p.world.x, p.world.z)) p.world.y = t.groundY(p.world.x, p.world.z);
-        markShadowsDirty();
+        join(t);
       } catch (err) {
         console.error(`tile ${e.id} failed to load`, err);
       } finally {
@@ -203,7 +237,8 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
       if (!live) return;
       const a = first ? arrival.get() : null;
       const p = a ?? { x: localPlayerMotion.position.x, z: localPlayerMotion.position.z };
-      const wanted = index.filter((e) => distanceToTile(e, p.x, p.z) < LOAD_M && !tileStore.has(e.id) && !loading.current.has(e.id));
+      const wanted = index.filter((e) => distanceToTile(e, p.x, p.z) < LOAD_M && !tileStore.has(e.id) && !loading.current.has(e.id))
+        .sort((a, b) => distanceToTile(a, p.x, p.z) - distanceToTile(b, p.x, p.z));
       if (first) {
         first = false;
         arrival.set(null);
@@ -219,7 +254,13 @@ export const GeoTiles: React.FC<{ onInitial?: () => void }> = ({ onInitial }) =>
     return () => { live = false; clearInterval(timer); };
   }, [onInitial]);
 
-  return <>{tileStore.list().map((t) => <TileView key={t.entry.id} t={t} />)}</>;
+  return (
+    <>
+      <CoreRoadside />
+      <Roadside ids={['wuse-2', ...tileStore.list().map((t) => t.entry.id)]} />
+      {tileStore.list().map((t) => <TileView key={t.entry.id} t={t} />)}
+    </>
+  );
 };
 
 if (import.meta.env?.DEV) (window as unknown as { __tiles: unknown }).__tiles = { store: tileStore, index: tileIndex, tileAt };

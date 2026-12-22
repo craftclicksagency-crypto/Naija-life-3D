@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { XZ } from './geo/buildingKit';
+import { furnitureLamps } from './geo/furnitureLamps';
+import { addLamps } from '../../engine/sky/nightLights';
 import { makeGroundY, type TerrainGrid } from './geo/siteFns';
 import type { DistrictEnv } from './geo/district';
 import type { DistrictMeshes, MeshArrays } from './geo/districtMeshes';
@@ -26,7 +28,7 @@ import { markShadowsDirty, markShadowsDirtySoon } from './geo/shadowDirty';
  * Hooks: window.__geoDistrict (stats, cost), window.__geoDistrictLook(view).
  */
 export { LAYERS, type LayerName } from './geo/districtMeshes';
-import { LAYERS, MAX_CELLS, PROP_SCALE, type LayerName } from './geo/districtMeshes';
+import { joinMeshes, LAYERS, MAX_CELLS, PROP_SCALE, type LayerName } from './geo/districtMeshes';
 /** Cells whose box is within NEAR m (3D) draw full detail; all others come from the far mesh. */
 const NEAR = 75;
 
@@ -83,6 +85,9 @@ function depthMaterial(uniforms: DistrictUniforms) {
   return m;
 }
 
+/** Half-float attribute over the worker's own array (three's Float16BufferAttribute copies it). */
+const halfFloats = (a: Uint16Array, n: number) => { const t = new THREE.Float16BufferAttribute(0, n); t.array = a as typeof t.array; (t as { count: number }).count = a.length / n; return t; };
+
 interface Props {
   show: boolean; evidence: boolean; layers: Record<LayerName, boolean>; terrain: TerrainGrid; boutique: XZ;
   /** An expansion tile's precomputed plan (fetched by the worker); Wuse II's is bundled. */
@@ -112,6 +117,7 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
   }, []);
   const gy = useMemo(() => makeGroundY(terrain), [terrain]);
   useEffect(() => { if (planEnv && onPlan) onPlan(planEnv); }, [planEnv, onPlan]);
+  useEffect(() => (planEnv ? addLamps(furnitureLamps(planEnv.streets.flatMap((s) => s.furniture.lights))) : undefined), [planEnv]);
   const uniforms = useMemo<DistrictUniforms>(() => ({
     uLayerHide: { value: new Float32Array(8) },
     uCellHide: { value: new Float32Array(MAX_CELLS) },
@@ -124,20 +130,19 @@ export const GeoDistrict: React.FC<Props> = ({ show, evidence, layers, terrain, 
     const nx = plan.meshes.nx;
     uniforms.uCellHide.value.fill(0);
     // compact vertex format (geo/districtMeshes.ts): Int8 normalised normals, Float16 colours, Uint16 aProp
-    const toGeo = (a: MeshArrays) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(a.col, 3)); g.setAttribute('aProp', new THREE.BufferAttribute(a.prop, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
+    const toGeo = (a: MeshArrays) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3, true)); g.setAttribute('color', halfFloats(a.col, 3)); g.setAttribute('aProp', new THREE.BufferAttribute(a.prop, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
     // props and ground details of a cell in ONE mesh (ground bit + depth bias in the shader): 1 draw call per near cell
-    const join = (a: MeshArrays, b: MeshArrays): MeshArrays => { const cat = <T extends Float32Array | Int8Array | Uint16Array>(x: T, y: T): T => { const o = new (x.constructor as new (n: number) => T)(x.length + y.length); o.set(x); o.set(y, x.length); return o; }; return { pos: cat(a.pos, b.pos), nor: cat(a.nor, b.nor), col: cat(a.col, b.col), prop: cat(a.prop, b.prop) }; };
     const mat = propMaterial(false, uniforms), gmat = mat, depth = depthMaterial(uniforms);
     const cells: { cell: number; box: THREE.Box3; props: THREE.Mesh; ground: THREE.Mesh; tris: number }[] = [];
     for (const c of plan.meshes.cells) {
-      const props = new THREE.Mesh(toGeo(join(c.props, c.ground)), mat), ground = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+      const props = new THREE.Mesh(toGeo(joinMeshes(c.props, c.ground)), mat), ground = new THREE.Mesh(new THREE.BufferGeometry(), mat);
       props.castShadow = true; props.receiveShadow = true; props.customDepthMaterial = depth;
       props.name = `district-near-${c.cell}`; ground.name = `district-ground-${c.cell}`;
       const box = new THREE.Box3(new THREE.Vector3(...c.box[0]), new THREE.Vector3(...c.box[1]));
       props.visible = ground.visible = false;
       cells.push({ cell: c.cell, box, props, ground, tris: (c.props.pos.length + c.ground.pos.length) / 9 });
     }
-    const far = new THREE.Mesh(toGeo(join(plan.meshes.far, plan.meshes.farGround)), mat), farGround = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    const far = new THREE.Mesh(toGeo(joinMeshes(plan.meshes.far, plan.meshes.farGround)), mat), farGround = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     far.receiveShadow = true; far.name = 'district-far'; farGround.name = 'district-far-ground'; farGround.visible = false;
     const signs = env.streets.flatMap((st) => st.furniture.signs);
     // signs: one merged mesh with a canvas atlas of the OSM names (VERIFIED text)

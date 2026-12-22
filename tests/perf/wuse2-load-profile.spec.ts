@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -21,7 +21,7 @@ test('Wuse II load profile', async ({ page }) => {
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   await cdp.send('Profiler.start');
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 300_000 });
   const { profile } = await cdp.send('Profiler.stop') as { profile: { nodes: Node[]; samples: number[]; timeDeltas: number[] } };
   const byNode = new Map<number, number>();

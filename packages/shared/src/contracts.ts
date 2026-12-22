@@ -137,8 +137,8 @@ export interface HomeState {
   homeId: string;
   ownerId: string;
   address: string;
-  /** How the player got it (the starter home is free). */
-  acquiredBy: 'starter_grant';
+  /** How the player got it: the old free grant (saves from before 22 Dec 2026), rented or bought. */
+  acquiredBy: 'starter_grant' | 'rent' | 'purchase';
   acquiredAt: number;
   lightsOn: boolean;
   /** Item id -> quantity kept in the home (not carried). */

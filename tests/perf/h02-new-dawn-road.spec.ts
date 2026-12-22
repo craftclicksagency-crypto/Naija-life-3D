@@ -1,4 +1,4 @@
-import { advanceCreator, ensureTestAccount, startCharacterCreation } from '../character-creation';
+import { advanceCreator, ensureTestAccount, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { LANE_END, LANE_JUNCTION, LANE_NAME } from '../../apps/client/src/world/link/newDawnLane';
@@ -40,7 +40,7 @@ test('the round trip to the New Dawn plot, driven both ways', async ({ page }, i
   await advanceCreator(page);
   await page.getByRole('button', { name: /Continue to Enter World/ }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 240_000 });
   await page.getByRole('button', { name: /Enter World/ }).click();
   await page.waitForFunction(() => (window as W).__naijaTest?.ready() && (window as W).__naijaLocation?.get().phase === 'ready', null, { timeout: 120_000 });

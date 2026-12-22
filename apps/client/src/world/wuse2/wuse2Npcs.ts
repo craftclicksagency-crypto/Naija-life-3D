@@ -1,7 +1,6 @@
 import { districtById } from '@naija-life/shared';
-import { BOUNDS, D, ROAD_GRAPH, ROAD_META, onLayer } from './wuse2Data';
+import { BOUNDS, D, ROAD_GRAPH, ROAD_META, nearBuilding, onLayer } from './wuse2Data';
 import { routeBetween } from './geo/routing';
-import { distToRing } from './geo/streetFurniture';
 import { wuse2PlaceSites } from './wuse2Places';
 import type { NpcSpec, NpcStop, NpcWaypoint } from '../../gameplay/streetNpcsCore';
 
@@ -9,10 +8,7 @@ function isClearOfWuse2Buildings(x: number, z: number, margin = 0.7): boolean {
   if (x < BOUNDS.min[0] + 10 || x > BOUNDS.max[0] - 10 || z < BOUNDS.min[1] + 10 || z > BOUNDS.max[1] - 10) {
     return false;
   }
-  for (const b of D.buildings) {
-    if (distToRing([x, z], b.footprint) < margin) return false;
-  }
-  return true;
+  return !nearBuilding(x, z, margin);
 }
 
 function pickWuse2Sidewalk(bx: number, bz: number): [number, number] {
@@ -187,7 +183,10 @@ function ankaraWalkers(spawn: { x: number; z: number }, destinations: Omit<NpcSt
 }
 
 /** Builds active street NPCs in Wuse II using real POIs, sidewalks, and OSM road-graph routing. */
-export function buildWuse2NpcSpecs(): NpcSpec[] {
+let npcSpecs: NpcSpec[] | null = null;
+/** Worked out once (their state in play is kept elsewhere, gameplay/streetNpcsCore.ts). */
+export const buildWuse2NpcSpecs = (): NpcSpec[] => (npcSpecs ??= planWuse2Npcs());
+function planWuse2Npcs(): NpcSpec[] {
   const spawn = districtById('wuse-2')!.spawns[0];
   const sites = wuse2PlaceSites();
   const siteOf = (id: string) => sites.find((s) => s.placeId === id);

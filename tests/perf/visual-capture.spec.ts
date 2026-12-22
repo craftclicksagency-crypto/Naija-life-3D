@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -14,6 +14,7 @@ test('visual capture', async ({ page }, testInfo) => {
   await advanceCreator(page);
   await page.screenshot({ path: `${dir}/0-character-creation.png` });
   await page.getByRole('button', { name: /Continue to Enter World/ }).click();
+  await startIn(page, 'abuja-estate');
   const enterBtn = page.getByRole('button', { name: /Enter World/ });
   await expect(enterBtn).toBeEnabled({ timeout: 120_000 });
   await enterBtn.click();

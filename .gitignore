@@ -4,6 +4,7 @@ node_modules/
 
 # Build artifacts
 dist/
+dist-android/
 build/
 *.tsbuildinfo
 *.local
@@ -37,6 +38,12 @@ assets/source/
 # Development-only models with no verified licence (H03): never committed
 /Ghetto slum.glb
 apps/client/public/models/dev-only/
+
+# Owner uploads exported from Sketchfab (21 Dec 2026): local game only, never committed
+assets/models/buildings/Market El Naija.glb
+assets/models/buildings/NaijaLyfe*
+assets/models/clubs/
+assets/models/interiors/NaijaLyfe club interior.glb
 
 # Dev canvas/HUD recordings (written by the dev server; kept locally)
 docs/recordings/

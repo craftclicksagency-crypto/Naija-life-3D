@@ -5,8 +5,11 @@ import { Minimap, locationName } from './Minimap';
 import { GeoMinimap } from './GeoMinimap';
 import { NavigationWatcher } from '../world/link/NavigationWatcher';
 import { ROUTE_STEPS, currentRouteStep, testRoute, useTestRoute } from '../world/streetlife/testRoute';
+import { COMMUNITY_NAME } from '../world/community/communityPlan';
+import { inCommunity } from '../world/community/streetPoint';
 import { playerEvents } from '../engine/playerEvents';
 import { BasketChip, JobTracker } from './GameplayHUD';
+import { SkyChip } from './SkyChip';
 import { useEconomy } from '../gameplay/demoEconomy';
 import { triggerCashTip } from '../gameplay/cashTip';
 import { MISSION_DESTINATIONS, missions, useMissions } from '../gameplay/missions';
@@ -32,10 +35,12 @@ interface InGameHUDProps {
   /** Open the full-screen map (tap on the geographic minimap). */
   onOpenLocations?: () => void;
   /** Non-blocking 2.5s HUD banner shown when crossing between districts by road. */
-  roadBanner?: string | null;
   vehicleHud: React.ReactNode;
   districtHud?: React.ReactNode;
 }
+
+/** The top bar's amount: exact up to ₦9,999,999, then short (₦250.0M, ₦1.2B) so it fits a 360 px phone. The wallet shows the exact amount. */
+export const hudNaira = (n: number) => n < 10_000_000 ? `₦${n.toLocaleString()}` : n < 1e9 ? `₦${(Math.floor(n / 1e5) / 10).toFixed(1)}M` : `₦${(Math.floor(n / 1e8) / 10).toFixed(1)}B`;
 
 /**
  * Compact test-ready HUD: location, demo wallet, minimap, phone, chat, pause.
@@ -55,12 +60,14 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
   locationLabel = 'Abuja Estate',
   estateTools = true,
   onOpenLocations,
-  roadBanner = null,
   vehicleHud,
   districtHud,
 }) => {
   const { x, z } = playerTransform.position;
   const place = estateTools ? locationName(x, z) : null;
+  // New Dawn Community lies outside Wuse II: the pill names it, and its shops and first job show their cards
+  const newDawn = !estateTools && inCommunity(x, z);
+  const area = newDawn ? COMMUNITY_NAME : locationLabel;
   const econ = useEconomy();
   const mState = useMissions();
   const convoyState = useConvoy();
@@ -104,10 +111,11 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         <div className="hud-pill">
         <button type="button" className="hud-brand" {...tapProps(() => onOpenProfile?.())} title="Your profile, bag and settings" aria-label={`Your profile: ${citizenName}`}>
           <span className="hud-brand-title">
-            NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span>
+            <span className="hud-brand-name">NAIJA <span style={{ color: 'var(--color-naija-green-bright)' }}>Life</span></span>
+            <SkyChip />
           </span>
-          <span className="hud-location" title={`${citizenName} · ${locationLabel}`}>
-            📍 {locationLabel}{place ? ` · ${place}` : ''}
+          <span className="hud-location" title={`${citizenName} · ${area}`}>
+            <span className="hud-place">📍 {area}{place ? ` · ${place}` : ''}</span>
             <span data-testid="hud-clout" style={{ marginLeft: 8, color: '#fcd34d', fontWeight: 700 }}>
               ⭐ {econ.clout}
             </span>
@@ -127,7 +135,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
           aria-label={`Wallet, ${walletBalance.toLocaleString()} naira`}
         >
           <span className="hud-wallet-label">WALLET</span>
-          <span className="hud-wallet-amount">₦{walletBalance.toLocaleString()}</span>
+          <span className="hud-wallet-amount" title={`₦${walletBalance.toLocaleString()}`}>{hudNaira(walletBalance)}</span>
         </button>
         </div>
 
@@ -193,8 +201,10 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
             </button>
           </div>
         )}
-        {estateTools && <BasketChip />}
-        {estateTools && <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />}
+        {(estateTools || newDawn) && <BasketChip />}
+        {(estateTools || newDawn) && <JobTracker playerX={x} playerZ={z} onOpenJobs={onOpenJobs} />}
+        </>}
+        {/* Shown in a car too: the convoy's warnings (slowing, regroup) come while you drive. */}
         {activeOp && (() => {
           const curObj = missions.currentObjective();
           const showConvoy = activeOp.id === 'fac_pol_escort' && convoyState.active;
@@ -242,8 +252,7 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
             </button>
           );
         })()}
-        {estateTools && <RouteTracker />}
-        </>}
+        {!vehicleOcc && estateTools && <RouteTracker />}
       </div>
       </div>
       </div>
@@ -269,33 +278,6 @@ export const InGameHUD: React.FC<InGameHUDProps> = ({
         </div>
       )}
 
-      {roadBanner && (
-        <div
-          className="glass-panel"
-          role="status"
-          aria-live="polite"
-          data-testid="road-transition"
-          style={{
-            position: 'fixed',
-            top: 64,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            padding: '8px 18px',
-            borderRadius: 999,
-            border: '1px solid rgba(0, 214, 125, 0.45)',
-            background: 'rgba(9, 20, 15, 0.82)',
-            color: '#fff',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            letterSpacing: '0.02em',
-            pointerEvents: 'none',
-            zIndex: 45,
-            boxShadow: '0 6px 20px rgba(0,0,0,0.35)',
-          }}
-        >
-          {roadBanner}
-        </div>
-      )}
       <HudNotices />
       <NavigationWatcher />
     </>

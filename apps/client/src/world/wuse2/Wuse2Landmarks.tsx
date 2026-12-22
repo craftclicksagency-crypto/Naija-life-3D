@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
+import { lowEnd } from '../../engine/deviceProfile';
+import { PooledLamp } from '../../engine/scene/LampPool';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { registerInteractable } from '../../gameplay/interactions';
@@ -77,7 +79,7 @@ const ShowroomShowcaseCar: React.FC = () => {
 };
 
 const NightclubBuilding: React.FC<{ x: number; y: number; z: number; yaw: number; a: SharedLandmarkAssets }> = ({ x, y, z, yaw, a }) => {
-  const pulseRef = useRef<THREE.PointLight>(null);
+  const pulseRef = useRef<{ intensity: number }>(null);
   useFrame(({ clock }) => {
     if (pulseRef.current) {
       pulseRef.current.intensity = 2.4 + Math.sin(clock.elapsedTime * 3.6) * 0.9;
@@ -101,7 +103,7 @@ const NightclubBuilding: React.FC<{ x: number; y: number; z: number; yaw: number
       <mesh geometry={a.boxGeo} material={a.velvetRopeMat} position={[-1.4, 0.85, 0.0]} scale={[0.08, 0.08, 1.8]} />
       <mesh geometry={a.boxGeo} material={a.velvetRopeMat} position={[1.4, 0.85, 0.0]} scale={[0.08, 0.08, 1.8]} />
       <mesh geometry={a.ringGeo} material={a.neonPinkMat} position={[0, 0.05, 1.6]} rotation={[-Math.PI / 2, 0, 0]} />
-      <pointLight ref={pulseRef} position={[0, 4.5, 1.2]} color="#ec4899" distance={18} decay={2} intensity={2.6} />
+      {!lowEnd && <PooledLamp ref={pulseRef} position={[0, 4.5, 1.2]} color="#ec4899" distance={18} decay={2} intensity={2.6} />}
     </group>
   );
 };
@@ -115,7 +117,7 @@ const StudioBuilding: React.FC<{ x: number; y: number; z: number; yaw: number; a
     {/* Gold Record Plaque Signage */}
     <mesh geometry={a.cylGeo} material={a.goldMat} position={[0, 4.6, -1.6]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 0.16, 1.05]} />
     <mesh geometry={a.ringGeo} material={a.neonPurpleMat} position={[0, 0.05, 1.4]} rotation={[-Math.PI / 2, 0, 0]} />
-    <pointLight position={[0, 4.2, 1.0]} color="#a855f7" distance={14} decay={2} intensity={1.8} />
+    {!lowEnd && <PooledLamp position={[0, 4.2, 1.0]} color="#a855f7" distance={14} decay={2} intensity={1.8} />}
   </group>
 );
 
@@ -139,7 +141,7 @@ const ShowroomBuilding: React.FC<{ x: number; y: number; z: number; yaw: number;
       </group>
     )}
     <mesh geometry={a.ringGeo} material={a.goldMat} position={[0, 0.05, 1.8]} rotation={[-Math.PI / 2, 0, 0]} />
-    <pointLight position={[0, 4.8, -4.5]} color="#fde68a" distance={16} decay={2} intensity={2.2} />
+    {!lowEnd && <PooledLamp position={[0, 4.8, -4.5]} color="#fde68a" distance={16} decay={2} intensity={2.2} />}
   </group>
 );
 

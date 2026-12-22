@@ -1,4 +1,4 @@
-import { advanceCreator, startCharacterCreation } from '../character-creation';
+import { advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -29,7 +29,7 @@ test('Wuse II load breakdown', async ({ page }) => {
     await cont.click();
     const cpu0 = cpu();
     const tPick = await page.evaluate(() => performance.now());
-    await page.locator('[data-location="wuse-2"]').click();
+    await startIn(page, 'wuse-2');
     await expect(page.getByRole('button', { name: /Enter World/ })).toBeEnabled({ timeout: 300_000 });
     const tEnter = await page.evaluate(() => performance.now());
     await page.getByRole('button', { name: /Enter World/ }).click();

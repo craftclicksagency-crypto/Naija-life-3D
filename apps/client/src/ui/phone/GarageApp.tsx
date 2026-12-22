@@ -55,7 +55,7 @@ export const GarageApp: React.FC<{ districtId: string; onOpenMap: () => void; on
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>{inIt ? 'You are in it' : where ? `Parked in ${where}` : 'Not delivered yet'}</div>
                 <div style={{ fontSize: '0.72rem', color: a.ok || inIt ? '#86efac' : '#fbbf24' }} data-testid={`garage-status-${v.id}`}>
-                  {inIt ? 'Driving' : a.ok ? 'Ready to drive: walk to it and tap Enter car' : a.reason === 'elsewhere' ? 'In the other area: it is a drive or walk away by the Estate Link' : a.message}
+                  {inIt ? 'Driving' : a.ok ? 'Ready to drive: walk to it and tap Enter car' : a.reason === 'elsewhere' ? 'Parked elsewhere in Wuse II: it is a drive or walk away' : a.message}
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                   {i > 0 && <button type="button" onClick={() => vehicleOwnership.setPreferred(v.id)} style={btn} data-testid={`garage-use-${v.id}`}>Use for journeys</button>}

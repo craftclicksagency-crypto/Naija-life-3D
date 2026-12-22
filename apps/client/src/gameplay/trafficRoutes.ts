@@ -29,6 +29,14 @@ function middle(points: XZ[]): XZ {
 
 export const isThrough = (e: { highway: string; widthM: number }) => e.widthM >= 4.5 && !['service', 'footway', 'path', 'pedestrian', 'track', 'steps', 'cycleway', 'living_street'].includes(e.highway);
 
+const crossings = new WeakMap<object, XZ[]>();
+/** Is a point clear of every junction? A car put down in one stands in the others' way without having had its turn. */
+export function clearOfJunctions(g: AbujaNetwork['graph'], x: number, z: number, m = 12): boolean {
+  let had = crossings.get(g);
+  if (!had) crossings.set(g, (had = g.nodes.filter((n) => n.edges.length >= 3).map((n) => [n.x, n.z] as XZ)));
+  return had.every((p) => Math.hypot(p[0] - x, p[1] - z) >= m);
+}
+
 export interface OnwardOptions {
   /** Routes planned before giving up (each takes some milliseconds). */
   tries: number;

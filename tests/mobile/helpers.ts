@@ -1,5 +1,5 @@
 import { expect, type CDPSession, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { ensureTestAccount } from '../character-creation';
+import { ensureTestAccount, startIn } from '../character-creation';
 
 /**
  * Shared helpers for the mobile regression suite.
@@ -120,7 +120,7 @@ export async function hooks<T>(page: Page, fn: string, ...args: unknown[]): Prom
 
 export const player = (page: Page) => hooks<{ s: number; u: number; x: number; z: number; inVehicle: string | null }>(page, 'player');
 
-/** Title screen → character creation → Enter World, through the visible UI. */
+/** Title screen → character creation → Enter World, through the visible UI. These tests play in Abuja Estate (test setup). */
 export async function enterWorld(page: Page, opts: { reload?: boolean } = {}) {
   if (opts.reload !== false) await page.goto('/');
   await ensureTestAccount(page);
@@ -132,6 +132,7 @@ export async function enterWorld(page: Page, opts: { reload?: boolean } = {}) {
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.tap();
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.tap();

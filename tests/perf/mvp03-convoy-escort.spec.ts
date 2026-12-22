@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Page } from '@playwright/test';
 
 async function enterFreshWorld(page: Page) {
@@ -15,6 +15,7 @@ async function enterFreshWorld(page: Page) {
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
 
+  await startIn(page, 'abuja-estate');
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
@@ -135,7 +136,8 @@ test('MVP-03: Presidential Candidate Escort (fac_pol_escort) full convoy route, 
     (window as any).__naijaTest.setup.placeCar('street-estate-1', -1.19, 136, 0);
   });
   await page.keyboard.down('KeyW');
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
+  // (the estate's own header names Wuse II too, since the two are one city: wait for the crossing itself)
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 30_000 });
   await page.keyboard.up('KeyW');
 
   // Wait for Wuse2World to finish mounting and carry the escort car across the Estate Link
@@ -166,7 +168,7 @@ test('MVP-03: Presidential Candidate Escort (fac_pol_escort) full convoy route, 
   await page.evaluate(() => {
     const w = window as any;
     const c = w.__convoy;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0, n = Math.ceil(c.get().totalLength / 10.5 / 0.1) + 400; i < n; i++) { // the route's length at cruise speed, and a margin
       const cur = c.get();
       if (cur.phase === 'arrived') break;
       const res = c.step(0.1, cur.X, cur.Z, true);

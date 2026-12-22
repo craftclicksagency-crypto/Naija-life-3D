@@ -15,8 +15,13 @@ import { autoWalk } from '../gameplay/autoWalk';
 import { playerPlacement } from '../engine/playerPlacement';
 import { CharacterMotion, localPlayerMotion } from '../engine/playerMotion';
 import { vehicleDriving } from '../gameplay/vehicleDriving';
-import { useCameraMode } from '../engine/camera/cameraMode';
+import { cameraMode, useCameraMode } from '../engine/camera/cameraMode';
 import { useEconomy } from '../gameplay/demoEconomy';
+import { homeRest, restSpotWorld, type RestSpot } from '../gameplay/homeRest';
+import type { BodyPose } from './animation/bodyPoses';
+
+type Gesture = Extract<BodyPose, 'wave' | 'thumbs_up' | 'point'>;
+const GESTURES: readonly string[] = ['wave', 'thumbs_up', 'point'];
 
 const DEFAULT_SPAWN = { x: 0, y: 0, z: 12 };
 
@@ -87,6 +92,9 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
 
   // Animation State Machine instance
   const stateMachineRef = useRef(new CharacterStateMachine('idle'));
+  // Sitting or lying on the home's furniture (gameplay/homeRest.ts), and the gesture being shown: poses made in code
+  const restRef = useRef<{ spot: RestSpot; seat: SeatAnchor; stand: { x: number; y: number; z: number }; firstPerson: boolean } | null>(null);
+  const gestureRef = useRef<Gesture>('wave');
   const playbackRateRef = useRef(1.0);
 
   // Bench seat anchors from Wuse 2 street configuration (only when the character can sit)
@@ -229,8 +237,25 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       }
     }
 
+    // A seat at home, chosen on the interaction buttons: sit or lie there (any character: the pose is made in code)
+    const restReq = homeRest.take();
+    let restSeat: SeatAnchor | null = null;
+    if (restReq && !stateMachineRef.current.getIsSeated()) {
+      const w = restSpotWorld(restReq, pos.y, pos.x, pos.z);
+      if (w) {
+        restSeat = { id: 'home:' + restReq.id, position: w.seat, rotationY: w.yaw, label: restReq.label };
+        // seen from the room (first person would look at the back of one's own head, or from the heels when lying):
+        // the view swings round to the front of the figure, and goes back to first person on getting up
+        const firstPerson = cameraMode.get() === 'first';
+        restRef.current = { spot: restReq, seat: restSeat, stand: w.stand, firstPerson };
+        if (firstPerson) cameraMode.set('third');
+        playerPlacement.faceCamera(w.yaw + Math.PI - 0.55);
+        autoWalk.cancel();
+      }
+    }
+
     // 4. Determine contextual action (only actions this character has clips for)
-    let requestedAction: ActionIdentifier | null = input.requestedAction || null;
+    let requestedAction: ActionIdentifier | null = restSeat ? 'sit' : input.requestedAction || null;
     if (!requestedAction && input.actionRequested) {
       if (stateMachineRef.current.getIsSeated()) {
         requestedAction = 'stand';
@@ -240,8 +265,13 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
         requestedAction = 'wave';
       }
     }
-    if ((requestedAction === 'sit' || requestedAction === 'stand') && !supportedActions.sit) requestedAction = null;
-    if (requestedAction === 'wave' && !supportedActions.wave) requestedAction = null;
+    const atHome = restSeat !== null || restRef.current !== null;
+    if ((requestedAction === 'sit' || requestedAction === 'stand') && !supportedActions.sit && !atHome) requestedAction = null;
+    // gestures are poses made in code (animation/bodyPoses.ts): every character has them; the state machine runs them as 'wave'
+    if (requestedAction && GESTURES.includes(requestedAction)) {
+      gestureRef.current = requestedAction as Gesture;
+      requestedAction = 'wave';
+    }
 
     // 5. Check if movement is currently allowed by state machine
     const isSeatedCurrently = stateMachineRef.current.getIsSeated();
@@ -398,7 +428,7 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       horizontalSpeed,
       isTurning: Math.abs(angleDiff) > 0.15,
       requestedAction,
-      targetSeat: nearbySeat,
+      targetSeat: restSeat ?? nearbySeat,
     });
 
     playbackRateRef.current = smOutput.playbackRate;
@@ -408,9 +438,29 @@ const LocalPlayerImpl: React.FC<LocalPlayerProps> = ({
       pos.x = THREE.MathUtils.lerp(pos.x, smOutput.currentSeat.position.x, 1.0 - Math.exp(-8 * delta));
       pos.z = THREE.MathUtils.lerp(pos.z, smOutput.currentSeat.position.z, 1.0 - Math.exp(-8 * delta));
       pos.y = smOutput.currentSeat.position.y;
-      rotationYRef.current = THREE.MathUtils.lerp(rotationYRef.current, smOutput.currentSeat.rotationY, 1.0 - Math.exp(-8 * delta));
+      // turn the short way round (a heading may be across the ±π seam)
+      const turn = smOutput.currentSeat.rotationY - rotationYRef.current;
+      rotationYRef.current += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1.0 - Math.exp(-8 * delta));
       currentVel.set(0, 0, 0);
     }
+
+    // At home: back on one's feet beside the furniture (clear of its collider), then done
+    const rest = restRef.current;
+    if (rest) {
+      const k = 1.0 - Math.exp(-8 * delta);
+      if (smOutput.currentState === 'stand_up') {
+        pos.x = THREE.MathUtils.lerp(pos.x, rest.stand.x, k);
+        pos.z = THREE.MathUtils.lerp(pos.z, rest.stand.z, k);
+        pos.y = THREE.MathUtils.lerp(pos.y, rest.stand.y, k);
+        currentVel.set(0, 0, 0);
+      } else if (!smOutput.isSeated) {
+        pos.set(rest.stand.x, rest.stand.y, rest.stand.z);
+        if (rest.firstPerson) cameraMode.set('first');
+        restRef.current = null;
+      }
+    }
+    homeRest.setResting(restRef.current && smOutput.isSeated ? restRef.current.spot : null);
+    motion.pose = restRef.current && smOutput.isSeated ? restRef.current.spot.pose : smOutput.currentState === 'wave' ? gestureRef.current : null;
 
     // 10. Publish to the shared motion (position and velocity are already the same objects).
     publish(smOutput.currentState, smOutput.isSeated);

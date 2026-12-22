@@ -1,4 +1,6 @@
 import { audio, soundSettings, type SoundSettings } from './audio';
+import { theme } from './theme';
+import { gameSong } from './songs';
 
 export type SynthGenre = 'afrobeats' | 'amapiano' | 'street-pop' | 'fuji-fusion' | 'alte';
 
@@ -159,6 +161,7 @@ class NaijaBeatsAudioEngine {
   play(track: PlayableBeatInput) {
     this.stop();
     this.playingId = track.id;
+    if (gameSong(track.id)) { theme.play('radio', track.id); return; }
 
     if (track.audioUrl && typeof Audio !== 'undefined') {
       try {
@@ -246,6 +249,7 @@ class NaijaBeatsAudioEngine {
 
   stop() {
     this.playingId = null;
+    theme.stop('radio');
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       this.timer = null;

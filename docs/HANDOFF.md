@@ -26,7 +26,7 @@ Some features described below were implemented in earlier development stages, wh
 
 1. Preserve all existing working features.
 2. Do not replace the project with a simplified rewrite.
-3. Do not remove the original Abuja Estate environment.
+3. The original Abuja Estate may be moved into Wuse II and retired as a separate world. Keep its files in the project, and keep old saves working. (Changed by the owner, 19 December 2026.)
 4. Do not confuse nationwide map coverage with nationwide playable 3D coverage.
 5. Do not invent real-world roads, landmarks, coordinates or businesses.
 6. Use properly sourced OpenStreetMap data where geographic accuracy is required.
@@ -128,7 +128,7 @@ It is extremely important to understand the difference between these:
 
 **A. Abuja Estate**
 
-This is the original fictional environment. It must be preserved.
+This is the original fictional environment. Since 19 December 2026 it stands in Wuse II, beside Sani Abacha Way, with no loading between the two (`docs/abuja/one-city-and-roadside.md`).
 
 **B. Wuse II**
 
@@ -142,9 +142,9 @@ Never describe mapped-only locations as playable 3D districts.
 
 ## 3.3 Abuja Estate
 
-The original fictional Abuja Estate environment must remain intact.
+The original fictional Abuja Estate environment must remain intact. It now stands in Wuse II.
 
-A fictional road called **Estate Link Road** connects the estate to the end of Dokolo Close in Wuse II.
+Its entrance road, still called **Estate Link Road** in the code, joins a real street of Wuse II. The Abuja Gate no longer stands there: it is on the road from New Dawn Community.
 
 The player must be able to travel in both directions.
 

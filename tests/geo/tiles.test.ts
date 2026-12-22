@@ -9,15 +9,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { deriveTile, type TileIndexEntry } from '../../apps/client/src/world/wuse2/tiles/tileData.ts';
-import { ESTATE_STREET_ID, LINK_ROAD_ID, buildAbujaNetwork, surfacesOf } from '../../apps/client/src/world/link/abujaNetwork.ts';
-import { HALF_WIDTH, LINK_CENTRELINE, LINK_Y, PROFILE, RETAINING_DEPTH, STUB, T, dE, onLink, onLinkRoad, onWuseLink, worldSegments } from '../../apps/client/src/world/link/abujaLink.ts';
+import { buildAbujaNetwork, surfacesOf } from '../../apps/client/src/world/link/abujaNetwork.ts';
 import { createHash } from 'node:crypto';
 import { makeGroundY } from '../../apps/client/src/world/wuse2/geo/siteFns.ts';
 import { makeLayerTest } from '../../apps/client/src/world/wuse2/geo/streetFurniture.ts';
-import { CROSSINGS, inJunction, linkLocal } from '../../apps/client/src/world/link/linkJunction.ts';
-import { JUNCTION_NODES } from '../../apps/client/src/world/link/abujaNetwork.ts';
 
 type XZ = [number, number];
+/** On each carriageway of Ahmadu Bello Way: 55 m before and after the place Abuja Estate's old link road crossed it, the way the traffic runs. */
+const OLD_CROSSINGS: [XZ, XZ][] = [[[-1794.9, -923.0], [-1887.1, -982.9]], [[-1887.0, -963.5], [-1795.0, -903.1]]];
 const read = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const index = read('apps/client/public/geo/tiles/index.json') as { tiles: TileIndexEntry[] };
 const east = index.tiles.find((t) => t.id === 'wuse2-e1')!;
@@ -104,7 +103,7 @@ test('with the tile loaded, the road network runs across the seam and stays on t
 // ---------------------------------------------------------------------------------------------------------------
 // The south tile (wuse2-s1, offset [0, 1]): real OpenStreetMap Wuse II south of the window, built by the same
 // pipeline (2026-12-16). It replaced an invented "cbd" square (hand-drawn roads and buildings with made-up OSM ids).
-// The fictional Estate Link runs through it on its own walled corridor: the tile leaves the corridor free.
+// (Abuja Estate's link road ran through it until 19 Dec 2026; the real streets there are whole again.)
 // ---------------------------------------------------------------------------------------------------------------
 const south = index.tiles.find((t) => t.id === 'wuse2-s1')!;
 const sDir = 'apps/client/public/geo/tiles/wuse2-s1';
@@ -181,7 +180,6 @@ test('south seam: Wuse II surfaces stop where the tile surfaces start, and the g
   const seamZ = wuseBounds.max[1] - 5;
   let wuseRoad = 0, matched = 0;
   for (let x = wuseBounds.min[0] + 6; x < wuseBounds.max[0] - 6; x += 0.5) {
-    if (onWuseLink(x, seamZ + 0.4)) continue; // Dokolo Close's end: the Estate Link paves the strip there (LinkRoad), not the tile
     const w = onW('asphalt', x, seamZ - 0.4), t = onT('asphalt', x, seamZ + 0.4);
     if (w) { wuseRoad++; if (t) matched++; }
     assert.ok(!onT('asphalt', x, seamZ - 0.6) || !onW('asphalt', x, seamZ - 0.6), `overlap at x ${x}`);
@@ -196,55 +194,25 @@ test('south seam: Wuse II surfaces stop where the tile surfaces start, and the g
   }
 });
 
-test('the Estate Link corridor stays free: no tile building, road surface or street object inside it, except Ahmadu Bello Way where it crosses; the link walls reach the real ground', () => {
-  const inLink = (x: number, z: number) => { const l = onWuseLink(x, z); return !!l && Math.abs(l.v) < HALF_WIDTH - 0.05; };
-  for (const b of sGrey.buildings) assert.ok(!b.footprint.some(([x, z]: XZ) => inLink(x, z)), `building ${b.osmId} in the link corridor`);
-  // Wuse II Stage B: the real road's surfaces run through the opening (linkJunction.ts), never onto the link's own
-  // carriageway (LinkRoad's asphalt is the junction box) and nowhere else in the corridor
-  let crossing = 0;
-  for (const [name, L] of Object.entries(sRoads.layers) as [string, { pos: number[]; idx: number[] }][]) {
-    for (let i = 0; i < L.idx.length; i += 3) {
-      const [a, b, c] = [L.idx[i], L.idx[i + 1], L.idx[i + 2]];
-      const x = (L.pos[2 * a] + L.pos[2 * b] + L.pos[2 * c]) / 3, z = (L.pos[2 * a + 1] + L.pos[2 * b + 1] + L.pos[2 * c + 1]) / 3;
-      if (!inLink(x, z)) continue;
-      assert.ok(inJunction(x, z, 0.1), `${name} triangle at (${x.toFixed(1)}, ${z.toFixed(1)}) in the link corridor, outside Ahmadu Bello Way's opening`);
-      assert.ok(Math.abs(linkLocal(x, z).v) > PROFILE.road - 0.05, `${name} triangle at (${x.toFixed(1)}, ${z.toFixed(1)}) on the link's carriageway`);
-      if (name === 'asphalt') crossing++;
+test('Ahmadu Bello Way and Dokolo Close are paved all the way where the old link road cut through them', () => {
+  const on = makeLayerTest(sRoads.layers);
+  let checked = 0;
+  for (const r of sGrey.roads as { osmId: number; name: string | null; points: XZ[] }[]) {
+    if (r.name !== 'Ahmadu Bello Way' && r.name !== 'Dokolo Close') continue;
+    for (let i = 1; i < r.points.length; i++) {
+      const [a, b] = [r.points[i - 1], r.points[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+      for (let k = 0; k <= n; k++) {
+        const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n;
+        if (x < south.bounds.min[0] + 6 || x > south.bounds.max[0] - 6 || z < south.bounds.min[1] || z > south.bounds.max[1] - 6) continue;
+        checked++;
+        assert.ok(on('asphalt', x, z) || on('markings', x, z), `${r.name} (${r.osmId}) at (${x.toFixed(1)}, ${z.toFixed(1)})`);
+      }
     }
   }
-  // and it does run through: asphalt of both carriageways on both sides of the link's carriageway
-  for (const c of CROSSINGS) for (const sg of [-1, 1]) {
-    const onAsphalt = makeLayerTest(sRoads.layers);
-    const p: XZ = [c.point[0] + c.dir[0] * sg * 6, c.point[1] + c.dir[1] * sg * 6];
-    assert.ok(onAsphalt('asphalt', p[0], p[1]) || onAsphalt('markings', p[0], p[1]), `${c.osmId}: road surface ${sg * 6} m along it from the link's centreline`);
-  }
-  assert.ok(crossing > 0);
-  const items: string[] = [];
-  const scan = (o: unknown, where: string) => {
-    if (Array.isArray(o)) { o.forEach((e, i) => scan(e, `${where}[${i}]`)); return; }
-    if (!o || typeof o !== 'object') return;
-    const p = o as { x?: unknown; z?: unknown };
-    if (typeof p.x === 'number' && typeof p.z === 'number' && inLink(p.x, p.z)) items.push(where);
-    for (const [k, v] of Object.entries(o)) if (typeof v === 'object') scan(v, `${where}.${k}`);
-  };
-  scan(sPlan, 'plan');
-  assert.deepEqual(items, [], 'street furniture, trees or vehicles in the link corridor');
-  // the real ground falls below the link south of the data: the retaining walls go deeper than the lowest point
-  const g = makeGroundY(sGrey.terrain);
-  let lowest = Infinity;
-  for (const s of worldSegments('wuse')) for (let a = Math.max(0, s.from); a <= s.to; a += 1) for (const v of [-HALF_WIDTH, HALF_WIDTH]) {
-    const x = s.a0[0] + s.d[0] * a - s.d[1] * v, z = s.a0[1] + s.d[1] * a + s.d[0] * v;
-    if (sTile.inside(x, z)) lowest = Math.min(lowest, g(x, z));
-  }
-  assert.ok(lowest < LINK_Y, 'the tile ground does fall below the link here');
-  assert.ok(LINK_Y + PROFILE.heights.verge - RETAINING_DEPTH < lowest - 0.5, `retaining walls reach ${LINK_Y + PROFILE.heights.verge - RETAINING_DEPTH} m, ground down to ${lowest.toFixed(2)} m`);
-  // past the stub the estate side is not Wuse II's: the tile ground is used there (no invisible link shelf, no swap)
-  const beyond: XZ = [T[0] + dE[0] * (STUB + 20), T[1] + dE[1] * (STUB + 20)];
-  assert.ok(onLink(beyond[0], beyond[1]) && !onWuseLink(beyond[0], beyond[1]) && sTile.inside(beyond[0], beyond[1]));
-  assert.ok(onWuseLink(T[0] + dE[0] * 5, T[1] + dE[1] * 5), 'the stub itself is the drawn link');
+  assert.ok(checked > 800, `${checked} metres checked`);
 });
 
-test('with the south tile loaded, routes run on into it, and no real road is routed through the link walls', () => {
+test('with the south tile loaded, routes run on into it, and Ahmadu Bello Way is one whole road through it', () => {
   const S = read('apps/client/public/geo/streets/wuse-2.json');
   const have = new Set(S.roads.map((r: { osmId: number }) => r.osmId));
   const extra = sGrey.roads.filter((r: { osmId: number }) => !have.has(r.osmId)).map((r: { osmId: number; name: string | null; highway: string; lanes: number | null; oneway: boolean; points: XZ[] }) => ({ osmId: r.osmId, name: r.name, highway: r.highway, lanes: r.lanes, oneway: r.oneway, width: 7, xz: r.points }));
@@ -260,44 +228,13 @@ test('with the south tile loaded, routes run on into it, and no real road is rou
   const r = net.route(spawn[0], spawn[1], inTile[0], inTile[1], 'drive');
   assert.ok(r && Math.hypot(r.points.at(-1)![0] - inTile[0], r.points.at(-1)![1] - inTile[1]) < 15, 'a drive route from the Wuse II spawn into the tile');
   const inSurface = (x: number, z: number) => surf.some((b) => x >= b.min[0] - 0.01 && x <= b.max[0] + 0.01 && z >= b.min[1] - 0.01 && z <= b.max[1] + 0.01);
-  for (const [x, z] of r!.points) assert.ok(inSurface(x, z) || !!onLink(x, z), `route point (${x.toFixed(1)}, ${z.toFixed(1)})`);
-  // Ahmadu Bello Way crosses the fictional link's corridor. Wuse II Stage B: it runs through the opening the walls
-  // leave for it (linkJunction.ts) and meets the link at a shared node on each carriageway; no other real road
-  // runs through the walls
-  for (const e of net.graph.edges) {
-    if (e.osmId === LINK_ROAD_ID || e.osmId === ESTATE_STREET_ID || e.osmId === 995454713) continue;
-    for (let i = 0; i + 1 < e.points.length; i++) {
-      const [a, b] = [e.points[i], e.points[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
-      for (let k = 1; k < n; k++) {
-        const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n;
-        const l = onWuseLink(x, z);
-        if (!l || Math.abs(l.v) > HALF_WIDTH - 1.2) continue; // outside the walls
-        assert.ok(CROSSINGS.some((c) => c.osmId === e.osmId) && inJunction(x, z, 0.5), `${e.name ?? e.osmId} runs through the link walls at (${x.toFixed(1)}, ${z.toFixed(1)})`);
-      }
-    }
-  }
-  const nodeAt = (p: XZ) => net.graph.nodes.find((n) => Math.hypot(n.x - p[0], n.z - p[1]) < 0.02);
-  for (const [i, c] of CROSSINGS.entries()) {
-    const n = nodeAt(JUNCTION_NODES[i]);
-    assert.ok(n, `a node where the link crosses ${c.osmId}`);
-    const ids = new Set(n!.edges.map((e) => net.graph.edges[e].osmId));
-    assert.ok(ids.has(LINK_ROAD_ID) && ids.has(c.osmId) && n!.edges.length === 4, `${c.osmId}: a crossroads with the link (${[...ids].join(', ')})`);
-  }
-  // drive along each carriageway through the junction, the way it runs (one-way), and from the link onto it
-  for (const c of CROSSINGS) {
-    const from: XZ = [c.point[0] - c.dir[0] * 60, c.point[1] - c.dir[1] * 60], to: XZ = [c.point[0] + c.dir[0] * 60, c.point[1] + c.dir[1] * 60];
+  for (const [x, z] of r!.points) assert.ok(inSurface(x, z), `route point (${x.toFixed(1)}, ${z.toFixed(1)})`);
+  // each carriageway of Ahmadu Bello Way runs straight on through the place the link used to cross it
+  for (const [from, to] of OLD_CROSSINGS) {
     const thru = net.route(from[0], from[1], to[0], to[1], 'drive');
-    assert.ok(thru && thru.length < 125 && thru.streets.every((n) => n === 'Ahmadu Bello Way'), `${c.osmId}: straight on through the junction (${thru?.length.toFixed(0)} m, ${thru?.streets.join(' > ')})`);
-    const turn = net.route(spawn[0], spawn[1], to[0], to[1], 'drive');
-    assert.ok(turn && turn.length < 260 && turn.streets.includes('Estate Link Road') && turn.streets.at(-1) === 'Ahmadu Bello Way', `${c.osmId}: from Dokolo Close by the link onto it (${turn?.length.toFixed(0)} m, ${turn?.streets.join(' > ')})`);
+    assert.ok(thru && thru.length < 125 && thru.streets.every((n) => n === 'Ahmadu Bello Way'), `straight on (${thru?.length.toFixed(0)} m, ${thru?.streets.join(' > ')})`);
   }
   assert.ok(net.graph.edges.some((e) => e.name === 'Ahmadu Bello Way' && e.points.some(([x, z]) => sTile.inside(x, z))), 'Ahmadu Bello Way runs on in the tile');
-  // and the estate is still reached by the link from the spawn (both directions)
-  const G: XZ = LINK_CENTRELINE[2];
-  for (const [from, to] of [[spawn, G], [G, spawn]] as [XZ, XZ][]) {
-    const lr = net.route(from[0], from[1], to[0], to[1], 'drive');
-    assert.ok(lr && Math.hypot(lr.points.at(-1)![0] - to[0], lr.points.at(-1)![1] - to[1]) < 15 && lr.points.some(([x, z]) => onLinkRoad(x, z)), 'Wuse II ↔ Estate by the link with the tile loaded');
-  }
 });
 
 test('every built section: no road surface jumps in height at its edges (points rounded a few mm outside)', () => {

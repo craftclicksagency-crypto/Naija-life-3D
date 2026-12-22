@@ -39,7 +39,7 @@ function glbJson(file) {
 }
 
 function glbFacts(url) {
-  const file = path.join(PUBLIC, decodeURI(url));
+  const file = path.join(PUBLIC, decodeURI(url.split('?')[0]));
   if (!fs.existsSync(file)) return { missing: true, file };
   const g = glbJson(file);
   let tris = 0;

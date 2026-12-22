@@ -1,6 +1,6 @@
 # Wuse II Stage C.4-A.2: infrastructure final corrections and engine handoff
 
-18 Dec 2026, Sulex track. Status: **finished, awaiting approval. Not in play.** The game's roads, physics, collision,
+18 Dec 2026, Sulex track. Status: **approved by the owner on 19 Dec 2026. Not in play.** The game's roads, physics, collision,
 navigation and server are unchanged, and so is the map. The pilot is still Ahmadu Bello Way over Nnamdi Azikiwe Expressway,
 section [−1,0]; the other seven sites were not built.
 

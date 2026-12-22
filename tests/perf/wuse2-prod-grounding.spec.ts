@@ -34,7 +34,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
-  // 1. Fresh entry directly into Wuse II (Ajesa Street)
+  // 1. A new game: New Dawn Community, where every new player starts (19 Dec 2026)
   await ensureTestAccount(page);
   await expect(page.getByRole('button', { name: /^(Play|New game)$/ })).toBeVisible({ timeout: 25_000 });
   await startCharacterCreation(page);
@@ -42,32 +42,31 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   const cont = page.getByRole('button', { name: /Continue to Enter World/ });
   await cont.scrollIntoViewIfNeeded();
   await cont.click();
-  await page.getByRole('button', { name: /Wuse II/i }).click();
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 90_000 });
   await enter.click();
   await expect(page.locator('.hud-wallet-amount')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText('New Dawn Community', { timeout: 30_000 });
   await page.waitForTimeout(2500);
 
   const freshSave = await readSavedPlayer();
-  console.log('PROD_GROUNDING [fresh-wuse2-ajesa]', JSON.stringify(freshSave));
+  console.log('PROD_GROUNDING [fresh-new-dawn]', JSON.stringify(freshSave));
   expect(freshSave?.location).toBe('wuse-2');
-  expect(freshSave?.player?.y, 'Production fresh Wuse II entry must be grounded near -7.973, not floating at 0').toBeLessThan(-7.5);
-  expect(freshSave?.player?.y).toBeGreaterThan(-8.5);
-  await page.screenshot({ path: 'test-results/wuse2-prod-ajesa-fresh.png' });
+  expect(freshSave?.player?.y, 'A new game must stand on the community ground near -30.9, not float at 0').toBeLessThan(-30.4);
+  expect(freshSave?.player?.y).toBeGreaterThan(-31.5);
+  await page.screenshot({ path: 'test-results/new-dawn-prod-fresh.png' });
 
   // 2. Reload -> Continue into Wuse II
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
+  await expect(page.locator('header')).toContainText('New Dawn Community', { timeout: 30_000 });
   await page.waitForTimeout(2500);
 
   const continueSave = await readSavedPlayer();
-  console.log('PROD_GROUNDING [continue-wuse2-ajesa]', JSON.stringify(continueSave));
+  console.log('PROD_GROUNDING [continue-new-dawn]', JSON.stringify(continueSave));
   expect(continueSave?.location).toBe('wuse-2');
-  expect(continueSave?.player?.y, 'Production Continue into Wuse II must stay grounded near -7.973').toBeLessThan(-7.5);
-  expect(continueSave?.player?.y).toBeGreaterThan(-8.5);
+  expect(continueSave?.player?.y, 'Production Continue must stay on the community ground').toBeLessThan(-30.4);
+  expect(continueSave?.player?.y).toBeGreaterThan(-31.5);
 
   // 3. Inject a stale floating save (y = 0 at Ajesa Street) -> Reload -> Continue -> must snap to -7.973
   await page.evaluate(() => {
@@ -81,7 +80,7 @@ test('Production build Wuse II Ajesa Street grounding: fresh entry, Continue, an
   });
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.locator('header')).toContainText(/Wuse II(?! · Abuja Estate)/, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as any).__naijaLocation.get().id === 'wuse-2', null, { timeout: 30_000 }); // the estate's header names Wuse II too
   await page.waitForTimeout(2500);
 
   const recoveredSave = await readSavedPlayer();

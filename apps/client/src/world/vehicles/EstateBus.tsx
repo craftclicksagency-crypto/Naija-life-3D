@@ -1,5 +1,6 @@
 ﻿import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useBodyClass } from '../../ui/useBodyClass';
 import * as THREE from 'three';
 import { busPose, busSteer, busTerminals, BUS_KEY, inBusPath, serviceStart, stepService, stops, terminalCentre, terminalHeight, terminalWidth } from '../../gameplay/busService';
 import { externalMotion } from '../../gameplay/vehicleDriving';
@@ -44,7 +45,9 @@ export function BusPanel() {
   const occ = vehicleOccupancy.get().occupied;
   const aboard = occ?.instanceId === BUS_KEY;
   const index = aboard ? service.next : nearestStop();
-  if (index < 0 || (occ && !aboard)) return null;
+  const hidden = index < 0 || (!!occ && !aboard);
+  useBodyClass('has-bus-panel', !hidden);
+  if (hidden) return null;
   const here = service.next === index && service.dwell > 0;
   const next = stops[(index + 1) % stops.length].name;
   function act() {

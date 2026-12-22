@@ -95,9 +95,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class minibus, capacity 24, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 3.98 m, track 1.88 m
 - Wheels: FL [0.94, 0.48, 2.55] r=0.48; FR [-0.94, 0.48, 2.55] r=0.48; RL [0.94, 0.47, -1.43] r=0.465; RR [-0.94, 0.47, -1.43] r=0.465
-- Seats: driver [0.62, 1.00, 4.09]; front_passenger [-0.55, 1.00, 2.10]; rear_left [0.55, 1.00, -1.00]; rear_right [-0.55, 1.00, -1.00]
-- Door access: driver_door→driver [1.78, 0.00, 4.09] reach 1.25; passenger_door→front_passenger [-1.78, 0.00, 4.09] reach 1.25; rear_left_door→rear_left [1.78, 0.00, -0.58] reach 1.25; rear_right_door→rear_right [-1.78, 0.00, -0.58] reach 1.25
-- Exits: driver_door [1.93, 0.37]; driver_rear [1.93, -0.68]; passenger_door [-3.80, 4.00]; passenger_rear [-1.93, -0.68]; behind [0.00, -5.97]; front [0.00, 5.97]
+- Seats: driver [0.59, 0.92, 3.80]; front_passenger [-0.78, 1.24, 1.65]; rear_left [0.70, 1.24, -1.55]; rear_right [-0.78, 1.24, -1.55]
+- Door access: driver_door→driver [1.78, 0.00, 4.10] reach 1.25; passenger_door→front_passenger [-1.78, 0.00, 4.10] reach 1.25; rear_left_door→rear_left [1.78, 0.00, 0.80] reach 1.25; rear_right_door→rear_right [-1.78, 0.00, 0.80] reach 1.25
+- Exits: driver_door [1.93, 4.10]; driver_rear [1.93, 0.80]; passenger_door [-3.80, 4.00]; passenger_rear [-1.93, 0.80]; behind [0.00, -5.97]; front [0.00, 5.97]
 - Files: near `/models/vehicles/collection/bus_city_near.glb`, mid `/models/vehicles/collection/bus_city_near.glb`, far `/models/vehicles/collection/bus_city_far.glb`; source `Public Bus (marks painted out).glb`
 
 ### `star_limo`: Celebrity Executive SUV
@@ -105,9 +105,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 3 m, track 1.7 m
 - Wheels: FL [0.85, 0.42, 1.65] r=0.416; FR [-0.85, 0.42, 1.65] r=0.416; RL [0.85, 0.42, -1.35] r=0.42; RR [-0.85, 0.42, -1.35] r=0.42
-- Seats: driver [0.36, 0.45, -0.22]; front_passenger [-0.36, 0.45, -0.22]; rear_left [0.36, 0.45, -1.12]; rear_right [-0.36, 0.45, -1.12]
-- Door access: driver_door→driver [1.60, 0.00, -0.07] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.07] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.02] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.02] reach 1.25
-- Exits: driver_door [1.75, -0.07]; driver_rear [1.75, -1.12]; passenger_door [-1.75, -0.07]; passenger_rear [-1.75, -1.12]; behind [0.00, -3.22]; front [0.00, 3.22]
+- Seats: driver [0.44, 0.85, -0.02]; front_passenger [-0.44, 0.85, -0.02]; rear_left [0.36, 0.85, -0.92]; rear_right [-0.36, 0.85, -0.92]
+- Door access: driver_door→driver [1.60, 0.00, 0.13] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, 0.13] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -0.82] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -0.82] reach 1.25
+- Exits: driver_door [1.75, 0.13]; driver_rear [1.75, -0.92]; passenger_door [-1.75, 0.13]; passenger_rear [-1.75, -0.92]; behind [0.00, -3.22]; front [0.00, 3.22]
 - Files: near `/models/vehicles/collection/star_limo_near.glb`, mid `/models/vehicles/collection/star_limo_near.glb`, far `/models/vehicles/collection/star_limo_far.glb`; source `Celebrity Car (badges painted out).glb`
 
 ### `sport_porsche`: Zuma GT
@@ -115,9 +115,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class coupe, capacity 2, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.463 m, track 1.554 m
 - Wheels: FL [0.78, 0.37, 1.22] r=0.374; FR [-0.78, 0.37, 1.22] r=0.374; RL [0.79, 0.39, -1.24] r=0.39; RR [-0.79, 0.39, -1.24] r=0.39
-- Seats: driver [0.36, 0.45, -0.25]; front_passenger [-0.36, 0.45, -0.25]
-- Door access: driver_door→driver [1.50, 0.00, -0.10] reach 1.25; passenger_door→front_passenger [-1.50, 0.00, -0.10] reach 1.25
-- Exits: driver_door [1.65, -0.10]; driver_rear [1.65, -1.15]; passenger_door [-1.65, -0.10]; passenger_rear [-1.65, -1.15]; behind [0.00, -3.00]; front [0.00, 3.00]
+- Seats: driver [0.38, 0.42, -0.43]; front_passenger [-0.38, 0.42, -0.43]
+- Door access: driver_door→driver [1.50, 0.00, -0.28] reach 1.25; passenger_door→front_passenger [-1.50, 0.00, -0.28] reach 1.25
+- Exits: driver_door [1.65, -0.28]; driver_rear [1.65, -1.33]; passenger_door [-1.65, -0.28]; passenger_rear [-1.65, -1.33]; behind [0.00, -3.00]; front [0.00, 3.00]
 - Files: near `/models/vehicles/collection/sport_porsche_near.glb`, mid `/models/vehicles/collection/sport_porsche_near.glb`, far `/models/vehicles/collection/sport_porsche_far.glb`; source `porsche_Car (badges painted out).glb`
 
 ### `car_two`: Capital SUV
@@ -125,9 +125,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.92 m, track 1.71 m
 - Wheels: FL [0.85, 0.42, 1.65] r=0.42; FR [-0.85, 0.42, 1.65] r=0.42; RL [0.85, 0.41, -1.27] r=0.415; RR [-0.85, 0.41, -1.27] r=0.415
-- Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
-- Door access: driver_door→driver [1.58, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.03] reach 1.25
-- Exits: driver_door [1.73, -0.08]; driver_rear [1.73, -1.13]; passenger_door [-1.73, -0.08]; passenger_rear [-1.73, -1.13]; behind [0.00, -3.18]; front [0.00, 3.18]
+- Seats: driver [0.44, 0.95, 0.00]; front_passenger [-0.44, 0.95, 0.00]; rear_left [0.36, 0.95, -0.90]; rear_right [-0.36, 0.95, -0.90]
+- Door access: driver_door→driver [1.58, 0.00, 0.15] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, 0.15] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -0.80] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -0.80] reach 1.25
+- Exits: driver_door [1.73, 0.15]; driver_rear [1.73, -0.90]; passenger_door [-1.73, 0.15]; passenger_rear [-1.73, -0.90]; behind [0.00, -3.18]; front [0.00, 3.18]
 - Files: near `/models/vehicles/collection/car_two_near.glb`, mid `/models/vehicles/collection/car_two_near.glb`, far `/models/vehicles/collection/car_two_far.glb`; source `Car 2 (marks painted out).glb`
 
 ### `police_one`: Police Response
@@ -135,9 +135,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.92 m, track 1.74 m
 - Wheels: FL [0.87, 0.44, 1.60] r=0.44; FR [-0.87, 0.44, 1.60] r=0.44; RL [0.87, 0.45, -1.32] r=0.445; RR [-0.87, 0.45, -1.32] r=0.445
-- Seats: driver [0.36, 0.45, -0.21]; front_passenger [-0.36, 0.45, -0.21]; rear_left [0.36, 0.45, -1.11]; rear_right [-0.36, 0.45, -1.11]
-- Door access: driver_door→driver [1.71, 0.00, -0.06] reach 1.25; passenger_door→front_passenger [-1.71, 0.00, -0.06] reach 1.25; rear_left_door→rear_left [1.71, 0.00, -1.01] reach 1.25; rear_right_door→rear_right [-1.71, 0.00, -1.01] reach 1.25
-- Exits: driver_door [1.86, -0.06]; driver_rear [1.86, -1.11]; passenger_door [-1.86, -0.06]; passenger_rear [-1.86, -1.11]; behind [0.00, -3.27]; front [0.00, 3.27]
+- Seats: driver [0.37, 0.87, -0.07]; front_passenger [-0.37, 0.87, -0.07]; rear_left [0.36, 0.87, -0.97]; rear_right [-0.36, 0.87, -0.97]
+- Door access: driver_door→driver [1.71, 0.00, 0.08] reach 1.25; passenger_door→front_passenger [-1.71, 0.00, 0.08] reach 1.25; rear_left_door→rear_left [1.71, 0.00, -0.87] reach 1.25; rear_right_door→rear_right [-1.71, 0.00, -0.87] reach 1.25
+- Exits: driver_door [1.86, 0.08]; driver_rear [1.86, -0.97]; passenger_door [-1.86, 0.08]; passenger_rear [-1.86, -0.97]; behind [0.00, -3.27]; front [0.00, 3.27]
 - Files: near `/models/vehicles/collection/police_one_near.glb`, mid `/models/vehicles/collection/police_one_near.glb`, far `/models/vehicles/collection/police_one_far.glb`; source `Police Car.glb`
 
 ### `patrol`: Police Patrol
@@ -145,9 +145,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class saloon, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.87366 m, track 1.61717 m
 - Wheels: FL [0.81, 0.37, 1.48] r=0.36874; FR [-0.81, 0.37, 1.49] r=0.36951; RL [0.81, 0.37, -1.39] r=0.36883; RR [-0.81, 0.37, -1.39] r=0.36936
-- Seats: driver [0.36, 0.45, -0.22]; front_passenger [-0.36, 0.45, -0.22]; rear_left [0.36, 0.45, -1.12]; rear_right [-0.36, 0.45, -1.12]
-- Door access: driver_door→driver [1.58, 0.00, -0.07] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.07] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.02] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.02] reach 1.25
-- Exits: driver_door [1.73, -0.07]; driver_rear [1.73, -1.12]; passenger_door [-1.73, -0.07]; passenger_rear [-1.73, -1.12]; behind [0.00, -3.19]; front [0.00, 3.19]
+- Seats: driver [0.43, 0.44, -0.24]; front_passenger [-0.43, 0.44, -0.24]; rear_left [0.36, 0.36, -1.04]; rear_right [-0.36, 0.36, -1.04]
+- Door access: driver_door→driver [1.58, 0.00, -0.09] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.09] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -0.94] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -0.94] reach 1.25
+- Exits: driver_door [1.73, -0.09]; driver_rear [1.73, -1.04]; passenger_door [-1.73, -0.09]; passenger_rear [-1.73, -1.04]; behind [0.00, -3.19]; front [0.00, 3.19]
 - Files: near `/models/vehicles/collection/patrol_near.glb`, mid `/models/vehicles/collection/patrol_near.glb`, far `/models/vehicles/collection/patrol_far.glb`; source `Police Patrol car (Naija markings).glb`
 
 ### `police_two`: Security Interceptor
@@ -155,9 +155,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.896 m, track 1.59 m
 - Wheels: FL [0.80, 0.38, 1.65] r=0.384; FR [-0.80, 0.38, 1.65] r=0.384; RL [0.80, 0.39, -1.25] r=0.387; RR [-0.80, 0.39, -1.25] r=0.387
-- Seats: driver [0.36, 0.45, -0.22]; front_passenger [-0.36, 0.45, -0.22]; rear_left [0.36, 0.45, -1.12]; rear_right [-0.36, 0.45, -1.12]
-- Door access: driver_door→driver [1.62, 0.00, -0.07] reach 1.25; passenger_door→front_passenger [-1.62, 0.00, -0.07] reach 1.25; rear_left_door→rear_left [1.62, 0.00, -1.02] reach 1.25; rear_right_door→rear_right [-1.62, 0.00, -1.02] reach 1.25
-- Exits: driver_door [1.77, -0.07]; driver_rear [1.77, -1.12]; passenger_door [-1.77, -0.07]; passenger_rear [-1.77, -1.12]; behind [0.00, -3.23]; front [0.00, 3.23]
+- Seats: driver [0.43, 0.74, 0.00]; front_passenger [-0.43, 0.74, 0.00]; rear_left [0.40, 0.78, -0.95]; rear_right [-0.40, 0.78, -0.95]
+- Door access: driver_door→driver [1.62, 0.00, 0.15] reach 1.25; passenger_door→front_passenger [-1.62, 0.00, 0.15] reach 1.25; rear_left_door→rear_left [1.62, 0.00, -0.85] reach 1.25; rear_right_door→rear_right [-1.62, 0.00, -0.85] reach 1.25
+- Exits: driver_door [1.77, 0.15]; driver_rear [1.77, -0.95]; passenger_door [-1.77, 0.15]; passenger_rear [-1.77, -0.95]; behind [0.00, -3.23]; front [0.00, 3.23]
 - Files: near `/models/vehicles/collection/police_two_near.glb`, mid `/models/vehicles/collection/police_two_near.glb`, far `/models/vehicles/collection/police_two_far.glb`; source `pulice car 2.glb`
 
 ### `bike_city`: Midnight Rider
@@ -165,7 +165,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class motorcycle, capacity 1, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 1.483 m, track 0 m
 - Wheels: FL [-0.05, 0.30, 0.79] r=0.296; RL [0.02, 0.32, -0.69] r=0.321
-- Seats: driver [0.00, 0.75, -0.36]
+- Seats: driver [0.00, 0.88, -0.45]
 - Door access: driver_door→driver [0.92, 0.00, -0.30] reach 1.25
 - Exits: driver_door [1.07, -0.30]; driver_rear [1.07, -1.35]; passenger_door [-1.07, -0.30]; passenger_rear [-1.07, -1.35]; behind [0.00, -1.80]; front [0.00, 1.80]
 - Files: near `/models/vehicles/collection/bike_city_near.glb`, mid `/models/vehicles/collection/bike_city_near.glb`, far `/models/vehicles/collection/bike_city_far.glb`; source `Bike.glb`
@@ -175,7 +175,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class motorcycle, capacity 1, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 1.457 m, track 0 m
 - Wheels: FL [0.00, 0.30, 0.73] r=0.302; RL [0.00, 0.31, -0.72] r=0.313
-- Seats: driver [0.00, 0.71, -0.36]
+- Seats: driver [0.00, 0.84, -0.45]
 - Door access: driver_door→driver [0.94, 0.00, -0.30] reach 1.25
 - Exits: driver_door [1.09, -0.30]; driver_rear [1.09, -1.35]; passenger_door [-1.09, -0.30]; passenger_rear [-1.09, -1.35]; behind [0.00, -1.77]; front [0.00, 1.77]
 - Files: near `/models/vehicles/collection/bike_sport_near.glb`, mid `/models/vehicles/collection/bike_sport_near.glb`, far `/models/vehicles/collection/bike_sport_far.glb`; source `Bike 2.glb`
@@ -185,9 +185,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.88 m, track 1.794 m
 - Wheels: FL [0.90, 0.45, 1.65] r=0.452; FR [-0.90, 0.45, 1.65] r=0.452; RL [0.89, 0.45, -1.23] r=0.448; RR [-0.89, 0.45, -1.23] r=0.448
-- Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
-- Door access: driver_door→driver [1.58, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.03] reach 1.25
-- Exits: driver_door [1.73, -0.08]; driver_rear [1.73, -1.13]; passenger_door [-1.73, -0.08]; passenger_rear [-1.73, -1.13]; behind [0.00, -3.19]; front [0.00, 3.19]
+- Seats: driver [0.36, 1.06, -0.45]; front_passenger [-0.36, 1.06, -0.45]; rear_left [0.36, 1.06, -1.32]; rear_right [-0.36, 1.06, -1.32]
+- Door access: driver_door→driver [1.58, 0.00, -0.30] reach 1.25; passenger_door→front_passenger [-1.58, 0.00, -0.30] reach 1.25; rear_left_door→rear_left [1.58, 0.00, -1.22] reach 1.25; rear_right_door→rear_right [-1.58, 0.00, -1.22] reach 1.25
+- Exits: driver_door [1.73, -0.30]; driver_rear [1.73, -1.32]; passenger_door [-1.73, -0.30]; passenger_rear [-1.73, -1.32]; behind [0.00, -3.19]; front [0.00, 3.19]
 - Files: near `/models/vehicles/collection/city_jeep_near.glb`, mid `/models/vehicles/collection/city_jeep_near.glb`, far `/models/vehicles/collection/city_jeep_far.glb`; source `Jeep CAR (marks painted out).glb`
 
 ### `city_car`: City Hatch
@@ -195,9 +195,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class hatchback, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.656 m, track 1.502 m
 - Wheels: FL [0.75, 0.34, 1.30] r=0.34; FR [-0.75, 0.34, 1.30] r=0.34; RL [0.73, 0.35, -1.36] r=0.346; RR [-0.73, 0.35, -1.36] r=0.346
-- Seats: driver [0.36, 0.45, -0.27]; front_passenger [-0.36, 0.45, -0.27]; rear_left [0.36, 0.45, -1.17]; rear_right [-0.36, 0.45, -1.17]
-- Door access: driver_door→driver [1.48, 0.00, -0.12] reach 1.25; passenger_door→front_passenger [-1.48, 0.00, -0.12] reach 1.25; rear_left_door→rear_left [1.48, 0.00, -1.07] reach 1.25; rear_right_door→rear_right [-1.48, 0.00, -1.07] reach 1.25
-- Exits: driver_door [1.63, -0.12]; driver_rear [1.63, -1.17]; passenger_door [-1.63, -0.12]; passenger_rear [-1.63, -1.17]; behind [0.00, -2.88]; front [0.00, 2.88]
+- Seats: driver [0.32, 0.45, -0.29]; front_passenger [-0.40, 0.45, -0.29]; rear_left [0.32, 0.45, -1.19]; rear_right [-0.40, 0.45, -1.19]
+- Door access: driver_door→driver [1.48, 0.00, -0.14] reach 1.25; passenger_door→front_passenger [-1.48, 0.00, -0.14] reach 1.25; rear_left_door→rear_left [1.48, 0.00, -1.09] reach 1.25; rear_right_door→rear_right [-1.48, 0.00, -1.09] reach 1.25
+- Exits: driver_door [1.63, -0.14]; driver_rear [1.63, -1.19]; passenger_door [-1.63, -0.14]; passenger_rear [-1.63, -1.19]; behind [0.00, -2.88]; front [0.00, 2.88]
 - Files: near `/models/vehicles/collection/city_car_near.glb`, mid `/models/vehicles/collection/city_car_near.glb`, far `/models/vehicles/collection/city_car_far.glb`; source `Car (badges painted out).glb`
 
 ### `puch`: Kestrel RS
@@ -205,9 +205,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class coupe, capacity 2, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.405 m, track 1.65 m
 - Wheels: FL [0.82, 0.37, 1.22] r=0.373; FR [-0.82, 0.37, 1.22] r=0.373; RL [0.83, 0.38, -1.18] r=0.38; RR [-0.83, 0.38, -1.18] r=0.38
-- Seats: driver [0.36, 0.45, -0.25]; front_passenger [-0.36, 0.45, -0.25]
-- Door access: driver_door→driver [1.54, 0.00, -0.10] reach 1.25; passenger_door→front_passenger [-1.54, 0.00, -0.10] reach 1.25
-- Exits: driver_door [1.69, -0.10]; driver_rear [1.69, -1.15]; passenger_door [-1.69, -0.10]; passenger_rear [-1.69, -1.15]; behind [0.00, -3.01]; front [0.00, 3.01]
+- Seats: driver [0.34, 0.37, -0.45]; front_passenger [-0.34, 0.37, -0.45]
+- Door access: driver_door→driver [1.54, 0.00, -0.30] reach 1.25; passenger_door→front_passenger [-1.54, 0.00, -0.30] reach 1.25
+- Exits: driver_door [1.69, -0.30]; driver_rear [1.69, -1.35]; passenger_door [-1.69, -0.30]; passenger_rear [-1.69, -1.35]; behind [0.00, -3.01]; front [0.00, 3.01]
 - Files: near `/models/vehicles/collection/puch_near.glb`, mid `/models/vehicles/collection/puch_near.glb`, far `/models/vehicles/collection/puch_far.glb`; source `puch 2 (badges painted out).glb`
 
 ### `sport_gt`: Crimson GT
@@ -215,9 +215,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class coupe, capacity 2, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.67 m, track 1.69 m
 - Wheels: FL [0.84, 0.37, 1.25] r=0.373; FR [-0.84, 0.37, 1.25] r=0.373; RL [0.85, 0.37, -1.42] r=0.371; RR [-0.85, 0.37, -1.42] r=0.371
-- Seats: driver [0.36, 0.45, -0.26]; front_passenger [-0.36, 0.45, -0.26]
-- Door access: driver_door→driver [1.57, 0.00, -0.11] reach 1.25; passenger_door→front_passenger [-1.57, 0.00, -0.11] reach 1.25
-- Exits: driver_door [1.72, -0.11]; driver_rear [1.72, -1.16]; passenger_door [-1.72, -0.11]; passenger_rear [-1.72, -1.16]; behind [0.00, -2.99]; front [0.00, 2.99]
+- Seats: driver [0.39, 0.22, -0.20]; front_passenger [-0.39, 0.22, -0.20]
+- Door access: driver_door→driver [1.57, 0.00, -0.05] reach 1.25; passenger_door→front_passenger [-1.57, 0.00, -0.05] reach 1.25
+- Exits: driver_door [1.72, -0.05]; driver_rear [1.72, -1.10]; passenger_door [-1.72, -0.05]; passenger_rear [-1.72, -1.10]; behind [0.00, -2.99]; front [0.00, 2.99]
 - Files: near `/models/vehicles/collection/sport_gt_near.glb`, mid `/models/vehicles/collection/sport_gt_near.glb`, far `/models/vehicles/collection/sport_gt_far.glb`; source `Sport Car.glb`
 
 ### `car_4k`: Onyx Touring
@@ -225,9 +225,9 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.959 m, track 1.646 m
 - Wheels: FL [0.82, 0.38, 1.53] r=0.377; FR [-0.82, 0.38, 1.53] r=0.377; RL [0.82, 0.38, -1.43] r=0.377; RR [-0.82, 0.38, -1.43] r=0.377
-- Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
-- Door access: driver_door→driver [1.60, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.03] reach 1.25
-- Exits: driver_door [1.75, -0.08]; driver_rear [1.75, -1.13]; passenger_door [-1.75, -0.08]; passenger_rear [-1.75, -1.13]; behind [0.00, -3.15]; front [0.00, 3.15]
+- Seats: driver [0.44, 0.66, -0.24]; front_passenger [-0.44, 0.66, -0.24]; rear_left [0.36, 0.66, -1.14]; rear_right [-0.36, 0.66, -1.14]
+- Door access: driver_door→driver [1.60, 0.00, -0.09] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.09] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.04] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.04] reach 1.25
+- Exits: driver_door [1.75, -0.09]; driver_rear [1.75, -1.14]; passenger_door [-1.75, -0.09]; passenger_rear [-1.75, -1.14]; behind [0.00, -3.15]; front [0.00, 3.15]
 - Files: near `/models/vehicles/collection/car_4k_near.glb`, mid `/models/vehicles/collection/car_4k_near.glb`, far `/models/vehicles/collection/car_4k_far.glb`; source `Car 4k (game plates, badges painted out).glb`
 
 ### `car_d`: Copper Touring
@@ -235,7 +235,7 @@ Seat and door positions for the city fleet are configured in `fleetSpecs.ts`, no
 - Class suv, capacity 4, doors n/a, drive unknown, steering wheel **not measured**
 - Wheelbase 2.959 m, track 1.646 m
 - Wheels: FL [0.82, 0.38, 1.53] r=0.377; FR [-0.82, 0.38, 1.53] r=0.377; RL [0.82, 0.38, -1.43] r=0.377; RR [-0.82, 0.38, -1.43] r=0.377
-- Seats: driver [0.36, 0.45, -0.23]; front_passenger [-0.36, 0.45, -0.23]; rear_left [0.36, 0.45, -1.13]; rear_right [-0.36, 0.45, -1.13]
-- Door access: driver_door→driver [1.60, 0.00, -0.08] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.08] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.03] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.03] reach 1.25
-- Exits: driver_door [1.75, -0.08]; driver_rear [1.75, -1.13]; passenger_door [-1.75, -0.08]; passenger_rear [-1.75, -1.13]; behind [0.00, -3.15]; front [0.00, 3.15]
+- Seats: driver [0.44, 0.66, -0.24]; front_passenger [-0.44, 0.66, -0.24]; rear_left [0.36, 0.66, -1.14]; rear_right [-0.36, 0.66, -1.14]
+- Door access: driver_door→driver [1.60, 0.00, -0.09] reach 1.25; passenger_door→front_passenger [-1.60, 0.00, -0.09] reach 1.25; rear_left_door→rear_left [1.60, 0.00, -1.04] reach 1.25; rear_right_door→rear_right [-1.60, 0.00, -1.04] reach 1.25
+- Exits: driver_door [1.75, -0.09]; driver_rear [1.75, -1.14]; passenger_door [-1.75, -0.09]; passenger_rear [-1.75, -1.14]; behind [0.00, -3.15]; front [0.00, 3.15]
 - Files: near `/models/vehicles/collection/car_d_near.glb`, mid `/models/vehicles/collection/car_d_near.glb`, far `/models/vehicles/collection/car_d_far.glb`; source `Car D (game plates, badges painted out).glb`

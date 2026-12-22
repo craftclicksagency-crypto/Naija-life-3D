@@ -849,7 +849,8 @@ export function resolveCharacterAsset(
 export function getSupportedActions(config: CharacterAssetConfig): SupportedActions {
   const has = (state: AnimationState) => !!config.clipBindings[state];
   return {
-    wave: has('wave'),
+    // wave, thumbs up and point are poses made in code (animation/bodyPoses.ts) for every character
+    wave: true,
     sit: has('sit_down') && has('seated_idle') && has('stand_up'),
   };
 }

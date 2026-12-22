@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { taxiService, useTaxi } from '../../gameplay/localTransport';
 import { taxiDriver } from '../../gameplay/taxiDriver';
 import { taxiCar } from '../../gameplay/taxiCar';
@@ -15,11 +15,29 @@ import { useEconomy } from '../../gameplay/demoEconomy';
  * the ride, driven in the world → arrived (get out). If no driver can come, the booking is cancelled free of
  * charge; there is no ride without a car. Failures and refunds are explained.
  */
+/**
+ * How far up the panel must sit to clear the interaction buttons. The dock grows upwards with each prompt (on a
+ * narrow phone two or three of them reach past the fixed offset), so the panel is kept above its top edge.
+ */
+function useClearOfDock(): [React.RefObject<HTMLDivElement | null>, string] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [lift, setLift] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current, box = el?.offsetParent?.getBoundingClientRect();
+    const dock = document.querySelector('.interact-dock');
+    const top = dock && dock.childElementCount ? dock.getBoundingClientRect().top : null;
+    const next = box && top !== null ? Math.max(0, Math.round(box.bottom - top + 8)) : 0;
+    if (next !== lift) setLift(next);
+  });
+  return [ref, lift ? `max(var(--taxi-panel-bottom), ${lift}px)` : 'var(--taxi-panel-bottom)'];
+}
+
 export const TaxiPanel: React.FC = () => {
   const s = useTaxi();
   const occ = useVehicleOccupancy();
   const inTaxi = occ?.instanceId === 'taxi';
   const econ = useEconomy();
+  const [panelRef, panelBottom] = useClearOfDock();
   const [, force] = useState(0);
   useEffect(() => { if (!s) return; const t = setInterval(() => force((n) => n + 1), 250); return () => clearInterval(t); }, [s]);
   // finished trips close themselves after a moment
@@ -34,7 +52,7 @@ export const TaxiPanel: React.FC = () => {
     const gettingIn = boarding.entering() || !a || a.status !== 'driving' && a.length - a.s > 3 && !taxiCar.exitAllowed();
     const left = a && !gettingIn ? Math.max(0, Math.round(a.length - a.s)) : null;
     return (
-      <div className="glass-panel ui-interactive" role="status" data-testid="taxi-riding" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: 'var(--taxi-panel-bottom)', zIndex: 30, width: 'min(380px, calc(100vw - 24px))', padding: 12, color: '#fff' }}>
+      <div className="glass-panel ui-interactive" role="status" ref={panelRef} data-testid="taxi-riding" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: panelBottom, zIndex: 30, width: 'min(380px, calc(100vw - 24px))', padding: 12, color: '#fff' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 26 }}>🚗</span>
           <div style={{ flex: 1 }}>
@@ -51,8 +69,8 @@ export const TaxiPanel: React.FC = () => {
   const atDoor = s.vehicle ? taxiService.atTaxiDoor() : true;
   const walkingThere = taxiService.walkingToTaxi();
   return (
-    <div className="glass-panel ui-interactive" role="status" data-testid="taxi-panel"
-      style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: 'var(--taxi-panel-bottom)', zIndex: 30, width: 'min(380px, calc(100vw - 24px))', padding: 12, color: '#fff' }}>
+    <div className="glass-panel ui-interactive" role="status" ref={panelRef} data-testid="taxi-panel"
+      style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: panelBottom, zIndex: 30, width: 'min(380px, calc(100vw - 24px))', padding: 12, color: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: 26 }}>🚗</span>
         <div style={{ flex: 1 }}>

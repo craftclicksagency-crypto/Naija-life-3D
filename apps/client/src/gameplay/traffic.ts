@@ -17,7 +17,7 @@ import { vehicleOccupancy } from './vehicleOccupancy';
 import { signalsWorld } from './signalsWorld';
 import { activeCrossingPedestrians } from './streetNpcs';
 import { extendTrafficCar, makeTrafficCar, routeJunctions, stepTraffic, trafficPose, trimTrafficCar, type TrafficCar, type TrafficObstacle } from './trafficCore';
-import { isThrough, onwardLane } from './trafficRoutes';
+import { clearOfJunctions, isThrough, onwardLane } from './trafficRoutes';
 
 /**
  * AI traffic in Wuse II and its loaded expansion tiles (the movement rules are in trafficCore.ts).
@@ -190,6 +190,7 @@ function spawnOne(procession = false, view?: THREE.Frustum): boolean {
     const side = e.oneway ? 0 : e.widthM / 4;
     const x = cx - dz * side, z = cz + dx * side; // right of travel (x east, z south)
     if (!isDrivable(x, z) || crowded(x, z, CLEAR) || inView(x, z, hideD)) continue;
+    if (!isEstate && !clearOfJunctions(net.graph, ...toAbuja(here, x, z))) continue;
     const yaw = Math.atan2(dx, dz);
     const plan = laneFrom(x, z, yaw);
     if (!plan) continue;
@@ -218,7 +219,9 @@ function spawnOne(procession = false, view?: THREE.Frustum): boolean {
   return false;
 }
 
-/** Immediately seed initial moving AI traffic cars across nearby streets when an area first starts with 0 cars. */
+/** Tries left to fill an area that has no cars yet. One car's route is worked out per frame: all of them in one frame held up the arrival. */
+let seedTries = 0;
+/** Seed the first moving AI traffic cars across nearby streets when an area starts with 0 cars, one a frame. */
 function seedInitialTraffic(): boolean {
   const net = abujaNet.get();
   const here = activeLocationId();
@@ -232,8 +235,10 @@ function seedInitialTraffic(): boolean {
   const want = Math.min(target, isEstate ? 2 : 4);
   const minD = isEstate ? 50 : 88;
   const maxD = isEstate ? 165 : 185;
-  let added = 0;
-  for (let tries = 0; tries < 45 && added < want; tries++) {
+  const added = live.length;
+  if (added >= want) { seedTries = 0; return false; }
+  while (seedTries > 0) {
+    seedTries--;
     const e = edges[Math.floor(rand() * edges.length)];
     const i = Math.floor(rand() * Math.max(1, e.points.length - 1));
     const aAbuja = e.points[i], bAbuja = e.points[Math.min(e.points.length - 1, i + 1)];
@@ -250,18 +255,19 @@ function seedInitialTraffic(): boolean {
     const side = e.oneway ? 0 : e.widthM / 4;
     const x = cx - dz * side, z = cz + dx * side;
     if (!isDrivable(x, z) || crowded(x, z, CLEAR + 4)) continue;
+    if (!isEstate && !clearOfJunctions(net.graph, ...toAbuja(here, x, z))) continue;
     const yaw = Math.atan2(dx, dz);
     const plan = laneFrom(x, z, yaw);
-    if (!plan) continue;
+    if (!plan) return false;
     const [sx, sz] = plan.lane[0];
-    if (!isDrivable(sx, sz) || crowded(sx, sz, CLEAR + 4)) continue;
+    if (!isDrivable(sx, sz) || crowded(sx, sz, CLEAR + 4)) return false;
     // Keep seeded Wuse II cars >= 75m from spawn over their initial 25 lane points so they remain >= 60m when first sampled
-    if (!isEstate && !plan.lane.slice(0, 25).every(([lx, lz]) => Math.hypot(lx - me.x, lz - me.z) >= 75)) continue;
+    if (!isEstate && !plan.lane.slice(0, 25).every(([lx, lz]) => Math.hypot(lx - me.x, lz - me.z) >= 75)) return false;
     const type = TYPES[(added + Math.floor(rand() * TYPES.length)) % TYPES.length];
     const cruise = (isEstate ? 6.8 : 8.2) + rand() * (isEstate ? 1.8 : 2.2);
-    if (create(plan.lane, plan.junctions, type, cruise, cruise * 0.85)) added++;
+    return !!create(plan.lane, plan.junctions, type, cruise, cruise * 0.85);
   }
-  return added > 0;
+  return false;
 }
 
 function remove(l: Live) {
@@ -351,7 +357,8 @@ export const traffic = {
       }
       if (keep.length !== live.length) { live = keep; changed(); }
     }
-    if (live.length === 0 && target > 0 && !frozen) {
+    if (live.length === 0) seedTries = 45;
+    if (seedTries > 0 && target > 0 && !frozen) {
       if (seedInitialTraffic()) changed();
     }
     if ((spawnT += dt) > 0.8 && live.filter(l => !l.p.motorcade).length < target) {
@@ -362,7 +369,7 @@ export const traffic = {
   /** Register the carriageway of an area or tile (by source); returns the unregister function. */
   setCarriageway(source: string, fn: (x: number, z: number) => boolean) { carriageways.set(source, fn); return () => { if (carriageways.get(source) === fn) carriageways.delete(source); }; },
   /** All traffic gone (leaving the area, tests). */
-  clear() { for (const l of live) remove(l); live = []; nextConvoy = 5; holders.clear(); changed(); },
+  clear() { for (const l of live) remove(l); live = []; seedTries = 0; nextConvoy = 5; holders.clear(); changed(); },
   setEnabled(v: boolean) { enabled = v; if (!v) traffic.clear(); },
   /** Placements of the traffic cars now (drawn by world/vehicles/TrafficLayer.tsx). */
   placements: () => live.map((l) => l.p),

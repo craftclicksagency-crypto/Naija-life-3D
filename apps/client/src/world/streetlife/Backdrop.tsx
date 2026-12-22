@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { REFERENCE_CAMERA, streetPoint } from './layout';
+import { followDaylight } from '../../engine/sky/nightLights';
 
 /**
  * Distant backdrop measured from the reference: a hazy ridge ahead whose crest
@@ -89,13 +90,17 @@ export const Backdrop: React.FC = () => {
 
   useLayoutEffect(() => () => [hills, tower, ground].forEach((g) => g.dispose()), [hills, tower, ground]);
 
+  // the hills are drawn without lighting, so the hour has to reach them another way
+  const ridge = useRef<THREE.MeshBasicMaterial>(null), mast = useRef<THREE.MeshBasicMaterial>(null);
+  useLayoutEffect(() => { const undo = [ridge, mast].map((m) => followDaylight(m.current!)); return () => undo.forEach((u) => u()); }, []);
+
   return (
     <group>
       <mesh geometry={hills}>
-        <meshBasicMaterial vertexColors fog={false} />
+        <meshBasicMaterial ref={ridge} vertexColors fog={false} />
       </mesh>
       <mesh geometry={tower}>
-        <meshBasicMaterial color="#6f7068" fog={false} />
+        <meshBasicMaterial ref={mast} color="#6f7068" fog={false} />
       </mesh>
       <mesh geometry={ground} receiveShadow>
         <meshStandardMaterial color="#9c8f74" roughness={1} />

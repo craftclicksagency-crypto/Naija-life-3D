@@ -34,5 +34,5 @@ A kerb was also drawn across the open end of the lane. It came from a rounding s
 
 ## Known gaps
 
-- **Constitution Avenue:** 1,508 m of it lies in the new sections but does not connect to the rest of the game's roads. The join is about 130 m away in section [4,5], which is not approved. One network test fails because of this and has not been loosened.
+- **Constitution Avenue:** 1,508 m of it lies in the new sections but does not connect to the rest of the game's roads. The join is about 130 m away in section [4,5], which is not approved. One network test fails because of this and has not been loosened. **Closed on 19 Dec 2026:** section [4,5] was built and the test passes unchanged except for the section count (see `docs/abuja/expansion-tiles.md` §10).
 - The speed panel covers part of the street-name line while driving on desktop. This was there before H02.

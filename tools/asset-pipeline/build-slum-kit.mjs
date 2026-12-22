@@ -12,7 +12,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import sharp from 'sharp';
 
-const SRC = 'Ghetto slum.glb', OUT_DIR = 'apps/client/public/models/dev-only', OUT = `${OUT_DIR}/slum-kit.glb`;
+const SRC = 'assets/source/buildings/Ghetto slum.glb', OUT_DIR = 'apps/client/public/models/dev-only', OUT = `${OUT_DIR}/slum-kit.glb`;
 const PARTS = { zinc: 'Scene.005', plank: 'Scene.038', plankTall: 'Scene.048', barrel: 'Scene.002', crate: 'Scene.004', tyres: 'Scene.051' };
 const TEXTURE_PX = 1024;
 

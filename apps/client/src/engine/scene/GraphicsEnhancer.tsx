@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import type { GraphicsQuality } from '../../types';
+import { DAYLIGHT } from './daylight';
 
 const sharedPmremCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
 
@@ -56,32 +57,21 @@ export interface GraphicsEnhancerProps {
 
 /**
  * Applies cinematic ACES Filmic tone mapping, soft PCF shadows, shared procedural
- * HDR-style environment reflections, and atmospheric distance fog scaled by quality.
+ * HDR-style environment reflections. The same at every graphics level (engine/scene/daylight.ts).
  */
 export const GraphicsEnhancer: React.FC<GraphicsEnhancerProps> = ({ quality }) => {
   const { gl, scene } = useThree();
 
   useEffect(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = quality === 'high' ? 1.08 : quality === 'medium' ? 1.04 : 1.0;
+    gl.toneMappingExposure = DAYLIGHT.exposure;
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    scene.environmentIntensity = quality === 'high' ? 0.85 : quality === 'medium' ? 0.72 : 0.5;
-
+    // the loaded world lights itself (StreetLifeLighting, Wuse II's Sky); this only covers a world that sets nothing
     if (!scene.environment) {
+      scene.environmentIntensity = DAYLIGHT.skyLight;
       scene.environment = getSharedUrbanEnv(gl);
     }
 
-    let addedFog = false;
-    if (!scene.fog && quality !== 'low') {
-      scene.fog = new THREE.FogExp2('#d8e6f3', quality === 'high' ? 0.00065 : 0.00045);
-      addedFog = true;
-    }
-
-    return () => {
-      if (addedFog) {
-        scene.fog = null;
-      }
-    };
   }, [gl, scene, quality]);
 
   return null;

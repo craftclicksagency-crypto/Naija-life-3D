@@ -8,9 +8,9 @@ import roadData from './geo/wuse2-roads.json';
 import { planDistrict, type KitBuilding, type XZ } from './geo/buildingKit';
 import { makeGroundY, makeRoadDistance, makeRoadSurfaceTest, type TerrainGrid } from './geo/siteFns';
 import { makeLayerTest } from './geo/streetFurniture';
+import { ringsWithin } from './geo/ringIndex';
 import { buildRoadGraph } from './geo/roadGraph';
 import { clipRoads } from './geo/clipRoads';
-import { D0 } from '../link/abujaLink';
 
 export interface Wuse2Road { osmId: number; name: string | null; highway: string; lanes: number | null; oneway: boolean; points: XZ[] }
 export const D = data as unknown as {
@@ -36,6 +36,8 @@ export const STYLED_BUILDINGS = D.buildings.map((b) => (b.height == null ? b : {
 export const ALL_IDS = D.buildings.map((b) => b.osmId);
 export const DETAIL_IDS = D.buildings.filter((b) => b.height != null).map((b) => b.osmId);
 export const OBSTACLES = D.buildings.map((b) => b.footprint);
+/** Is a building nearer than a margin (geo/ringIndex.ts)? */
+export const nearBuilding = ringsWithin(OBSTACLES);
 
 /** Layers walked or driven on, from the highest (stone kerb) to the road. */
 const SURFACE_ORDER = ['stoneKerb', 'sidewalk', 'edgeKerb', 'drain', 'gutter', 'markings', 'asphalt'];
@@ -58,4 +60,4 @@ export const onDrivableLayer = (x: number, z: number) => DRIVE_LAYERS.some((l) =
  * (and Dokolo Close to its end, where the Estate Link joins).
  */
 const SURFACE = { min: [BOUNDS.min[0] + 5, BOUNDS.min[1] + 5] as XZ, max: [BOUNDS.max[0] - 5, BOUNDS.max[1] - 5] as XZ };
-export const ROAD_GRAPH = buildRoadGraph(clipRoads(D.roads, [SURFACE], (x, z) => Math.hypot(x - D0[0], z - D0[1]) < 16), (id) => R.roads.find((r) => r.osmId === id)?.widthM ?? 7);
+export const ROAD_GRAPH = buildRoadGraph(clipRoads(D.roads, [SURFACE]), (id) => R.roads.find((r) => r.osmId === id)?.widthM ?? 7);

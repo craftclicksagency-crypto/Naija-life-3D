@@ -1,4 +1,4 @@
-import { ensureTestAccount, advanceCreator, startCharacterCreation } from '../character-creation';
+import { ensureTestAccount, advanceCreator, startCharacterCreation, startIn } from '../character-creation';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -64,7 +64,9 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   const openApp = async (name: RegExp) => {
     if (!(await phone.isVisible().catch(() => false))) await press(page.getByRole('button', { name: /^Phone$/ }));
     const back = phone.getByRole('button', { name: /← Apps/ });
-    if (await back.isVisible().catch(() => false)) await back.click();
+    // (a phone that is just closing takes its button with it: it is then opened again)
+    if (await back.isVisible().catch(() => false)) await back.click({ timeout: 4000 }).catch(() => undefined);
+    if (!(await phone.isVisible().catch(() => false))) await press(page.getByRole('button', { name: /^Phone$/ }));
     await phone.getByRole('button', { name }).first().click();
   };
   const closePhone = () => phone.getByRole('button', { name: /Close phone/ }).click();
@@ -87,7 +89,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
 
   // 1. Entry: choose Wuse II, wait for its world, enter
   await startGame(page);
-  await page.locator('[data-location="wuse-2"]').click();
+  await startIn(page, 'wuse-2');
   const t0 = Date.now();
   const enter = page.getByRole('button', { name: /Enter World/ });
   await expect(enter).toBeEnabled({ timeout: 180_000 });
@@ -446,21 +448,21 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.waitForTimeout(1500);
   const inCar = await ev(page, (w) => ({ occ: w.__vehicleOccupancy.store.get().occupied, cam: w.__naijaTest.camera() }));
   const eye = inCar.occ?.eye;
-  check('get in at the driver\'s door: seated as the driver, first-person eye inside the cabin', entered && inCar.occ?.instanceId === car.id && inCar.occ.driver && !!eye && Math.hypot(inCar.cam.x - eye.x, inCar.cam.y - eye.y, inCar.cam.z - eye.z) < 0.15 && eye.y - (await ev(page, (w) => w.__physics.getGroundHeight(w.__playerPos.x, w.__playerPos.z))) < 1.3, { entered, seat: inCar.occ?.seat, eye, cam: inCar.cam });
+  check('get in at the driver\'s door: seated as the driver, the outside camera behind the car (cameraMode.ts: always, in a vehicle)', entered && inCar.occ?.instanceId === car.id && inCar.occ.driver && !!eye && inCar.cam.mode === 'third' && Math.hypot(inCar.cam.x - eye.x, inCar.cam.z - eye.z) > 2 && Math.hypot(inCar.cam.x - eye.x, inCar.cam.y - eye.y, inCar.cam.z - eye.z) < 14 && eye.y - (await ev(page, (w) => w.__physics.getGroundHeight(w.__playerPos.x, w.__playerPos.z))) < 1.3, { entered, seat: inCar.occ?.seat, eye, cam: inCar.cam });
   await page.screenshot({ path: `${dir}/${proj}-car-first-person.png` });
-  // drive: the stick on touch screens, W on a keyboard
+  // drive: the gas pedal on touch screens, W on a keyboard
   const pos0 = await ev(page, (w) => ({ x: w.__playerPos.x, z: w.__playerPos.z }));
   const speedNow = () => ev(page, (w) => w.__driving.state.speed as number);
   let vDrive = 0, hudKmh = '';
   if (touch) {
-    const joy = await page.getByTestId('joystick').boundingBox();
+    const joy = await page.getByTestId('gas-pedal').boundingBox();
     const cdp = await page.context().newCDPSession(page);
     const cx = joy!.x + joy!.width / 2, cy = joy!.y + joy!.height / 2;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });
     for (let i = 0; i < 20; i++) {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y: cy - 46, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y: cy, id: 1 }] });
       await page.waitForTimeout(100);
-      // the top speed reached (a slow device may reach the bend in the road before the stick is released)
+      // the top speed reached (a slow device may reach the bend in the road before the pedal is released)
       const v = await speedNow();
       if (v > vDrive) { vDrive = v; hudKmh = await page.getByTestId('driving-speed').innerText().catch(() => ''); }
     }
@@ -475,7 +477,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   }
   const pos1 = await ev(page, (w) => ({ x: w.__playerPos.x, z: w.__playerPos.z, onRoad: w.__driving.isDrivable(w.__playerPos.x, w.__playerPos.z) }));
   await page.screenshot({ path: `${dir}/${proj}-car-driving.png` });
-  check(`manual driving (${touch ? 'touch stick' : 'keyboard'}): the car accelerates along the road, speed shown`, Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z) > 2 && vDrive > 2 && Number(hudKmh.replace(/\D/g, '')) > 5 && pos1.onRoad, { moved: Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z), vDrive, hudKmh });
+  check(`manual driving (${touch ? 'gas pedal' : 'keyboard'}): the car accelerates along the road, speed shown`, Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z) > 2 && vDrive > 2 && Number(hudKmh.replace(/\D/g, '')) > 5 && pos1.onRoad, { moved: Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z), vDrive, hudKmh });
   await page.keyboard.press('c');
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${dir}/${proj}-car-third-person.png` });
@@ -549,7 +551,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   // 13. Smartphone integration: Locations opens the full map (with a search)
   await openApp(/Locations/);
   const lText = await page.getByTestId('locations-districts').innerText().catch(() => '');
-  check('Locations: Abuja districts (Wuse II here, Abuja Estate fictional, others coming soon)', /You are here/.test(lText) && /fictional/.test(lText) && /Garki I\s*Coming soon/.test(lText), lText.slice(0, 300));
+  check('Locations: Abuja districts (Wuse II here, Abuja Estate in Wuse II, others coming soon)', /You are here/.test(lText) && /Abuja Estate\s*Available · in Wuse II/.test(lText) && /Garki I\s*Coming soon/.test(lText), lText.slice(0, 300));
   await phone.locator('input[type="search"]').fill('vmart');
   await phone.screenshot({ path: `${dir}/${proj}-locations.png` });
   await page.getByTestId('locations-open-map').click();
@@ -581,11 +583,14 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.getByRole('button', { name: /Resume/ }).click();
 
   // 15. Mapped-area edge (connected-Abuja boundary): held at the edge and told why
-  await place(page, { x: -1948.99 + 6, z: -1305 });
+  // (since Wuse II Stage C the western edge is that of wuse2-sq-1_0; here on Ahmadu Bello Way)
+  await place(page, { x: -2548.99 + 6, z: -1387.3 });
+  await page.waitForFunction(() => (window as W).__tiles.store.list().some((t: W) => t.entry.id === 'wuse2-sq-1_0'), null, { timeout: 60_000 }).catch(() => undefined);
+  await place(page, { x: -2548.99 + 6, z: -1387.3 });
   await page.waitForTimeout(1000);
   await hold(page, 'a', 1500);
   const edge = await ev(page, (w) => ({ x: w.__playerPos.x, z: w.__playerPos.z }));
-  check('edge of the mapped area: notice shown, player stays inside', (await page.getByTestId('map-edge').isVisible().catch(() => false)) && edge.x >= -1948.99, edge);
+  check('edge of the mapped area: notice shown, player stays inside', (await page.getByTestId('map-edge').isVisible().catch(() => false)) && edge.x >= -2548.99 && edge.x < -2542, edge);
 
   // 15b. Expansion tile east of the window (world/wuse2/tiles): streamed in as the player nears it; the
   // ground, roads, network and map run on across the seam; streamed out again far away
@@ -622,7 +627,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await place(page, { x: -935, z: -1232 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${dir}/${proj}-tile-signals.png` });
-  const signals = await ev(page, (w) => { const g = w.__r3fGame.scene.getObjectByName('geo-tile-wuse2-e1'); const sf = g?.getObjectByName('street-features'); return { drawn: sf ? sf.children.length : 0, colliders: (w.__physics.colliders ?? []).filter((c: W) => c.id.startsWith('tile_wuse2-e1_sf_')).length + (w.__physics.gridColliders ?? []).filter((c: W) => c && c.id.startsWith('tile_wuse2-e1_sf_')).length }; });
+  const signals = await ev(page, (w) => { const g = w.__r3fGame.scene.getObjectByName('geo-tile-wuse2-e1'); const sf = g?.getObjectByName('street-features'); const lamps = sf?.getObjectByName('signal-lamps') as W; /* one mesh draws all the signals, three lamps each; a bus stop is a group */ return { drawn: (lamps ? lamps.count / 3 : 0) + (sf ? sf.children.filter((c: W) => c.type === 'Group').length : 0), colliders: (w.__physics.colliders ?? []).filter((c: W) => c.id.startsWith('tile_wuse2-e1_sf_')).length + (w.__physics.gridColliders ?? []).filter((c: W) => c && c.id.startsWith('tile_wuse2-e1_sf_')).length }; });
   check('tile street features: the OSM traffic signals and bus stop drawn, and solid', signals.drawn >= 4 && signals.colliders >= 4, signals);
   // a taxi can be sent to a destination in the tile (its route runs across the seam)
   const taxiToTile = await page.evaluate(() => { const w = window as W; const ok = w.__taxiDriver.dispatch([-1150, -1470]); const st = w.__taxiDriver.state(); w.__taxiDriver.dismiss(); return { ok, st }; });
@@ -630,14 +635,17 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   // far away, the tile is streamed out again: nothing left in physics or the scene (back at the spawn, where only
   // the south tile wuse2-s1 stays loaded; no collider may remain for a tile that is not loaded)
   await place(page, { x: -1802.25, z: -1020.27 });
-  await page.waitForFunction(() => !(window as W).__tiles.store.list().some((t: W) => t.entry.id === 'wuse2-e1'), null, { timeout: 30_000 }).catch(() => undefined);
+  // (and the south tile is back: a tile's obstacles go in a few at a time before it is listed)
+  await page.waitForFunction(() => { const l = (window as W).__tiles.store.list().map((t: W) => t.entry.id); return !l.includes('wuse2-e1') && l.includes('wuse2-s1'); }, null, { timeout: 30_000 }).catch(() => undefined);
   await page.waitForTimeout(1500);
+  await page.waitForFunction(() => { const w = window as W, l = w.__tiles.store.list().map((t: W) => t.entry.id) as string[]; return ![...(w.__physics.colliders ?? []), ...(w.__physics.gridColliders ?? [])].some((c: W) => c && c.id.startsWith('tile_') && !l.some((id) => c.id.startsWith(`tile_${id}_`))); }, null, { timeout: 30_000 }).catch(() => undefined);
   const gone = await ev(page, (w) => {
     const tiles: string[] = w.__tiles.store.list().map((t: W) => t.entry.id);
     const stray = (c: W) => c && c.id.startsWith('tile_') && !tiles.some((id) => c.id.startsWith(`tile_${id}_`));
-    return { tiles, colliders: (w.__physics.colliders ?? []).filter(stray).length + (w.__physics.gridColliders ?? []).filter(stray).length, drawn: !!w.__r3fGame.scene.getObjectByName('geo-tile-wuse2-e1'), routeLen: w.__abujaNet.get().graph.edges.length };
+    const p = w.__playerPos, far = w.__tiles.store.list().filter((t: W) => { const b = t.entry.bounds; return Math.hypot(Math.max(b.min[0] - p.x, 0, p.x - b.max[0]), Math.max(b.min[1] - p.z, 0, p.z - b.max[1])) > 320; }).length; // GeoTiles UNLOAD_M
+    return { tiles, far, left: [...new Set([...(w.__physics.colliders ?? []), ...(w.__physics.gridColliders ?? [])].filter(stray).map((c: W) => c.id.replace(/\d+$/, '')))].slice(0, 12), colliders: (w.__physics.colliders ?? []).filter(stray).length + (w.__physics.gridColliders ?? []).filter(stray).length, drawn: !!w.__r3fGame.scene.getObjectByName('geo-tile-wuse2-e1'), routeLen: w.__abujaNet.get().graph.edges.length };
   });
-  check('streamed out far away: the east tile gone, no colliders or meshes left for it (or any tile not loaded)', !gone.tiles.includes('wuse2-e1') && gone.tiles.every((id) => id === 'wuse2-s1') && gone.colliders === 0 && !gone.drawn, gone);
+  check('streamed out far away: the east tile gone, no colliders or meshes left for it (or any tile not loaded)', !gone.tiles.includes('wuse2-e1') && gone.tiles.includes('wuse2-s1') && gone.far === 0 && gone.colliders === 0 && !gone.drawn, gone);
 
   // 16. Road walkthrough: walk from Wuse II along the Estate Link into Abuja Estate (no menu, no fee)
   const link = await ev(page, (w) => { const L = w.__link; return { T: L.T, dK: L.dK, dE: L.dE, D0: L.D0, LW: L.LW }; });
@@ -659,7 +667,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
     return false;
   };
   const balLink = await ev(page, (w) => w.__naijaTest.economy().balance);
-  const startW = { x: link.D0[0] + link.dK[0] * (link.LW - 22), z: link.D0[1] + link.dK[1] * (link.LW - 22) };
+  const startW = { x: link.T[0] - link.dK[0] * 8, z: link.T[1] - link.dK[1] * 8 };
   await place(page, startW);
   await page.waitForTimeout(1200);
   await faceToward(link.T[0] + link.dE[0] * 30, link.T[1] + link.dE[1] * 30);
@@ -668,20 +676,18 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.keyboard.down('Shift');
   await page.keyboard.down('w');
   for (let i = 0; i < 200; i++) {
-    if (await page.getByTestId('road-transition').isVisible().catch(() => false)) banner = true;
+    if (await page.locator('[data-testid="road-transition"], [data-testid="travel-overlay"]').first().isVisible().catch(() => false)) banner = true;
     if ((await ev(page, (w) => w.__naijaLocation.get().id)) === 'abuja-estate') break;
     await page.waitForTimeout(150);
   }
-  // the banner shows while the estate loads
-  if (!banner) banner = await page.getByTestId('road-transition').waitFor({ state: 'visible', timeout: 1500 }).then(() => true).catch(() => false);
   await page.keyboard.up('w');
   await page.keyboard.up('Shift');
   await page.waitForFunction(() => (window as W).__naijaLocation.get().phase === 'ready', null, { timeout: 60_000 });
   out.linkWalkMs = Date.now() - tWalk;
   await page.waitForTimeout(1500);
   const est0 = await ev(page, (w) => ({ loc: w.__naijaLocation.get().id, p: w.__naijaTest.player(), y: w.__playerPos.y, g: w.__physics.getGroundHeight(w.__playerPos.x, w.__playerPos.z), bal: w.__naijaTest.economy().balance, cam: w.__naijaTest.camera() }));
-  // (Abuja Estate mounts within a frame, so its banner is barely visible; Wuse II shows it while loading)
-  check('walking along the Estate Link crosses into Abuja Estate on the road (no fee)', est0.loc === 'abuja-estate' && est0.bal === balLink && est0.p.s < -140 && est0.p.s > -150 && Math.abs(est0.y - est0.g) < 0.1, { ...est0, banner });
+  check('walking along the Estate Link crosses into Abuja Estate on the road (no fee)', est0.loc === 'abuja-estate' && est0.bal === balLink && est0.p.s < -140 && est0.p.s > -150 && Math.abs(est0.y - est0.g) < 0.1, est0);
+  check('nothing on screen announces the crossing (one city)', !banner);
   check('the view keeps facing along the road after the crossing', est0.cam.dz < -0.8, est0.cam);
   await page.screenshot({ path: `${dir}/${proj}-link-estate-side.png` });
   // walk on into the estate street
@@ -721,7 +727,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.getByTestId('map-search').fill('wema');
   await page.waitForTimeout(800);
   const estRow = await page.getByTestId('map-results').getByRole('button').first().innerText().catch(() => '');
-  check('the map shows Abuja Estate as fictional; Wuse II places are reachable from it by road', /Abuja Estate \(fictional\)/.test(estWhere) && /Wema Bank/.test(estRow) && /Go/.test(estRow), { estWhere, estRow });
+  check('the map shows Abuja Estate in Wuse II (one city since 19 Dec 2026); Wuse II places are reachable from it by road', /Abuja Estate, Wuse II/.test(estWhere) && /Wema Bank/.test(estRow) && /Go/.test(estRow), { estWhere, estRow });
   await page.getByTestId('map-results').getByRole('button').first().click();
   await page.waitForTimeout(800);
   const summary = await page.getByTestId('map-route-summary').innerText().catch(() => '');
@@ -745,9 +751,9 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   await page.keyboard.down('w');
   let bannerBack = false;
   for (let i = 0; i < 200; i++) {
-    if (await page.getByTestId('road-transition').isVisible().catch(() => false)) bannerBack = true;
+    if (await page.locator('[data-testid="road-transition"], [data-testid="travel-overlay"]').first().isVisible().catch(() => false)) bannerBack = true;
     const loc = await ev(page, (w) => w.__naijaLocation.get());
-    if (loc.id === 'wuse-2' && (bannerBack || loc.phase === 'ready')) break;
+    if (loc.id === 'wuse-2' && loc.phase === 'ready') break;
     await page.waitForTimeout(100);
   }
   await page.keyboard.up('w');
@@ -756,7 +762,7 @@ test('Wuse II: cameras, vehicle-free play, map, Locations and Travel apps; Abuja
   out.linkBackMs = Date.now() - tBack;
   await page.waitForTimeout(1500);
   const back = await ev(page, (w) => ({ loc: w.__naijaLocation.get().id, p: { x: w.__playerPos.x, z: w.__playerPos.z }, y: w.__playerPos.y, g: w.__physics.getGroundHeight(w.__playerPos.x, w.__playerPos.z), gate: w.__link.gateCoord(w.__playerPos.x, w.__playerPos.z) }));
-  check('while Wuse II loads, the road banner shows (not a menu)', bannerBack);
+  check('nothing on screen announces the way back out (one city)', !bannerBack);
   check('walking back through the gate returns to Wuse II on the link (road continuity, reversible)', back.loc === 'wuse-2' && back.gate !== null && back.gate < 0 && back.gate > -6 && Math.abs(back.y - back.g) < 0.1, back);
   await page.screenshot({ path: `${dir}/${proj}-link-wuse-side.png` });
 
