@@ -28,7 +28,12 @@ async function accountStore() {
   const { createPostgresAccountHandler, pgDatabase } = await import('./accountsPostgres.mjs');
   let pg;
   try { pg = (await import('pg')).default; } catch { throw new Error('The pg package is not installed; it is needed for NAIJA_ACCOUNT_STORE=postgres.'); }
-  return createPostgresAccountHandler({ db: pgDatabase(new pg.Pool({ connectionString: process.env.DATABASE_URL })), allowedOrigins, starterAllowance });
+  const db = pgDatabase(new pg.Pool({ connectionString: process.env.DATABASE_URL }));
+  const accounts = createPostgresAccountHandler({ db, allowedOrigins, starterAllowance });
+  // the first day's server authority: wallet, origin, needs, the parcel job (game/actions.mjs, roadmap M1)
+  const { createGameHandler } = await import('./game/actions.mjs');
+  const game = createGameHandler({ db, allowedOrigins });
+  return (req, res, next) => accounts(req, res, () => game(req, res, next));
 }
 const accountHandler = await accountStore();
 const mimeTypes = {

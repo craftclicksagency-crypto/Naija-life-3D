@@ -25,6 +25,16 @@ export function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+/**
+ * I-01: a save older than the one the account holds. Recoverable: the answer carries the server save's time, and
+ * GET /api/accounts/me returns that save. A repeat of the same save (same savedAt) is accepted, so retries are safe.
+ */
+export function staleSave(serverSavedAt) {
+  const error = new RequestError(409, 'A newer save of this game is already on the server.');
+  error.body = { code: 'stale_save', message: error.message, serverSavedAt: Number(serverSavedAt) };
+  return error;
+}
+
 export async function readBody(req, limit) {
   const chunks = [];
   let size = 0;
@@ -212,8 +222,10 @@ export function createAccountHandler({ dbPath, allowedOrigins = [] }) {
       send(res, 200, { account: { ...publicAccount(row), ...details } });
     } else if (req.method === 'PUT' && pathname === '/api/accounts/save') {
       const save = validateSave(await readBody(req, saveLimit));
-      store.prepare('UPDATE accounts SET save_json = ?, saved_at = ? WHERE id = ? AND saved_at <= ?')
+      const result = store.prepare('UPDATE accounts SET save_json = ?, saved_at = ? WHERE id = ? AND saved_at <= ?')
         .run(JSON.stringify(save), save.savedAt, row.id, save.savedAt);
+      // a save older than the account's (an old device, or a late upload) is refused, never reported as saved
+      if (!result.changes) throw staleSave(store.prepare('SELECT saved_at FROM accounts WHERE id = ?').get(row.id).saved_at);
       send(res, 200, { ok: true });
     } else if (req.method === 'POST' && pathname === '/api/accounts/signout') {
       store.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
@@ -228,7 +240,7 @@ export function createAccountHandler({ dbPath, allowedOrigins = [] }) {
     if (!pathname.startsWith('/api/accounts/')) { next(); return; }
     void route(req, res, pathname).catch(error => {
       if (!(error instanceof RequestError)) console.error('Account service error', error);
-      if (!res.headersSent) send(res, error.status ?? 500, { message: error.status ? error.message : 'The account service could not complete the request.' });
+      if (!res.headersSent) send(res, error.status ?? 500, error.status ? (error.body ?? { message: error.message }) : { message: 'The account service could not complete the request.' });
     });
   };
 }

@@ -13,8 +13,9 @@
  */
 import { createHash, randomBytes, randomUUID, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
-import { RequestError, accountDetails, clean, readBody, send, validateSave } from './accounts.mjs';
+import { RequestError, accountDetails, clean, readBody, send, staleSave, validateSave } from './accounts.mjs';
 import { encodeGamePassword, verifyStoredPassword } from '../../tools/reconcile/passwords.mjs';
+import { postWallet } from './game/wallet.mjs';
 
 const deriveKey = promisify(scrypt);
 /** The same cost as accounts.mjs, stored with the hash (passwords.mjs, "game" format). */
@@ -26,6 +27,8 @@ const AUTH_IN_FLIGHT = 6;
 const SAVE_LIMIT = 1024 * 1024;
 const CLEANUP_EVERY_MS = 10 * 60_000;
 const BUCKET_PREFIX = 'account-auth:';
+/** The tools/reconcile migrations this store and the game routes (game/actions.mjs) rely on. */
+export const REQUIRED_MIGRATIONS = ['013_game_identity', '014_account_saves', '015_game_authority'];
 /** Where the DB lane's register puts a new account (recovery/db server.mjs), and its empty game_state. */
 const START = { district: 'abuja-estate', x: -7.606047, z: -3.47727, yaw: 0 };
 const EMPTY_GAME_STATE = { accounts: {}, events: [], securityEvents: [], economyAlerts: [] };
@@ -37,6 +40,42 @@ const json = (value) => JSON.stringify(value);
 const publicAccount = (row) => ({
   id: row.id, username: row.username, fullName: row.full_name, age: row.age, location: row.location, state: row.state,
 });
+
+/**
+ * Save versions this store accepts (roadmap M1, FND-06). Version 1 is the client's whole local game. Version 2 is the
+ * same shape without what the server owns: it may not carry the wallet or its history (economy.wallet,
+ * economy.transactions), which come from GET /api/game/state. A version 1 save is still accepted from older clients,
+ * but nothing in it is ever applied to the server's wallet, needs or jobs.
+ */
+export function validateAnySave(save) {
+  if (save?.version !== 2) return validateSave(save);
+  const economy = save.economy;
+  if (economy && typeof economy === 'object' && ('wallet' in economy || 'transactions' in economy)) {
+    throw new RequestError(400, 'A version 2 save may not carry the wallet; the server keeps it.');
+  }
+  return { ...validateSave({ ...save, version: 1 }), version: 2 };
+}
+
+/** Allows a browser request from the game's own site or a listed origin (the Android app), else 403. */
+export function allowOrigin(req, res, allowedOrigins) {
+  const origin = req.headers.origin;
+  let sameOrigin = false;
+  try { sameOrigin = new URL(origin).host === req.headers.host && /^https?:/.test(origin); } catch { /* invalid Origin */ }
+  if (!sameOrigin && !allowedOrigins.includes(origin)) throw new RequestError(403, 'This site cannot access the account service.');
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+}
+
+/** The signed-in account of a request (a live session of an account not deleted), else a 401. */
+export async function signedIn(db, req) {
+  const token = /^Bearer ([a-zA-Z0-9_-]{43})$/.exec(req.headers.authorization ?? '')?.[1];
+  const tokenHash = token && hashToken(token);
+  const row = tokenHash && (await db.query(`SELECT a.id, a.username, a.full_name, a.age, a.location, a.state
+    FROM sessions s JOIN accounts a ON a.id = s.account_id
+    WHERE s.token_hash = $1 AND s.expires_at > clock_timestamp() AND a.deleted_at IS NULL`, [tokenHash])).rows[0];
+  if (!row) throw new RequestError(401, 'Sign in to access your account.');
+  return { row, tokenHash };
+}
 
 /** A node-postgres Pool as the `db` this file expects. */
 export function pgDatabase(pool) {
@@ -68,11 +107,11 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
   let ready;
   let timer = null;
 
-  /** Refuses to start on a database without 013 and 014, instead of failing on the first player. */
+  /** Refuses to start on a database without 013-015, instead of failing on the first player. */
   function checkSchema() {
-    ready ??= db.query(`SELECT version FROM schema_migrations WHERE version IN ('013_game_identity', '014_account_saves')`)
+    ready ??= db.query(`SELECT version FROM schema_migrations WHERE version = ANY($1)`, [REQUIRED_MIGRATIONS])
       .then(({ rows }) => {
-        if (rows.length !== 2) throw new Error('The account database needs migrations 013_game_identity and 014_account_saves.');
+        if (rows.length !== REQUIRED_MIGRATIONS.length) throw new Error('The account database needs migrations ' + REQUIRED_MIGRATIONS.join(', ') + '.');
       })
       .catch((error) => { ready = undefined; throw error; });
     return ready;
@@ -135,12 +174,12 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
         await tx.query('INSERT INTO game_state(id, state) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING', [json(EMPTY_GAME_STATE)]);
         await tx.query('SELECT 1 FROM game_state WHERE id = 1 FOR UPDATE');
         await tx.query(`INSERT INTO accounts(id, email, display_name, password_hash, wallet, username, full_name, age, location, state)
-          VALUES ($1, NULL, $2, $3, $4, $2, $5, $6, $7, $8)`,
-          [id, username, stored, starterAllowance, details.fullName, body.age, details.location, details.state]);
+          VALUES ($1, NULL, $2, $3, 0, $2, $4, $5, $6, $7)`,
+          [id, username, stored, details.fullName, body.age, details.location, details.state]);
+        // the starting money goes through the one wallet writer, like every other naira (game/wallet.mjs)
         if (starterAllowance > 0) {
-          await tx.query(`INSERT INTO wallet_transactions(id, account_id, amount, transaction_type, description, metadata, created_at)
-            VALUES ($1, $2, $3, 'credit', 'Starter allowance', $4::jsonb, clock_timestamp())`,
-            ['tx_starter_' + id, id, starterAllowance, json({ source: 'game-signup' })]);
+          await postWallet(tx, id, { id: 'tx_starter_' + id, amount: starterAllowance, description: 'Starter allowance',
+            metadata: { source: 'game-signup' } });
         }
         await tx.query(`INSERT INTO player_profiles(account_id, appearance, details) VALUES ($1, '{}'::jsonb, '{}'::jsonb)`, [id]);
         await tx.query(`INSERT INTO player_worlds(account_id, district, x, z, yaw, moved_at, revision, saved_at, home, transition)
@@ -191,13 +230,7 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
 
   async function route(req, res, pathname) {
     const origin = req.headers.origin;
-    if (origin) {
-      let sameOrigin = false;
-      try { sameOrigin = new URL(origin).host === req.headers.host && /^https?:/.test(origin); } catch { /* invalid Origin */ }
-      if (!sameOrigin && !allowedOrigins.includes(origin)) throw new RequestError(403, 'This site cannot access the account service.');
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Vary', 'Origin');
-    }
+    if (origin) allowOrigin(req, res, allowedOrigins);
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' });
       res.end();
@@ -212,12 +245,7 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
       return;
     }
 
-    const token = /^Bearer ([a-zA-Z0-9_-]{43})$/.exec(req.headers.authorization ?? '')?.[1];
-    const tokenHash = token && hashToken(token);
-    const row = tokenHash && (await db.query(`SELECT a.id, a.username, a.full_name, a.age, a.location, a.state
-      FROM sessions s JOIN accounts a ON a.id = s.account_id
-      WHERE s.token_hash = $1 AND s.expires_at > clock_timestamp() AND a.deleted_at IS NULL`, [tokenHash])).rows[0];
-    if (!row) throw new RequestError(401, 'Sign in to access your account.');
+    const { row, tokenHash } = await signedIn(db, req);
 
     // every statement below is limited to the signed-in account (row.id)
     if (req.method === 'GET' && pathname === '/api/accounts/me') {
@@ -228,11 +256,21 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
         [details.fullName, details.location, details.state, row.id]);
       send(res, 200, { account: { ...publicAccount(row), ...details } });
     } else if (req.method === 'PUT' && pathname === '/api/accounts/save') {
-      const save = validateSave(await readBody(req, SAVE_LIMIT));
-      // an older save (a slow upload arriving late) never replaces a newer one
-      await db.query(`INSERT INTO account_saves(account_id, save, saved_at) VALUES ($1, $2::jsonb, $3)
+      const save = validateAnySave(await readBody(req, SAVE_LIMIT));
+      // a save older than the account's newest (its own or the one imported from SQLite) is refused with a recoverable
+      // conflict, never reported as saved (I-01); the same savedAt again is a retry and is accepted
+      const written = await db.query(`INSERT INTO account_saves(account_id, save, saved_at)
+        SELECT $1, $2::jsonb, $3::bigint WHERE NOT EXISTS (SELECT 1 FROM legacy_game_saves l
+          WHERE l.account_id = $1 AND (extract(epoch FROM l.saved_at) * 1000)::bigint > $3::bigint)
         ON CONFLICT (account_id) DO UPDATE SET save = excluded.save, saved_at = excluded.saved_at, updated_at = clock_timestamp()
-        WHERE account_saves.saved_at <= excluded.saved_at`, [row.id, json(save), save.savedAt]);
+        WHERE account_saves.saved_at <= excluded.saved_at
+        RETURNING account_id`, [row.id, json(save), save.savedAt]);
+      if (!written.rows.length) {
+        const { rows: [newest] } = await db.query(`SELECT greatest(
+            (SELECT saved_at FROM account_saves WHERE account_id = $1),
+            (SELECT (extract(epoch FROM saved_at) * 1000)::bigint FROM legacy_game_saves WHERE account_id = $1)) AS at`, [row.id]);
+        throw staleSave(newest.at);
+      }
       send(res, 200, { ok: true });
     } else if (req.method === 'POST' && pathname === '/api/accounts/signout') {
       await db.query('DELETE FROM sessions WHERE token_hash = $1 AND account_id = $2', [tokenHash, row.id]);
@@ -247,7 +285,7 @@ export function createPostgresAccountHandler({ db, allowedOrigins = [], starterA
     if (!pathname.startsWith('/api/accounts/')) { next(); return; }
     void route(req, res, pathname).catch((error) => {
       if (!(error instanceof RequestError)) console.error('Account service error', error);
-      if (!res.headersSent) send(res, error.status ?? 500, { message: error.status ? error.message : 'The account service could not complete the request.' });
+      if (!res.headersSent) send(res, error.status ?? 500, error.status ? (error.body ?? { message: error.message }) : { message: 'The account service could not complete the request.' });
     });
   };
   handler.cleanup = cleanup;

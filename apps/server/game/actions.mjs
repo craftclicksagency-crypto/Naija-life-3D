@@ -1,0 +1,264 @@
+/**
+ * The game's server authority for the first day (roadmap M1; docs/GAME_AUTHORITY_M1.md). Mounted next to the PostgreSQL
+ * account store (accountsPostgres.mjs) and signed in the same way.
+ *
+ *   GET  /api/game/state                 wallet (balance, revision, recent entries), origin, needs, active job
+ *   POST /api/game/actions               { requestKey, kind, params?, expectedWalletRevision? }
+ *   GET  /api/game/actions/<requestKey>  the stored outcome of an action (after a lost reply)
+ *
+ * The action lifecycle (interface I-06):
+ *  - the client makes a request key once per player intent, and sends the same key on every retry;
+ *  - the server runs the action and stores its outcome in one transaction, under a per-player lock, so the action
+ *    applies at most once. A retry gets the stored answer (`replayed: true`); the same key with a different request is
+ *    refused (409 request_key_reused);
+ *  - outcomes are `succeeded` (200) or `rejected` (422, with a reason: not enough money, already done...). Both are kept;
+ *  - `pending` is the client's state until an answer arrives. With no answer, GET /api/game/actions/<key> says whether
+ *    it happened (404 `unknown` means it did not, and the same key may be sent again);
+ *  - expectedWalletRevision, if sent, must match the wallet's revision, or the action is not run (409 stale_revision,
+ *    with the current revision; not stored, so it can be retried with fresh state).
+ * Positions are not checked yet: the interaction anchors (docs/handover-crusher/anchors) are unverified in play.
+ */
+import { createHash, randomUUID } from 'node:crypto';
+import { RequestError, readBody, send } from '../accounts.mjs';
+import { allowOrigin, signedIn } from '../accountsPostgres.mjs';
+import { JOBS, MEALS, ORIGIN_BALANCE, ORIGIN_NAME } from './catalogue.mjs';
+import { EFFECTS, START, apply, catchUp, NEEDS } from './needs.mjs';
+import { Rejection, lockWallet, postWallet } from './wallet.mjs';
+
+const KEY = /^[A-Za-z0-9_-]{8,80}$/;
+const json = (value) => JSON.stringify(value);
+const fingerprintOf = (kind, params) => createHash('sha256').update(json([kind, params])).digest('hex');
+
+/** A player's needs, locked for the transaction and brought up to the database's now (created at the start values). */
+async function lockNeeds(tx, accountId) {
+  await tx.query(`INSERT INTO player_needs(account_id, energy, hunger, hygiene, comfort, health, social, stress, motivation, as_of)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp()) ON CONFLICT (account_id) DO NOTHING`,
+  [accountId, ...NEEDS.map((n) => START[n])]);
+  const { rows: [row] } = await tx.query(`SELECT *, (extract(epoch FROM as_of) * 1000)::bigint AS as_of_ms,
+    (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now_ms FROM player_needs WHERE account_id = $1 FOR UPDATE`, [accountId]);
+  const stored = Object.fromEntries(NEEDS.map((n) => [n, Number(row[n])]));
+  return { values: catchUp(stored, Number(row.as_of_ms), Number(row.now_ms)), revision: Number(row.revision) };
+}
+
+async function saveNeeds(tx, accountId, values) {
+  const { rows: [row] } = await tx.query(`UPDATE player_needs SET energy = $2, hunger = $3, hygiene = $4, comfort = $5,
+    health = $6, social = $7, stress = $8, motivation = $9, as_of = clock_timestamp(), revision = revision + 1
+    WHERE account_id = $1 RETURNING revision`, [accountId, ...NEEDS.map((n) => values[n])]);
+  return { values, revision: Number(row.revision) };
+}
+
+async function receipt(tx, accountId, transactionId, body) {
+  const receiptId = 'rcpt_' + randomUUID();
+  await tx.query('INSERT INTO purchase_receipts(receipt_id, account_id, transaction_id, receipt) VALUES ($1, $2, $3, $4::jsonb)',
+    [receiptId, accountId, transactionId, json({ receiptId, ...body })]);
+  return receiptId;
+}
+
+async function attempt(tx, accountId, attemptId) {
+  const { rows: [row] } = await tx.query(`SELECT attempt_id, mission_id, state, objective_index, payload FROM mission_attempts
+    WHERE account_id = $1 AND attempt_id = $2 FOR UPDATE`, [accountId, attemptId]);
+  if (!row) throw new Rejection('unknown_attempt', 'That job is not yours.');
+  return row;
+}
+
+async function moveAttempt(tx, accountId, row, state, objectiveIndex) {
+  const payload = { ...row.payload, state, objectiveIndex, [state + 'At']: Date.now() };
+  await tx.query(`UPDATE mission_attempts SET state = $3, objective_index = $4, payload = $5::jsonb, updated_at = clock_timestamp()
+    WHERE account_id = $1 AND attempt_id = $2`, [accountId, row.attempt_id, state, objectiveIndex, json(payload)]);
+}
+
+const text = (params, key) => (typeof params[key] === 'string' ? params[key] : '');
+
+/** Each action: checks its request (400), then refuses (Rejection) or applies. Runs inside the action's transaction. */
+const KINDS = {
+  /** The owner's "Spread": a new character's starting money is its origin's amount, set once (conflict K1). */
+  async 'origin.choose'(tx, id, params) {
+    const originId = text(params, 'originId');
+    if (!(originId in ORIGIN_BALANCE)) throw new RequestError(400, 'Choose one of the five origins.');
+    if ((await tx.query('SELECT 1 FROM player_origins WHERE account_id = $1', [id])).rows.length) {
+      throw new Rejection('origin_already_chosen', 'The origin is chosen once.');
+    }
+    // owner, 22 Dec: accounts moved from the old store keep the standard allowance
+    if ((await tx.query('SELECT 1 FROM legacy_game_saves WHERE account_id = $1', [id])).rows.length) {
+      throw new Rejection('origin_not_available', 'This account was moved from the old store and keeps its starting money.');
+    }
+    const { rows: ledger } = await tx.query('SELECT id FROM wallet_transactions WHERE account_id = $1', [id]);
+    if (ledger.some((t) => t.id !== 'tx_starter_' + id)) {
+      throw new Rejection('origin_after_activity', 'The origin is chosen for a new game, before any money is earned or spent.');
+    }
+    const wallet = await lockWallet(tx, id);
+    const change = ORIGIN_BALANCE[originId] - wallet.balance;
+    const posted = change === 0 ? null : await postWallet(tx, id, { id: 'tx_origin_' + id, amount: change,
+      description: 'Starting money: ' + ORIGIN_NAME[originId], metadata: { originId } });
+    await tx.query('INSERT INTO player_origins(account_id, origin_id, transaction_id) VALUES ($1, $2, $3)', [id, originId, posted?.transactionId ?? null]);
+    return { originId, startingMoney: ORIGIN_BALANCE[originId] };
+  },
+
+  /** Buy one portion and eat it: one charge, one receipt, hunger restored once. */
+  async 'needs.eat'(tx, id, params, actionId) {
+    const meal = MEALS[text(params, 'itemId')];
+    if (!meal) throw new RequestError(400, 'That food is not sold.');
+    const paid = await postWallet(tx, id, { id: 'tx_' + actionId, amount: -meal.price, description: meal.name, metadata: { itemId: meal.id } });
+    const needs = await saveNeeds(tx, id, apply((await lockNeeds(tx, id)).values, EFFECTS.eat(meal.satiety)));
+    const receiptId = await receipt(tx, id, paid.transactionId, { kind: 'meal', itemId: meal.id, name: meal.name, price: meal.price });
+    return { itemId: meal.id, price: meal.price, receiptId, needs: needs.values };
+  },
+
+  async 'needs.sleep'(tx, id, params) {
+    const hours = params.hours;
+    if (!Number.isInteger(hours) || hours < 1 || hours > 10) throw new RequestError(400, 'Sleep for 1 to 10 hours.');
+    const needs = await saveNeeds(tx, id, apply((await lockNeeds(tx, id)).values, EFFECTS.sleep(hours)));
+    return { hours, needs: needs.values };
+  },
+
+  async 'needs.wash'(tx, id) {
+    const needs = await saveNeeds(tx, id, apply((await lockNeeds(tx, id)).values, EFFECTS.wash()));
+    return { needs: needs.values };
+  },
+
+  /** The parcel run, on the DB lane's mission_attempts (one active job per player, one wage per attempt). */
+  async 'job.accept'(tx, id, params) {
+    const job = JOBS[text(params, 'jobId')];
+    if (!job) throw new RequestError(400, 'That job does not exist.');
+    if ((await tx.query(`SELECT 1 FROM mission_attempts WHERE account_id = $1 AND state IN ('accepted', 'collected')`, [id])).rows.length) {
+      throw new Rejection('job_already_active', 'Finish or cancel your current job first.');
+    }
+    const attemptId = 'att_' + randomUUID();
+    const payload = { attemptId, accountId: id, jobId: job.id, state: 'accepted', objectiveIndex: 0, acceptedAt: Date.now() };
+    await tx.query(`INSERT INTO mission_attempts(attempt_id, account_id, mission_id, state, objective_index, payload)
+      VALUES ($1, $2, $3, 'accepted', 0, $4::jsonb)`, [attemptId, id, job.id, json(payload)]);
+    return { attemptId, jobId: job.id, state: 'accepted', wage: job.wage };
+  },
+
+  async 'job.collect'(tx, id, params) {
+    const row = await attempt(tx, id, text(params, 'attemptId'));
+    if (row.state !== 'accepted') throw new Rejection('wrong_step', 'The parcel is not waiting to be collected.');
+    await moveAttempt(tx, id, row, 'collected', 1);
+    return { attemptId: row.attempt_id, state: 'collected' };
+  },
+
+  async 'job.deliver'(tx, id, params) {
+    const row = await attempt(tx, id, text(params, 'attemptId'));
+    if (row.state === 'delivered') throw new Rejection('already_paid', 'This job is already delivered and paid.');
+    if (row.state !== 'collected') throw new Rejection('wrong_step', 'Collect the parcel first.');
+    const job = JOBS[row.mission_id];
+    await moveAttempt(tx, id, row, 'delivered', 2);
+    // the wage: one ledger entry per attempt (the DB lane's wallet_single_reward index refuses a second)
+    const paid = await postWallet(tx, id, { id: 'tx_wage_' + row.attempt_id, amount: job.wage, description: 'Wage: ' + job.title,
+      attemptId: row.attempt_id, metadata: { jobId: job.id } });
+    const receiptId = await receipt(tx, id, paid.transactionId, { kind: 'wage', jobId: job.id, employer: job.employer, amount: job.wage });
+    return { attemptId: row.attempt_id, state: 'delivered', wage: job.wage, receiptId };
+  },
+
+  async 'job.cancel'(tx, id, params) {
+    const row = await attempt(tx, id, text(params, 'attemptId'));
+    if (!['accepted', 'collected'].includes(row.state)) throw new Rejection('not_active', 'That job is not active.');
+    await moveAttempt(tx, id, row, 'cancelled', row.objective_index);
+    return { attemptId: row.attempt_id, state: 'cancelled' };
+  },
+};
+export const ACTION_KINDS = Object.freeze(Object.keys(KINDS));
+
+/** Wallet, origin, needs and the active job, as the client should show them. */
+async function gameState(db, id) {
+  return db.transaction(async (tx) => {
+    const wallet = await lockWallet(tx, id);
+    const needs = await lockNeeds(tx, id);
+    const { rows: entries } = await tx.query(`SELECT id, amount::bigint AS amount, description, created_at FROM wallet_transactions
+      WHERE account_id = $1 ORDER BY created_at DESC, id DESC LIMIT 20`, [id]);
+    const { rows: [origin] } = await tx.query('SELECT origin_id FROM player_origins WHERE account_id = $1', [id]);
+    const { rows: [job] } = await tx.query(`SELECT attempt_id, mission_id, state FROM mission_attempts
+      WHERE account_id = $1 AND state IN ('accepted', 'collected')`, [id]);
+    return {
+      saveVersion: 2,
+      wallet: { ...wallet, entries: entries.map((e) => ({ id: e.id, amount: Number(e.amount), description: e.description, at: e.created_at })) },
+      origin: origin?.origin_id ?? null,
+      needs: needs.values,
+      job: job ? { attemptId: job.attempt_id, jobId: job.mission_id, state: job.state } : null,
+    };
+  });
+}
+
+async function runAction(db, accountId, body) {
+  const requestKey = body.requestKey;
+  const kind = body.kind;
+  const params = body.params ?? {};
+  if (typeof requestKey !== 'string' || !KEY.test(requestKey)) throw new RequestError(400, 'Each action needs a request key of 8 to 80 letters, digits, - or _.');
+  if (!Object.hasOwn(KINDS, kind)) throw new RequestError(400, 'That action does not exist.');
+  if (!params || typeof params !== 'object' || Array.isArray(params)) throw new RequestError(400, 'Action details must be an object.');
+  const expected = body.expectedWalletRevision;
+  if (expected !== undefined && !Number.isSafeInteger(expected)) throw new RequestError(400, 'expectedWalletRevision must be a whole number.');
+  const fingerprint = fingerprintOf(kind, params);
+
+  return db.transaction(async (tx) => {
+    // one action at a time per player: a retry racing its original waits here, then finds the stored answer
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['game-actions:' + accountId]);
+    const { rows: [stored] } = await tx.query(`SELECT fingerprint, response FROM game_actions WHERE account_id = $1 AND request_key = $2`,
+      [accountId, requestKey]);
+    if (stored) {
+      if (stored.fingerprint !== fingerprint) {
+        const error = new RequestError(409, 'That request key was already used for a different action.');
+        error.body = { code: 'request_key_reused', message: error.message };
+        throw error;
+      }
+      return { ...stored.response, replayed: true };
+    }
+    const wallet = await lockWallet(tx, accountId);
+    if (expected !== undefined && expected !== wallet.revision) {
+      const error = new RequestError(409, 'Your money changed since this screen was shown.');
+      error.body = { code: 'stale_revision', message: error.message, wallet };
+      throw error;
+    }
+    const actionId = 'act_' + randomUUID();
+    let outcome;
+    await tx.query('SAVEPOINT game_action');
+    try {
+      outcome = { status: 'succeeded', result: await KINDS[kind](tx, accountId, params, actionId) };
+    } catch (error) {
+      if (!(error instanceof Rejection)) throw error;
+      await tx.query('ROLLBACK TO SAVEPOINT game_action'); // nothing of a refused action is kept
+      outcome = { status: 'rejected', reason: error.reason, message: error.message, ...(Object.keys(error.details).length ? { details: error.details } : {}) };
+    }
+    const response = { actionId, requestKey, kind, ...outcome, wallet: await lockWallet(tx, accountId) };
+    await tx.query(`INSERT INTO game_actions(account_id, request_key, action_id, kind, fingerprint, status, reason, response)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+    [accountId, requestKey, actionId, kind, fingerprint, outcome.status, outcome.reason ?? null, json(response)]);
+    return response;
+  });
+}
+
+/** The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-015. */
+export function createGameHandler({ db, allowedOrigins = [] }) {
+  async function route(req, res, pathname) {
+    if (req.headers.origin) allowOrigin(req, res, allowedOrigins);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' });
+      res.end();
+      return;
+    }
+    const { row } = await signedIn(db, req);
+    if (req.method === 'GET' && pathname === '/api/game/state') {
+      send(res, 200, await gameState(db, row.id));
+    } else if (req.method === 'POST' && pathname === '/api/game/actions') {
+      const response = await runAction(db, row.id, await readBody(req, 8192));
+      send(res, response.status === 'succeeded' ? 200 : 422, response);
+    } else if (req.method === 'GET' && pathname.startsWith('/api/game/actions/')) {
+      const key = decodeURIComponent(pathname.slice('/api/game/actions/'.length));
+      const { rows: [stored] } = KEY.test(key)
+        ? await db.query('SELECT response FROM game_actions WHERE account_id = $1 AND request_key = $2', [row.id, key]) : { rows: [] };
+      if (stored) send(res, 200, stored.response);
+      else send(res, 404, { status: 'unknown', message: 'No action with that request key has happened. It is safe to send it again.' });
+    } else {
+      throw new RequestError(404, 'That game action is unavailable.');
+    }
+  }
+
+  return (req, res, next) => {
+    const pathname = (req.url ?? '').split('?')[0];
+    if (!pathname.startsWith('/api/game/')) { next(); return; }
+    void route(req, res, pathname).catch((error) => {
+      if (!(error instanceof RequestError)) console.error('Game service error', error);
+      if (!res.headersSent) send(res, error.status ?? 500, error.status ? (error.body ?? { message: error.message }) : { message: 'The game service could not complete the request.' });
+    });
+  };
+}

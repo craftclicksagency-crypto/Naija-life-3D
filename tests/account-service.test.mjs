@@ -55,3 +55,30 @@ test('unique usernames, private profiles, isolated saves and revoked sign-ins', 
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+test('a stale save gets a recoverable conflict, not a silent success (I-01); the same save again is accepted', async () => {
+  const handler = createAccountHandler({ dbPath: ':memory:' });
+  const server = createServer((req, res) => handler(req, res, () => res.writeHead(404).end()));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const call = async (path, method, token, body) => {
+    const response = await fetch(origin + '/api/accounts/' + path, { method, body: body && JSON.stringify(body),
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) } });
+    return { status: response.status, data: await response.json() };
+  };
+  const save = (savedAt, z) => ({ version: 1, location: 'wuse-2', savedAt, player: { x: 0, y: 0, z, yaw: 0 }, economy: {}, vehicles: {} });
+  try {
+    const { data: { token } } = await call('signup', 'POST', null, {
+      username: 'stale_test', password: 'test-only password!', fullName: 'Test Citizen', age: 30, location: 'Abuja', state: 'FCT' });
+    const now = Date.now();
+    assert.equal((await call('save', 'PUT', token, save(now, 9))).status, 200);
+    const stale = await call('save', 'PUT', token, save(now - 1, 1));
+    assert.equal(stale.status, 409);
+    assert.deepEqual(stale.data, { code: 'stale_save', message: 'A newer save of this game is already on the server.', serverSavedAt: now });
+    assert.equal((await call('me', 'GET', token)).data.save.player.z, 9);
+    assert.equal((await call('save', 'PUT', token, save(now, 9))).status, 200);
+    assert.equal((await call('save', 'PUT', token, save(now + 1, 10))).status, 200);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

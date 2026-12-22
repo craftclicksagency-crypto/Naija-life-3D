@@ -130,5 +130,6 @@ was taken without its `-wal` file, so the most recent writes may not be in it.
 - **For Crusher:** the DB lane's server signs in by email only. Signing in by username, and recovery for accounts without
   email, are step 2 (auth cutover). `display_name` for imported accounts is the username; the DB lane's own rule for new names
   is 3–40 characters.
-- PostgreSQL 19 (PGlite) is not PostgreSQL 16: nothing in 001–013 uses a feature that differs, but that is a reading, not a
-  test.
+- **PostgreSQL 16 (done 22 Dec 2026):** the same file runs on a real PostgreSQL 16.16 server when `PG_TEST_URL` is set:
+  9 passed, 0 failed, 0 skipped. This includes a new M0 check: the migration rehearsed twice, then a `pg_dump`/`pg_restore`,
+  with every identity unchanged (`AUTH_PERSISTENCE_CUTOVER.md` §6).

@@ -1,11 +1,15 @@
 /**
  * Rehearsal of roadmap step 1, schema and identity reconciliation (docs/SCHEMA_IDENTITY_RECONCILIATION.md), on disposable
- * PostgreSQL databases (PGlite, the PostgreSQL engine in WebAssembly). Nothing here touches a real account store.
+ * PostgreSQL databases. Nothing here touches a real account store.
  *
  *   node --test tools/reconcile/reconcile.test.mjs
  *
- * Needs PGlite outside the project's packages: `npm install @electric-sql/pglite` in .local/tools/pglite (git-ignored), or
- * PGLITE_DIR pointing at another folder with it installed. Without it every test is skipped and says so.
+ * Engine:
+ *  - PGlite (the PostgreSQL engine in WebAssembly) by default: `npm install @electric-sql/pglite` in .local/tools/pglite
+ *    (git-ignored), or PGLITE_DIR pointing at another folder with it installed;
+ *  - a real PostgreSQL server when PG_TEST_URL names a superuser connection to a disposable cluster: each test makes and
+ *    drops its own database. Needs node-postgres (.local/tools/pg or PG_MODULE_DIR) and pg_dump / pg_restore in PG_BIN.
+ * Without its engine every test is skipped and says so.
  * The game accounts are made by the game's own account server (apps/server/accounts.mjs) in a temporary SQLite file.
  */
 import { test } from 'node:test';
@@ -13,6 +17,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { mkdtempSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomBytes, scrypt } from 'node:crypto';
@@ -30,12 +35,55 @@ const PGLITE_DIR = resolve(process.env.PGLITE_DIR ?? join(ROOT, '.local/tools/pg
 const STARTER = 25000;
 const START = { starterAllowance: STARTER };
 
-let PGlite = null;
-try {
-  const entry = createRequire(join(PGLITE_DIR, 'package.json')).resolve('@electric-sql/pglite');
-  ({ PGlite } = await import(pathToFileURL(entry).href));
-} catch { /* reported by skip below */ }
-const skip = PGlite ? false : `PGlite not found in ${PGLITE_DIR} (see the header of this file)`;
+async function load(dir, name) {
+  try { return await import(pathToFileURL(createRequire(join(dir, 'package.json')).resolve(name)).href); } catch { return null; }
+}
+const PG_URL = process.env.PG_TEST_URL;
+const PG_BIN = process.env.PG_BIN ?? '';
+const PGlite = PG_URL ? null : (await load(PGLITE_DIR, '@electric-sql/pglite'))?.PGlite;
+const pg = PG_URL ? (await load(resolve(process.env.PG_MODULE_DIR ?? join(ROOT, '.local/tools/pg')), 'pg'))?.default : null;
+/** Which engine this run uses (printed in the test names' report through ENGINE). */
+const ENGINE = PG_URL ? 'PostgreSQL server' : 'PGlite';
+const skip = PG_URL ? (pg ? false : 'node-postgres not found (see the header of this file)')
+  : PGlite ? false : `PGlite not found in ${PGLITE_DIR} (see the header of this file)`;
+
+/** One connection to a fresh, empty database; close() also drops a server database. */
+async function newDb() {
+  if (!PG_URL) {
+    const db = new PGlite();
+    return Object.assign(db, { backup: () => db.dumpDataDir('none') });
+  }
+  const name = 'naija_reconcile_' + randomBytes(5).toString('hex');
+  const admin = new pg.Client({ connectionString: PG_URL });
+  await admin.connect(); await admin.query(`CREATE DATABASE ${name}`); await admin.end();
+  const url = new URL(PG_URL); url.pathname = '/' + name;
+  const client = new pg.Client({ connectionString: url.href });
+  await client.connect();
+  return {
+    query: (text, params) => client.query(text, params),
+    exec: (text) => client.query(text),
+    url: url.href,
+    /** pg_dump --format=custom, as recovery/db backup.mjs does; returns the file. */
+    async backup() {
+      const file = join(mkdtempSync(join(tmpdir(), 'naija-reconcile-dump-')), 'backup.dump');
+      await promisify(execFile)(join(PG_BIN, 'pg_dump'), ['--format=custom', '--file', file, url.href]);
+      return file;
+    },
+    async close() {
+      await client.end().catch(() => {});
+      const c = new pg.Client({ connectionString: PG_URL }); await c.connect();
+      await c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await c.end();
+    },
+  };
+}
+
+/** A new database holding what `backup` holds (pg_restore --clean --if-exists --no-owner, as recover.mjs does). */
+async function restoreDb(backup) {
+  if (!PG_URL) return new PGlite({ loadDataDir: backup });
+  const db = await newDb();
+  await promisify(execFile)(join(PG_BIN, 'pg_restore'), ['--clean', '--if-exists', '--no-owner', '--dbname', db.url, backup]);
+  return db;
+}
 
 /** The DB lane's migration files (inert .snapshot copies in recovery/db), in order, then 013. */
 function chain({ with013 = true } = {}) {
@@ -147,7 +195,7 @@ async function ledgerBalances(db) {
 }
 
 test('empty database: 001-012 then 013 apply in one migration run; both kinds of account can exist', { skip }, async () => {
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain());
   const versions = (await db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((r) => r.version);
   assert.equal(versions.length, 13);
@@ -169,7 +217,7 @@ test('populated database: game accounts are imported whole, beside an existing D
   const { file, saves } = await makeGameSqlite(PLAYERS);
   const rows = await readSqliteAccounts(file);
   assert.equal(rows.length, 3);
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain());
   const seed = await seedDbLaneAccount(db);
   const before = await snapshot(db);
@@ -218,7 +266,7 @@ test('populated database: game accounts are imported whole, beside an existing D
 test('running the import again changes nothing; a changed row stops it and nothing is written', { skip }, async () => {
   const { file } = await makeGameSqlite(PLAYERS.slice(0, 2));
   const rows = await readSqliteAccounts(file);
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain());
   await importAccounts(db, rows, START);
   const first = await snapshot(db);
@@ -234,7 +282,7 @@ test('running the import again changes nothing; a changed row stops it and nothi
 test('all or nothing: a username already in the database stops the whole batch, before or after other accounts', { skip }, async () => {
   const { file } = await makeGameSqlite(PLAYERS);
   const rows = await readSqliteAccounts(file);
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain());
   // a DB lane account that has since chosen the third player's username (in another case)
   await seedDbLaneAccount(db, { username: 'chidi99' });
@@ -247,7 +295,7 @@ test('all or nothing: a username already in the database stops the whole batch, 
 test('a bad row stops the import before anything is written, and the message carries no personal data', { skip }, async () => {
   const { file } = await makeGameSqlite(PLAYERS.slice(0, 2));
   const rows = await readSqliteAccounts(file);
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain());
   const before = await snapshot(db);
   const broken = [rows[0], { ...rows[1], save_json: '{"version":2}' }];
@@ -258,7 +306,7 @@ test('a bad row stops the import before anything is written, and the message car
   });
   assert.deepEqual(await snapshot(db), before);
   // without 013 the importer refuses to run at all
-  const old = new PGlite();
+  const old = await newDb();
   await migrate(old, chain({ with013: false }));
   await assert.rejects(importAccounts(old, rows, START), /013_game_identity is not applied/);
   await db.close();
@@ -266,7 +314,7 @@ test('a bad row stops the import before anything is written, and the message car
 });
 
 test('rollback rehearsal: a failing 013 leaves 001-012 exactly as they were; a backup taken before restores the whole store', { skip }, async () => {
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain({ with013: false }));
   await seedDbLaneAccount(db);
   const columns = async (d) => (await d.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'accounts' ORDER BY 1`)).rows.map((r) => r.column_name);
@@ -279,12 +327,12 @@ test('rollback rehearsal: a failing 013 leaves 001-012 exactly as they were; a b
   assert.equal((await db.query(`SELECT count(*)::int n FROM pg_tables WHERE tablename = 'legacy_game_saves'`)).rows[0].n, 0);
 
   // forward-only: there is no "down" migration. The way back is the backup taken before cutover.
-  const backup = await db.dumpDataDir('none');
+  const backup = await db.backup();
   const { file } = await makeGameSqlite(PLAYERS.slice(0, 1));
   await migrate(db, chain());
   await importAccounts(db, await readSqliteAccounts(file), START);
   assert.equal((await db.query('SELECT count(*)::int n FROM accounts')).rows[0].n, 2);
-  const restored = new PGlite({ loadDataDir: backup });
+  const restored = await restoreDb(backup);
   assert.deepEqual(await columns(restored), cols012);
   assert.equal((await restored.query('SELECT count(*)::int n FROM accounts')).rows[0].n, 1);
   assert.equal((await restored.query('SELECT count(*)::int n FROM schema_migrations')).rows[0].n, 12);
@@ -295,7 +343,7 @@ test('rollback rehearsal: a failing 013 leaves 001-012 exactly as they were; a b
 test('the starter allowance must be given, as the server requires; an allowance of 0 writes no ledger entry', { skip }, async () => {
   const { file } = await makeGameSqlite(PLAYERS.slice(0, 1));
   const rows = await readSqliteAccounts(file);
-  const db = new PGlite();
+  const db = await newDb();
   await migrate(db, chain());
   const before = await snapshot(db);
   for (const bad of [{}, { starterAllowance: -1 }, { starterAllowance: 1.5 }, { starterAllowance: '25000' }]) {
@@ -313,4 +361,46 @@ test('the starter allowance must be given, as the server requires; an allowance 
 test('the DB lane migration files this rehearsal uses are present', () => {
   assert.ok(existsSync(DB_LANE));
   assert.equal(chain({ with013: false }).length, 12);
+});
+
+test(`M0 (${ENGINE}): the migration rehearsed twice, then restored; every account, character, world and ledger entry keeps its identity`, { skip }, async () => {
+  const { file, saves } = await makeGameSqlite(PLAYERS);
+  const rows = await readSqliteAccounts(file);
+  const versions = async (d) => (await d.query('SELECT version FROM schema_migrations ORDER BY 1')).rows.map((r) => r.version);
+  const legacy = async (d) => (await d.query('SELECT account_id, save FROM legacy_game_saves ORDER BY 1')).rows;
+  const rehearse = async () => {
+    const db = await newDb();
+    await migrate(db, chain());
+    await importAccounts(db, rows, START);
+    return db;
+  };
+  const one = await rehearse();
+  const two = await rehearse();
+  let restored;
+  try {
+    const first = await snapshot(one);
+    // the same SQLite file on two fresh databases: the same accounts, ids, passwords, characters, worlds, ledger, game_state
+    assert.deepEqual(await snapshot(two), first, 'two rehearsals give the same result');
+    assert.deepEqual(first.accounts.map((a) => a.id), rows.map((r) => r.id).sort(), 'every account keeps its SQLite id');
+    // both steps again on the same database: nothing changes
+    await migrate(one, chain());
+    assert.deepEqual(await importAccounts(one, rows, START), { total: 3, withSave: 2, imported: 0, unchanged: 3, dryRun: false });
+    assert.deepEqual(await snapshot(one), first, 'a second run on the same database changes nothing');
+    // a backup restored into a new database holds exactly the same
+    restored = await restoreDb(await one.backup());
+    assert.deepEqual(await snapshot(restored), first, 'the restore keeps every identity');
+    assert.deepEqual(await versions(restored), await versions(one));
+    assert.deepEqual(await legacy(restored), await legacy(one));
+    for (const [id, save] of Object.entries(saves)) {
+      assert.deepEqual((await legacy(restored)).find((r) => r.account_id === id).save, save, 'each save survives byte for byte');
+    }
+    assert.ok(await serverWouldLoad(restored), 'the restored database loads in the DB lane server');
+    assert.ok(await ledgerBalances(restored), 'every restored wallet equals its ledger');
+    for (const p of PLAYERS) {
+      const { rows: [a] } = await restored.query('SELECT password_hash FROM accounts WHERE username = $1', [p.username]);
+      assert.equal(await verifyStoredPassword(p.password, a.password_hash), true, 'passwords still verify after the restore');
+    }
+  } finally {
+    await one.close(); await two.close(); await restored?.close();
+  }
 });

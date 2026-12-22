@@ -45,8 +45,8 @@ const PG_BIN = process.env.PG_BIN ?? '';
 const skipLite = PGlite ? false : 'PGlite not found (see the header of this file)';
 const skipReal = !PG_URL ? 'PG_TEST_URL is not set (no disposable PostgreSQL server given)' : !pg ? 'node-postgres not found' : false;
 
-/** The DB lane chain (inert .snapshot copies), then 013 and 014; `upTo` stops after that version. */
-function chain(upTo = '014_account_saves') {
+/** The DB lane chain (inert .snapshot copies), then 013 to 015; `upTo` stops after that version. */
+function chain(upTo = '015_game_authority') {
   const lane = readdirSync(DB_LANE).filter((f) => f.endsWith('.sql.snapshot')).sort()
     .map((f) => ({ version: f.replace(/\.sql\.snapshot$/, ''), sql: readFileSync(join(DB_LANE, f), 'utf8') }));
   const ours = readdirSync(OURS).filter((f) => f.endsWith('.sql')).sort()
@@ -247,14 +247,17 @@ test('every request reaches only the signed-in account', { skip: skipLite }, asy
   } finally { await call.close(); }
 });
 
-test('an older save arriving late never replaces a newer one', { skip: skipLite }, async () => {
+test('an older save is refused with a recoverable conflict (I-01) and never replaces a newer one; a retry is accepted', { skip: skipLite }, async () => {
   const call = await serve(pgHandler(await liteDb()));
   try {
     const { token } = (await signup(call, 'late_save')).data;
     const now = Date.now();
-    await call('save', { method: 'PUT', token, body: saveAt(now, 5) });
-    await call('save', { method: 'PUT', token, body: saveAt(now - 60_000, 1) });
-    assert.equal((await call('me', { token })).data.save.player.z, 5);
+    assert.equal((await call('save', { method: 'PUT', token, body: saveAt(now, 5) })).status, 200);
+    const late = await call('save', { method: 'PUT', token, body: saveAt(now - 60_000, 1) });
+    assert.equal(late.status, 409, 'not {ok:true}');
+    assert.deepEqual(late.data, { code: 'stale_save', message: 'A newer save of this game is already on the server.', serverSavedAt: now });
+    assert.equal((await call('me', { token })).data.save.player.z, 5, 'the newer save is what Continue gets');
+    assert.equal((await call('save', { method: 'PUT', token, body: saveAt(now, 5) })).status, 200, 'the same save again is a retry');
   } finally { await call.close(); }
 });
 
@@ -275,6 +278,11 @@ test('an account moved from SQLite signs in with its old password and keeps its 
     assert.equal(back.status, 200);
     assert.equal(back.data.account.id, old.account.id);
     assert.equal(back.data.save.player.z, 42, 'the imported save is served');
+    const imported = back.data.save.savedAt;
+    const olderDevice = await call('save', { method: 'PUT', token: back.data.token, body: saveAt(imported - 1, 7) });
+    assert.equal(olderDevice.status, 409, 'an old device cannot overwrite the imported save');
+    assert.equal(olderDevice.data.serverSavedAt, imported);
+    assert.equal((await call('me', { token: back.data.token })).data.save.player.z, 42);
     await call('save', { method: 'PUT', token: back.data.token, body: saveAt(Date.now(), 43) });
     assert.equal((await call('me', { token: back.data.token })).data.save.player.z, 43);
     assert.equal((await signup(call, 'MOVED_PLAYER')).status, 409, 'its name stays taken');

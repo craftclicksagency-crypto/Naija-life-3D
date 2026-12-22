@@ -40,8 +40,12 @@ The client still calls the same `/api/accounts` requests, so switching stores ne
   The limit is shared by every server process and survives a restart. Each process also allows only six password checks at a
   time.
 - **Scoped queries:** after sign-in, every statement is limited to the signed-in account's id.
-- **Saves:** stored in `account_saves`. A save older than the stored one, such as a slow upload arriving late, never replaces
-  it. An account moved from SQLite gets its imported save (`legacy_game_saves`) until it saves again.
+- **Saves:** stored in `account_saves`. An account moved from SQLite gets its imported save (`legacy_game_saves`) until it
+  saves again.
+- **Stale saves (interface I-01, added 22 Dec for M0):** a save older than the account's newest is refused with HTTP 409
+  and `{ code: "stale_save", message, serverSavedAt }` instead of `{ ok: true }`. "Newest" includes a save imported from
+  SQLite. The same `savedAt` sent again is a retry and is accepted. The client recovers by reading `GET /api/accounts/me`.
+  The SQLite store (`accounts.mjs`) answers the same way.
 - **Start-up safety:** a database without 013 and 014 is refused with a general error before any account is touched.
 
 ## 3. Cutover procedure (when the owner approves)
@@ -108,10 +112,60 @@ Deliberate faults, each caught by its own test and then removed:
   a browser or on the phone. The phone build has accounts switched off (`VITE_ENABLE_ACCOUNTS`) and has no service address.
 - **`authoritativeGameClient.ts`** (Crusher's `/v1` wallet, shop, jobs, taxi and vehicle calls) is not wired. It belongs with
   steps 3 and 4, where the server becomes the authority for money and vehicles.
-- **"Relay"** in the roadmap's list: nothing in Crusher's DB lane is called that. To be asked of Crusher.
+- **"Relay"** in the roadmap's list (conflict K3): Crusher's tracker (`DATABASE_COMPLETION_TRACKER.md`, DB-03) defines it as
+  the email delivery relay (`AUTH_DELIVERY_URL` and `AUTH_DELIVERY_KEY`), which sends verification and recovery tokens.
+  The game's username accounts have no email, so it applies only once account recovery is built. Crusher to confirm.
+- **The client does not yet show the stale-save conflict.** `GameLauncher.tsx` logs any failed upload as "waiting to sync".
+  A message and a reload of the server's save are Sulex's side of I-01 (shared path, coordinate first).
 - **The save still holds the wallet as the client sees it.** The database wallet is the starter allowance only. Step 3 makes
   the ledger the real balance.
 - **Password recovery** for accounts without email does not exist yet, in either store.
 - **`passwords.mjs` lives in `tools/reconcile`** and is imported by the server. Move it into `apps/server` when Crusher's
   server folder is restored.
 - **Crusher's `transaction.test.mjs`** has still not been run. It needs his restored `/v1` server, not only PostgreSQL.
+
+## 6. M0 server work (22 Dec 2026, roadmap integration plan §3a)
+
+Asked by the roadmap session for the owner. Nothing here is switched, committed or pushed.
+
+**Baseline comparison (conflict K13).**
+
+| Tree | Tip | Relation |
+|---|---|---|
+| `checkpoint/crusher-dec21` | 3546243 (21 Dec) | Crusher's checkpoint |
+| `integration/dec22` | 8ed4a99 (22 Dec) | Contains all of dec21, plus 8 commits: the owner's tree, steps 1 and 2 |
+| local `feat/gost-and-restaurant-kitchen` | fb22d94 (22 Dec) | Carries Crusher's work as cherry-picks; common ancestor 1de9d99 |
+
+For the server paths (`apps/server`, `recovery/db`, `recovery/pilot`, `tools/reconcile`, `contracts.ts`, the account and
+save client files):
+- dec21 → dec22 changes only the 13 step 1 and step 2 files;
+- dec22 and the local commit are identical;
+- Crusher's snapshots are the same in all three trees.
+
+The local working tree adds two files from another session, not yet committed: `packages/shared/src/origins.ts` (the
+owner's "Spread" starting money) and the client's `economy.startOrigin`.
+
+**Schema reconciliation rerun on PostgreSQL 16 (FND-04).** `tools/reconcile/reconcile.test.mjs` now runs on either engine:
+PGlite by default, or a real server when `PG_TEST_URL` is set, with `pg_dump` / `pg_restore` for backups.
+- On PostgreSQL 16.16: **9 passed, 0 failed, 0 skipped**.
+- On PGlite: **9 passed, 0 failed, 0 skipped**.
+
+**Migration rehearsed twice, then a restore** (new test "M0 (…)", on both engines):
+1. The same SQLite file is imported into two fresh databases. The accounts, ids, passwords, characters, worlds, ledger and
+   `game_state` are identical.
+2. Migrations and import are run again on one of them: nothing changes.
+3. A backup of it is restored into a new database (`pg_dump`/`pg_restore` on PostgreSQL 16). Every identity, migration,
+   save and password is the same. The DB lane server would load it, and every wallet equals its ledger.
+
+Owned items and vehicles are not in the database yet, so they are not part of this check.
+
+**Stale-save conflict (I-01).** See §2.
+- `tools/reconcile/auth-cutover.test.mjs`: **12 passed** (PGlite and PostgreSQL 16).
+- `tests/account-service.test.mjs`: **2 passed**.
+- `tests/guest-conversion.test.mjs`: **1 passed**.
+- Removing the conflict from each store makes its tests fail (PostgreSQL store 2 failures, SQLite store 1); restored.
+
+**Still open for M0:**
+- the client's conflict message (Sulex);
+- money and ownership conflicts, which need the server to own them first (FND-06, M1);
+- Crusher's `transaction.test.mjs`, which needs his `/v1` server restored.
