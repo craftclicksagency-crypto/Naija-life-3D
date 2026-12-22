@@ -4,7 +4,8 @@
  *
  * Rules (MAC M5):
  *  - other players see only a player's public name (their username), never their full name, age, location or email;
- *  - an adult and a player under 18 (or of unknown age) never become friends, share a home or an activity; romance
+ *  - an account whose age is not known makes no connection with any player (no friends, shared homes or activities)
+ *    until its age is established (owner, 22 Dec 2026); an adult and a player under 18 never connect; romance
  *    needs an adult player who is not in family-safe mode;
  *  - declining anything (a friend, a neighbour, a companion) costs nothing: no money, reputation, job or achievement
  *    reads these records;
@@ -30,7 +31,7 @@ export const NPCS = Object.freeze(Object.fromEntries([
 
 const text = (params, key) => (typeof params[key] === 'string' ? params[key] : '');
 export const ageCategory = (age) => (Number.isInteger(age) ? (age >= ADULT_AGE ? 'adult' : 'minor') : 'unknown');
-const sameAgeGroup = (a, b) => (ageCategory(a) === 'adult') === (ageCategory(b) === 'adult');
+const sameAgeGroup = (a, b) => ageCategory(a) === ageCategory(b);
 
 /** The other player's lock, ordered with the actor's, for changes to both (advisory, released at commit). */
 export async function lockPair(tx, a, b) {
@@ -62,6 +63,9 @@ export const areFriends = async (tx, a, b) =>
 /** The checks every invitation between two players passes: not blocked, same age group. */
 export async function mayInvite(tx, me, other) {
   if (await blockedBetween(tx, me.id, other.id)) throw new Rejection('blocked', 'You cannot invite this player.');
+  // unknown age first: such an account connects with nobody, adult or minor, until its age is set
+  if (ageCategory(me.age) === 'unknown') throw new Rejection('age_unknown', 'Set your age before connecting with other players.');
+  if (ageCategory(other.age) === 'unknown') throw new Rejection('age_unknown', 'This player cannot connect yet.');
   if (!sameAgeGroup(me.age, other.age)) throw new Rejection('age_group', 'Adults and players under 18 cannot invite each other.');
 }
 
@@ -334,7 +338,7 @@ export async function socialState(tx, id) {
   const n = await names([...friends.map((f) => f.friend_id), ...requests.flatMap((r) => [r.from_id, r.to_id]), ...blocks.map((b) => b.blocked_id),
     ...mutes.map((m) => m.muted_id), ...shares.flatMap((s) => [s.owner_id, s.guest_id])]);
   return {
-    me: { username: p.username, ageGroup: ageCategory(p.age) === 'adult' ? 'adult' : 'under_18', familySafe: p.family_safe,
+    me: { username: p.username, ageGroup: { adult: 'adult', minor: 'under_18', unknown: 'unknown' }[ageCategory(p.age)], familySafe: p.family_safe,
       discoverable: p.discoverable, friendRequests: p.friend_requests },
     friends: friends.map((f) => ({ username: n[f.friend_id] })),
     requests: {

@@ -385,3 +385,31 @@ test('a path finished without romance, a degree or property is recognised once: 
   assert.equal((await db.query('SELECT count(*)::int AS n FROM player_ownership WHERE account_id = $1', [p.id])).rows[0].n, 0);
   assert.equal((await p.act('achievement.choose', { achievementId: 'pilot' })).status, 400);
 });
+
+test('an account of unknown age connects with nobody, adult or under 18, until its age is set', { skip: skipLite }, async () => {
+  const db = await liteDb();
+  const call = await gameServer(db);
+  const [unknown, adult, teen, unknown2] = [await player(call), await player(call), await player(call, { age: 15 }), await player(call)];
+  // as an account imported or created without an age
+  await db.query('UPDATE accounts SET age = NULL WHERE id = ANY($1)', [[unknown.id, unknown2.id]]);
+  assert.equal((await unknown.get('/api/game/social')).me.ageGroup, 'unknown');
+  for (const other of [adult, teen, unknown2]) {
+    assert.equal((await unknown.act('friend.invite', { username: other.name })).data.reason, 'age_unknown', `unknown -> ${other.name}`);
+    assert.equal((await other.act('friend.invite', { username: unknown.name })).data.reason, 'age_unknown', `${other.name} -> unknown`);
+    assert.equal((await other.act('activity.invite', { username: unknown.name })).data.reason, 'age_unknown');
+  }
+  await adult.clock(0);
+  assert.equal((await adult.act('home.share', { homeId: 'slum_room', username: unknown.name })).data.reason, 'age_unknown');
+  assert.equal((await unknown.act('npc.answer', { npcId: 'tomi', answer: 'dating' })).data.reason, 'adults_only');
+  assert.equal((await unknown.act('npc.answer', { npcId: 'nb_chinedu', answer: 'friend' })).status, 200, 'non-player neighbours stay open');
+  // a request sent before the age became unknown cannot be accepted either
+  const [a2, b2] = [await player(call), await player(call)];
+  const open = await a2.act('friend.invite', { username: b2.name });
+  await db.query('UPDATE accounts SET age = NULL WHERE id = $1', [a2.id]);
+  assert.equal((await b2.act('friend.answer', { requestId: open.data.result.requestId, accept: true })).data.reason, 'age_unknown');
+  // once the age is established, the usual rules apply: adult with adult, never with a player under 18
+  await db.query('UPDATE accounts SET age = 30 WHERE id = $1', [unknown.id]);
+  assert.equal((await unknown.act('friend.invite', { username: teen.name })).data.reason, 'age_group');
+  assert.equal((await unknown.act('friend.invite', { username: adult.name })).status, 200);
+  assert.deepEqual((await db.query('SELECT count(*)::int AS n FROM player_friends WHERE account_id = ANY($1)', [[unknown2.id, a2.id]])).rows[0].n, 0);
+});

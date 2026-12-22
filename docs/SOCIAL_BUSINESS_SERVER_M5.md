@@ -21,7 +21,9 @@ key and run under the player's lock. Work touching two players also takes the pa
 - **Friend requests.** `friendRequests: nobody` turns off friend requests.
 - **Age groups.**
   - Adults (18+) and players under 18 never become friends, share a home or start an activity together.
-  - An account with no age counts as under 18.
+  - **An account whose age is not known connects with nobody** (owner, 22 Dec 2026): no friend requests, home shares or
+    activities with any player, adult or under 18, until its age is established. A request it already had cannot be
+    accepted. Non-player neighbours stay open.
   - Romance needs an adult player outside family-safe mode.
 - **Declining costs nothing.** Declining a friend, a neighbour's "Be friends?" or a companion is recorded, and nothing
   else changes: no money, no ledger entry, no achievement, and no job is affected.
@@ -78,10 +80,11 @@ The neighbours and companions are the game's own lists, read from `housing.ts` a
 ## The tailor's business
 
 - **Opening.** Opening the workbench is a deed (`business:tailor`) and costs ₦20,000.
-- **Fabric** is ₦1,200 a yard. **An assistant** is paid ₦800 per order; there are at most two. All of these are
-  **provisional game values** in `business.mjs`, for the owner to adjust.
+- **Fabric** is ₦1,200 a yard. **An assistant** is paid ₦800 per completed order; there are at most two. These
+  opening values were approved by the owner on 22 Dec 2026 and stay configurable in `business.mjs` (`TAILOR`,
+  `GARMENTS`).
 - **Orders.**
-  - The repeat customer (Mrs Bello, fictional) orders the wardrobe's native wear in turn: Senator, Ankara, Emerald,
+  - The repeat customer (Mrs Bello, fictional, approved by the owner) orders the wardrobe's native wear in turn: Senator, Ankara, Emerald,
     Regal lace, Politician.
   - Taking an order reserves its fabric and a workbench place: one place, plus one per assistant.
   - The garment is ready after its sewing hours on the game clock (M4). Sleep moves the clock on.
@@ -107,6 +110,7 @@ New:
 - `apps/server/game/business.mjs`
 - `apps/server/game/achievements.mjs`
 - `tools/reconcile/social-business.test.mjs`
+- `tools/reconcile/migration-chain.test.mjs`: 013–017 over existing players.
 
 Changed:
 - `apps/server/game/actions.mjs`: the M5 kinds and read routes, and the deadlock retry.
@@ -121,7 +125,6 @@ Changed:
 - **Photos.** There are no photos on the server, so the MAC "photos" control has nothing to act on yet.
 - **Moderation.** No moderator tool to review reports.
 - **Construction** needs plot and terrain rules from the owner.
-- **Owner decisions:**
-  - the tailor's prices;
-  - an unknown age counting as under 18;
-  - parcel runs moving no real position yet (no anchor checks).
+- **Still open:** parcel runs check no real position yet (no anchor checks).
+- **No route sets an age.** An account of unknown age stays unconnected until an age-setting step exists (Sulex and
+  Crusher: account screen and service).
