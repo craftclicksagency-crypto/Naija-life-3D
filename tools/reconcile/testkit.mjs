@@ -121,3 +121,21 @@ export async function serve(handler) {
   closers.push(() => call.close());
   return call;
 }
+
+/* ---- the player's position and the passing of time, for paid work (INT-02) ---- */
+
+const { PARCEL_COUNTERS, PARCEL_DESKS } = await import('../../apps/server/game/places.mjs');
+/** Puts a player at a place without map travel, as if they had walked there. */
+export const standAt = (db, id, place) => db.query(`UPDATE player_worlds SET district = $2, x = $3, z = $4, moved_at = clock_timestamp() WHERE account_id = $1`,
+  [id, place.districtId, place.x, place.z]);
+export const atCounter = (db, id) => standAt(db, id, PARCEL_COUNTERS[0]);
+/** At the desk, a minute after the parcel was collected and after the last payment. */
+export async function atDesk(db, id) {
+  await standAt(db, id, PARCEL_DESKS[0]);
+  await db.query(`UPDATE player_worlds SET travelled_at = travelled_at - interval '1 minute' WHERE account_id = $1`, [id]);
+  await db.query(`UPDATE mission_attempts SET updated_at = updated_at - interval '1 minute' WHERE account_id = $1`, [id]);
+  await db.query(`UPDATE shared_activity_members SET updated_at = updated_at - interval '1 minute' WHERE account_id = $1`, [id]);
+  await db.query(`UPDATE paid_activities SET paid_at = paid_at - interval '1 minute' WHERE account_id = $1`, [id]);
+}
+/** A game day passes: yesterday's paid work no longer counts. */
+export const nextGameDay = (db, id) => db.query(`UPDATE paid_activities SET paid_at = paid_at - interval '48 minutes' WHERE account_id = $1`, [id]);

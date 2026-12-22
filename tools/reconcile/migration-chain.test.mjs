@@ -1,5 +1,5 @@
 /**
- * The migration chain 013-017 on a database that already holds players (roadmap M0-M5): each migration applies in
+ * The migration chain 013-018 on a database that already holds players (roadmap M0-M5): each migration applies in
  * order, and existing accounts, wallets and their ledger, ownership, world positions, job progress and saved state
  * come through unchanged. Run on PGlite always and on a real PostgreSQL server when PG_TEST_URL is set.
  *
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { chain, closeAll, liteDb, migrate, realDb, skipLite, skipReal } from './testkit.mjs';
 
 after(closeAll);
-const OURS = ['013_game_identity', '014_account_saves', '015_game_authority', '016_ownership', '017_social_business'];
+const OURS = ['013_game_identity', '014_account_saves', '015_game_authority', '016_ownership', '017_social_business', '018_unified_economy'];
 
 /** Players as the DB lane (001-012) holds them: wallet and ledger, a deed, a world position, a finished job, saved state. */
 async function seedLanePlayers(db) {
@@ -56,14 +56,14 @@ async function check(db) {
   assert.equal(lane.at(-1).version, '012_taxi_motion');
   await seedLanePlayers(db);
   const before = await snapshot(db);
-  // 013 to 017, each on its own, in order: the existing rows survive each step
+  // 013 to 018, each on its own, in order: the existing rows survive each step
   for (const version of OURS) {
     await migrate(db, chain(version));
     assert.deepEqual(await snapshot(db), before, `after ${version}, every existing row is unchanged`);
   }
   const versions = (await db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((r) => r.version);
   assert.deepEqual(versions, chain().map((m) => m.version), 'all applied, none twice, in chain order');
-  assert.deepEqual(versions.slice(-5), OURS);
+  assert.deepEqual(versions.slice(-OURS.length), OURS);
   // the ledger still explains every wallet; the new tables start empty for existing players
   const { rows } = await db.query(`SELECT a.id FROM accounts a LEFT JOIN wallet_transactions t ON t.account_id = a.id
     GROUP BY a.id, a.wallet HAVING a.wallet <> coalesce(sum(t.amount), 0)`);
@@ -77,10 +77,10 @@ async function check(db) {
   assert.deepEqual(await snapshot(db), before);
 }
 
-test('013-017 apply in order over existing players and keep their accounts, money, deeds, positions and progress (PGlite)', { skip: skipLite }, async () => {
+test('013-018 apply in order over existing players and keep their accounts, money, deeds, positions and progress (PGlite)', { skip: skipLite }, async () => {
   await check(await liteDb('012_taxi_motion'));
 });
 
-test('013-017 apply in order over existing players and keep everything (real PostgreSQL)', { skip: skipReal }, async () => {
+test('013-018 apply in order over existing players and keep everything (real PostgreSQL)', { skip: skipReal }, async () => {
   await check((await realDb('012_taxi_motion')).db);
 });

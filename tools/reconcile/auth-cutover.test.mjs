@@ -45,8 +45,8 @@ const PG_BIN = process.env.PG_BIN ?? '';
 const skipLite = PGlite ? false : 'PGlite not found (see the header of this file)';
 const skipReal = !PG_URL ? 'PG_TEST_URL is not set (no disposable PostgreSQL server given)' : !pg ? 'node-postgres not found' : false;
 
-/** The DB lane chain (inert .snapshot copies), then 013 to 017; `upTo` stops after that version. */
-function chain(upTo = '017_social_business') {
+/** The DB lane chain (inert .snapshot copies), then 013 to 018; `upTo` stops after that version. */
+function chain(upTo = '018_unified_economy') {
   const lane = readdirSync(DB_LANE).filter((f) => f.endsWith('.sql.snapshot')).sort()
     .map((f) => ({ version: f.replace(/\.sql\.snapshot$/, ''), sql: readFileSync(join(DB_LANE, f), 'utf8') }));
   const ours = readdirSync(OURS).filter((f) => f.endsWith('.sql')).sort()

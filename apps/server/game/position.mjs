@@ -10,6 +10,7 @@
  *  - the first report after signup places the player. A `jump` (loading a save, the map's travel) is accepted while no
  *    taxi ride is active: until fast travel itself runs on the server, a jump is the client's word, and is recorded
  *    as such (the reply says jumped);
+ *  - map travel (a jump) is remembered (travelled_at), so a parcel or a mission step is not paid across it;
  *  - while a paid ride is under way the server carries the player, and reports are refused (409 ride_active).
  * The walking limit (7 m/s in Crusher's server) needs the player's own cars on the server; until then every move gets
  * the car's limit.
@@ -20,6 +21,7 @@ import { toAbuja } from '../../client/src/world/link/abujaNetwork.ts';
 export const DRIVE_MPS = 30;
 export const GRACE_M = 1.5;
 export const TELEPORT_M = 60;
+export const RELOAD_M = 25;
 const DISTRICTS = ['abuja-estate', 'wuse-2'];
 const KEYS = ['districtId', 'x', 'z', 'yaw', 'jump'];
 
@@ -41,7 +43,8 @@ export async function reportPosition(tx, accountId, input) {
   if (typeof jump !== 'boolean') throw new RequestError(400, 'jump must be true or false.');
 
   const { rows: [w] } = await tx.query(`SELECT district, x, z, yaw, moved_at IS NULL AS unplaced,
-      least(greatest(extract(epoch FROM clock_timestamp() - moved_at), 0.1), 10)::float8 AS elapsed
+      least(greatest(extract(epoch FROM clock_timestamp() - moved_at), 0.1), 10)::float8 AS elapsed,
+      coalesce(reloaded_at > clock_timestamp() - interval '60 seconds', false) AS reloaded
     FROM player_worlds WHERE account_id = $1 FOR UPDATE`, [accountId]);
   if (!w) throw new RequestError(404, 'This account has no world yet.');
   const last = { districtId: w.district, x: w.x, z: w.z, yaw: w.yaw };
@@ -53,16 +56,20 @@ export async function reportPosition(tx, accountId, input) {
 
   const jumped = w.unplaced || jump;
   if (jump && ride) throw refused(409, 'ride_active', 'Cancel your taxi before travelling.', last);
-  if (!jumped) {
-    const [ax, az] = toAbuja(w.district, w.x, w.z);
-    const [bx, bz] = toAbuja(districtId, x, z);
-    const moved = Math.hypot(bx - ax, bz - az);
-    if (moved > TELEPORT_M || moved > DRIVE_MPS * w.elapsed + GRACE_M) {
-      throw refused(409, 'movement_rejected', 'That move was too far, too fast. Carry on from your last position.', last);
-    }
+  const [ax, az] = toAbuja(w.district, w.x, w.z);
+  const [bx, bz] = toAbuja(districtId, x, z);
+  const moved = Math.hypot(bx - ax, bz - az);
+  if (!jumped && (moved > TELEPORT_M || moved > DRIVE_MPS * w.elapsed + GRACE_M)) {
+    throw refused(409, 'movement_rejected', 'That move was too far, too fast. Carry on from your last position.', last);
   }
+  // a short jump, at most once a minute, is a reload where the player stood; anything else is travel, and paid work that
+  // carries something from place to place does not count across it (places.mjs travelledSince)
+  const reload = jumped && !w.unplaced && moved <= RELOAD_M && !w.reloaded;
+  const travel = jumped && !reload;
   const heading = yaw === undefined ? w.yaw : Math.atan2(Math.sin(yaw), Math.cos(yaw));
-  await tx.query(`UPDATE player_worlds SET district = $2, x = $3, z = $4, yaw = $5, moved_at = clock_timestamp(), revision = revision + 1
-    WHERE account_id = $1`, [accountId, districtId, x, z, heading]);
+  await tx.query(`UPDATE player_worlds SET district = $2, x = $3, z = $4, yaw = $5, moved_at = clock_timestamp(), revision = revision + 1,
+      travelled_at = CASE WHEN $6 THEN clock_timestamp() ELSE travelled_at END,
+      reloaded_at = CASE WHEN $7 THEN clock_timestamp() ELSE reloaded_at END
+    WHERE account_id = $1`, [accountId, districtId, x, z, heading, travel, reload]);
   return { accepted: { districtId, x, z, yaw: heading }, jumped };
 }

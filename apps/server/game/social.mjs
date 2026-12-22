@@ -18,7 +18,8 @@
 import { randomUUID } from 'node:crypto';
 import { RequestError } from '../accounts.mjs';
 import { HOMES } from './ownershipCatalogue.mjs';
-import { receipt } from './ownership.mjs';
+import { clockOf, receipt, stepHomes } from './ownership.mjs';
+import { contribute, heldFor } from './rentHelp.mjs';
 import { requireLocks } from './locks.mjs';
 import { Rejection, postWallet } from './wallet.mjs';
 import { NEIGHBOUR_ROSTER } from '../../client/src/gameplay/housing.ts';
@@ -36,7 +37,7 @@ const text = (params, key) => (typeof params[key] === 'string' ? params[key] : '
 export const ageCategory = (age) => (Number.isInteger(age) ? (age >= ADULT_AGE ? 'adult' : 'minor') : 'unknown');
 const sameAgeGroup = (a, b) => ageCategory(a) === ageCategory(b);
 
-async function profile(tx, accountId) {
+export async function profile(tx, accountId) {
   const { rows: [p] } = await tx.query(`SELECT a.id, a.username, a.age, coalesce(p.family_safe, false) AS family_safe,
       coalesce(p.discoverable, true) AS discoverable, coalesce(p.friend_requests, 'anyone') AS friend_requests
     FROM accounts a LEFT JOIN player_social_settings p ON p.account_id = a.id WHERE a.id = $1 AND a.deleted_at IS NULL`, [accountId]);
@@ -44,7 +45,7 @@ async function profile(tx, accountId) {
 }
 
 /** Another player by public name, as the actor may address them. */
-async function otherPlayer(tx, actorId, params) {
+export async function otherPlayer(tx, actorId, params) {
   const username = text(params, 'username');
   if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) throw new RequestError(400, 'Name a player by their username.');
   const { rows: [row] } = await tx.query('SELECT id FROM accounts WHERE lower(username) = lower($1) AND deleted_at IS NULL', [username]);
@@ -64,6 +65,13 @@ export async function mayInvite(tx, me, other) {
   if (ageCategory(me.age) === 'unknown') throw new Rejection('age_unknown', 'Set your age before connecting with other players.');
   if (ageCategory(other.age) === 'unknown') throw new Rejection('age_unknown', 'This player cannot connect yet.');
   if (!sameAgeGroup(me.age, other.age)) throw new Rejection('age_group', 'Adults and players under 18 cannot invite each other.');
+}
+
+/** Romance needs an adult player who is not in family-safe mode. */
+export async function requireRomance(tx, id) {
+  const me = await profile(tx, id);
+  if (ageCategory(me.age) !== 'adult') throw new Rejection('adults_only', 'Dating is for adult players.');
+  if (me.family_safe) throw new Rejection('family_safe', 'Family-safe mode is on.');
 }
 
 // ---- profile ----
@@ -203,11 +211,7 @@ export async function answerNpc(tx, id, params) {
   const answer = text(params, 'answer');
   const allowed = kind === 'neighbour' ? ['friend', 'declined'] : ['dating', 'declined', 'ended'];
   if (!allowed.includes(answer)) throw new RequestError(400, `Answer with ${allowed.join(' or ')}.`);
-  if (kind === 'companion' && answer === 'dating') {
-    const me = await profile(tx, id);
-    if (ageCategory(me.age) !== 'adult') throw new Rejection('adults_only', 'Dating is for adult players.');
-    if (me.family_safe) throw new Rejection('family_safe', 'Family-safe mode is on.');
-  }
+  if (kind === 'companion' && answer === 'dating') await requireRomance(tx, id);
   const warmth = answer === 'friend' || answer === 'dating' ? 10 : 0;
   const { rows: [row] } = await tx.query(`INSERT INTO npc_relationships(account_id, npc_id, kind, status, familiarity, trust, history)
       VALUES ($1, $2, $3, $4, $5, $5, jsonb_build_array(jsonb_build_object('answer', $4::text, 'at', clock_timestamp())))
@@ -302,10 +306,9 @@ export async function accessTo(tx, id, ownerId, homeId) {
 }
 
 /**
- * A guest with the rent permission puts money towards the owner's rent: it moves from the guest's wallet to the
- * owner's in one action (two ledger entries with ids from this action, and a receipt for each), and the owner's next
- * rent step can use it. All the help given towards one week's rent never comes to more than that week's rent: each
- * entry records the tenancy and the day the rent is due, and what is left is counted from them.
+ * A guest with the rent permission pays towards the owner's rent (INT-02). The money goes to that home's next unpaid
+ * week, not to the owner's wallet: it comes off the rent when it falls due, at once if it is due already, and goes back
+ * to the guest if the rent ends first (rentHelp.mjs). All the help for one week never comes to more than its rent.
  */
 export async function helpRent(tx, id, params, actionId) {
   const amount = params.amount;
@@ -318,23 +321,22 @@ export async function helpRent(tx, id, params, actionId) {
   if (home?.tenure !== 'rent') throw new Rejection('no_rent', 'That home has no rent to pay.');
   const { weeklyRent, name } = HOMES[s.home_id];
   const dueDay = home.paid_through + 1;
-  // money in only: the owner's own help to someone else can carry the same name (every starter home's tenancy is alike)
-  const { rows: [{ given }] } = await tx.query(`SELECT coalesce(sum(amount), 0)::bigint AS given FROM wallet_transactions
-    WHERE account_id = $1 AND amount > 0 AND metadata->>'rentHelp' = $2`, [s.owner_id, home.tenancy + ':d' + dueDay]);
-  const remaining = weeklyRent - Number(given);
+  const remaining = weeklyRent - await heldFor(tx, s.owner_id, home.tenancy, dueDay);
   if (amount > remaining) {
     throw new Rejection('rent_overpaid', remaining > 0 ? `Only ₦${remaining} of this rent is left to pay.` : 'This rent is already covered.',
       { remaining, weeklyRent, dueDay });
   }
   if (amount < Math.min(100, remaining)) throw new RequestError(400, 'Help with ₦100 or more.');
-  const [me, owner] = [await profile(tx, id), await profile(tx, s.owner_id)];
-  const metadata = { shareId: s.share_id, homeId: s.home_id, dueDay, rentHelp: home.tenancy + ':d' + dueDay };
-  const paid = await postWallet(tx, id, { id: `tx_${actionId}_out`, amount: -amount, description: 'Rent help for ' + owner.username, metadata });
-  const got = await postWallet(tx, s.owner_id, { id: `tx_${actionId}_in`, amount, description: 'Rent help from ' + me.username, metadata });
-  const body = { kind: 'rent_help', homeId: s.home_id, name, amount, dueDay, from: me.username, to: owner.username };
-  const receiptId = await receipt(tx, id, paid.transactionId, body);
-  await receipt(tx, s.owner_id, got.transactionId, body);
-  return { shareId: s.share_id, amount, to: owner.username, dueDay, remaining: remaining - amount, receiptId };
+  const owner = await profile(tx, s.owner_id);
+  const paid = await postWallet(tx, id, { id: `tx_${actionId}`, amount: -amount, description: 'Rent help for ' + owner.username,
+    metadata: { shareId: s.share_id, homeId: s.home_id, dueDay } });
+  await contribute(tx, s.owner_id, id, { homeId: s.home_id, tenancy: home.tenancy, dueDay, amount, transactionId: paid.transactionId });
+  const receiptId = await receipt(tx, id, paid.transactionId, { kind: 'rent_help', homeId: s.home_id, name, amount, dueDay, to: owner.username });
+  // rent already due is settled now, if the owner's wallet covers what is left
+  const clock = await clockOf(tx, s.owner_id);
+  const events = clock && clock.day >= dueDay ? await stepHomes(tx, s.owner_id, clock.day) : [];
+  return { shareId: s.share_id, amount, to: owner.username, dueDay, remaining: remaining - amount,
+    rentPaid: events.some((e) => e.kind === 'paid' && e.homeId === s.home_id), receiptId };
 }
 
 // ---- what a player sees ----

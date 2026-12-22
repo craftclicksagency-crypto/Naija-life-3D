@@ -16,7 +16,7 @@ import { JOBS, MEALS, ORIGIN_BALANCE } from '../../apps/server/game/catalogue.mj
 import { catchUp, MAX_CATCH_UP_HOURS, FLOOR, START } from '../../apps/server/game/needs.mjs';
 import { createAccountHandler } from '../../apps/server/accounts.mjs';
 import { importAccounts, readSqliteAccounts } from './import-sqlite-accounts.mjs';
-import { ROOT, closeAll, liteDb, realDb, serve, skipLite, skipReal } from './testkit.mjs';
+import { ROOT, atCounter, atDesk, closeAll, liteDb, realDb, serve, skipLite, skipReal } from './testkit.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -211,7 +211,13 @@ test('the parcel shift pays its wage once, with one receipt, through accept, col
   const attemptId = accepted.data.result.attemptId;
   assert.equal((await p.act(key('acc'), 'job.accept', { jobId: 'job_parcel_01' })).data.reason, 'job_already_active');
   assert.equal((await p.act(key('d'), 'job.deliver', { attemptId })).data.reason, 'wrong_step', 'deliver before collect is refused');
+  assert.equal((await p.act(key('c'), 'job.collect', { attemptId })).data.reason, 'position_unknown', 'nowhere yet');
+  await atDesk(db, p.id);
+  assert.equal((await p.act(key('c'), 'job.collect', { attemptId })).data.reason, 'too_far', 'the parcel is at the counter');
+  await atCounter(db, p.id);
   assert.equal((await p.act(key('c'), 'job.collect', { attemptId })).status, 200);
+  assert.equal((await p.act(key('d'), 'job.deliver', { attemptId })).data.reason, 'too_far', 'it is delivered at the desk');
+  await atDesk(db, p.id);
   assert.deepEqual((await p.state()).job, { attemptId, jobId: 'job_parcel_01', state: 'collected' });
   const k = key('deliver');
   const paid = await p.act(k, 'job.deliver', { attemptId });
@@ -247,7 +253,11 @@ test('lost reply and restart mid-day: every outcome can be read back, and replay
   for (const [k, kind, params] of day) outcomes.push((await p.act(k, kind, params)).data);
   const attemptId = outcomes[3].result.attemptId;
   day.push([key('collect'), 'job.collect', { attemptId }], [key('deliver'), 'job.deliver', { attemptId }], [key('sleep'), 'needs.sleep', { hours: 7 }]);
-  for (const [k, kind, params] of day.slice(4)) outcomes.push((await p.act(k, kind, params)).data);
+  for (const [k, kind, params] of day.slice(4)) {
+    if (kind === 'job.collect') await atCounter(db, p.id);
+    if (kind === 'job.deliver') await atDesk(db, p.id);
+    outcomes.push((await p.act(k, kind, params)).data);
+  }
   const before = { ledger: await ledger(db, p.id), state: await p.state() };
   assert.equal(before.state.wallet.balance, 20000 - 700 + 3500);
 
@@ -322,7 +332,9 @@ test('real PostgreSQL: two competing claims for one wage, from two server proces
   const two = await gameServer(real.open());
   const p = await player(one);
   const attemptId = (await p.act(key('a'), 'job.accept', { jobId: 'job_parcel_01' })).data.result.attemptId;
+  await atCounter(real.db, p.id);
   await p.act(key('c'), 'job.collect', { attemptId });
+  await atDesk(real.db, p.id);
   const deliver = (call, k) => call('/api/game/actions', { method: 'POST', token: p.token, body: { requestKey: k, kind: 'job.deliver', params: { attemptId } } });
   const results = await Promise.all([deliver(one, key('d1')), deliver(two, key('d2')), deliver(one, key('d3')), deliver(two, key('d4'))]);
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 422, 422, 422]);

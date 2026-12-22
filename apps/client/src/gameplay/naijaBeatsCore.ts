@@ -54,10 +54,17 @@ export interface BeatsEnv {
   postGist: (input: { headline: string; body: string; tag: 'CLOUT' | 'SCANDAL' | 'POLITICS' | 'CRIME' | 'WHIP'; cloutDelta?: number }) => void;
   playTrackAudio: (track: MusicTrack) => void;
   stopTrackAudio: () => void;
+  /**
+   * The game server's own confirmation of a real payment for this quote, or null. Left out while real-money payments
+   * are switched off: they need the owner's approval and a server check with the payment company first.
+   */
+  serverConfirmedPayment?: (quote: RealUploadQuote) => { ref: string } | null;
 }
 
 export const AI_STUDIO_FEE = 2500;
 export const PROMOTE_FEE = 1000;
+/** Shown while real-money payments are switched off (owner decision D6, 22 December 2026). */
+export const PAID_UPLOADS_CLOSED = 'Paid song uploads are closed for now. No payment was taken.';
 export const PROMOTE_STREAMS = 5000;
 export const PROMOTE_ROYALTIES = 3500;
 
@@ -185,19 +192,26 @@ export function createNaijaBeatsStore(env: BeatsEnv) {
       return quote;
     },
 
+    /**
+     * A paid upload counts as paid only when the game server confirms the payment itself. Neither a reference handed
+     * over by the page nor one made up here is proof. The game gives no `serverConfirmedPayment` while real-money
+     * payments are switched off, so this always refuses and nothing is charged.
+     */
     verifyRealArtistPayment(
       quoteId: string,
       method: PaymentMethod,
-      externalRef?: string,
     ): { ok: true; receipt: VerifiedPaymentReceipt } | { ok: false; message: string } {
+      if (!env.serverConfirmedPayment) {
+        return { ok: false, message: PAID_UPLOADS_CLOSED };
+      }
       const quote = quotes.get(quoteId);
       if (!quote) {
         return { ok: false, message: 'Payment quote expired or not found.' };
       }
-      const ref =
-        externalRef && externalRef.trim().length > 0
-          ? externalRef.trim()
-          : `PSK-NL3D-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      const ref = env.serverConfirmedPayment(quote)?.ref.trim();
+      if (!ref || receipts.has(ref)) {
+        return { ok: false, message: 'The game server has not confirmed this payment.' };
+      }
       const receipt: VerifiedPaymentReceipt = {
         ref,
         quoteId: quote.quoteId,

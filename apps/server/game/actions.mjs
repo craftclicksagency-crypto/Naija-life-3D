@@ -14,6 +14,12 @@
  *   GET  /api/game/activities            shared activities (shared.mjs; M5)
  *   GET  /api/game/business              the tailor's business, its orders and the next offer (business.mjs; M5)
  *   GET  /api/game/progress              achievements and the chosen path (achievements.mjs; M5)
+ *   GET  /api/game/economy               prices, limits, and which features the server runs (INT-02)
+ *   GET  /api/game/wallet/history        ?limit=&before= every ledger entry, newest first, in pages (INT-02)
+ *   GET  /api/game/receipts/<id>         one of the player's own receipts (INT-02)
+ *   GET  /api/game/belongings            Bag, clothes, home storage, meal, standing, licences, crew, songs (INT-02)
+ *   GET  /api/game/missions              the mission under way and those offered (missions.mjs; INT-02)
+ *   POST /api/game/guest-pass            for a device starting guest play; no sign-in (guest.mjs; INT-02)
  * The taxi (game/taxi, roadmap M3, docs/TAXI_SERVER_M3.md) runs only when the server is started with it (taxi option;
  * NAIJA_TAXI=on in index.mjs). Its actions are taxi.quote, taxi.request, taxi.board and taxi.cancel.
  * Ownership (roadmap M4, docs/OWNERSHIP_SERVER_M4.md): vehicle.buy, vehicle.park, home.rent, home.buy, home.pay,
@@ -31,52 +37,43 @@
  *    it happened (404 `unknown` means it did not, and the same key may be sent again);
  *  - expectedWalletRevision, if sent, must match the wallet's revision, or the action is not run (409 stale_revision,
  *    with the current revision; not stored, so it can be retried with fresh state).
- * Positions are not checked yet: the interaction anchors (docs/handover-crusher/anchors) are unverified in play.
+ * Paid work checks the player's reported position (places.mjs). Purchases do not yet: the shops' interaction anchors
+ * (docs/handover-crusher/anchors) are unverified in play.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { RequestError, readBody, send } from '../accounts.mjs';
 import { allowOrigin, signedIn } from '../accountsPostgres.mjs';
 import { JOBS, MEALS, ORIGIN_BALANCE, ORIGIN_NAME } from './catalogue.mjs';
-import { EFFECTS, START, apply, catchUp, NEEDS } from './needs.mjs';
+import { EFFECTS, apply } from './needs.mjs';
+import { lockNeeds, saveNeeds } from './needsStore.mjs';
 import { Rejection, lockWallet, postWallet } from './wallet.mjs';
 import * as owning from './ownership.mjs';
 import * as social from './social.mjs';
 import * as shared from './shared.mjs';
 import * as business from './business.mjs';
 import * as achievements from './achievements.mjs';
+import * as shop from './shop.mjs';
+import * as services from './services.mjs';
+import * as missions from './missions.mjs';
+import * as transfers from './transfers.mjs';
+import * as guest from './guest.mjs';
+import { history, receiptOf } from './history.mjs';
+import { FEATURES } from './coverage.mjs';
+import * as prices from './priceList.mjs';
+import { settleCredits } from './rentHelp.mjs';
+import { requireDelivery, requireParcelWork } from './parcels.mjs';
+import { PARCEL_COUNTERS, PARCEL_RADIUS_M, requireAt, travelledSince } from './places.mjs';
+import { recordPaid, ruleOf } from './rules.mjs';
+import { setStanding, standingOf } from './standing.mjs';
+import { ORIGINS } from '../../../packages/shared/src/origins.ts';
 import { PartnerChanged, lockForAction, lockPlayers } from './locks.mjs';
 
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const json = (value) => JSON.stringify(value);
 const fingerprintOf = (kind, params) => createHash('sha256').update(json([kind, params])).digest('hex');
 
-/** A player's needs, locked for the transaction and brought up to the database's now (created at the start values). */
-async function lockNeeds(tx, accountId) {
-  await tx.query(`INSERT INTO player_needs(account_id, energy, hunger, hygiene, comfort, health, social, stress, motivation, as_of)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp()) ON CONFLICT (account_id) DO NOTHING`,
-  [accountId, ...NEEDS.map((n) => START[n])]);
-  const { rows: [row] } = await tx.query(`SELECT *, (extract(epoch FROM as_of) * 1000)::bigint AS as_of_ms,
-    (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now_ms FROM player_needs WHERE account_id = $1 FOR UPDATE`, [accountId]);
-  const stored = Object.fromEntries(NEEDS.map((n) => [n, Number(row[n])]));
-  return { values: catchUp(stored, Number(row.as_of_ms), Number(row.now_ms)), revision: Number(row.revision) };
-}
-
-async function saveNeeds(tx, accountId, values) {
-  const { rows: [row] } = await tx.query(`UPDATE player_needs SET energy = $2, hunger = $3, hygiene = $4, comfort = $5,
-    health = $6, social = $7, stress = $8, motivation = $9, as_of = clock_timestamp(), revision = revision + 1
-    WHERE account_id = $1 RETURNING revision`, [accountId, ...NEEDS.map((n) => values[n])]);
-  return { values, revision: Number(row.revision) };
-}
-
-async function receipt(tx, accountId, transactionId, body) {
-  const receiptId = 'rcpt_' + randomUUID();
-  await tx.query('INSERT INTO purchase_receipts(receipt_id, account_id, transaction_id, receipt) VALUES ($1, $2, $3, $4::jsonb)',
-    [receiptId, accountId, transactionId, json({ receiptId, ...body })]);
-  return receiptId;
-}
-
 async function attempt(tx, accountId, attemptId) {
-  const { rows: [row] } = await tx.query(`SELECT attempt_id, mission_id, state, objective_index, payload FROM mission_attempts
+  const { rows: [row] } = await tx.query(`SELECT attempt_id, mission_id, state, objective_index, payload, updated_at FROM mission_attempts
     WHERE account_id = $1 AND attempt_id = $2 FOR UPDATE`, [accountId, attemptId]);
   if (!row) throw new Rejection('unknown_attempt', 'That job is not yours.');
   return row;
@@ -119,6 +116,11 @@ const KINDS = {
     if ((await tx.query('SELECT 1 FROM legacy_game_saves WHERE account_id = $1', [id])).rows.length) {
       throw new Rejection('origin_not_available', 'This account was moved from the old store and keeps its starting money.');
     }
+    // money brought from a save or from guest play takes the place of starting money (INT-02), also when the two are equal
+    // and there is no ledger entry to show it
+    if ((await tx.query('SELECT 1 FROM wallet_openings WHERE account_id = $1', [id])).rows.length) {
+      throw new Rejection('origin_not_available', 'This account keeps the money it came with.');
+    }
     const { rows: ledger } = await tx.query('SELECT id FROM wallet_transactions WHERE account_id = $1', [id]);
     if (ledger.some((t) => t.id !== 'tx_starter_' + id)) {
       throw new Rejection('origin_after_activity', 'The origin is chosen for a new game, before any money is earned or spent.');
@@ -128,6 +130,7 @@ const KINDS = {
     const posted = change === 0 ? null : await postWallet(tx, id, { id: 'tx_origin_' + id, amount: change,
       description: 'Starting money: ' + ORIGIN_NAME[originId], metadata: { originId } });
     await tx.query('INSERT INTO player_origins(account_id, origin_id, transaction_id) VALUES ($1, $2, $3)', [id, originId, posted?.transactionId ?? null]);
+    await setStanding(tx, id, { clout: ORIGINS[originId].clout, heat: ORIGINS[originId].streetHeat });
     return { originId, startingMoney: ORIGIN_BALANCE[originId] };
   },
 
@@ -137,7 +140,7 @@ const KINDS = {
     if (!meal) throw new RequestError(400, 'That food is not sold.');
     const paid = await postWallet(tx, id, { id: 'tx_' + actionId, amount: -meal.price, description: meal.name, metadata: { itemId: meal.id } });
     const needs = await saveNeeds(tx, id, apply((await lockNeeds(tx, id)).values, EFFECTS.eat(meal.satiety)));
-    const receiptId = await receipt(tx, id, paid.transactionId, { kind: 'meal', itemId: meal.id, name: meal.name, price: meal.price });
+    const receiptId = await owning.receipt(tx, id, paid.transactionId, { kind: 'meal', itemId: meal.id, name: meal.name, price: meal.price });
     return { itemId: meal.id, price: meal.price, receiptId, needs: needs.values };
   },
 
@@ -162,6 +165,7 @@ const KINDS = {
     if ((await tx.query(`SELECT 1 FROM mission_attempts WHERE account_id = $1 AND state IN ('accepted', 'collected')`, [id])).rows.length) {
       throw new Rejection('job_already_active', 'Finish or cancel your current job first.');
     }
+    await requireParcelWork(tx, id);
     const attemptId = 'att_' + randomUUID();
     const payload = { attemptId, accountId: id, jobId: job.id, state: 'accepted', objectiveIndex: 0, acceptedAt: Date.now() };
     await tx.query(`INSERT INTO mission_attempts(attempt_id, account_id, mission_id, state, objective_index, payload)
@@ -171,7 +175,11 @@ const KINDS = {
 
   async 'job.collect'(tx, id, params) {
     const row = await attempt(tx, id, text(params, 'attemptId'));
-    if (row.state !== 'accepted') throw new Rejection('wrong_step', 'The parcel is not waiting to be collected.');
+    const world = await requireAt(tx, id, PARCEL_COUNTERS, PARCEL_RADIUS_M, "Go to Mama Chidi's counter for the parcel.");
+    // a parcel taken before map travel does not count: it can be collected again
+    if (row.state !== 'accepted' && !(row.state === 'collected' && travelledSince(world, row.updated_at))) {
+      throw new Rejection('wrong_step', 'The parcel is not waiting to be collected.');
+    }
     await moveAttempt(tx, id, row, 'collected', 1);
     return { attemptId: row.attempt_id, state: 'collected' };
   },
@@ -180,12 +188,14 @@ const KINDS = {
     const row = await attempt(tx, id, text(params, 'attemptId'));
     if (row.state === 'delivered') throw new Rejection('already_paid', 'This job is already delivered and paid.');
     if (row.state !== 'collected') throw new Rejection('wrong_step', 'Collect the parcel first.');
+    await requireDelivery(tx, id, row.updated_at);
     const job = JOBS[row.mission_id];
     await moveAttempt(tx, id, row, 'delivered', 2);
     // the wage: one ledger entry per attempt (the DB lane's wallet_single_reward index refuses a second)
     const paid = await postWallet(tx, id, { id: 'tx_wage_' + row.attempt_id, amount: job.wage, description: 'Wage: ' + job.title,
       attemptId: row.attempt_id, metadata: { jobId: job.id } });
-    const receiptId = await receipt(tx, id, paid.transactionId, { kind: 'wage', jobId: job.id, employer: job.employer, amount: job.wage });
+    await recordPaid(tx, id, 'parcel', row.attempt_id, job.wage);
+    const receiptId = await owning.receipt(tx, id, paid.transactionId, { kind: 'wage', jobId: job.id, employer: job.employer, amount: job.wage });
     return { attemptId: row.attempt_id, state: 'delivered', wage: job.wage, receiptId };
   },
 
@@ -297,7 +307,17 @@ const M5_KINDS = {
   'achievement.choose': (tx, id, p) => achievements.choose(tx, id, p),
   'achievement.clear': (tx, id) => achievements.clearChoice(tx, id),
 };
-for (const [kind, work] of Object.entries(M5_KINDS)) {
+/** INT-02: the rest of the game's economy (docs/INT02_UNIFIED_ECONOMY_PLAN.md). */
+const ECONOMY_KINDS = {
+  'shop.checkout': shop.checkout, 'item.use': shop.useItem, 'home.store': shop.store, 'home.take': shop.take,
+  'restaurant.order': shop.orderFood, 'restaurant.eat': shop.eatAtTable, 'restaurant.pack': shop.packMeal, 'outfit.buy': shop.buyOutfit,
+  'tip.give': services.giveTip, 'service.buy': services.buyService, 'family.add': services.addHeir,
+  'music.record': services.recordSong, 'music.promote': services.promoteSong, 'music.claim': services.claimRoyalties,
+  'mission.start': missions.start, 'mission.step': missions.step, 'mission.cancel': missions.cancel,
+  'transfer.prepare': transfers.prepare, 'transfer.confirm': transfers.confirm, 'transfer.cancel': transfers.cancel,
+  'guest.convert': guest.convert,
+};
+for (const [kind, work] of Object.entries({ ...M5_KINDS, ...ECONOMY_KINDS })) {
   if (Object.hasOwn(KINDS, kind)) throw new Error('Duplicate game action ' + kind);
   KINDS[kind] = work;
 }
@@ -307,7 +327,10 @@ export const ACTION_KINDS = Object.freeze(Object.keys(KINDS));
 /** Wallet, origin, needs and the active job, as the client should show them. */
 async function gameState(db, id) {
   return db.transaction(async (tx) => {
+    await lockPlayers(tx, [id]);
+    await settleCredits(tx, id);
     const wallet = await lockWallet(tx, id);
+    const { rows: [{ economy_mode: economyMode }] } = await tx.query('SELECT economy_mode FROM accounts WHERE id = $1', [id]);
     const needs = await lockNeeds(tx, id);
     const { rows: entries } = await tx.query(`SELECT id, amount::bigint AS amount, description, created_at FROM wallet_transactions
       WHERE account_id = $1 ORDER BY created_at DESC, id DESC LIMIT 20`, [id]);
@@ -316,9 +339,11 @@ async function gameState(db, id) {
       WHERE account_id = $1 AND state IN ('accepted', 'collected')`, [id]);
     return {
       saveVersion: 2,
+      economyMode, // 'device' for everyone until the owner approves the switch
       wallet: { ...wallet, entries: entries.map((e) => ({ id: e.id, amount: Number(e.amount), description: e.description, at: e.created_at })) },
       origin: origin?.origin_id ?? null,
       needs: needs.values,
+      standing: await standingOf(tx, id),
       job: job ? { attemptId: job.attempt_id, jobId: job.mission_id, state: job.state } : null,
     };
   });
@@ -373,6 +398,7 @@ function runOnce(db, accountId, { requestKey, kind, params, expected, fingerprin
       error.body = { code: 'stale_revision', message: error.message, wallet };
       throw error;
     }
+    await settleCredits(tx, accountId); // money owed to this player arrives before they spend (rentHelp.mjs)
     const actionId = 'act_' + randomUUID();
     let outcome;
     await tx.query('SAVEPOINT game_action');
@@ -391,6 +417,22 @@ function runOnce(db, accountId, { requestKey, kind, params, expected, fingerprin
   });
 }
 
+const PUBLIC_RULES = ['gameday.seconds', 'parcel.per_day', 'parcel.cooldown_seconds', 'mission.per_day', 'custom.per_day', 'contract.per_day',
+  'mission.cooldown_seconds', 'tailor.per_day', 'music.royalties_per_day', 'transfer.daily_limit', 'transfer.friend_hours', 'transfer.expires_minutes', 'guest.cap'];
+/** Prices, limits and which features the server runs. The same for every player. */
+async function economyInfo(db) {
+  const rules = {};
+  for (const key of PUBLIC_RULES) rules[key] = await ruleOf(db, key);
+  return {
+    features: FEATURES, rules,
+    items: prices.ITEMS, shops: prices.SHOPS, restaurantMenu: prices.RESTAURANT_MENU, garments: prices.GARMENTS, homeCapacity: prices.HOME_CAPACITY,
+    services: { vip_table: prices.VIP_TABLE.price, sponsored_post: prices.SPONSORED_POST.price, crew_recruit: prices.RECRUIT.price, campaign_rally: prices.RALLY.price,
+      firearm_licence: prices.LICENCE_PRICE, wedding: prices.WEDDING.price, ransom: prices.RANSOM, ransom_with_child: prices.RANSOM / 2, ground_tax: prices.GROUND_TAX },
+    weapons: prices.WEAPONS, tip: { amount: prices.TIP_AMOUNT, recipients: Object.keys(prices.TIPS) },
+    music: { record: prices.STUDIO.price, promote: prices.PROMOTION.price, genres: prices.GENRES },
+  };
+}
+
 /** The player's ride, after closing one whose driver was lost (reconnect; DB-05C.3). */
 async function taxiState(db, id, taxi) {
   if (!taxi) return { available: false, ride: null };
@@ -404,7 +446,7 @@ async function taxiState(db, id, taxi) {
 }
 
 /**
- * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-017.
+ * The /api/game routes. `db` as for createPostgresAccountHandler; requires migrations 013-018.
  * `taxi`, if given ({ worker?: boolean, liveWorld? }), runs the server taxi; `worker` also drives its cars here.
  * `release`: a release build. Cars and listings whose rights are not cleared are neither sold nor brought out.
  */
@@ -430,9 +472,23 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
       res.end();
       return;
     }
+    if (req.method === 'POST' && pathname === '/api/game/guest-pass') { // before sign-in: a guest has no account
+      send(res, 201, await guest.issuePass(db, req.socket?.remoteAddress ?? 'local'));
+      return;
+    }
     const { row } = await signedIn(db, req);
     if (req.method === 'GET' && pathname === '/api/game/state') {
       send(res, 200, await gameState(db, row.id));
+    } else if (req.method === 'GET' && pathname === '/api/game/economy') {
+      send(res, 200, await economyInfo(db));
+    } else if (req.method === 'GET' && pathname === '/api/game/wallet/history') {
+      send(res, 200, await history(db, row.id, new URL(req.url, 'http://game').searchParams));
+    } else if (req.method === 'GET' && pathname.startsWith('/api/game/receipts/')) {
+      send(res, 200, await receiptOf(db, row.id, decodeURIComponent(pathname.slice('/api/game/receipts/'.length))));
+    } else if (req.method === 'GET' && pathname === '/api/game/belongings') {
+      send(res, 200, await locked(row.id, async (tx) => ({ ...await shop.belongings(tx, row.id), ...await services.servicesState(tx, row.id) })));
+    } else if (req.method === 'GET' && pathname === '/api/game/missions') {
+      send(res, 200, await locked(row.id, (tx) => missions.missionState(tx, row.id)));
     } else if (req.method === 'GET' && pathname === '/api/game/taxi') {
       send(res, 200, await taxiState(db, row.id, taxi));
     } else if (req.method === 'POST' && pathname === '/api/game/position') {
@@ -462,7 +518,7 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
       send(res, 200, { achievements: await locked(row.id, (tx) => achievements.progress(tx, row.id)) });
     } else if (req.method === 'POST' && pathname === '/api/game/actions') {
       if (taxi && !ctx.taxi) await taxi.rides.catch(() => {}).then(() => new Promise(setImmediate));
-      const response = await runAction(db, row.id, await readBody(req, 8192), ctx);
+      const response = await runAction(db, row.id, await readBody(req, 8192), { ...ctx, address: req.socket?.remoteAddress ?? 'local' });
       send(res, response.status === 'succeeded' ? 200 : 422, response);
     } else if (req.method === 'GET' && pathname.startsWith('/api/game/actions/')) {
       const key = decodeURIComponent(pathname.slice('/api/game/actions/'.length));

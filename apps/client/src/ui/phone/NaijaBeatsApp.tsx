@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import {
   AI_STUDIO_FEE,
   GENRE_META,
-  launchPaystackInlineIfConfigured,
   naijaBeats,
+  PAID_UPLOADS_CLOSED,
   PROMOTE_FEE,
   useNaijaBeats,
   type MusicGenre,
-  type PaymentMethod,
-  type RealUploadQuote,
   type RealUploadTier,
 } from '../../gameplay/naijaBeats';
 import { naijaBeatsAudio } from '../../engine/audio/naijaBeatsAudio';
@@ -31,13 +29,8 @@ export const NaijaBeatsApp: React.FC = () => {
   const [realArtist, setRealArtist] = useState('');
   const [realTitle, setRealTitle] = useState('');
   const [realGenre, setRealGenre] = useState<MusicGenre>('afrobeats');
-  const [realAudioUrl, setRealAudioUrl] = useState<string | undefined>(undefined);
   const [realFileName, setRealFileName] = useState<string | null>(null);
   const [tier, setTier] = useState<RealUploadTier>('standard-10k');
-  const [activeQuote, setActiveQuote] = useState<RealUploadQuote | null>(null);
-  const [payMethod, setPayMethod] = useState<PaymentMethod>('card');
-  const [verifiedRef, setVerifiedRef] = useState<string | null>(null);
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
 
   const current = naijaBeats.currentTrack();
   const unclaimed = naijaBeats.totalUnclaimedRoyalties();
@@ -76,67 +69,6 @@ export const NaijaBeatsApp: React.FC = () => {
     setNotice({
       ok: true,
       text: `Released "${res.track.title}"! +${res.cloutAdded} ⭐ Clout & live on NaijaBeats FM.`,
-    });
-  };
-
-  const handleOpenPaystack = () => {
-    const quote = naijaBeats.createRealUploadQuote(tier);
-    setActiveQuote(quote);
-    const launchedInline = launchPaystackInlineIfConfigured(
-      quote,
-      'artist@naijalife.ng',
-      (ref) => {
-        const res = naijaBeats.verifyRealArtistPayment(quote.quoteId, payMethod, ref);
-        if (res.ok) {
-          setVerifiedRef(res.receipt.ref);
-          setShowCheckoutModal(false);
-          setNotice({ ok: true, text: `Paystack verified (${res.receipt.ref}). Ready to publish!` });
-        }
-      },
-      () => setShowCheckoutModal(false),
-    );
-    if (!launchedInline) {
-      setShowCheckoutModal(true);
-    }
-  };
-
-  const handleCompleteVerifiedCheckout = () => {
-    if (!activeQuote) return;
-    const res = naijaBeats.verifyRealArtistPayment(activeQuote.quoteId, payMethod);
-    if (!res.ok) {
-      setNotice({ ok: false, text: res.message });
-      return;
-    }
-    setVerifiedRef(res.receipt.ref);
-    setShowCheckoutModal(false);
-    setNotice({
-      ok: true,
-      text: `Payment Verified (${res.receipt.ref}) for ₦${res.receipt.feeNaira.toLocaleString()}. Click Publish!`,
-    });
-  };
-
-  const handlePublishRealSong = () => {
-    const res = naijaBeats.publishRealArtistSong({
-      title: realTitle,
-      artist: realArtist,
-      genre: realGenre,
-      audioUrl: realAudioUrl,
-      verifiedReceiptRef: verifiedRef ?? undefined,
-    });
-    if (!res.ok) {
-      setNotice({ ok: false, text: res.message });
-      return;
-    }
-    setRealTitle('');
-    setRealArtist('');
-    setRealFileName(null);
-    setRealAudioUrl(undefined);
-    setVerifiedRef(null);
-    setActiveQuote(null);
-    setTab('chart');
-    setNotice({
-      ok: true,
-      text: `Published "${res.track.title}" by ${res.track.artist}! +${res.cloutAdded} ⭐ Clout.`,
     });
   };
 
@@ -519,7 +451,6 @@ export const NaijaBeatsApp: React.FC = () => {
                 const f = e.target.files?.[0];
                 if (!f) return;
                 setRealFileName(f.name);
-                setRealAudioUrl(URL.createObjectURL(f));
               }}
             />
             {realFileName && <span style={{ color: '#86efac', fontSize: '0.68rem' }}>Selected: {realFileName}</span>}
@@ -527,14 +458,11 @@ export const NaijaBeatsApp: React.FC = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#cbd5e1' }}>
-              Distribution Tier (Real-Money Checkout Required)
+              Distribution Tier
             </div>
             <button
               type="button"
-              onClick={() => {
-                setTier('standard-10k');
-                setVerifiedRef(null);
-              }}
+              onClick={() => setTier('standard-10k')}
               style={{
                 minHeight: 44,
                 padding: '8px 10px',
@@ -553,10 +481,7 @@ export const NaijaBeatsApp: React.FC = () => {
             <button
               type="button"
               data-testid="tier-billboard-25k"
-              onClick={() => {
-                setTier('billboard-25k');
-                setVerifiedRef(null);
-              }}
+              onClick={() => setTier('billboard-25k')}
               style={{
                 minHeight: 44,
                 padding: '8px 10px',
@@ -574,112 +499,27 @@ export const NaijaBeatsApp: React.FC = () => {
             </button>
           </div>
 
+          <p data-testid="paid-uploads-closed" role="status" style={{ margin: 0, fontSize: '0.74rem', color: '#fcd34d' }}>
+            {PAID_UPLOADS_CLOSED}
+          </p>
           <button
             type="button"
             className="btn-secondary"
             data-testid="pay-upload-fee-btn"
-            style={{ minHeight: 44, fontWeight: 800, borderColor: '#38bdf8', color: '#7dd3fc' }}
-            onClick={handleOpenPaystack}
+            disabled
+            style={{ minHeight: 44, fontWeight: 800, opacity: 0.45, cursor: 'not-allowed' }}
           >
-            💳 Pay Distribution Fee (₦{tier === 'billboard-25k' ? '25,000' : '10,000'})
+            Pay Distribution Fee (₦{tier === 'billboard-25k' ? '25,000' : '10,000'})
           </button>
-
           <button
             type="button"
             className="btn-primary"
             data-testid="publish-real-song-btn"
-            disabled={!verifiedRef}
-            style={{
-              minHeight: 44,
-              fontWeight: 800,
-              opacity: verifiedRef ? 1 : 0.45,
-              cursor: verifiedRef ? 'pointer' : 'not-allowed',
-            }}
-            onClick={handlePublishRealSong}
+            disabled
+            style={{ minHeight: 44, fontWeight: 800, opacity: 0.45, cursor: 'not-allowed' }}
           >
-            🚀 Publish Verified Song {verifiedRef ? `(${verifiedRef})` : '(Pay First)'}
+            🚀 Publish Song
           </button>
-        </div>
-      )}
-
-      {/* Paystack Checkout Modal */}
-      {showCheckoutModal && activeQuote && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Paystack Checkout"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.78)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            zIndex: 60,
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 340,
-              background: '#0f172a',
-              border: '1px solid rgba(56, 189, 248, 0.45)',
-              borderRadius: 14,
-              padding: 16,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-              color: '#fff',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ color: '#38bdf8' }}>Paystack Checkout</strong>
-              <span style={{ fontSize: '0.78rem', fontWeight: 800 }}>₦{activeQuote.feeNaira.toLocaleString()}</span>
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{activeQuote.label}</div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-              {(['card', 'transfer', 'ussd'] as PaymentMethod[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setPayMethod(m)}
-                  style={{
-                    minHeight: 44,
-                    borderRadius: 8,
-                    border: payMethod === m ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.14)',
-                    background: payMethod === m ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
-                    color: '#fff',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className="btn-primary"
-              data-testid="confirm-paystack-payment-btn"
-              style={{ minHeight: 44, fontWeight: 800 }}
-              onClick={handleCompleteVerifiedCheckout}
-            >
-              ✅ Complete Verified Payment
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ minHeight: 44 }}
-              onClick={() => setShowCheckoutModal(false)}
-            >
-              Cancel
-            </button>
-          </div>
         </div>
       )}
     </div>

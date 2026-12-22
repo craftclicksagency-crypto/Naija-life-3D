@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNaijaBeatsStore, type BeatsEnv } from '../../apps/client/src/gameplay/naijaBeatsCore.ts';
+import { readFileSync } from 'node:fs';
+import { PAID_UPLOADS_CLOSED, createNaijaBeatsStore, type BeatsEnv } from '../../apps/client/src/gameplay/naijaBeatsCore.ts';
 
 function makeTestEnv() {
   let wallet = 25000;
@@ -61,9 +62,44 @@ test('publishRealArtistSong rejects with PAYMENT_REQUIRED when payment is not ve
   assert.equal(ctx.gists.length, 0);
 });
 
-test('verifyRealArtistPayment + publishRealArtistSong puts billboard-25k at #1, awards +150 Clout, and posts Gist', () => {
+test('no payment is ever verified without the game server: no made-up reference, no receipt, no song, no clout', () => {
   const ctx = makeTestEnv();
   const store = createNaijaBeatsStore(ctx.env);
+  const quote = store.createRealUploadQuote('billboard-25k');
+
+  const plain = store.verifyRealArtistPayment(quote.quoteId, 'card');
+  assert.deepEqual(plain, { ok: false, message: PAID_UPLOADS_CLOSED });
+  // A reference handed over by the page is not proof either
+  const forged = (store.verifyRealArtistPayment as (...a: unknown[]) => { ok: boolean })(quote.quoteId, 'card', 'PSK-NL3D-FORGED');
+  assert.equal(forged.ok, false);
+  const pub = store.publishRealArtistSong({ title: 'Forged', artist: 'X', genre: 'afrobeats', verifiedReceiptRef: 'PSK-NL3D-FORGED' });
+  assert.equal(pub.ok, false);
+  assert.equal(ctx.getClout(), 100);
+  assert.equal(ctx.getWallet(), 25000);
+  assert.equal(ctx.gists.length, 0);
+});
+
+test('the game itself wires no payment confirmation and no checkout while real-money payments are off', () => {
+  for (const f of ['gameplay/naijaBeats.ts', 'ui/phone/NaijaBeatsApp.tsx']) {
+    const src = readFileSync(new URL('../../apps/client/src/' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /serverConfirmedPayment|PaystackPop|verifyRealArtistPayment|Payment Verified/, f);
+  }
+});
+
+test('a payment the server refuses, or a reference it already used, gives no receipt', () => {
+  const ctx = makeTestEnv();
+  let answer: { ref: string } | null = null;
+  const store = createNaijaBeatsStore({ ...ctx.env, serverConfirmedPayment: () => answer });
+  const quote = store.createRealUploadQuote('standard-10k');
+  assert.equal(store.verifyRealArtistPayment(quote.quoteId, 'card').ok, false);
+  answer = { ref: 'SRV-1' };
+  assert.equal(store.verifyRealArtistPayment(quote.quoteId, 'card').ok, true);
+  assert.equal(store.verifyRealArtistPayment(quote.quoteId, 'card').ok, false, 'one receipt per payment');
+});
+
+test('a server-confirmed payment + publishRealArtistSong puts billboard-25k at #1, awards +150 Clout, and posts Gist', () => {
+  const ctx = makeTestEnv();
+  const store = createNaijaBeatsStore({ ...ctx.env, serverConfirmedPayment: (q) => ({ ref: 'SRV-' + q.quoteId }) });
 
   const quote = store.createRealUploadQuote('billboard-25k');
   assert.equal(quote.feeNaira, 25000);

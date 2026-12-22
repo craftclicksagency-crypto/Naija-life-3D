@@ -42,6 +42,9 @@ const byActivity = async (tx, id, params) => (await tx.query(`SELECT o.account_i
   JOIN shared_activity_members o USING (activity_id) WHERE m.activity_id = $1 AND m.account_id = $2 AND o.account_id <> $2`,
 [text(params, 'activityId'), id])).rows[0]?.id;
 
+const byTransfer = async (tx, id, params) =>
+  (await tx.query('SELECT to_id AS id FROM player_transfers WHERE transfer_id = $1 AND from_id = $2', [text(params, 'transferId'), id])).rows[0]?.id;
+
 /** Every action that changes something of another player's, and how to find that player. */
 const PARTNER = {
   'friend.invite': byName, 'friend.remove': byName, 'friend.answer': byRequest, 'friend.cancel': byRequest,
@@ -49,6 +52,7 @@ const PARTNER = {
   'home.share': byName, 'home.share_answer': byShare, 'home.share_update': byShare, 'home.share_end': byShare, 'home.help_rent': byShare,
   'activity.invite': byName, 'activity.answer': byActivity, 'activity.collect': byActivity, 'activity.deliver': byActivity,
   'activity.leave': byActivity,
+  'transfer.prepare': byName, 'transfer.confirm': byTransfer,
 };
 
 /** The locks for one action: the player's, and the other player's when there is one. */

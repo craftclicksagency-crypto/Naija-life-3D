@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { RequestError } from '../accounts.mjs';
 import { Rejection, postWallet } from './wallet.mjs';
 import { clockOf } from './ownership.mjs';
+import { recordPaid, requireAllowance } from './rules.mjs';
 
 export const TAILOR = Object.freeze({
   openingFee: 20_000,        // the workbench, sewing machine and the first month's stall
@@ -125,6 +126,8 @@ export async function deliverOrder(tx, id, params) {
   if (!clock || clock.minute < Number(o.ready_minute)) {
     throw new Rejection('not_ready', 'The garment is still being sewn.', { readyMinute: Number(o.ready_minute) });
   }
+  // sleeping is free and moves the game clock on, so the limit counts on the database's clock (rules.mjs)
+  await requireAllowance(tx, id, { activity: 'tailor', limit: 'tailor.per_day', message: 'Your customer has taken all the orders they need today. It will keep.' });
   const b = await bench(tx, id);
   const wage = b.assistants * TAILOR.assistantWagePerOrder;
   const fabricValue = o.yards * TAILOR.fabricPerYard;
@@ -133,6 +136,7 @@ export async function deliverOrder(tx, id, params) {
   const g = GARMENTS.find((x) => x.id === o.garment_id);
   const paid = await postWallet(tx, id, { id: 'tx_order_' + o.order_id, amount: breakdown.net,
     description: `Tailoring: ${g?.name ?? o.garment_id} for ${CUSTOMER.name}`, metadata: { orderId: o.order_id, breakdown } });
+  await recordPaid(tx, id, 'tailor', o.order_id, breakdown.net);
   await tx.query(`UPDATE business_orders SET status = 'delivered', breakdown = $2::jsonb, transaction_id = $3, settled_at = clock_timestamp() WHERE order_id = $1`,
     [o.order_id, JSON.stringify(breakdown), paid.transactionId]);
   await tx.query(`UPDATE player_businesses SET fabric_yards = fabric_yards - $2, reserved_yards = reserved_yards - $2,

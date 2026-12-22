@@ -11,6 +11,9 @@ import { JOBS } from './catalogue.mjs';
 import { Rejection, postWallet } from './wallet.mjs';
 import { requireLocks } from './locks.mjs';
 import { areFriends, mayInvite } from './social.mjs';
+import { requireParcelWork, requireDelivery } from './parcels.mjs';
+import { recordPaid } from './rules.mjs';
+import { PARCEL_COUNTERS, PARCEL_RADIUS_M, requireAt, travelledSince } from './places.mjs';
 
 export const INVITE_MINUTES = 10;
 export const ACTIVITIES = Object.freeze({
@@ -64,6 +67,7 @@ export async function invite(tx, id, params) {
   const [me, other] = [await profileOf(tx, id), await profileOf(tx, row.id)];
   await mayInvite(tx, me, other);
   if (!(await areFriends(tx, id, other.id))) throw new Rejection('not_friends', 'Invite friends to an activity.');
+  await requireParcelWork(tx, id);
   const busy = await tx.query(`SELECT 1 FROM shared_activity_members m JOIN shared_activities s USING (activity_id)
     WHERE m.account_id = ANY($1) AND m.state IN ('invited', 'joined', 'collected')
       AND (s.status = 'active' OR (s.status = 'invited' AND s.expires_at > clock_timestamp()))`, [[id, other.id]]);
@@ -82,7 +86,10 @@ export async function answer(tx, id, params) {
   if (me.role !== 'guest' || me.state !== 'invited') throw new Rejection('not_invited', 'You have no open invitation to this activity.');
   if (a.status === 'expired') throw new Rejection('expired', 'The invitation ran out of time.');
   if (a.status !== 'invited') throw new Rejection('activity_closed', 'This activity is no longer open.');
-  if (params.accept) await mayInvite(tx, await profileOf(tx, id), await profileOf(tx, other));
+  if (params.accept) {
+    await mayInvite(tx, await profileOf(tx, id), await profileOf(tx, other));
+    await requireParcelWork(tx, id);
+  }
   await setMember(tx, a.activity_id, id, params.accept ? 'joined' : 'declined');
   await tx.query(`UPDATE shared_activities SET status = $2, updated_at = clock_timestamp() WHERE activity_id = $1`,
     [a.activity_id, params.accept ? 'active' : 'cancelled']);
@@ -92,7 +99,11 @@ export async function answer(tx, id, params) {
 export async function collect(tx, id, params) {
   const { a, me } = await activityFor(tx, id, params);
   if (a.status !== 'active') throw new Rejection('not_active', 'This activity is not under way.');
-  if (me.state !== 'joined') throw new Rejection('wrong_step', me.state === 'collected' ? 'You already have your parcel.' : 'You cannot collect now.');
+  const world = await requireAt(tx, id, PARCEL_COUNTERS, PARCEL_RADIUS_M, "Go to Mama Chidi's counter for the parcel.");
+  // a parcel taken before map travel does not count: it can be collected again
+  if (me.state !== 'joined' && !(me.state === 'collected' && travelledSince(world, me.updated_at))) {
+    throw new Rejection('wrong_step', me.state === 'collected' ? 'You already have your parcel.' : 'You cannot collect now.');
+  }
   await setMember(tx, a.activity_id, id, 'collected');
   return { activityId: a.activity_id, state: 'collected' };
 }
@@ -102,9 +113,11 @@ export async function deliver(tx, id, params) {
   if (me.state === 'delivered') throw new Rejection('already_paid', 'You have delivered and been paid.');
   if (a.status !== 'active') throw new Rejection('not_active', 'This activity is not under way.');
   if (me.state !== 'collected') throw new Rejection('wrong_step', 'Collect your parcel first.');
+  await requireDelivery(tx, id, me.updated_at);
   const spec = ACTIVITIES[a.kind];
   const paid = await postWallet(tx, id, { id: `tx_shared_${a.activity_id}_${id}`, amount: spec.reward,
     description: 'Wage: ' + spec.title, metadata: { activityId: a.activity_id, jobId: spec.job.id } });
+  await recordPaid(tx, id, 'parcel', a.activity_id, spec.reward);
   await setMember(tx, a.activity_id, id, 'delivered', paid.transactionId);
   await settle(tx, a.activity_id);
   return { activityId: a.activity_id, state: 'delivered', wage: spec.reward };

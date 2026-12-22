@@ -18,7 +18,7 @@ import { NPCS } from '../../apps/server/game/social.mjs';
 import { JOBS } from '../../apps/server/game/catalogue.mjs';
 import { NEIGHBOUR_ROSTER } from '../../apps/client/src/gameplay/housing.ts';
 import { COMPANIONS } from '../../apps/client/src/gameplay/romanceCore.ts';
-import { ROOT, closeAll, liteDb, realDb, serve, skipLite, skipReal } from './testkit.mjs';
+import { ROOT, atCounter, atDesk, closeAll, nextGameDay, liteDb, realDb, serve, skipLite, skipReal } from './testkit.mjs';
 
 after(closeAll);
 const STARTER = 25000;
@@ -206,13 +206,14 @@ test('a shared home: friends only, every permission explicit, the owner changes 
   assert.equal((await guest.act('home.help_rent', { shareId, amount: 3000 })).data.reason, 'no_permission');
   assert.equal((await guest.act('home.share_update', { shareId, permissions: { enter: true, payRent: true } })).data.reason, 'not_owner');
   assert.equal((await owner.act('home.share_update', { shareId, permissions: { enter: true, payRent: true } })).status, 200);
-  // help with the rent: money moves once from the guest to the owner
+  // help with the rent: money moves once, from the guest to the rent, never to the owner
   const k = key('help');
   const help = await guest.act('home.help_rent', { shareId, amount: 3000 }, k);
   assert.equal(help.status, 200, JSON.stringify(help.data));
   assert.equal((await guest.act('home.help_rent', { shareId, amount: 3000 }, k)).data.replayed, true);
   assert.equal(await guest.balance(), STARTER - 3000);
-  assert.equal(await owner.balance(), STARTER + 3000);
+  assert.equal(await owner.balance(), STARTER, 'the owner cannot spend it');
+  assert.deepEqual((await owner.get('/api/game/ownership')).homes[0].rentHelp, { held: 3000, left: 0, from: [{ username: guest.name, amount: 3000 }] });
   // the guest leaves; the share is gone for both
   assert.equal((await guest.act('home.share_end', { shareId })).data.result.by, 'guest');
   assert.deepEqual((await owner.get('/api/game/social')).shares, []);
@@ -236,7 +237,9 @@ test('a shared parcel run: two players, one wage each, exactly once, however oft
   assert.equal((await b.act('activity.answer', { activityId, accept: true })).data.result.status, 'active');
   for (const p of [a, b]) {
     assert.equal((await p.act('activity.deliver', { activityId })).data.reason, 'wrong_step');
+    await atCounter(db, p.id);
     assert.equal((await p.act('activity.collect', { activityId })).status, 200);
+    await atDesk(db, p.id);
     const k = key('deliver');
     const first = await p.act('activity.deliver', { activityId }, k);
     assert.equal(first.data.result.wage, WAGE);
@@ -260,8 +263,11 @@ test('either player can leave (and is not paid) while the other finishes; a late
   assert.equal((await b.act('activity.answer', { activityId: id1, accept: true })).data.reason, 'expired');
   const id2 = (await a.act('activity.invite', { username: b.name })).data.result.activityId;
   await b.act('activity.answer', { activityId: id2, accept: true });
-  await a.act('activity.collect', { activityId: id2 });
-  await b.act('activity.collect', { activityId: id2 });
+  for (const p of [a, b]) {
+    await atCounter(db, p.id);
+    assert.equal((await p.act('activity.collect', { activityId: id2 })).status, 200);
+    await atDesk(db, p.id);
+  }
   assert.equal((await a.act('activity.leave', { activityId: id2 })).data.result.state, 'left');
   assert.equal((await a.act('activity.deliver', { activityId: id2 })).data.reason, 'wrong_step');
   assert.equal((await b.act('activity.deliver', { activityId: id2 })).data.result.wage, WAGE);
@@ -284,7 +290,9 @@ test('two server processes, both players retrying every step: one wage each', { 
   await befriend(a, b);
   const activityId = (await a.act('activity.invite', { username: b.name })).data.result.activityId;
   await b.act('activity.answer', { activityId, accept: true });
+  for (const p of [a, b]) await atCounter(real.db, p.id);
   await Promise.all([a, b].map((p) => p.act('activity.collect', { activityId })));
+  for (const p of [a, b]) await atDesk(real.db, p.id);
   const results = await Promise.all([a, a2, b, b0, a, b].map((p) => p.act('activity.deliver', { activityId })));
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 200, 422, 422, 422, 422]);
   assert.ok(results.filter((r) => r.status === 422).every((r) => r.data.reason === 'already_paid'));
@@ -297,7 +305,7 @@ test('two server processes, both players retrying every step: one wage each', { 
   await a.act('home.share_answer', { shareId: sb, accept: true });
   const helps = await Promise.all(Array.from({ length: 6 }, (_, i) => (i % 2 ? b.act('home.help_rent', { shareId: sa, amount: 100 }) : a2.act('home.help_rent', { shareId: sb, amount: 100 }))));
   assert.ok(helps.every((r) => r.status === 200), JSON.stringify(helps.map((r) => r.status)));
-  for (const p of [a, b]) assert.equal(await p.balance(), STARTER + WAGE);
+  for (const p of [a, b]) assert.equal(await p.balance(), STARTER + WAGE - 300);
   assert.ok(await walletMatchesLedger(real.db));
 });
 
@@ -372,8 +380,14 @@ test('a path finished without romance, a degree or property is recognised once: 
   assert.equal((await p.act('achievement.choose', { achievementId: 'trusted_courier' })).data.result.chosen, true);
   for (let i = 0; i < 10; i++) {
     const { attemptId } = (await p.act('job.accept', { jobId: 'job_parcel_01' })).data.result;
-    await p.act('job.collect', { attemptId });
-    await p.act('job.deliver', { attemptId });
+    await atCounter(db, p.id);
+    assert.equal((await p.act('job.collect', { attemptId })).status, 200);
+    await atDesk(db, p.id);
+    assert.equal((await p.act('job.deliver', { attemptId })).status, 200);
+    if (i === 4) { // five a game day (D4)
+      assert.equal((await p.act('job.accept', { jobId: 'job_parcel_01' })).data.reason, 'daily_limit');
+      await nextGameDay(db, p.id);
+    }
     if (i === 8) assert.equal((await p.get('/api/game/progress')).achievements.find((a) => a.achievementId === 'trusted_courier').earned, false);
   }
   const mine = (await p.get('/api/game/progress')).achievements.find((a) => a.achievementId === 'trusted_courier');
