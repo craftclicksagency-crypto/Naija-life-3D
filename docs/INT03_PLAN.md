@@ -1,6 +1,7 @@
 # INT-03 plan: connect the game to the server wallet, on a development server (23 December 2026)
 
-**Status: a proposal. Nothing here is started.** For the owner, Sulex and Crusher.
+**Status: approved on 23 December 2026, one stage at a time.** Stage 1 is accepted
+(`docs/INT03_STAGE1_REPORT.md`). Stages 2 to 8 are not started. For the owner, Sulex and Crusher.
 
 ## Goal
 
@@ -11,7 +12,7 @@ players stay on SQLite and the device wallet throughout. Switching anyone over i
 
 | Stage | Work | Who | Done when |
 |---|---|---|---|
-| **1. Safe sending** | `gameplay/actionOutbox.ts` and `gameplay/gameActions.ts`: save the request and its key before sending; keep the key after a lost connection, timeout or 500; ask for the stored answer on reconnect | Sulex | The app is closed or cut off during a payment 50 times: charged once at most, and the screen always ends on the true answer |
+| **1. Safe sending** | `gameplay/actionOutbox.ts` and `gameplay/gameActions.ts`: save the request and its key before sending; keep the key after a lost connection, timeout or 500; ask again on reconnect; after a restart, cancel what never ran | Sulex | The app is closed or cut off during a payment 50 times: charged once at most, and the screen always ends on the true answer |
 | **2. One switch** | A development-only setting that puts one test account on the server wallet. In that mode every device money function refuses, so a missed screen fails visibly | Both | No screen changes the device balance in server mode. The setting cannot exist in a release build |
 | **3. Reading** | Balance, history, receipts, homes, social, business and progress from the server | Sulex | Each screen matches the server, including after a reload |
 | **4. Buying** | Shops, Bag, restaurant, clothes, homes, cars, properties, services | Sulex | Every screen has ready, checking, refused and done. Prices come from `GET /api/game/economy` |
@@ -39,11 +40,26 @@ Stage 1 comes first. After it, 3 and 7 can run side by side. Stop after stage 8 
 - Taxi charging, until boarding, movement and arrival are proven on a phone.
 - Salaries and vehicle rentals. Both stay on the master roadmap.
 
-## Decisions needed from the owner before starting
+## Decided by the owner on 23 December 2026
 
-1. May INT-03 start, and does Sulex want these screens connected in this order?
-2. Are the provisional limits right (`docs/INT02_UNIFIED_ECONOMY_PLAN.md`, section C)?
-3. What does a player without an age see: a question at the next sign-in, or only when they open a social screen?
+1. Safe transaction handling comes first.
+2. The economic limits stay provisional and configurable.
+3. A player without an age is asked **when they first open a restricted social feature**. Everything a single player does stays
+   open without it. An age is never shown to anyone else.
+
+## Weaknesses to close before any production activation
+
+| Weakness | Stage |
+|---|---|
+| Balances in old saves cannot be trusted | 8. Doubtful balances already wait for a person and are never cut silently |
+| Position and activity are claimed by the client | 5 |
+| Shops do not check where the player is | 4, after the counters are verified in play |
+| Starting money can reach another player through rent help | 6 |
+| Guest conversions can be farmed | 7, because it needs the real client address |
+| An account that went back to the device cannot safely return to the server | 8 |
+| No rehearsal on real data yet | 8, on authorised, protected copies only |
+
+Legitimate money is never taken away silently: anything doubtful is held, unchanged, for the owner to decide.
 
 ## Rules for the later switch
 

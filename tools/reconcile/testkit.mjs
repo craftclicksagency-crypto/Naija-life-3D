@@ -118,6 +118,7 @@ export async function serve(handler) {
     return { status: response.status, data: await response.json() };
   }
   call.close = () => { handler.close?.(); const closed = new Promise((done) => server.close(done)); server.closeAllConnections(); return closed; };
+  call.origin = origin;
   closers.push(() => call.close());
   return call;
 }

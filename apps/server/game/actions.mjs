@@ -5,6 +5,8 @@
  *   GET  /api/game/state                 wallet (balance, revision, recent entries), origin, needs, active job
  *   POST /api/game/actions               { requestKey, kind, params?, expectedWalletRevision? }
  *   GET  /api/game/actions/<requestKey>  the stored outcome of an action (after a lost reply)
+ *   POST /api/game/actions/cancel        { requestKey, kind, params }: the stored outcome, or a refusal that stops the
+ *                                        request from ever running (INT-03)
  *   POST /api/game/position              where the player stands (position.mjs; roadmap M3)
  *   GET  /api/game/taxi                  the player's taxi ride, its car and driver; closes a ride whose driver was lost
  *   POST /api/game/clock                 { minute }: the player's game time; rent falls due with it (ownership.mjs; M4)
@@ -349,16 +351,51 @@ async function gameState(db, id) {
   });
 }
 
-async function runAction(db, accountId, body, ctx) {
-  const requestKey = body.requestKey;
-  const kind = body.kind;
+/** What a request says it wants, checked for shape only. */
+function readRequest(body) {
+  const { requestKey, kind } = body;
   const params = body.params ?? {};
   if (typeof requestKey !== 'string' || !KEY.test(requestKey)) throw new RequestError(400, 'Each action needs a request key of 8 to 80 letters, digits, - or _.');
   if (!Object.hasOwn(KINDS, kind)) throw new RequestError(400, 'That action does not exist.');
   if (!params || typeof params !== 'object' || Array.isArray(params)) throw new RequestError(400, 'Action details must be an object.');
+  return { requestKey, kind, params, fingerprint: fingerprintOf(kind, params) };
+}
+
+/** The answer already given to this request, if any. Its key belongs to one action only. */
+async function storedAnswer(tx, accountId, requestKey, fingerprint) {
+  const { rows: [stored] } = await tx.query(`SELECT fingerprint, response FROM game_actions WHERE account_id = $1 AND request_key = $2`, [accountId, requestKey]);
+  if (!stored) return null;
+  if (stored.fingerprint !== fingerprint) {
+    const error = new RequestError(409, 'That request key was already used for a different action.');
+    error.body = { code: 'request_key_reused', message: error.message };
+    throw error;
+  }
+  return { ...stored.response, replayed: true };
+}
+const keepAnswer = (tx, accountId, fingerprint, response) => tx.query(`INSERT INTO game_actions(account_id, request_key, action_id, kind, fingerprint, status, reason, response)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`, [accountId, response.requestKey, response.actionId, response.kind, fingerprint, response.status, response.reason ?? null, json(response)]);
+
+/**
+ * Settles a request whose answer never reached the player (INT-03): the stored answer if it ran, or a refusal kept under
+ * its key, so that the original, still on its way through a slow network, can never run afterwards.
+ */
+function cancelAction(db, accountId, body) {
+  const { requestKey, kind, fingerprint } = readRequest(body);
+  return db.transaction(async (tx) => {
+    await lockPlayers(tx, [accountId]);
+    const stored = await storedAnswer(tx, accountId, requestKey, fingerprint);
+    if (stored) return stored;
+    const response = { actionId: 'act_' + randomUUID(), requestKey, kind, status: 'rejected', reason: 'cancelled',
+      message: 'This was cancelled before it went through.', wallet: await lockWallet(tx, accountId) };
+    await keepAnswer(tx, accountId, fingerprint, response);
+    return response;
+  });
+}
+
+async function runAction(db, accountId, body, ctx) {
+  const { requestKey, kind, params, fingerprint } = readRequest(body);
   const expected = body.expectedWalletRevision;
   if (expected !== undefined && !Number.isSafeInteger(expected)) throw new RequestError(400, 'expectedWalletRevision must be a whole number.');
-  const fingerprint = fingerprintOf(kind, params);
   let prepared;
   if (PREPARE[kind] && !(await db.query('SELECT 1 FROM game_actions WHERE account_id = $1 AND request_key = $2', [accountId, requestKey])).rows.length) {
     prepared = await PREPARE[kind](db, accountId, params, ctx);
@@ -382,16 +419,8 @@ function runOnce(db, accountId, { requestKey, kind, params, expected, fingerprin
   return db.transaction(async (tx) => {
     // one action at a time per player: a retry racing its original waits here, then finds the stored answer
     await lockForAction(tx, accountId, kind, params);
-    const { rows: [stored] } = await tx.query(`SELECT fingerprint, response FROM game_actions WHERE account_id = $1 AND request_key = $2`,
-      [accountId, requestKey]);
-    if (stored) {
-      if (stored.fingerprint !== fingerprint) {
-        const error = new RequestError(409, 'That request key was already used for a different action.');
-        error.body = { code: 'request_key_reused', message: error.message };
-        throw error;
-      }
-      return { ...stored.response, replayed: true };
-    }
+    const stored = await storedAnswer(tx, accountId, requestKey, fingerprint);
+    if (stored) return stored;
     const wallet = await lockWallet(tx, accountId);
     if (expected !== undefined && expected !== wallet.revision) {
       const error = new RequestError(409, 'Your money changed since this screen was shown.');
@@ -410,9 +439,7 @@ function runOnce(db, accountId, { requestKey, kind, params, expected, fingerprin
       outcome = { status: 'rejected', reason: error.reason, message: error.message, ...(Object.keys(error.details).length ? { details: error.details } : {}) };
     }
     const response = { actionId, requestKey, kind, ...outcome, wallet: await lockWallet(tx, accountId) };
-    await tx.query(`INSERT INTO game_actions(account_id, request_key, action_id, kind, fingerprint, status, reason, response)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
-    [accountId, requestKey, actionId, kind, fingerprint, outcome.status, outcome.reason ?? null, json(response)]);
+    await keepAnswer(tx, accountId, fingerprint, response);
     return response;
   });
 }
@@ -519,6 +546,9 @@ export function createGameHandler({ db, allowedOrigins = [], taxi: taxiOptions =
     } else if (req.method === 'POST' && pathname === '/api/game/actions') {
       if (taxi && !ctx.taxi) await taxi.rides.catch(() => {}).then(() => new Promise(setImmediate));
       const response = await runAction(db, row.id, await readBody(req, 8192), { ...ctx, address: req.socket?.remoteAddress ?? 'local' });
+      send(res, response.status === 'succeeded' ? 200 : 422, response);
+    } else if (req.method === 'POST' && pathname === '/api/game/actions/cancel') {
+      const response = await cancelAction(db, row.id, await readBody(req, 8192));
       send(res, response.status === 'succeeded' ? 200 : 422, response);
     } else if (req.method === 'GET' && pathname.startsWith('/api/game/actions/')) {
       const key = decodeURIComponent(pathname.slice('/api/game/actions/'.length));

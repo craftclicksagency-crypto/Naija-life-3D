@@ -35,14 +35,16 @@ Run on 22 and 23 December 2026 on disposable databases (PostgreSQL 16 and PGlite
 
 ### Open defect: the phone browser tests
 
-**Unresolved until retested.** `09-naijabeats` was run once, on 22 December, and stopped on the loading screen after 20 seconds.
+**The failing test is closed for `38eb5f3`; slow loading is still open.** `09-naijabeats` was run once, on 22 December, and stopped on the loading screen after 20 seconds.
 
 - **Loading is slow, and that is part of the defect.** Times to the title screen on a development server, one run each, measured by
   the roadmap session on the earlier code: desktop 29.0 s (partly on battery), 390×844 11.6 s, landscape 20.8 s. On battery it
   passed 20 s in 3 of 6 other runs. They include the server's first compile, so they are not production times.
+- **Retested on 23 December:** 09 and 10 passed 10 of 10 runs, unchanged, on a quiet computer (`docs/INT03_STAGE1_REPORT.md`).
+  The roadmap session then ran both on its own copy of `38eb5f3`: 4 passed, 0 failed. Neither was on a real phone.
 - **No waiting time was changed.** That waits for measurements of the loading screen itself.
 - **Old starting values are corrected** in `09` and `10`: ₦15,000 and 150 clout, the Hustler's, are now checked at the start, and every
-  later sum follows from them. The corrected tests **have not been run yet**.
+  later sum follows from them. The corrected tests passed on 23 December.
 
 ### Found and fixed during the final check
 

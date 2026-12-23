@@ -50,3 +50,12 @@ test('every server refusal reason has words for the player', () => {
   assert.equal(reasonText('insufficient_funds', 'Wallet short by ₦500.'), 'Wallet short by ₦500.', 'the game\'s own message comes first');
   assert.ok(reasonText(undefined).length > 0);
 });
+
+test('a lost answer is never stored as an outcome: the same key can still find out how it ended', async () => {
+  const key = newRequestKey('t');
+  const lost = await runGameAction(key, () => ({ ok: false, error: 'network', message: '' }) as never);
+  assert.equal(lost.ok, false);
+  const found = await runGameAction(key, () => ({ ok: true, value: 'it had gone through' }) as const);
+  assert.deepEqual(found, { ok: true, value: 'it had gone through' });
+  assert.doesNotMatch(REASON_TEXT.network, /Nothing was charged/);
+});

@@ -5,17 +5,18 @@ import type { ActionResult } from '@naija-life/shared';
  * Paid actions and their states (UIX-10; the client side of interface I-06), 22 Dec 2026.
  *
  * Every paid action goes through `runGameAction` with a request key made once per player intent and kept for retries.
- * Its state is one of three, and a screen shows exactly that:
+ * Its state is one of four, and a screen shows exactly that:
  *  - pending: sent, no answer yet. Never shown as success; the pay button stays locked;
  *  - rejected: refused, with the reason in words. Nothing was charged;
+ *  - uncertain: the answer was lost, so it may have happened. Never shown as failed; asked again under the same key;
  *  - done: applied once, with what it gave (a receipt).
  * The outcome is kept by key, as the server keeps it (docs/GAME_AUTHORITY_M1.md): sending the same key again returns the
  * stored answer and never runs the action twice.
  *
- * Today the action runs on this device (the game's own economy). When the server runs the game, `transport` is swapped
- * for one that posts to `/api/game/actions` with the same key; the screens do not change.
+ * Today the action runs on this device (the game's own economy). For the server's wallet the same states come from
+ * serverPayments.ts, which sends through actionOutbox.ts (INT-03); no screen uses it yet.
  */
-export type ActionStatus = 'pending' | 'rejected' | 'done';
+export type ActionStatus = 'pending' | 'uncertain' | 'rejected' | 'done';
 export interface ActionState<T> { key: string; status: ActionStatus; value?: T; reason?: string; message?: string }
 
 /** The server's refusal reasons (GAME_AUTHORITY_M1 §2), in the player's words, for answers that carry no message. */
@@ -30,7 +31,7 @@ export const REASON_TEXT: Record<string, string> = {
   unknown_attempt: "That job wasn't found.",
   not_active: 'That job is no longer active.',
   stale_revision: 'Your wallet changed. Check the price and try again.',
-  network: 'No answer from the game. Check your connection and try again.',
+  network: 'No answer from the game. It may have gone through. Check your connection; we will ask again.',
 };
 export const reasonText = (reason: string | undefined, message?: string) => message || (reason && REASON_TEXT[reason]) || 'That did not go through.';
 
@@ -46,6 +47,9 @@ export const actionTestTools = {
 
 export const newRequestKey = (kind: string) => `${kind}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
+/** A lost answer is not an outcome: the action may have happened, so it is never stored as one. */
+const lost = (r: ActionResult<unknown>) => !r.ok && (r.error as string) === 'network';
+
 /** Runs `exec` once for `key`; a repeat of the key gets the stored (or still-coming) answer. */
 export function runGameAction<T>(key: string, exec: () => ActionResult<T>): Promise<ActionResult<T>> {
   const done = outcomes.get(key);
@@ -56,11 +60,11 @@ export function runGameAction<T>(key: string, exec: () => ActionResult<T>): Prom
     if (localDelayMs > 0) await new Promise((r) => setTimeout(r, localDelayMs));
     let r: ActionResult<T>;
     try { r = exec(); } catch (e) { r = { ok: false, error: 'invalid_state', message: e instanceof Error ? e.message : String(e) } as ActionResult<T>; }
-    outcomes.set(key, r as ActionResult<unknown>);
-    inFlight.delete(key);
+    if (!lost(r)) outcomes.set(key, r as ActionResult<unknown>);
     return r;
   })();
   inFlight.set(key, p as Promise<ActionResult<unknown>>);
+  void p.then(() => inFlight.delete(key)); // here, because `exec` may already have finished above
   return p;
 }
 
@@ -80,6 +84,8 @@ export function usePaidAction<T>(kind: string) {
     const r = await runGameAction(k, () => exec(k));
     busy.current = false;
     if (r.ok) setState({ key: k, status: 'done', value: r.value });
+    // the same key goes with the next try, so it cannot be charged twice
+    else if (lost(r)) setState({ key: k, status: 'uncertain', reason: r.error, message: reasonText(r.error, r.message) });
     else {
       setState({ key: k, status: 'rejected', reason: r.error, message: reasonText(r.error, r.message) });
       // a refusal is final for that request; the player's next try is a new request (the basket or the money may have changed)

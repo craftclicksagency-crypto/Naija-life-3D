@@ -68,17 +68,22 @@ whether the server runs it or it is switched off.
    such as `needs.eat` cannot be used as the prefix.
 2. Send the same key on every retry. The server runs it once and answers the rest with the stored result plus
    `"replayed": true`.
-3. No answer came back? Ask `GET /api/game/actions/<requestKey>`. 200 is the stored envelope. 404 `unknown` means it has
-   not happened, so send it again **with the same key**.
+3. No answer came back? While the player is still there, send it again **with the same key**. After a restart, or when it is
+   old, use the cancel route below. `GET /api/game/actions/<requestKey>` only looks: 404 `unknown` means it has not
+   happened *yet*, and a slow original can still arrive.
 4. A 422 is final for its key. The player's next try needs a new key.
 5. `expectedWalletRevision` is optional. If the money changed since the screen was drawn, the answer is 409
    `stale_revision` with the current `wallet`, and nothing is stored.
 6. Keep the wallet with the highest `revision`. A replay carries the wallet as it was then.
 
-> **Fix before connecting: possible double charge.** `usePaidAction` in `gameplay/gameActions.ts` makes a new key after
-> every answer that is not `ok`. That is right for a 422 and wrong for a lost connection, a timeout or a 500: the first
-> request may have been paid. For those keep the key and use step 3. `runGameAction` also stores every outcome by key, so
-> a network failure must not be stored there.
+**Cancelling a request nobody is waiting for (INT-03).** `POST /api/game/actions/cancel` with the same `requestKey`,
+`kind` and `params`. If the action ran, the answer is its stored envelope, unchanged: a payment that went through is not
+undone. If it did not, the answer is 422 with reason `cancelled`, kept under the key, so the original can never run later.
+
+**Use the outbox, do not write this again.** `gameplay/actionOutbox.ts` does all of the above: it saves the request on the
+device before sending, keeps the key, asks again, cancels after a restart and takes the newest balance. A screen uses
+`useServerAction(outbox, kind)` from `gameplay/serverPayments.ts` and `ActionStatusLine`. The states are `pending`,
+`uncertain`, `rejected` and `done`. Never show `uncertain` as failed. No screen is connected yet.
 
 `GET`, `clock` and `position` need no key: repeating them is harmless.
 
@@ -466,8 +471,8 @@ The two are `trusted_courier` (10 parcels) and `master_tailor` (5 orders). The s
 
 ## 14. Order to connect
 
-1. **Transport** in `gameplay/gameActions.ts`, with the retry fix in section 2. Try it against a development PostgreSQL
-   server; the live game stays on SQLite.
+1. **Transport:** built in INT-03 stage 1 (`gameplay/actionOutbox.ts`, section 2). Connect it against a development
+   PostgreSQL server; the live game stays on SQLite.
 2. **Read-only screens:** state, ownership, social, business, progress.
 3. **Clock**, then **homes, dealership and Estate**. These have a full server version and an existing screen.
 4. **New screens:** friends and safety, home sharing, parcel run, tailor, progress.
