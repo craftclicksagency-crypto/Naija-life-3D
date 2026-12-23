@@ -23,6 +23,20 @@ players stay on SQLite and the device wallet throughout. Switching anyone over i
 
 Stage 1 comes first. After it, 3 and 7 can run side by side. Stop after stage 8 for the owner's decision on switching.
 
+## Updated roadmap, 23 December 2026
+
+| Step | State |
+|---|---|
+| INT-01, INT-02 | On `integration/dec22` (`dce7527`, `38eb5f3`) |
+| Stage 1 | On `integration/dec22` (`95b1a0a`). Crusher's review open |
+| **Next: stage 2, one real journey** | Proposed in `docs/INT03_STAGE2_PROPOSAL.md`: the switch, with a thin part of stages 3, 4 and 5. Approved with conditions; waits for C1 |
+| Rest of 3, 4 and 5 | After stage 2, screen by screen: shops and restaurant; clothes; homes and rent; cars and properties; missions and music |
+| 6. Other players | After 5 and the age route |
+| 7. Hosting | Can run beside stages 3 to 5 |
+| 8. Rehearsal | Last. Then the owner decides on switching |
+
+Not on this path: online taxi charging, real-money payments, salaries, vehicle rentals, merging into `main`, deployment.
+
 ## Risks to close in INT-03
 
 | Risk | Answer |
